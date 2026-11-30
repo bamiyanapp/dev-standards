@@ -62,7 +62,7 @@ jobs:
       # アクセスキーを上書きする（実機で確認: GITHUB_ENVの値が、jobのenvより優先される）
       - name: OIDCでAWSの一時クレデンシャルを取得する
         if: inputs.role_to_assume != ''
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
         with:
           role-to-assume: ${{ inputs.role_to_assume }}
           aws-region: ${{ inputs.aws_region }}
