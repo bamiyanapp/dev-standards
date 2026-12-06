@@ -1,3 +1,10 @@
+# [2.194.0](https://github.com/bamiyanapp/dev-standards/compare/v2.193.1...v2.194.0) (2026-12-06)
+
+
+### Features
+
+* **ci:** E2E失敗要約に、flakyのテストの題名とエラーを出す ([#1700](https://github.com/bamiyanapp/dev-standards/issues/1700)) ([e7861e7](https://github.com/bamiyanapp/dev-standards/commit/e7861e7fbe026469eb013dcb39d9d5fe77851452)), closes [#1699](https://github.com/bamiyanapp/dev-standards/issues/1699)
+
 ## [2.193.1](https://github.com/bamiyanapp/dev-standards/compare/v2.193.0...v2.193.1) (2026-11-28)
 
 
