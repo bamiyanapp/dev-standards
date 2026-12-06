@@ -61,7 +61,8 @@ export default buildPlaywrightConfig({
 - `buildPlaywrightConfig()`は、jsonレポーター（`outputFile: 'playwright-report/results.json'`）を含む。自前の設定を使う場合は、同じレポーターを足す
 - reporterは、設定ファイルの`reporter`配列へ足す。CLIの`--reporter`で足してはいけない。`--reporter`は設定ファイルの配列を丸ごと置き換えるため、`monocart-reporter`が外れて、E2Eカバレッジが出なくなる
 - `results.json`が無いときは、警告を出してスキップする。失敗にはしない
-- 再試行で成功したテスト（flaky）は、失敗に含めず、件数だけを出す
+- 再試行で成功したテスト（flaky）は、失敗とは別の見出しで、題名・ファイル・最初に失敗した試行のエラーを出す。失敗が0件でも出す（再試行でカバレッジが欠け、閾値で落ちたとき、原因のテストを特定するため。issue #1699）
+- flakyだけのときは、Job Summaryにだけ出し、PRコメントはしない
 - エラーメッセージのANSIエスケープシーケンスは除去する。`E2E_SECRETS_JSON`の値がメッセージに含まれていたら、伏せ字にする
 
 ### 計測対象の急変と、想定外のパスの検知
