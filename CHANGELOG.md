@@ -1,3 +1,10 @@
+# [2.195.0](https://github.com/bamiyanapp/dev-standards/compare/v2.194.0...v2.195.0) (2026-12-06)
+
+
+### Features
+
+* **ci:** 変更に関係するE2Eパッケージだけを実行する選択機能を追加 ([#1706](https://github.com/bamiyanapp/dev-standards/issues/1706)) ([8fcd841](https://github.com/bamiyanapp/dev-standards/commit/8fcd841b3bf1a9f847041c8c49beed1a62e2ea19))
+
 # [2.194.0](https://github.com/bamiyanapp/dev-standards/compare/v2.193.1...v2.194.0) (2026-12-06)
 
 

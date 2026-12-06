@@ -2759,5 +2759,17 @@
     "staleRiskReasons": [
       "現行バージョンに既知の脆弱性は見つかりませんでした"
     ]
+  },
+  {
+    "version": "2.195.0",
+    "date": "2026-12-06T06:44:21.548Z",
+    "riskLevel": "medium",
+    "riskReasons": [
+      "メンテナ（公開者）が変化したパッケージがありますが、新旧メールドメインの一致、またはnpm Trusted Publishing（OIDC検証済み）への移行が確認できたため緩和しています: fast-uri"
+    ],
+    "staleRiskLevel": "medium",
+    "staleRiskReasons": [
+      "現行バージョンにCritical/High severityのCVEが残っています"
+    ]
   }
 ]
