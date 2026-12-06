@@ -190,6 +190,18 @@ test.beforeEach(async ({ context }) => {
 - Cookie名は引数である。値を環境変数から直接読まない。どのSecretを使うかは、参照側が決める
 - 値が空のCookieは注入しない。すべて空なら、例外を投げる。Secretが未設定であることに気づける
 
+## 変更に関係するアプリだけE2Eを実行する（`enable_e2e_path_selection`）
+
+E2Eが本番APIを叩く構成では、無関係なPRでも全アプリを回すと、日次上限（AI呼び出し等）を使い切る（#1705）。
+
+`enable_e2e_path_selection: true`（`self_ref`も必要）を指定すると、PRの変更ファイルに関係する`e2e_packages`の要素だけを実行する。
+
+- 要素に`paths`（globの配列）を足す。例: `{"dir":"app/voice-practice","paths":["shared/**","infra/bot-stack/functions/ai*.js"]}`
+- 次のどれかに当てはまる要素を実行する: 自身のdir配下の変更、`paths`に一致する変更、`paths`を持たない要素
+- `.github/workflows/`・ルートの`package.json`・`package-lock.json`の変更や、変更ファイルの取得失敗では、全要素を実行する
+- 選択結果は、`E2E対象の選択`ジョブのJob Summaryで確認できる
+- 実行しなかった要素は、ジョブ自体がmatrixに現れない。pushイベント（main）では選択せず、全要素を実行する
+
 ## 実例
 
 uchi-stock（`bamiyanapp/uchi-stock`、issue #412・PR #413）が単一アプリ構成の実装例。examination（`bamiyanapp/examination`、issue #687）が複数アプリ構成の実装例。

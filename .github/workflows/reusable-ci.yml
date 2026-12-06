@@ -50,6 +50,15 @@ on:
           指定したとき、ジョブ名は「フロントエンドE2Eテスト (dir)」になる。enable_e2e_testがtrueのときだけ有効。
         type: string
         default: ''
+      enable_e2e_path_selection:
+        description: >-
+          trueの場合、pull_requestで、変更ファイルに関係するE2Eパッケージだけを実行する
+          （bamiyanapp/dev-standards#1705）。本番APIの日次上限（AI呼び出し等）を、無関係なPRで消費しないための機能。
+          `e2e_packages`の各要素の`paths`（globの配列）に変更ファイルが一致したものと、自身のdir配下の変更があるもの、
+          `paths`を持たないものを実行する。`.github/workflows/`・ルートのpackage.json・package-lock.jsonの変更、
+          変更ファイルの取得失敗時は全て実行する。`self_ref`の指定も必要である。
+        type: boolean
+        default: false
       packages:
         description: >-
           frontend_dir/backend_dirによる固定2パッケージ構成の代わりに、matrix構成でlint/test/buildする
@@ -1288,6 +1297,42 @@ jobs:
         working-directory: ${{ matrix.package.dir }}
         run: npm run build
 
+  e2e-select:
+    name: "E2E対象の選択"
+    if: inputs.enable_e2e_test && inputs.enable_e2e_path_selection && inputs.e2e_packages != '' && inputs.self_ref != '' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      packages: ${{ steps.select.outputs.packages }}
+    steps:
+      - name: dev-standardsをチェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-actions
+      - name: 変更ファイルから実行するE2Eパッケージを選ぶ
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          E2E_PACKAGES: ${{ inputs.e2e_packages }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # 取得に失敗した場合は空のまま渡し、スクリプトが全要素を選ぶ（安全側）
+          CHANGED_FILES=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename' || true)
+          export CHANGED_FILES
+          selected=$(node .dev-standards-actions/scripts/select-e2e-packages.js)
+          echo "packages=${selected}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### E2E対象の選択"
+            echo '```json'
+            echo "${selected}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   frontend-e2e-test:
     # e2e_packagesが空（既定）なら、従来どおりfrontend_dir 1つだけを実行し、ジョブ名も変えない
     # （必須チェック名への影響を避ける）。指定したときは、要素ごとのmatrixで実行し、名前にdirを付ける（#1665）
@@ -1295,11 +1340,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.e2e_packages != '' && inputs.e2e_packages || format('[{{"dir":"{0}"}}]', inputs.frontend_dir)) }}
-    needs: [commitlint, detect-changes]
+        include: ${{ fromJSON(needs.e2e-select.outputs.packages || (inputs.e2e_packages != '' && inputs.e2e_packages || format('[{{"dir":"{0}"}}]', inputs.frontend_dir))) }}
+    needs: [commitlint, detect-changes, e2e-select]
     if: |
       always() &&
       inputs.enable_e2e_test &&
+      needs.e2e-select.outputs.packages != '[]' &&
       (!inputs.enable_path_filtering || inputs.packages != '' || needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true') &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
