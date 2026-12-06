@@ -1446,7 +1446,10 @@ jobs:
           node "$GITHUB_WORKSPACE/.dev-standards-actions/scripts/playwright-failure-summary.js" playwright-report/results.json e2e-failures.md
           if [ -s e2e-failures.md ]; then
             cat e2e-failures.md >> "$GITHUB_STEP_SUMMARY"
-            echo "has_failures=true" >> "$GITHUB_OUTPUT"
+            # flakyだけのときは、Job Summaryにだけ出し、PRコメントはしない（コメントが増えすぎるため）
+            if grep -q '^### E2Eテストの失敗' e2e-failures.md; then
+              echo "has_failures=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
       - name: E2Eの失敗の概要をプルリクエストへコメントする
         if: always() && steps.e2e-failures.outputs.has_failures == 'true' && github.event_name == 'pull_request'
