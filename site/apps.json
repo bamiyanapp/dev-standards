@@ -80,6 +80,15 @@
       "repoUrl": "https://github.com/uchi-stock/opinion-map",
       "loginRequired": false,
       "note": "参加者はログイン不要で投稿できる。管理画面（/admin）だけ、管理者の一覧に載ったGoogleアカウントでログインする。公開URLはCloudFrontのドメインで、deploy workflowで作成したスタックから得た。"
+    },
+    {
+      "id": "bird-finder",
+      "name": "bird-finder",
+      "description": "とりのめ",
+      "url": "https://uchi-stock.github.io/bird-finder/",
+      "repoUrl": "https://github.com/uchi-stock/bird-finder",
+      "loginRequired": false,
+      "note": null
     }
   ]
 }
