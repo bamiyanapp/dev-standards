@@ -1,3 +1,10 @@
+# [2.199.0](https://github.com/bamiyanapp/dev-standards/compare/v2.198.0...v2.199.0) (2026-12-10)
+
+
+### Features
+
+* **shared:** 運用アラームを、原因・影響・対応つきの日本語で通知する部品を足す ([#1727](https://github.com/bamiyanapp/dev-standards/issues/1727)) ([9585641](https://github.com/bamiyanapp/dev-standards/commit/9585641ccb6f11ad246234b5b701359bfb58af7b)), closes [#1724](https://github.com/bamiyanapp/dev-standards/issues/1724)
+
 # [2.198.0](https://github.com/bamiyanapp/dev-standards/compare/v2.197.0...v2.198.0) (2026-12-10)
 
 
