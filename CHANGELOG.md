@@ -1,3 +1,10 @@
+# [2.196.0](https://github.com/bamiyanapp/dev-standards/compare/v2.195.0...v2.196.0) (2026-12-10)
+
+
+### Features
+
+* **skills:** superpowersの5スキルを共通スキルとして取り込む ([#1719](https://github.com/bamiyanapp/dev-standards/issues/1719)) ([0b33172](https://github.com/bamiyanapp/dev-standards/commit/0b33172424d36e18d2419fc43cfda3722ffa637c)), closes [#1718](https://github.com/bamiyanapp/dev-standards/issues/1718)
+
 # [2.195.0](https://github.com/bamiyanapp/dev-standards/compare/v2.194.0...v2.195.0) (2026-12-06)
 
 
