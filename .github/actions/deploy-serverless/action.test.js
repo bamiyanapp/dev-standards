@@ -30,7 +30,8 @@ test("認証情報の検証が最初のstepで、どちらの認証情報も無�
 test("OIDCのstepは、role-to-assumeが指定されたときだけ動き、バージョンを固定している", () => {
   const oidc = stepByName(/OIDC/);
   assert.equal(oidc.if, "inputs.role-to-assume != ''");
-  assert.match(oidc.uses, /^aws-actions\/configure-aws-credentials@v\d+$/);
+  // バージョンのタグ（@v6）か、Renovateのpin（40桁のコミットSHA。末尾のコメントは、YAMLの解析で落ちる）のどちらでもよい
+  assert.match(oidc.uses, /^aws-actions\/configure-aws-credentials@(v\d+|[0-9a-f]{40})$/);
   assert.equal(oidc.with["role-to-assume"], "${{ inputs.role-to-assume }}");
   assert.equal(oidc.with["aws-region"], "${{ inputs.aws-region }}");
 });
