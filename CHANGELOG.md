@@ -1,3 +1,10 @@
+# [2.198.0](https://github.com/bamiyanapp/dev-standards/compare/v2.197.0...v2.198.0) (2026-12-10)
+
+
+### Features
+
+* **shared:** serverError の message を、呼び出し側で差し替えられるようにする ([#1726](https://github.com/bamiyanapp/dev-standards/issues/1726)) ([523b182](https://github.com/bamiyanapp/dev-standards/commit/523b182c5315645dddba0920ac89607e1cefa3e6)), closes [#1723](https://github.com/bamiyanapp/dev-standards/issues/1723) [#1724](https://github.com/bamiyanapp/dev-standards/issues/1724)
+
 # [2.197.0](https://github.com/bamiyanapp/dev-standards/compare/v2.196.0...v2.197.0) (2026-12-10)
 
 
