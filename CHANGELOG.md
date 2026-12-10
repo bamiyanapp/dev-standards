@@ -1,3 +1,10 @@
+# [2.197.0](https://github.com/bamiyanapp/dev-standards/compare/v2.196.0...v2.197.0) (2026-12-10)
+
+
+### Features
+
+* **ci:** reusable-ciのE2E matrixに、並列数の上限（e2e_max_parallel）を足す ([#1722](https://github.com/bamiyanapp/dev-standards/issues/1722)) ([f864280](https://github.com/bamiyanapp/dev-standards/commit/f86428056de0fa39a6aff9d69f7f6a46e54ee5a7)), closes [#1721](https://github.com/bamiyanapp/dev-standards/issues/1721)
+
 # [2.196.0](https://github.com/bamiyanapp/dev-standards/compare/v2.195.0...v2.196.0) (2026-12-10)
 
 
