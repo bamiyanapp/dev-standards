@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 "use strict";
 
+const { checkSkillsLock } = require("./skills-lock.js");
+
 const fs = require("fs");
 const path = require("path");
 
@@ -146,6 +148,7 @@ validateClaudeMd();
 validateCommitlintConfig();
 const skillDirNames = validateSkills();
 validateSkillsSectionDrift(skillDirNames);
+errors.push(...checkSkillsLock());
 
 if (errors.length > 0) {
   console.error("検証エラー:");
