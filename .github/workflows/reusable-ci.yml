@@ -50,6 +50,14 @@ on:
           指定したとき、ジョブ名は「フロントエンドE2Eテスト (dir)」になる。enable_e2e_testがtrueのときだけ有効。
         type: string
         default: ''
+      e2e_max_parallel:
+        description: >-
+          `e2e_packages`のmatrixで、同時に実行するE2Eジョブの上限（bamiyanapp/dev-standards#1721）。
+          0（既定）は、制限なし。本番APIを叩くE2Eを、多数のアプリで並列に実行すると、AWS Lambdaの同時実行の
+          上限（新しいアカウントは10）を超え、呼び出しが拒否され（Throttles）、API Gatewayが5xxを返すことがある。
+          その場合に、小さい値（例: 3）を指定して、並列数を絞る。AWSの上限の引き上げが、根本の対策
+        type: number
+        default: 0
       enable_e2e_path_selection:
         description: >-
           trueの場合、pull_requestで、変更ファイルに関係するE2Eパッケージだけを実行する
@@ -1339,6 +1347,8 @@ jobs:
     name: "フロントエンドE2Eテスト${{ inputs.e2e_packages != '' && format(' ({0})', matrix.dir) || '' }}"
     strategy:
       fail-fast: false
+      # 0（既定）は制限なし（matrixの最大数256）。1以上なら、同時に実行するジョブをその数に絞る（#1721）
+      max-parallel: ${{ inputs.e2e_max_parallel > 0 && inputs.e2e_max_parallel || 256 }}
       matrix:
         include: ${{ fromJSON(needs.e2e-select.outputs.packages || (inputs.e2e_packages != '' && inputs.e2e_packages || format('[{{"dir":"{0}"}}]', inputs.frontend_dir))) }}
     needs: [commitlint, detect-changes, e2e-select]
