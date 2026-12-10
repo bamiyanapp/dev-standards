@@ -153,6 +153,8 @@ module.exports = (serverless) =>
 
 ## 通知先
 
+- 日本語で、原因・影響・対応に分けて通知したい場合は、[`ops-alert-guide-pattern.md`](ops-alert-guide-pattern.md)を使う
+
 - LINE公式アカウントを用意できるまでの暫定として、SNSのEmail購読を使える。**確認メールのリンクを開くまで、購読は有効にならない**。デプロイが成功しても、通知が届くことは意味しない
 - 本番の通知先は、運用監視専用のLINE Botである（次の節）
 
