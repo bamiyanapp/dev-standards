@@ -121,6 +121,11 @@ Claudeは開始時および中断復帰時に以下を把握する。
 - **minimal-fix**: 範囲が明確な問題（CIの失敗、レビュアーのコメント、タイポ等）に対する最小限のコード修正
 - **dev-standards-adoption**: dev-standardsの直近の更新（CHANGELOG）を読み、参照側プロダクトで対応が必要なものを洗い出す。対応が要るものはIssue化する。「dev-standardsの更新を踏まえて改善点を挙げて」と依頼されたときに使う
 - **pr-sweep**: 対象リポジトリのopen PRを横断的に巡回し、コンフリクトを解消し放置PRを報告する。Dependency Dashboardの「PR Closed (Blocked)」節（Renovateが恒久的に提案を止めた更新）も一覧化して報告する。さらに、抑制中パッケージへ後からCVEが検知されていないかを突き合わせて報告する。`/loop`での定期実行を想定する
+- **systematic-debugging**: バグ・テスト失敗・想定外の挙動で、修正の前に、根本原因を調べる手順（外部: obra/superpowers）
+- **test-driven-development**: 機能・バグ修正の実装の前に、失敗するテストを先に書く手順（外部: obra/superpowers）
+- **verification-before-completion**: 完了・修正済み・テスト通過と言う前に、検証コマンドを実行し、出力を確認する手順（外部: obra/superpowers）
+- **receiving-code-review**: レビューの指摘を、実装する前に、技術的に検証して受け止める手順（外部: obra/superpowers）
+- **dispatching-parallel-agents**: 共有状態・順序依存の無い、2つ以上の独立したタスクを、並列のエージェントへ振り分ける手順（外部: obra/superpowers）
 
 # 主要ドキュメント
 

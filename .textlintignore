@@ -4,3 +4,11 @@ CHANGELOG.md
 # Anthropicが提供する汎用skillテンプレートをそのまま採用しており、英語で記述されている。
 # 日本語文章向けのtextlintルールはそもそも対象外（issue #433）
 .claude/skills/planning-and-task-breakdown/SKILL.md
+
+# 外部（obra/superpowers）から無改変で取り込んだスキル。英語で記述されている（dev-standards#1718、docs/external-skills.md）。
+# 無改変で保つため（skills-lock.jsonのハッシュ）、日本語向けのtextlintルールの対象外にする
+.claude/skills/systematic-debugging/**
+.claude/skills/test-driven-development/**
+.claude/skills/verification-before-completion/**
+.claude/skills/receiving-code-review/**
+.claude/skills/dispatching-parallel-agents/**
