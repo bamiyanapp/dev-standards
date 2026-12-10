@@ -42,11 +42,14 @@ function tooManyRequests(origin, message) {
   return jsonResponse(origin, 429, { message });
 }
 
-function serverError(origin, error, { includeMessage = false } = {}) {
+// 500応答。bodyのmessageは、既定では英語の "Internal Server Error"。
+// 利用者に見える文言を日本語にしたい参照側は、messageで差し替える（dev-standards#1723）。
+// 既定は変えないため、既存の呼び出しの挙動は変わらない
+const DEFAULT_SERVER_ERROR_MESSAGE = "Internal Server Error";
+
+function serverError(origin, error, { includeMessage = false, message = DEFAULT_SERVER_ERROR_MESSAGE } = {}) {
   console.error(error);
-  const body = includeMessage
-    ? { message: "Internal Server Error", error: error.message }
-    : { message: "Internal Server Error" };
+  const body = includeMessage ? { message, error: error.message } : { message };
   return jsonResponse(origin, 500, body);
 }
 
