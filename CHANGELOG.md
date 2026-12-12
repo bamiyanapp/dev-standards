@@ -1,3 +1,10 @@
+## [2.199.1](https://github.com/bamiyanapp/dev-standards/compare/v2.199.0...v2.199.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* 共有Renovateプリセットにsemanticcommitsを追加する ([#1738](https://github.com/bamiyanapp/dev-standards/issues/1738)) ([66facad](https://github.com/bamiyanapp/dev-standards/commit/66facad869bf5f8e4e155896d305303c602b85c0)), closes [#1733](https://github.com/bamiyanapp/dev-standards/issues/1733) [#1737](https://github.com/bamiyanapp/dev-standards/issues/1737)
+
 # [2.199.0](https://github.com/bamiyanapp/dev-standards/compare/v2.198.0...v2.199.0) (2026-12-10)
 
 
