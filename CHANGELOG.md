@@ -1,3 +1,10 @@
+## [2.199.2](https://github.com/bamiyanapp/dev-standards/compare/v2.199.1...v2.199.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* reusable-ciのPRタイトル検証を現在のタイトルで行う ([#1740](https://github.com/bamiyanapp/dev-standards/issues/1740)) ([729a065](https://github.com/bamiyanapp/dev-standards/commit/729a065bfb4c83da95f771f842c22c03629bb648)), closes [#1733](https://github.com/bamiyanapp/dev-standards/issues/1733) [#1737](https://github.com/bamiyanapp/dev-standards/issues/1737) [#1739](https://github.com/bamiyanapp/dev-standards/issues/1739)
+
 ## [2.199.1](https://github.com/bamiyanapp/dev-standards/compare/v2.199.0...v2.199.1) (2026-12-12)
 
 
