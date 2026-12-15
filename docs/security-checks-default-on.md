@@ -47,6 +47,20 @@
 導入時は`warn`で始め、指摘を直してから`fail`へ切り替える。
 dev-standards自身は、`fail`で動かしている。
 
+## npmのインストールスクリプト
+
+npmの依存パッケージは、インストール時に、任意のコードを実行できる（`preinstall`・`install`・`postinstall`）。
+Shai-Huludのような、npm経由の感染は、この経路を使う。
+`npm_ignore_scripts: true`にすると、CIの`npm ci`で、このスクリプトを実行しない（[#1757](https://github.com/bamiyanapp/dev-standards/issues/1757)）。
+
+- 既定は`false`である。既存の参照側の動作は、変わらない
+- 新規プロジェクトは、`true`で始める
+- 既存の参照側は、`true`にして、CIが通るかを確かめる。ネイティブのビルドが要るパッケージは、失敗しうる
+- 失敗したら、`false`へ戻す。必要なパッケージだけを、別のステップで、明示的にビルドする
+- ローカルでも、`.npmrc`に`ignore-scripts=true`を書くと、同じ効果がある
+
+dev-standards自身は、`true`で動かしている。
+
 ## 新規プロジェクト
 
 新規プロジェクトの`ci.yml`は、次の入力を最初から`true`にして始める。
@@ -60,6 +74,7 @@ dev-standards自身は、`fail`で動かしている。
       enable_workflow_security_check: true
       enable_eslint_rules_check: true
       enable_agent_config_check: true
+      npm_ignore_scripts: true
       enable_security_headers_check: true
       enable_iac_check: true
       enable_iam_actions_check: true

@@ -481,6 +481,16 @@ on:
           導入時は`warn`で始め、現状値を上限にして段階的に下げてから、`fail`へ切り替える。
         type: string
         default: "warn"
+      npm_ignore_scripts:
+        description: >-
+          `npm ci`・`npm install`のライフサイクルスクリプト（preinstall・install・postinstall等）を、
+          実行しないかどうか（bamiyanapp/dev-standards#1757）。`true`は、依存パッケージが、インストール時に
+          任意のコードを実行する経路を、閉じる（Shai-Huludのようなnpm経由の感染への対策）。
+          既定は、既存の参照側を壊さないため`false`である。新規プロジェクトは、`true`で始めることを推奨する。
+          スクリプトが要るパッケージ（ネイティブのビルド等）は、`true`にするとビルドが失敗しうる。
+          その場合は、`false`のまま、docs/security-checks-default-on.mdの手順で、要否を確かめる。
+        type: boolean
+        default: false
       enable_agent_config_check:
         description: >-
           PRがAIコーディングツールの設定ファイル（`.claude/`・`.mcp.json`・`.cursor/`・`.gemini/`・
@@ -705,6 +715,10 @@ on:
 concurrency:
   group: ci-${{ github.repository }}-${{ github.ref }}-${{ inputs.frontend_dir }}
   cancel-in-progress: true
+
+# 依存パッケージのインストールスクリプトを実行しない（npm_ignore_scriptsがtrueのとき）
+env:
+  NPM_CONFIG_IGNORE_SCRIPTS: ${{ inputs.npm_ignore_scripts }}
 
 jobs:
   # commitlintジョブは実際のコミットメッセージ検証の前に、Node.jsセットアップ・
