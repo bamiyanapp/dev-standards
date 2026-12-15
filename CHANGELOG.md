@@ -1,3 +1,10 @@
+## [2.204.2](https://github.com/bamiyanapp/dev-standards/compare/v2.204.1...v2.204.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ci:** runステップの式展開を、env経由へ直す（zizmor template-injection） ([#1776](https://github.com/bamiyanapp/dev-standards/issues/1776)) ([f89c366](https://github.com/bamiyanapp/dev-standards/commit/f89c366cda953ffce25e2e274a19f649a0a1ad6f)), closes [#1682](https://github.com/bamiyanapp/dev-standards/issues/1682) [#1752](https://github.com/bamiyanapp/dev-standards/issues/1752) [#1753](https://github.com/bamiyanapp/dev-standards/issues/1753) [#1760](https://github.com/bamiyanapp/dev-standards/issues/1760) [#1763](https://github.com/bamiyanapp/dev-standards/issues/1763) [#1754](https://github.com/bamiyanapp/dev-standards/issues/1754) [#1756](https://github.com/bamiyanapp/dev-standards/issues/1756) [#1757](https://github.com/bamiyanapp/dev-standards/issues/1757) [#1772](https://github.com/bamiyanapp/dev-standards/issues/1772) [#1637](https://github.com/bamiyanapp/dev-standards/issues/1637) [#1775](https://github.com/bamiyanapp/dev-standards/issues/1775)
+
 ## [2.204.1](https://github.com/bamiyanapp/dev-standards/compare/v2.204.0...v2.204.1) (2026-12-15)
 
 
