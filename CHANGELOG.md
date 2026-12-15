@@ -1,3 +1,10 @@
+# [2.201.0](https://github.com/bamiyanapp/dev-standards/compare/v2.200.0...v2.201.0) (2026-12-15)
+
+
+### Features
+
+* **ci:** AI設定ファイルの変更を検知するjobをreusable-ciへ追加する ([#1759](https://github.com/bamiyanapp/dev-standards/issues/1759)) ([336e0d5](https://github.com/bamiyanapp/dev-standards/commit/336e0d5a396af09a940030644e6a725cdf274983)), closes [#1682](https://github.com/bamiyanapp/dev-standards/issues/1682) [#1752](https://github.com/bamiyanapp/dev-standards/issues/1752) [#1753](https://github.com/bamiyanapp/dev-standards/issues/1753)
+
 # [2.200.0](https://github.com/bamiyanapp/dev-standards/compare/v2.199.2...v2.200.0) (2026-12-15)
 
 
