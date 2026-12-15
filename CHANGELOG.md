@@ -1,3 +1,10 @@
+## [2.204.1](https://github.com/bamiyanapp/dev-standards/compare/v2.204.0...v2.204.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **actions:** npm_ignore_scripts有効時も、mermaid図のactionの依存は、スクリプトを実行する ([#1773](https://github.com/bamiyanapp/dev-standards/issues/1773)) ([cae6d7a](https://github.com/bamiyanapp/dev-standards/commit/cae6d7aab3fcb9b4f64602cd458d9d55d767a366)), closes [#1682](https://github.com/bamiyanapp/dev-standards/issues/1682) [#1752](https://github.com/bamiyanapp/dev-standards/issues/1752) [#1753](https://github.com/bamiyanapp/dev-standards/issues/1753) [#1760](https://github.com/bamiyanapp/dev-standards/issues/1760) [#1763](https://github.com/bamiyanapp/dev-standards/issues/1763) [#1754](https://github.com/bamiyanapp/dev-standards/issues/1754) [#1756](https://github.com/bamiyanapp/dev-standards/issues/1756) [#1757](https://github.com/bamiyanapp/dev-standards/issues/1757) [#1772](https://github.com/bamiyanapp/dev-standards/issues/1772)
+
 # [2.204.0](https://github.com/bamiyanapp/dev-standards/compare/v2.203.0...v2.204.0) (2026-12-15)
 
 
