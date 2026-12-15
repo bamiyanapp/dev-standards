@@ -47,7 +47,9 @@ runs:
     - name: Build
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: ${{ inputs.build-command }}
+      run: eval "${INPUTS_BUILD_COMMAND}"
+      env:
+        INPUTS_BUILD_COMMAND: ${{ inputs.build-command }}
     # artifact名にrun_attemptを含める。既定の名前（github-pages）のままだと、「失敗したジョブを再実行」で
     # ビルドからやり直したときに、同じrunへ同名のartifactが2つできる。deploy-pagesが
     # 「Multiple artifacts named "github-pages" were unexpectedly found」で失敗し、以降そのrunは

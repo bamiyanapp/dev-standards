@@ -93,7 +93,9 @@ jobs:
 
       - name: deprecatedな依存パッケージをスキャンする
         id: scan
-        run: node .dev-standards-actions/scripts/dependency-deprecation-scan.js "${{ inputs.lockfile_path }}" "${{ inputs.direct_only }}" > /tmp/deprecation-scan.json
+        run: node .dev-standards-actions/scripts/dependency-deprecation-scan.js "${INPUTS_LOCKFILE_PATH}" "${{ inputs.direct_only }}" > /tmp/deprecation-scan.json
+        env:
+          INPUTS_LOCKFILE_PATH: ${{ inputs.lockfile_path }}
 
       # issue #1172。issue検索・作成/更新/クローズの制御フロー自体は
       # reusable-dependency-full-scan.yml・reusable-runtime-version-scan.ymlと
@@ -154,5 +156,7 @@ jobs:
           {
             echo "## 依存パッケージdeprecatedスキャン 実行結果"
             echo ""
-            echo "検知件数: $([ "${{ steps.scan.outputs.has_deprecated }}" = "true" ] && echo "1件以上" || echo "0件")"
+            echo "検知件数: $([ "${STEPS_SCAN_OUTPUTS_HAS_DEPRECATED}" = "true" ] && echo "1件以上" || echo "0件")"
           } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          STEPS_SCAN_OUTPUTS_HAS_DEPRECATED: ${{ steps.scan.outputs.has_deprecated }}

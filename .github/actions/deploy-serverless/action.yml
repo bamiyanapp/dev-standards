@@ -149,17 +149,19 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
-        if [ "${{ inputs.raise-fd-limit }}" = "true" ]; then
+        if [ "${INPUTS_RAISE_FD_LIMIT}" = "true" ]; then
           echo "file descriptor limits: soft=$(ulimit -Sn) hard=$(ulimit -Hn)"
           ulimit -n "$(ulimit -Hn)"
           echo "file descriptor limit after adjustment: $(ulimit -n)"
         fi
-        ${{ inputs.deploy-command }}
+        eval "${INPUTS_DEPLOY_COMMAND}"
       env:
         # OIDC（role-to-assume指定）のときは、configure-aws-credentialsがjobの環境変数へ書いた
         # 一時クレデンシャルを、空のアクセスキーで上書きしないよう、そのまま引き継ぐ
         AWS_ACCESS_KEY_ID: ${{ inputs.role-to-assume == '' && inputs.aws-access-key-id || env.AWS_ACCESS_KEY_ID }}
         AWS_SECRET_ACCESS_KEY: ${{ inputs.role-to-assume == '' && inputs.aws-secret-access-key || env.AWS_SECRET_ACCESS_KEY }}
+        INPUTS_RAISE_FD_LIMIT: ${{ inputs.raise-fd-limit }}
+        INPUTS_DEPLOY_COMMAND: ${{ inputs.deploy-command }}
     - name: デプロイ後に疎通確認する
       if: inputs.smoke-test-url != ''
       shell: bash

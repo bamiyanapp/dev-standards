@@ -2082,11 +2082,11 @@ jobs:
       - name: jscpdを実行する（コード重複チェック）
         run: |
           IGNORE="**/*.test.js,**/*.test.jsx,**/*.test.ts,**/*.test.tsx,**/*.spec.js,**/*.spec.jsx,**/*.spec.ts,**/*.spec.tsx,**/e2e/**"
-          SYNC_MANIFEST_IGNORE="${{ steps.sync-manifest-excludes.outputs.ignore }}"
+          SYNC_MANIFEST_IGNORE="${STEPS_SYNC_MANIFEST_EXCLUDES_OUTPUTS_IGNORE}"
           if [ -n "$SYNC_MANIFEST_IGNORE" ]; then
             IGNORE="$IGNORE,$SYNC_MANIFEST_IGNORE"
           fi
-          NON_SHARED_IGNORE="${{ steps.dev-standards-non-shared-excludes.outputs.ignore }}"
+          NON_SHARED_IGNORE="${STEPS_DEV_STANDARDS_NON_SHARED_EXCLUDES_OUTPUTS_IGNORE}"
           if [ -n "$NON_SHARED_IGNORE" ]; then
             IGNORE="$IGNORE,$NON_SHARED_IGNORE"
           fi
@@ -2096,6 +2096,9 @@ jobs:
             -r markdown,console \
             -o ./jscpd-report \
             ${{ inputs.duplication_threshold > 0 && format('-t {0}', inputs.duplication_threshold) || '' }}
+        env:
+          STEPS_SYNC_MANIFEST_EXCLUDES_OUTPUTS_IGNORE: ${{ steps.sync-manifest-excludes.outputs.ignore }}
+          STEPS_DEV_STANDARDS_NON_SHARED_EXCLUDES_OUTPUTS_IGNORE: ${{ steps.dev-standards-non-shared-excludes.outputs.ignore }}
       - name: 重複レポートをJob Summaryへ表示する
         if: always()
         run: |
@@ -2150,7 +2153,7 @@ jobs:
           node-version: "26"
       - name: jscpdを実行する（ドキュメント重複チェック）
         run: |
-          mapfile -t patterns < <(printf '%s' "${{ inputs.doc_duplication_paths }}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
+          mapfile -t patterns < <(printf '%s' "${INPUTS_DOC_DUPLICATION_PATHS}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
           if [ ${#patterns[@]} -eq 0 ]; then
             echo "doc_duplication_paths is empty; nothing to check."
             exit 0
@@ -2177,6 +2180,8 @@ jobs:
           npx --yes jscpd@5 "${targets[@]}" \
             -o ./jscpd-doc-report \
             ${{ inputs.doc_duplication_threshold > 0 && format('-t {0}', inputs.doc_duplication_threshold) || '' }}
+        env:
+          INPUTS_DOC_DUPLICATION_PATHS: ${{ inputs.doc_duplication_paths }}
       - name: ドキュメント重複レポートをJob Summaryへ表示する
         if: always()
         run: |
@@ -2293,10 +2298,10 @@ jobs:
       - name: dependency-cruiserを実行する（アーキテクチャチェック）
         run: |
           targets=()
-          [ -d "${{ inputs.frontend_dir }}" ] && targets+=("${{ inputs.frontend_dir }}")
-          [ -d "${{ inputs.backend_dir }}" ] && targets+=("${{ inputs.backend_dir }}")
+          [ -d "${INPUTS_FRONTEND_DIR}" ] && targets+=("${INPUTS_FRONTEND_DIR}")
+          [ -d "${INPUTS_BACKEND_DIR}" ] && targets+=("${INPUTS_BACKEND_DIR}")
           if [ ${#targets[@]} -eq 0 ]; then
-            echo "Neither ${{ inputs.frontend_dir }}/ nor ${{ inputs.backend_dir }}/ exists; nothing to check."
+            echo "Neither ${INPUTS_FRONTEND_DIR}/ nor ${INPUTS_BACKEND_DIR}/ exists; nothing to check."
             exit 0
           fi
           # issue #1269: npxのデフォルト環境にtypescriptが入っていないと、
@@ -2312,6 +2317,9 @@ jobs:
             fi
           fi
           npx --yes -p typescript@5 -p dependency-cruiser@16 depcruise --config dependency-cruiser.config.cjs --output-type err "${targets[@]}"
+        env:
+          INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
+          INPUTS_BACKEND_DIR: ${{ inputs.backend_dir }}
 
   # ESLint・stylelintはコード（JS/CSS）向け、CodeQLはセキュリティ向けの静的解析であるのに
   # 対し、Markdownドキュメント（docs/*.md等）の日本語文章そのものの品質（文体の不統一・
@@ -2357,13 +2365,15 @@ jobs:
           node-version: "26"
       - name: textlintを実行する
         run: |
-          mapfile -t targets < <(printf '%s' "${{ inputs.text_lint_paths }}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
+          mapfile -t targets < <(printf '%s' "${INPUTS_TEXT_LINT_PATHS}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
           if [ ${#targets[@]} -eq 0 ]; then
             echo "text_lint_paths is empty; nothing to lint."
             exit 0
           fi
           npx --yes -p textlint@15.8.0 -p textlint-rule-preset-ja-technical-writing@12.0.2 \
             textlint --rulesdir textlint-rules --config textlint.config.cjs "${targets[@]}"
+        env:
+          INPUTS_TEXT_LINT_PATHS: ${{ inputs.text_lint_paths }}
 
   # Markdownドキュメント間の相対リンク（例: [xxx](docs/foo.md)）が実際に存在する
   # ファイルを指しているかを検証する仕組みが無く、ドキュメントのリファクタリング・
@@ -2407,7 +2417,7 @@ jobs:
       - name: markdown-link-checkを実行する
         shell: bash
         run: |
-          mapfile -t patterns < <(printf '%s' "${{ inputs.dead_link_check_paths }}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
+          mapfile -t patterns < <(printf '%s' "${INPUTS_DEAD_LINK_CHECK_PATHS}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
           if [ ${#patterns[@]} -eq 0 ]; then
             echo "dead_link_check_paths is empty; nothing to check."
             exit 0
@@ -2437,6 +2447,8 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+        env:
+          INPUTS_DEAD_LINK_CHECK_PATHS: ${{ inputs.dead_link_check_paths }}
 
   # dead-link-check（リンク先が実在するか）とは逆方向の検証。入口ドキュメント
   # （doc_reachability_entry_points）からMarkdownリンクを辿って到達できる
@@ -3148,11 +3160,13 @@ jobs:
             echo "## シークレットスキャン"
             echo ""
             if [ "${{ steps.gitleaks.outcome }}" = "success" ]; then
-              echo "検知対象コミット数: ${{ steps.gitleaks.outputs.scanned_commit_count }}件。シークレットは検知されませんでした。"
+              echo "検知対象コミット数: ${STEPS_GITLEAKS_OUTPUTS_SCANNED_COMMIT_COUNT}件。シークレットは検知されませんでした。"
             else
               echo "シークレットが検知されました。詳細はこのジョブのログを確認してください（本文はredact済み）。"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          STEPS_GITLEAKS_OUTPUTS_SCANNED_COMMIT_COUNT: ${{ steps.gitleaks.outputs.scanned_commit_count }}
 
   # GitHubのMarkdownビューア自体は```mermaid```フェンスをネイティブにレンダリングするが、
   # PR差分ビュー・GitHub CLI/API経由でのファイル取得等では単なるテキストとして表示され
@@ -3566,7 +3580,7 @@ jobs:
             {
               echo "size-limitの実行に失敗した（設定ファイル未配置、またはビルド成果物が存在しない可能性がある）。"
               echo ""
-              echo "参照側リポジトリの\`${{ inputs.frontend_dir }}\`配下に\`size-limit\`パッケージと計測対象を宣言する設定（package.jsonのsize-limitフィールド等）を用意すること。"
+              echo "参照側リポジトリの\`${INPUTS_FRONTEND_DIR}\`配下に\`size-limit\`パッケージと計測対象を宣言する設定（package.jsonのsize-limitフィールド等）を用意すること。"
             } >> /tmp/bundle-size-summary.md
           else
             {
@@ -3585,6 +3599,8 @@ jobs:
             " >> /tmp/bundle-size-summary.md
           fi
           cat /tmp/bundle-size-summary.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
 
       # package-lock.json変更が無い等、無関係なPRへ毎回コメントが付く煩わしさを避けるため、
       # frontendの変更が無いPRでは本jobのif条件（detect-changes.outputs.frontend）で
@@ -3735,9 +3751,9 @@ jobs:
             {
               echo "Lighthouse CIの実行に失敗した（設定ファイル未配置の可能性がある）。"
               echo ""
-              echo "参照側リポジトリの\`${{ inputs.frontend_dir }}\`配下に\`@lhci/cli\`パッケージと\`lighthouserc.json\`（計測対象URL・起動コマンド・assertions）を用意すること。"
+              echo "参照側リポジトリの\`${INPUTS_FRONTEND_DIR}\`配下に\`@lhci/cli\`パッケージと\`lighthouserc.json\`（計測対象URL・起動コマンド・assertions）を用意すること。"
             } >> /tmp/lighthouse-summary.md
-          elif [ -z "${{ inputs.self_ref }}" ]; then
+          elif [ -z "${INPUTS_SELF_REF}" ]; then
             {
               echo "<details>"
               echo "<summary>生ログを表示</summary>"
@@ -3761,6 +3777,9 @@ jobs:
             } >> /tmp/lighthouse-summary.md
           fi
           cat /tmp/lighthouse-summary.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
+          INPUTS_SELF_REF: ${{ inputs.self_ref }}
 
       # frontendの変更が無いPRでは本jobのif条件（detect-changes.outputs.frontend）で
       # そもそもスキップされる。実行された場合は常に結果をコメントする
@@ -3918,12 +3937,14 @@ jobs:
         continue-on-error: true
         run: |
           git fetch --depth 1 origin ${{ github.event.pull_request.base.sha }}
-          echo '${{ steps.gate.outputs.action_files }}' > /tmp/gh-actions-changed-files.json
+          echo "${STEPS_GATE_OUTPUTS_ACTION_FILES}" > /tmp/gh-actions-changed-files.json
           while IFS= read -r file; do
             [ -z "$file" ] && continue
             mkdir -p "/tmp/gh-actions-base/$(dirname "$file")"
             git show "${{ github.event.pull_request.base.sha }}:$file" > "/tmp/gh-actions-base/$file" 2>/dev/null || true
           done < <(jq -r '.[]' /tmp/gh-actions-changed-files.json)
+        env:
+          STEPS_GATE_OUTPUTS_ACTION_FILES: ${{ steps.gate.outputs.action_files }}
 
       # scripts/dependency-update-info.js・dependency-risk-ci-results.js・
       # consumer-repositories.js・github-actions-update-info.js・
@@ -4177,6 +4198,8 @@ jobs:
         continue-on-error: true
         env:
           MULTI_LOCKFILE: ${{ steps.gate.outputs.multi_lockfile }}
+          INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
+          INPUTS_BACKEND_DIR: ${{ inputs.backend_dir }}
         run: |
           if [ "$MULTI_LOCKFILE" = "true" ]; then
             # issue #1381: 複数のlockfileを持つ構成では、直接依存が更新されたlockfileのディレクトリだけ
@@ -4190,8 +4213,8 @@ jobs:
           if [ "${{ inputs.workspaces }}" = "true" ]; then
             npm ci
           else
-            [ -f "${{ inputs.frontend_dir }}/package-lock.json" ] && npm ci --prefix "${{ inputs.frontend_dir }}"
-            [ -f "${{ inputs.backend_dir }}/package-lock.json" ] && npm ci --prefix "${{ inputs.backend_dir }}"
+            [ -f "${INPUTS_FRONTEND_DIR}/package-lock.json" ] && npm ci --prefix "${INPUTS_FRONTEND_DIR}"
+            [ -f "${INPUTS_BACKEND_DIR}/package-lock.json" ] && npm ci --prefix "${INPUTS_BACKEND_DIR}"
           fi
       - name: ブラスト半径判定用にdependency-cruiserを実行する
         id: blast-radius-cruise
@@ -4199,6 +4222,8 @@ jobs:
         continue-on-error: true
         env:
           MULTI_LOCKFILE: ${{ steps.gate.outputs.multi_lockfile }}
+          INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
+          INPUTS_BACKEND_DIR: ${{ inputs.backend_dir }}
         run: |
           if [ "$MULTI_LOCKFILE" = "true" ]; then
             # issue #1381: ディレクトリごとにdependency-cruiserを実行し、modulesを連結する。
@@ -4213,8 +4238,8 @@ jobs:
             exit 0
           fi
           targets=()
-          [ -d "${{ inputs.frontend_dir }}" ] && targets+=("${{ inputs.frontend_dir }}")
-          [ -d "${{ inputs.backend_dir }}" ] && targets+=("${{ inputs.backend_dir }}")
+          [ -d "${INPUTS_FRONTEND_DIR}" ] && targets+=("${INPUTS_FRONTEND_DIR}")
+          [ -d "${INPUTS_BACKEND_DIR}" ] && targets+=("${INPUTS_BACKEND_DIR}")
           if [ ${#targets[@]} -eq 0 ]; then
             echo '{"modules":[]}' > /tmp/depcruise-output.json
             exit 0
@@ -4319,7 +4344,8 @@ jobs:
           CI_RESULT_FRONTEND_E2E_TEST: ${{ needs.frontend-e2e-test.result }}
           CI_RESULT_ARCHITECTURE_CHECK: ${{ needs.architecture-check.result }}
           CI_RESULT_DUPLICATION_CHECK: ${{ needs.duplication-check.result }}
-        run: node .dev-standards-actions/scripts/dependency-risk-classifier.js /tmp/dependency-update-info.json /tmp/vulnerability-info.json /tmp/exploit-info.json "${{ steps.fanout.outputs.count }}" /tmp/package-anomaly-info.json /tmp/maintainer-anomaly-info.json /tmp/blast-radius-info.json /tmp/deprecation-info.json > /tmp/risk-classification.json
+          STEPS_FANOUT_OUTPUTS_COUNT: ${{ steps.fanout.outputs.count }}
+        run: node .dev-standards-actions/scripts/dependency-risk-classifier.js /tmp/dependency-update-info.json /tmp/vulnerability-info.json /tmp/exploit-info.json "${STEPS_FANOUT_OUTPUTS_COUNT}" /tmp/package-anomaly-info.json /tmp/maintainer-anomaly-info.json /tmp/blast-radius-info.json /tmp/deprecation-info.json > /tmp/risk-classification.json
 
       # issue #666: package-lock.jsonの変更・GitHub Actions参照の変更のいずれか一方
       # だけが存在するPRでもコメントを投稿できるよう、gate自体（should_run）で判定する
