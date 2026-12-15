@@ -33,4 +33,5 @@
 - `.github/actions/verify-security-headers/`: 本番のヘッダーを実測する（[`docs/security-headers-pattern.md`](security-headers-pattern.md)、#1615）
 - `templates/SECURITY.md`: 新規リポジトリへコピーするSECURITY.mdの雛形（[`docs/repository-security-settings.md`](repository-security-settings.md)、#1618）
 - `templates/CODEOWNERS`: 新規リポジトリへコピーするCODEOWNERSの雛形。AI設定・CI・依存更新の経路を保護する（[`docs/repository-security-settings.md`](repository-security-settings.md)、#1752）
+- `scripts/check-agent-config.js`: PRによるAI設定ファイルの変更を検知する（[`docs/repository-security-settings.md`](repository-security-settings.md)、#1753）。`reusable-ci.yml`の`enable_agent_config_check`で使う。変更の一覧を、警告として出す。追加された行にhooksや権限のバイパス等があれば、失敗にする。
 - `.github/actions/generate-dev-standards-version-doc/`: 採用中バージョンをREADME等へ表示する複合action（issue #1197）。`.github/workflows/*.yml`内の`uses:`参照を走査する。対象Markdownファイル内のマーカー（`<!-- dev-standards-version:start -->`〜`<!-- dev-standards-version:end -->`）間へ書き込む。`markdown-path`（既定`README.md`）・`workflows-dir`（既定`.github/workflows`）を入力に取る。バージョンが複数混在する場合は不一致の旨を明示する。karuta issue #1898/#1899の実装を一般化したものである。

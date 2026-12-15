@@ -473,6 +473,23 @@ on:
           導入時は`warn`で始め、現状値を上限にして段階的に下げてから、`fail`へ切り替える。
         type: string
         default: "warn"
+      enable_agent_config_check:
+        description: >-
+          PRがAIコーディングツールの設定ファイル（`.claude/`・`.mcp.json`・`.cursor/`・`.gemini/`・
+          `.vscode/`・`CLAUDE.md`・`AGENTS.md`・`GEMINI.md`）を変更していないかを検知する
+          `agent-config-check` jobを実行するかどうか（bamiyanapp/dev-standards#1753）。
+          `self_ref`の指定も必要である。変更されたファイルは、常に警告として出す。
+          追加された行に、hooks・MCPサーバー・権限のバイパス・広すぎる許可・取得して実行する形・
+          不可視文字があれば、`agent_config_check_mode: fail`のとき失敗にする。
+          AI Hulud（AIツールの設定ファイルを改ざんする攻撃）への対策である。
+        type: boolean
+        default: false
+      agent_config_check_mode:
+        description: >-
+          `warn`は、危険な内容があっても失敗にせず、警告だけを出す。`fail`は、あれば失敗にする。
+          危険な内容は、追加された行だけを見る。通常の変更は失敗にならないため、既定は`fail`である。
+        type: string
+        default: "fail"
       enable_email_scan:
         description: >-
           PR差分の追加行に、実在のメールアドレスらしき文字列が含まれていないかを
@@ -2953,6 +2970,44 @@ jobs:
           { echo "## ESLint必須ルールの検査"; echo; sed '/^::warning/d' /tmp/eslint-rules.txt; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+  agent-config-check:
+    name: "AI設定ファイルの変更の検知"
+    needs: commitlint
+    if: |
+      always() &&
+      inputs.enable_agent_config_check &&
+      inputs.self_ref != '' &&
+      github.event_name == 'pull_request' &&
+      (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - name: チェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: dev-standardsをチェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-actions
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: AI設定ファイルの変更を検知する
+        env:
+          MODE: ${{ inputs.agent_config_check_mode }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -eu
+          status=0
+          node .dev-standards-actions/scripts/check-agent-config.js "$MODE" "$BASE_REF" > /tmp/agent-config.txt || status=$?
+          cat /tmp/agent-config.txt
+          { echo "## AI設定ファイルの変更の検知"; echo; sed '/^::/d' /tmp/agent-config.txt; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
   secret-scan:
     name: "シークレットスキャン"
     needs: commitlint
@@ -3707,7 +3762,7 @@ jobs:
     # lighthouse-ci等の完了前に「自動マージの対象です」という判定を投稿してしまう
     # ことがあった。merge job（このファイル内）のneedsからdependency-risk-summary
     # 自身を除いた全件と一致させ、CI全体の完了後にのみ投稿されるようにする
-    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, render-mermaid-diagrams, bundle-size-check, lighthouse-ci]
+    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, bundle-size-check, lighthouse-ci]
     if: |
       always() &&
       inputs.enable_dependency_risk_summary &&
@@ -4560,7 +4615,7 @@ jobs:
   # `!contains(['failure', 'cancelled'], needs.<job>.result)`の並びと同じである
   checks-gate:
     name: "チェックの集約"
-    needs: [standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci]
+    needs: [standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci]
     if: always() && inputs.enable_auto_merge && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -4577,7 +4632,7 @@ jobs:
 
   merge:
     name: "自動マージ"
-    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, checks-gate]
+    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, checks-gate]
     # 前回の修正（!contains(...'failure','cancelled'..., needs.package-test.result)への
     # 変更）では実際には直らなかった（bamiyanapp/examination#8・#15で再現）。原因を
     # 実機の使い捨てワークフローで検証した結果、通常のif条件によるジョブskip（例:

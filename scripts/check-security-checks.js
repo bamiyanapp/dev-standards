@@ -22,6 +22,7 @@ const CHECKS = [
   { name: "enable_email_scan", label: "メールアドレス検知", requires: "secret" },
   { name: "enable_workflow_security_check", label: "workflowの脆弱性検査" },
   { name: "enable_eslint_rules_check", label: "ESLintルールの検査" },
+  { name: "enable_agent_config_check", label: "AI設定ファイルの変更の検知" },
   // serverless*.ymlがあるリポジトリだけが対象
   { name: "enable_security_headers_check", label: "セキュリティヘッダーの検査", requires: "serverless" },
   { name: "enable_iac_check", label: "IaCの静的検査", requires: "serverless" },
