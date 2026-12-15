@@ -65,7 +65,28 @@
 
       "Bash(sudo:*)",
       "Bash(chmod 777:*)",
-      "Bash(rm -rf /:*)"
+      "Bash(rm -rf /:*)",
+
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.npmrc)",
+      "Read(~/.netrc)",
+      "Read(~/.git-credentials)",
+      "Read(~/.claude/.credentials.json)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Edit(~/.config/gh/**)",
+      "Edit(~/.npmrc)",
+      "Edit(~/.netrc)",
+      "Edit(~/.git-credentials)",
+
+      "Bash(* | sh)",
+      "Bash(* | bash)",
+      "Bash(* | sh -*)",
+      "Bash(* | bash -*)",
+      "Bash(rm -rf ~:*)",
+      "Bash(rm -rf $HOME:*)"
     ],
     "allow": [
       "Bash(*)",
