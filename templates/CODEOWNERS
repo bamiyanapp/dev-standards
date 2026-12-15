@@ -1,0 +1,24 @@
+# AIエージェントの設定・CI・依存更新の経路を、コードオーナーの承認なしに変更させない。
+# 使い方: このファイルを、リポジトリの .github/CODEOWNERS へコピーする。
+# @OWNER を、リポジトリの管理者のGitHubアカウント（またはチーム）へ置き換える。
+# 設定画面（Rulesets）で「コードオーナーのレビューを必須」にすると、効力を持つ。
+# 詳細: docs/repository-security-settings.md「AI設定ファイルの保護」
+
+# AIコーディングツールの設定（hooks・許可・MCP・スキル・指示書）
+/.claude/ @OWNER
+/.mcp.json @OWNER
+/.cursor/ @OWNER
+/.gemini/ @OWNER
+/.vscode/ @OWNER
+/CLAUDE.md @OWNER
+/AGENTS.md @OWNER
+/GEMINI.md @OWNER
+
+# CI/CD（GitHub Actionsは、リポジトリの秘密情報とクラウドの権限を扱う）
+/.github/workflows/ @OWNER
+/.github/actions/ @OWNER
+/.github/CODEOWNERS @OWNER
+
+# 依存更新の経路（共通設定の取り込み、サブモジュール）
+/renovate.json @OWNER
+/dev-standards @OWNER

@@ -18,6 +18,8 @@
 | ブランチ保護（ルールセット） | 次節のとおり | 検査を通らない変更を、mainへ入れない |
 | Actionsの既定の権限 | 読み取りのみ | 過剰な権限を避ける |
 | Actionsの許可範囲 | 組織内と、選んだ外部 | 未知のアクションを避ける |
+| `CODEOWNERS` | 置く（雛形あり） | AI設定・CI・依存更新の経路を、承認なしに変えさせない |
+| ルールセットのコードオーナー必須 | 有効 | `CODEOWNERS`に効力を持たせる |
 
 ## SECURITY.md
 
@@ -36,6 +38,50 @@ CLAUDE.mdは、Claudeによる承認とマージを禁じる。人間がマー�
 - force pushと、ブランチの削除を禁じる
 - 承認の必須人数は、リポジトリの運用に合わせる。自動マージを使う場合は、0にする
 
+## AI設定ファイルの保護
+
+AIコーディングツールは、リポジトリ内の設定ファイルを読み込んで動く。
+hooks・許可・MCPサーバー・スキル・指示書は、悪意のある内容に書き換えられると、コマンドの実行に使われる。
+2026年12月に報告された「AI Hulud」は、この経路を悪用した（[#1752](https://github.com/bamiyanapp/dev-standards/issues/1752)）。
+設定ファイルは、ソースコードと同じく、レビューの対象にする。
+
+手順は次のとおりである。
+
+1. [`templates/CODEOWNERS`](../templates/CODEOWNERS)を、`.github/CODEOWNERS`へコピーする
+2. `@OWNER`を、管理者のアカウントまたはチームへ置き換える
+3. ルールセットで「Require review from Code Owners」を有効にする
+4. 変更を検知するCIは、[#1753](https://github.com/bamiyanapp/dev-standards/issues/1753)で追加する
+
+保護の対象は、次の経路である。
+
+| 区分 | パス |
+| --- | --- |
+| AIツールの設定 | `.claude/`・`.mcp.json`・`.cursor/`・`.gemini/`・`.vscode/` |
+| 指示書 | `CLAUDE.md`・`AGENTS.md`・`GEMINI.md` |
+| CI/CD | `.github/workflows/`・`.github/actions/` |
+| 依存更新の経路 | `renovate.json`・`dev-standards`（サブモジュール）・`default.json` |
+
+### 効果の範囲
+
+この設定が防ぐのは、承認者とは別のアカウントによる変更である。
+例えば、Renovateなどのbotが作るPRと、他の開発者のPRがある。
+管理者本人の認証情報が盗まれた場合は、攻撃者が本人としてPRを作る。
+本人はPRの作成者のため、自分の承認は数えられない。
+この場合、設定だけでは防げない。
+次の対策と、組み合わせる。
+
+- GitHubアカウントにパスキーまたは2要素認証を使い、長期のトークンを持たない
+- 変更の検知（[#1753](https://github.com/bamiyanapp/dev-standards/issues/1753)）で、PRに警告を出す
+- 管理者が1人のリポジトリでは、ルールセットの例外（bypass）に管理者を入れない
+
+### 自動マージとの関係
+
+承認の必須人数を0にしたまま、コードオーナーのレビューだけを必須にする。
+`CODEOWNERS`の対象外のPRは、これまでどおり自動マージされる。
+対象のパスを変えるPRだけが、人間の承認を待つ。
+dev-standardsの更新PRは、サブモジュールとworkflowを変えるため、承認の対象になる。
+CLAUDE.mdは、botのPRにも人間の承認を求めており、この運用と整合する。
+
 ## スマホでの設定場所
 
 GitHubのモバイルアプリでは、設定の多くが開けない。
@@ -44,7 +90,7 @@ GitHubのモバイルアプリでは、設定の多くが開けない。
 | 設定 | 場所 |
 | --- | --- |
 | 非公開報告・Secret scanning・Push protection・Dependabot | Settings → Advanced Security（Code security） |
-| ブランチ保護 | Settings → Rules → Rulesets |
+| ブランチ保護・コードオーナー必須 | Settings → Rules → Rulesets |
 | Actionsの権限・許可範囲 | Settings → Actions → General |
 
 画面の名前は、GitHubの更新で変わることがある。
