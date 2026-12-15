@@ -22,4 +22,7 @@ runs:
   steps:
     - name: dev-standardsバージョン表示をMarkdownへ書き込む
       shell: bash
-      run: node "${{ github.action_path }}/generate-dev-standards-version-doc.js" "${{ inputs.markdown-path }}" "${{ inputs.workflows-dir }}"
+      run: node "${{ github.action_path }}/generate-dev-standards-version-doc.js" "${INPUTS_MARKDOWN_PATH}" "${INPUTS_WORKFLOWS_DIR}"
+      env:
+        INPUTS_MARKDOWN_PATH: ${{ inputs.markdown-path }}
+        INPUTS_WORKFLOWS_DIR: ${{ inputs.workflows-dir }}

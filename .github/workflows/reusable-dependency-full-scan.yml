@@ -94,7 +94,9 @@ jobs:
 
       - name: 既知の脆弱性をスキャンする
         id: scan
-        run: node .dev-standards-actions/scripts/dependency-full-scan.js "${{ inputs.lockfile_path }}" > /tmp/full-scan-result.json
+        run: node .dev-standards-actions/scripts/dependency-full-scan.js "${INPUTS_LOCKFILE_PATH}" > /tmp/full-scan-result.json
+        env:
+          INPUTS_LOCKFILE_PATH: ${{ inputs.lockfile_path }}
 
       # issue #1163。フルスキャンは「Renovateが既に対応PRを作成済みか」を見ずに
       # 新規検知として起票・更新してしまい、Renovate対応中（minimumReleaseAge待機中・
@@ -185,7 +187,7 @@ jobs:
             const fs = require("fs");
             const { updateLedger, summarizeMttr } = require("./.dev-standards-actions/scripts/dependency-mttr-tracker.js");
 
-            const findings = "${{ steps.scan.outputs.has_vulnerabilities }}" === "true"
+            const findings = process.env.STEPS_SCAN_OUTPUTS_HAS_VULNERABILITIES === "true"
               ? JSON.parse(fs.readFileSync("/tmp/full-scan-result.json", "utf-8"))
               : [];
 
@@ -208,6 +210,8 @@ jobs:
             const summary = summarizeMttr(nextHistory, thirtyDaysAgo);
             fs.writeFileSync("/tmp/mttr-summary.json", JSON.stringify(summary));
           '
+        env:
+          STEPS_SCAN_OUTPUTS_HAS_VULNERABILITIES: ${{ steps.scan.outputs.has_vulnerabilities }}
 
       # dev-standards#1373。トラッキングissueの本文更新は、GitHubの通知を発生させない。新規に検知された
       # ものがあるときだけ、コメントを追加する（コメントは通知される）。台帳のコミットは、PR経由で、
@@ -274,7 +278,7 @@ jobs:
           node -e '
             const fs = require("fs");
             let body = "## 依存パッケージ既知脆弱性スキャン 実行結果\n\n";
-            const hasVulnerabilities = "${{ steps.scan.outputs.has_vulnerabilities }}" === "true";
+            const hasVulnerabilities = process.env.STEPS_SCAN_OUTPUTS_HAS_VULNERABILITIES === "true";
             if (!hasVulnerabilities) {
               body += "既知の脆弱性は検知されませんでした。\n";
             } else {
@@ -306,3 +310,5 @@ jobs:
             fs.writeFileSync("/tmp/full-scan-summary.md", body);
           '
           tee -a "$GITHUB_STEP_SUMMARY" < /tmp/full-scan-summary.md
+        env:
+          STEPS_SCAN_OUTPUTS_HAS_VULNERABILITIES: ${{ steps.scan.outputs.has_vulnerabilities }}

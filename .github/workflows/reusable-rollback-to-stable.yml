@@ -91,10 +91,11 @@ jobs:
           KVS_ARN: ${{ inputs.kvs_arn }}
           KVS_KEY: ${{ inputs.kvs_key }}
           VALUE: ${{ inputs.value }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
         run: |
           set -eu
-          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "$KVS_KEY" --value "$VALUE" >/dev/null
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "$KVS_KEY" --value "$VALUE" >/dev/null
           echo "${KVS_KEY} を ${VALUE} に設定した"
 
       - name: 概要を出力する

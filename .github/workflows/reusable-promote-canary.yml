@@ -210,7 +210,7 @@ jobs:
         id: canary_commit
         run: |
           set -eu
-          TAG="${{ inputs.canary_tag_name }}"
+          TAG="${INPUTS_CANARY_TAG_NAME}"
           CURRENT_SHA=$(git rev-parse HEAD)
           if git fetch origin "refs/tags/${TAG}:refs/tags/${TAG}" 2>/dev/null; then
             CANARY_SHA=$(git rev-parse "refs/tags/${TAG}")
@@ -228,10 +228,14 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
             echo "use_worktree=false" >> "$GITHUB_OUTPUT"
           fi
+        env:
+          INPUTS_CANARY_TAG_NAME: ${{ inputs.canary_tag_name }}
 
       - name: canaryが実際に検証したコミットのworktreeを用意する
         if: steps.canary_commit.outputs.use_worktree == 'true'
-        run: git worktree add --detach canary-validated "${{ steps.canary_commit.outputs.sha }}"
+        run: git worktree add --detach canary-validated "${STEPS_CANARY_COMMIT_OUTPUTS_SHA}"
+        env:
+          STEPS_CANARY_COMMIT_OUTPUTS_SHA: ${{ steps.canary_commit.outputs.sha }}
 
       # dev-standards issue #927: `git worktree add`はサブモジュールを自動
       # 初期化しない。メインのcheckoutステップ（submodules: true）とは異なり、
@@ -257,8 +261,8 @@ jobs:
         id: check
         run: |
           set -eu
-          CANARY_STACK="${{ inputs.canary_stack_name }}"
-          STABLE_STACK="${{ inputs.stable_stack_name }}"
+          CANARY_STACK="${INPUTS_CANARY_STACK_NAME}"
+          STABLE_STACK="${INPUTS_STABLE_STACK_NAME}"
           GRACE_PERIOD_DAYS="${{ inputs.grace_period_days }}"
           GRACE_PERIOD_HOURS_INPUT="${{ inputs.grace_period_hours }}"
           # issue #916: grace_period_hoursが指定されていれば時間単位で、
@@ -290,8 +294,8 @@ jobs:
             exit 0
           fi
 
-          KVS_ARN="${{ inputs.kvs_arn }}"
-          FORCE_STABLE=$(aws cloudfront-keyvaluestore get-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --key "force_stable" --query Value --output text 2>/dev/null || echo "false")
+          KVS_ARN="${INPUTS_KVS_ARN}"
+          FORCE_STABLE=$(aws cloudfront-keyvaluestore get-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --key "force_stable" --query Value --output text 2>/dev/null || echo "false")
           if [ "$FORCE_STABLE" = "true" ]; then
             echo "force_stableがtrue（ロールバック済み）のため対象外"
             echo "eligible=false" >> "$GITHUB_OUTPUT"
@@ -315,15 +319,23 @@ jobs:
           fi
 
           echo "eligible=true" >> "$GITHUB_OUTPUT"
+        env:
+          INPUTS_CANARY_STACK_NAME: ${{ inputs.canary_stack_name }}
+          INPUTS_STABLE_STACK_NAME: ${{ inputs.stable_stack_name }}
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
 
       - name: 1. KVSの重みをcanary 100%へ更新する
         if: steps.check.outputs.eligible == 'true'
         run: |
           set -eu
-          KVS_ARN="${{ inputs.kvs_arn }}"
-          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_weight" --value "100" >/dev/null
+          KVS_ARN="${INPUTS_KVS_ARN}"
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_weight" --value "100" >/dev/null
           echo "canary_weight を 100 に設定した"
+        env:
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
 
       - name: "2. canaryのコードでbackend stableスタックを再デプロイする（昇格）"
         if: steps.check.outputs.eligible == 'true'
@@ -335,7 +347,9 @@ jobs:
         # あったため、デプロイの明示的なタイムアウトを設定し早期に失敗させる
         timeout-minutes: 15
         working-directory: ${{ steps.canary_commit.outputs.use_worktree == 'true' && format('canary-validated/{0}', inputs.backend_working_directory) || inputs.backend_working_directory }}
-        run: ${{ inputs.backend_deploy_command_stable }}
+        run: eval "${INPUTS_BACKEND_DEPLOY_COMMAND_STABLE}"
+        env:
+          INPUTS_BACKEND_DEPLOY_COMMAND_STABLE: ${{ inputs.backend_deploy_command_stable }}
 
       - name: "2. canaryのビルドでfrontend stable/を再デプロイする（昇格）"
         if: steps.check.outputs.eligible == 'true' && inputs.frontend_build_command_stable != ''
@@ -343,37 +357,52 @@ jobs:
         working-directory: ${{ steps.canary_commit.outputs.use_worktree == 'true' && 'canary-validated' || '.' }}
         run: |
           set -eu
-          ${{ inputs.frontend_build_command_stable }}
-          OUTPUTS=$(aws cloudformation describe-stacks --stack-name "${{ inputs.infra_stack_name }}" --query "Stacks[0].Outputs" --output json)
-          BUCKET=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="${{ inputs.frontend_bucket_output_key }}") | .OutputValue')
-          DIST_ID=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="${{ inputs.frontend_distribution_id_output_key }}") | .OutputValue')
-          aws s3 sync "${{ inputs.frontend_dist_dir }}" "s3://${BUCKET}/stable/" --delete
+          eval "${INPUTS_FRONTEND_BUILD_COMMAND_STABLE}"
+          OUTPUTS=$(aws cloudformation describe-stacks --stack-name "${INPUTS_INFRA_STACK_NAME}" --query "Stacks[0].Outputs" --output json)
+          BUCKET=$(echo "$OUTPUTS" | jq -r --arg key "${INPUTS_FRONTEND_BUCKET_OUTPUT_KEY}" '.[] | select(.OutputKey==$key) | .OutputValue')
+          DIST_ID=$(echo "$OUTPUTS" | jq -r --arg key "${INPUTS_FRONTEND_DISTRIBUTION_ID_OUTPUT_KEY}" '.[] | select(.OutputKey==$key) | .OutputValue')
+          aws s3 sync "${INPUTS_FRONTEND_DIST_DIR}" "s3://${BUCKET}/stable/" --delete
           aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/stable/*'
+        env:
+          INPUTS_FRONTEND_BUILD_COMMAND_STABLE: ${{ inputs.frontend_build_command_stable }}
+          INPUTS_INFRA_STACK_NAME: ${{ inputs.infra_stack_name }}
+          INPUTS_FRONTEND_BUCKET_OUTPUT_KEY: ${{ inputs.frontend_bucket_output_key }}
+          INPUTS_FRONTEND_DISTRIBUTION_ID_OUTPUT_KEY: ${{ inputs.frontend_distribution_id_output_key }}
+          INPUTS_FRONTEND_DIST_DIR: ${{ inputs.frontend_dist_dir }}
 
       - name: 3. canaryスタックを削除する
         if: steps.check.outputs.eligible == 'true'
         working-directory: ${{ inputs.backend_working_directory }}
-        run: ${{ inputs.backend_remove_canary_command }}
+        run: eval "${INPUTS_BACKEND_REMOVE_CANARY_COMMAND}"
+        env:
+          INPUTS_BACKEND_REMOVE_CANARY_COMMAND: ${{ inputs.backend_remove_canary_command }}
 
       - name: 4. KVSをリセットする（重みを既定値、force_stableをfalseへ）
         if: steps.check.outputs.eligible == 'true'
         run: |
           set -eu
-          KVS_ARN="${{ inputs.kvs_arn }}"
-          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_weight" --value "10" >/dev/null
-          ETAG2=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --if-match "$ETAG2" --key "force_stable" --value "false" >/dev/null
+          KVS_ARN="${INPUTS_KVS_ARN}"
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_weight" --value "10" >/dev/null
+          ETAG2=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --if-match "$ETAG2" --key "force_stable" --value "false" >/dev/null
           echo "KVSを既定値（canary_weight=10, force_stable=false）へリセットした"
+        env:
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
 
       - name: canary_exists_kvs_keyをfalseへ更新する（canaryスタックを削除したため）
         if: steps.check.outputs.eligible == 'true' && inputs.canary_exists_kvs_key != ''
         run: |
           set -eu
-          KVS_ARN="${{ inputs.kvs_arn }}"
-          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "${{ inputs.canary_exists_kvs_key }}" --value "false" >/dev/null
-          echo "${{ inputs.canary_exists_kvs_key }} を false へ更新した"
+          KVS_ARN="${INPUTS_KVS_ARN}"
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "${INPUTS_CANARY_EXISTS_KVS_KEY}" --value "false" >/dev/null
+          echo "${INPUTS_CANARY_EXISTS_KVS_KEY} を false へ更新した"
+        env:
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
+          INPUTS_CANARY_EXISTS_KVS_KEY: ${{ inputs.canary_exists_kvs_key }}
 
       # karuta issue #1676: canaryスタックを削除した直後に新規スタックとして
       # 作り直す際、新しいIAMロールの伝播待ちでLambda関数の作成が失敗し、
@@ -389,17 +418,17 @@ jobs:
         if: inputs.backend_deploy_command_canary != ''
         run: |
           set -eu
-          KVS_ARN="${{ inputs.kvs_arn }}"
-          CANARY_STACK="${{ inputs.canary_stack_name }}"
+          KVS_ARN="${INPUTS_KVS_ARN}"
+          CANARY_STACK="${INPUTS_CANARY_STACK_NAME}"
           FREE=false
           if ! STATUS=$(aws cloudformation describe-stacks --stack-name "$CANARY_STACK" --query "Stacks[0].StackStatus" --output text 2>/dev/null); then
             FREE=true
           elif echo "$STATUS" | grep -qE "^(CREATE_FAILED|ROLLBACK_COMPLETE|ROLLBACK_FAILED|DELETE_FAILED|UPDATE_ROLLBACK_FAILED|UPDATE_ROLLBACK_COMPLETE)$"; then
             echo "canaryスタックが失敗状態（${STATUS}）のまま残っているため、削除してFREEとみなす"
-            (cd "${{ inputs.backend_working_directory }}" && ${{ inputs.backend_remove_canary_command }})
+            (cd "${INPUTS_BACKEND_WORKING_DIRECTORY}" && eval "${INPUTS_BACKEND_REMOVE_CANARY_COMMAND}")
             FREE=true
           else
-            FORCE_STABLE=$(aws cloudfront-keyvaluestore get-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --key "force_stable" --query Value --output text 2>/dev/null || echo "false")
+            FORCE_STABLE=$(aws cloudfront-keyvaluestore get-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --key "force_stable" --query Value --output text 2>/dev/null || echo "false")
             if [ "$FORCE_STABLE" = "true" ]; then
               FREE=true
             fi
@@ -411,7 +440,7 @@ jobs:
           # 関わらず強制的に最新化する（karuta issue #1448）。これを無条件化
           # しないと、canaryスタックが存在し続けfree=falseのまま、昇格・
           # リフレッシュどちらにも進めず永久に詰まり続けてしまう
-          if [ "${{ steps.check.outputs.stable_ahead_of_canary }}" = "true" ]; then
+          if [ "${STEPS_CHECK_OUTPUTS_STABLE_AHEAD_OF_CANARY}" = "true" ]; then
             echo "stableがcanaryより新しいため、キュー待ちの有無に関わらず強制的に最新化する"
             echo "process=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -419,10 +448,17 @@ jobs:
 
           PENDING=false
           if [ "$FREE" = "true" ]; then
-            PENDING=$(aws cloudfront-keyvaluestore get-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --key "canary_queue_pending" --query Value --output text 2>/dev/null || echo "false")
+            PENDING=$(aws cloudfront-keyvaluestore get-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --key "canary_queue_pending" --query Value --output text 2>/dev/null || echo "false")
           fi
           echo "キュー待ちの更新: ${PENDING}"
           echo "process=$([ "$FREE" = "true" ] && [ "$PENDING" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        env:
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
+          INPUTS_CANARY_STACK_NAME: ${{ inputs.canary_stack_name }}
+          INPUTS_BACKEND_WORKING_DIRECTORY: ${{ inputs.backend_working_directory }}
+          INPUTS_BACKEND_REMOVE_CANARY_COMMAND: ${{ inputs.backend_remove_canary_command }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
+          STEPS_CHECK_OUTPUTS_STABLE_AHEAD_OF_CANARY: ${{ steps.check.outputs.stable_ahead_of_canary }}
 
       # karuta issue #1676: canaryスタックを削除した直後に新規スタックとして
       # 作り直すため、新しいIAMロールがIAM側へ完全に伝播する前にLambda関数が
@@ -439,7 +475,7 @@ jobs:
           MAX_ATTEMPTS=3
           WAIT_SECONDS=15
           for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-            if OUTPUT=$(${{ inputs.backend_deploy_command_canary }} 2>&1); then
+            if OUTPUT=$(eval "${INPUTS_BACKEND_DEPLOY_COMMAND_CANARY}" 2>&1); then
               echo "$OUTPUT"
               break
             fi
@@ -450,35 +486,50 @@ jobs:
             echo "IAMロールの伝播待ちによる既知の一時的エラーを検知した（${attempt}回目）。${WAIT_SECONDS}秒待機して再試行する"
             sleep "$WAIT_SECONDS"
           done
+        env:
+          INPUTS_BACKEND_DEPLOY_COMMAND_CANARY: ${{ inputs.backend_deploy_command_canary }}
 
       - name: "5. キュー待ちのfrontendを新しいcanaryとしてデプロイする"
         if: steps.queue.outputs.process == 'true' && inputs.frontend_build_command_canary != ''
         run: |
           set -eu
-          ${{ inputs.frontend_build_command_canary }}
-          OUTPUTS=$(aws cloudformation describe-stacks --stack-name "${{ inputs.infra_stack_name }}" --query "Stacks[0].Outputs" --output json)
-          BUCKET=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="${{ inputs.frontend_bucket_output_key }}") | .OutputValue')
-          DIST_ID=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="${{ inputs.frontend_distribution_id_output_key }}") | .OutputValue')
-          aws s3 sync "${{ inputs.frontend_dist_dir }}" "s3://${BUCKET}/canary/" --delete
+          eval "${INPUTS_FRONTEND_BUILD_COMMAND_CANARY}"
+          OUTPUTS=$(aws cloudformation describe-stacks --stack-name "${INPUTS_INFRA_STACK_NAME}" --query "Stacks[0].Outputs" --output json)
+          BUCKET=$(echo "$OUTPUTS" | jq -r --arg key "${INPUTS_FRONTEND_BUCKET_OUTPUT_KEY}" '.[] | select(.OutputKey==$key) | .OutputValue')
+          DIST_ID=$(echo "$OUTPUTS" | jq -r --arg key "${INPUTS_FRONTEND_DISTRIBUTION_ID_OUTPUT_KEY}" '.[] | select(.OutputKey==$key) | .OutputValue')
+          aws s3 sync "${INPUTS_FRONTEND_DIST_DIR}" "s3://${BUCKET}/canary/" --delete
           aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/canary/*'
+        env:
+          INPUTS_FRONTEND_BUILD_COMMAND_CANARY: ${{ inputs.frontend_build_command_canary }}
+          INPUTS_INFRA_STACK_NAME: ${{ inputs.infra_stack_name }}
+          INPUTS_FRONTEND_BUCKET_OUTPUT_KEY: ${{ inputs.frontend_bucket_output_key }}
+          INPUTS_FRONTEND_DISTRIBUTION_ID_OUTPUT_KEY: ${{ inputs.frontend_distribution_id_output_key }}
+          INPUTS_FRONTEND_DIST_DIR: ${{ inputs.frontend_dist_dir }}
 
       - name: キュー待ちの更新を処理したら、canary_queue_pendingをfalseへリセットする
         if: steps.queue.outputs.process == 'true'
         run: |
           set -eu
-          KVS_ARN="${{ inputs.kvs_arn }}"
-          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_queue_pending" --value "false" >/dev/null
+          KVS_ARN="${INPUTS_KVS_ARN}"
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "canary_queue_pending" --value "false" >/dev/null
           echo "canary_queue_pending を false へリセットした"
+        env:
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
 
       - name: canary_exists_kvs_keyをtrueへ更新する（canaryを実際にデプロイしたため）
         if: steps.queue.outputs.process == 'true' && inputs.canary_exists_kvs_key != ''
         run: |
           set -eu
-          KVS_ARN="${{ inputs.kvs_arn }}"
-          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --query ETag --output text)
-          aws cloudfront-keyvaluestore put-key --region "${{ inputs.kvs_region }}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "${{ inputs.canary_exists_kvs_key }}" --value "true" >/dev/null
-          echo "${{ inputs.canary_exists_kvs_key }} を true へ更新した"
+          KVS_ARN="${INPUTS_KVS_ARN}"
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --region "${INPUTS_KVS_REGION}" --kvs-arn "$KVS_ARN" --if-match "$ETAG" --key "${INPUTS_CANARY_EXISTS_KVS_KEY}" --value "true" >/dev/null
+          echo "${INPUTS_CANARY_EXISTS_KVS_KEY} を true へ更新した"
+        env:
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
+          INPUTS_CANARY_EXISTS_KVS_KEY: ${{ inputs.canary_exists_kvs_key }}
 
       # issue #919: 新しいcanaryのデプロイに成功した時点のコミットを記録する。
       # 次回昇格時、このタグのコミット（＝canaryが実際に検証したコミット）を
@@ -488,9 +539,11 @@ jobs:
         if: steps.queue.outputs.process == 'true'
         run: |
           set -eu
-          TAG="${{ inputs.canary_tag_name }}"
+          TAG="${INPUTS_CANARY_TAG_NAME}"
           git tag -f "$TAG" HEAD
           git push origin "refs/tags/${TAG}" --force
+        env:
+          INPUTS_CANARY_TAG_NAME: ${{ inputs.canary_tag_name }}
 
       - name: 概要を出力する
         if: always()
@@ -502,7 +555,7 @@ jobs:
             echo "昇格対象: ${{ steps.check.outputs.eligible == 'true' && 'はい（昇格を実行した）' || 'いいえ（対象外のためスキップした）' }}"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.check.outputs.stable_ahead_of_canary }}" = "true" ]; then
+          if [ "${STEPS_CHECK_OUTPUTS_STABLE_AHEAD_OF_CANARY}" = "true" ]; then
             {
               echo "**⚠️ 要確認**: stableの最終更新がcanaryより新しいため、今回の昇格をスキップした。"
               echo "緊急手動デプロイ等でstableがcanaryを追い越している可能性がある。"
@@ -513,3 +566,5 @@ jobs:
           {
             echo "キュー待ち更新の処理: ${{ steps.queue.outputs.process == 'true' && 'はい（新しいcanaryとしてデプロイした）' || 'いいえ' }}"
           } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          STEPS_CHECK_OUTPUTS_STABLE_AHEAD_OF_CANARY: ${{ steps.check.outputs.stable_ahead_of_canary }}

@@ -90,7 +90,9 @@ jobs:
         run: npm install --no-save --no-audit --no-fund semver@7
 
       - name: 対象エンドポイントをファイルへ書き出す
-        run: echo '${{ inputs.endpoints }}' > /tmp/runtime-version-scan-endpoints.json
+        run: echo "${INPUTS_ENDPOINTS}" > /tmp/runtime-version-scan-endpoints.json
+        env:
+          INPUTS_ENDPOINTS: ${{ inputs.endpoints }}
 
       - name: ランタイムのNode.jsバージョン遅延をスキャンする
         id: scan
@@ -152,7 +154,7 @@ jobs:
           node -e '
             const fs = require("fs");
             let body = "## ランタイムNode.jsバージョン遅延スキャン 実行結果\n\n";
-            const hasOutdated = "${{ steps.scan.outputs.has_outdated }}" === "true";
+            const hasOutdated = process.env.STEPS_SCAN_OUTPUTS_HAS_OUTDATED === "true";
             if (!hasOutdated) {
               body += "最新パッチより古いランタイムは検知されませんでした。\n";
             } else {
@@ -173,3 +175,5 @@ jobs:
             fs.writeFileSync("/tmp/runtime-version-scan-summary.md", body);
           '
           tee -a "$GITHUB_STEP_SUMMARY" < /tmp/runtime-version-scan-summary.md
+        env:
+          STEPS_SCAN_OUTPUTS_HAS_OUTDATED: ${{ steps.scan.outputs.has_outdated }}

@@ -239,7 +239,7 @@ jobs:
         run: |
           AFTER_SHA=$(git rev-parse HEAD)
           echo "after_sha=$AFTER_SHA" >> "$GITHUB_OUTPUT"
-          if [ "${{ steps.pre-release.outputs.sha }}" != "$AFTER_SHA" ]; then
+          if [ "${STEPS_PRE_RELEASE_OUTPUTS_SHA}" != "$AFTER_SHA" ]; then
             RELEASE_PREPARED=true
             VERSION=$(node -p "require('./package.json').version")
             echo "release_prepared=true" >> "$GITHUB_OUTPUT"
@@ -254,7 +254,7 @@ jobs:
 
           git fetch origin "$GITHUB_REF_NAME"
           REMOTE_SHA=$(git rev-parse "origin/${GITHUB_REF_NAME}")
-          if [ "$AFTER_SHA" = "$REMOTE_SHA" ] && [ "${{ steps.pre-release.outputs.sha }}" != "$AFTER_SHA" ]; then
+          if [ "$AFTER_SHA" = "$REMOTE_SHA" ] && [ "${STEPS_PRE_RELEASE_OUTPUTS_SHA}" != "$AFTER_SHA" ]; then
             # ローカルのコミットは既にorigin側へ反映済み（直接pushが実際には
             # 成功している）。この場合、semantic-releaseコア本体はコミット→
             # push→タグ作成→タグpush→notes push、という順で処理しており、
@@ -272,6 +272,8 @@ jobs:
             echo "release_needs_pr=false" >> "$GITHUB_OUTPUT"
             echo "release_pushed_directly=false" >> "$GITHUB_OUTPUT"
           fi
+        env:
+          STEPS_PRE_RELEASE_OUTPUTS_SHA: ${{ steps.pre-release.outputs.sha }}
 
       # issue #1267: 上記のelse分岐（release_needs_pr=false）には、「リリース対象
       # コミットが無かった（正常）」と「semantic-release自体が設定不備等で
@@ -464,13 +466,18 @@ jobs:
       - name: base_branch上の実際のリリースコミットSHAを特定する
         id: release-commit-sha
         run: |
-          if [ "${{ steps.check-release.outputs.release_needs_pr }}" = "true" ]; then
-            echo "sha=${{ steps.merge-release-pr.outputs.merge_sha }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ steps.check-release.outputs.release_pushed_directly }}" = "true" ]; then
-            echo "sha=${{ steps.check-release.outputs.after_sha }}" >> "$GITHUB_OUTPUT"
+          if [ "${STEPS_CHECK_RELEASE_OUTPUTS_RELEASE_NEEDS_PR}" = "true" ]; then
+            echo "sha=${STEPS_MERGE_RELEASE_PR_OUTPUTS_MERGE_SHA}" >> "$GITHUB_OUTPUT"
+          elif [ "${STEPS_CHECK_RELEASE_OUTPUTS_RELEASE_PUSHED_DIRECTLY}" = "true" ]; then
+            echo "sha=${STEPS_CHECK_RELEASE_OUTPUTS_AFTER_SHA}" >> "$GITHUB_OUTPUT"
           else
             echo "sha=" >> "$GITHUB_OUTPUT"
           fi
+        env:
+          STEPS_CHECK_RELEASE_OUTPUTS_RELEASE_NEEDS_PR: ${{ steps.check-release.outputs.release_needs_pr }}
+          STEPS_MERGE_RELEASE_PR_OUTPUTS_MERGE_SHA: ${{ steps.merge-release-pr.outputs.merge_sha }}
+          STEPS_CHECK_RELEASE_OUTPUTS_RELEASE_PUSHED_DIRECTLY: ${{ steps.check-release.outputs.release_pushed_directly }}
+          STEPS_CHECK_RELEASE_OUTPUTS_AFTER_SHA: ${{ steps.check-release.outputs.after_sha }}
 
       # issue #1306。PRごとのSBOM生成（reusable-ci.ymlのSBOMを生成するステップ）は
       # ワークフローのartifactとして保存されるが、デフォルトの保持期間で失効する
@@ -487,9 +494,11 @@ jobs:
         continue-on-error: true
         run: |
           WORKTREE=$(mktemp -d)
-          git worktree add --detach "$WORKTREE" "${{ steps.release-commit-sha.outputs.sha }}"
+          git worktree add --detach "$WORKTREE" "${STEPS_RELEASE_COMMIT_SHA_OUTPUTS_SHA}"
           (cd "$WORKTREE" && npx --yes @cyclonedx/cyclonedx-npm@6 --package-lock-only --output-file /tmp/release-sbom.json)
           git worktree remove --force "$WORKTREE"
+        env:
+          STEPS_RELEASE_COMMIT_SHA_OUTPUTS_SHA: ${{ steps.release-commit-sha.outputs.sha }}
 
       - name: SBOMをGitHub Releaseへ添付する
         if: steps.release-sbom.outcome == 'success'

@@ -166,12 +166,15 @@ jobs:
         id: kvs
         run: |
           set -eu
-          CANARY_WEIGHT=$(aws cloudfront-keyvaluestore get-key --region "${{ inputs.kvs_region }}" --kvs-arn "${{ inputs.kvs_arn }}" --key "canary_weight" --query Value --output text 2>/dev/null || echo "（未設定）")
-          FORCE_STABLE=$(aws cloudfront-keyvaluestore get-key --region "${{ inputs.kvs_region }}" --kvs-arn "${{ inputs.kvs_arn }}" --key "force_stable" --query Value --output text 2>/dev/null || echo "false")
-          PENDING=$(aws cloudfront-keyvaluestore get-key --region "${{ inputs.kvs_region }}" --kvs-arn "${{ inputs.kvs_arn }}" --key "canary_queue_pending" --query Value --output text 2>/dev/null || echo "false")
+          CANARY_WEIGHT=$(aws cloudfront-keyvaluestore get-key --region "${INPUTS_KVS_REGION}" --kvs-arn "${INPUTS_KVS_ARN}" --key "canary_weight" --query Value --output text 2>/dev/null || echo "（未設定）")
+          FORCE_STABLE=$(aws cloudfront-keyvaluestore get-key --region "${INPUTS_KVS_REGION}" --kvs-arn "${INPUTS_KVS_ARN}" --key "force_stable" --query Value --output text 2>/dev/null || echo "false")
+          PENDING=$(aws cloudfront-keyvaluestore get-key --region "${INPUTS_KVS_REGION}" --kvs-arn "${INPUTS_KVS_ARN}" --key "canary_queue_pending" --query Value --output text 2>/dev/null || echo "false")
           echo "canary_weight=${CANARY_WEIGHT}" >> "$GITHUB_OUTPUT"
           echo "force_stable=${FORCE_STABLE}" >> "$GITHUB_OUTPUT"
           echo "canary_queue_pending=${PENDING}" >> "$GITHUB_OUTPUT"
+        env:
+          INPUTS_KVS_REGION: ${{ inputs.kvs_region }}
+          INPUTS_KVS_ARN: ${{ inputs.kvs_arn }}
 
       # dev-standards#1252: LastUpdatedTime取得（CreationTimeフォールバック付き）
       # ロジックはreusable-promote-canary.ymlの「昇格対象かどうかを判定する」
@@ -188,25 +191,25 @@ jobs:
           set -eu
           GRACE_PERIOD_HOURS="${{ inputs.grace_period_hours }}"
 
-          if aws cloudformation describe-stacks --stack-name "${{ inputs.stable_stack_name }}" >/dev/null 2>&1; then
-            STABLE_LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${{ inputs.stable_stack_name }}" --query "Stacks[0].LastUpdatedTime" --output text)
+          if aws cloudformation describe-stacks --stack-name "${INPUTS_STABLE_STACK_NAME}" >/dev/null 2>&1; then
+            STABLE_LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${INPUTS_STABLE_STACK_NAME}" --query "Stacks[0].LastUpdatedTime" --output text)
             if [ "$STABLE_LAST_UPDATED" = "None" ]; then
-              STABLE_LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${{ inputs.stable_stack_name }}" --query "Stacks[0].CreationTime" --output text)
+              STABLE_LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${INPUTS_STABLE_STACK_NAME}" --query "Stacks[0].CreationTime" --output text)
             fi
             echo "stable_last_updated=$(TZ=Asia/Tokyo date -d "$STABLE_LAST_UPDATED" +"%Y-%m-%d %H:%M:%S JST")" >> "$GITHUB_OUTPUT"
           else
             echo "stable_last_updated=" >> "$GITHUB_OUTPUT"
           fi
 
-          if ! aws cloudformation describe-stacks --stack-name "${{ inputs.canary_stack_name }}" >/dev/null 2>&1; then
+          if ! aws cloudformation describe-stacks --stack-name "${INPUTS_CANARY_STACK_NAME}" >/dev/null 2>&1; then
             echo "canary_exists=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "canary_exists=true" >> "$GITHUB_OUTPUT"
 
-          LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${{ inputs.canary_stack_name }}" --query "Stacks[0].LastUpdatedTime" --output text)
+          LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${INPUTS_CANARY_STACK_NAME}" --query "Stacks[0].LastUpdatedTime" --output text)
           if [ "$LAST_UPDATED" = "None" ]; then
-            LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${{ inputs.canary_stack_name }}" --query "Stacks[0].CreationTime" --output text)
+            LAST_UPDATED=$(aws cloudformation describe-stacks --stack-name "${INPUTS_CANARY_STACK_NAME}" --query "Stacks[0].CreationTime" --output text)
           fi
           LAST_UPDATED_EPOCH=$(date -d "$LAST_UPDATED" +%s)
           echo "canary_last_updated=$(TZ=Asia/Tokyo date -d "@${LAST_UPDATED_EPOCH}" +"%Y-%m-%d %H:%M:%S JST")" >> "$GITHUB_OUTPUT"
@@ -225,7 +228,7 @@ jobs:
             title=$(echo "$subject" | sed -E 's/ *\(#[0-9]+\)$//')
             echo "- [#${num} ${title}](https://github.com/${{ github.repository }}/pull/${num})"
           }
-          QUEUED_PR_SUBJECTS=$(git log --since="$LAST_UPDATED" --pretty=format:'%s' | grep -E '\(#[0-9]+\)$' | grep -iE "${{ inputs.release_type_regex }}" | awk '!seen[$0]++')
+          QUEUED_PR_SUBJECTS=$(git log --since="$LAST_UPDATED" --pretty=format:'%s' | grep -E '\(#[0-9]+\)$' | grep -iE "${INPUTS_RELEASE_TYPE_REGEX}" | awk '!seen[$0]++')
           {
             echo "queued_pr_links<<PR_LINKS_EOF"
             if [ -n "$QUEUED_PR_SUBJECTS" ]; then
@@ -237,6 +240,10 @@ jobs:
             fi
             echo "PR_LINKS_EOF"
           } >> "$GITHUB_OUTPUT"
+        env:
+          INPUTS_STABLE_STACK_NAME: ${{ inputs.stable_stack_name }}
+          INPUTS_CANARY_STACK_NAME: ${{ inputs.canary_stack_name }}
+          INPUTS_RELEASE_TYPE_REGEX: ${{ inputs.release_type_regex }}
 
       # issue #1523・#1565相当。各stageのbackend/frontendが実際に配信している
       # バージョンを取得する。canary_backend_url・frontend_domainのいずれも
@@ -284,13 +291,13 @@ jobs:
             fi
           }
 
-          CANARY_BACKEND_VERSION=$(fetch_backend_version "${{ inputs.canary_backend_url }}")
-          STABLE_BACKEND_VERSION=$(fetch_backend_version "${{ inputs.stable_backend_url }}")
+          CANARY_BACKEND_VERSION=$(fetch_backend_version "${INPUTS_CANARY_BACKEND_URL}")
+          STABLE_BACKEND_VERSION=$(fetch_backend_version "${INPUTS_STABLE_BACKEND_URL}")
 
-          FRONTEND_DOMAIN="${{ inputs.frontend_domain }}"
+          FRONTEND_DOMAIN="${INPUTS_FRONTEND_DOMAIN}"
           if [ -n "$FRONTEND_DOMAIN" ]; then
-            CANARY_FRONTEND_VERSION=$(fetch_frontend_version "https://${FRONTEND_DOMAIN}${{ inputs.canary_frontend_version_path }}")
-            STABLE_FRONTEND_VERSION=$(fetch_frontend_version "https://${FRONTEND_DOMAIN}${{ inputs.stable_frontend_version_path }}")
+            CANARY_FRONTEND_VERSION=$(fetch_frontend_version "https://${FRONTEND_DOMAIN}${INPUTS_CANARY_FRONTEND_VERSION_PATH}")
+            STABLE_FRONTEND_VERSION=$(fetch_frontend_version "https://${FRONTEND_DOMAIN}${INPUTS_STABLE_FRONTEND_VERSION_PATH}")
           else
             CANARY_FRONTEND_VERSION="（未設定）"
             STABLE_FRONTEND_VERSION="（未設定）"
@@ -298,6 +305,12 @@ jobs:
 
           echo "canary_version=$(combine_version "$CANARY_BACKEND_VERSION" "$CANARY_FRONTEND_VERSION")" >> "$GITHUB_OUTPUT"
           echo "stable_version=$(combine_version "$STABLE_BACKEND_VERSION" "$STABLE_FRONTEND_VERSION")" >> "$GITHUB_OUTPUT"
+        env:
+          INPUTS_CANARY_BACKEND_URL: ${{ inputs.canary_backend_url }}
+          INPUTS_STABLE_BACKEND_URL: ${{ inputs.stable_backend_url }}
+          INPUTS_FRONTEND_DOMAIN: ${{ inputs.frontend_domain }}
+          INPUTS_CANARY_FRONTEND_VERSION_PATH: ${{ inputs.canary_frontend_version_path }}
+          INPUTS_STABLE_FRONTEND_VERSION_PATH: ${{ inputs.stable_frontend_version_path }}
 
       # issue #1478・#1791相当。「canaryには反映済みだがstableへはまだ昇格して
       # いない」PRを区別して示す。実際にデプロイされているバージョン（配信中
@@ -327,8 +340,8 @@ jobs:
             fi
           }
 
-          CANARY_VERSION="${{ steps.version.outputs.canary_version }}"
-          STABLE_VERSION="${{ steps.version.outputs.stable_version }}"
+          CANARY_VERSION="${STEPS_VERSION_OUTPUTS_CANARY_VERSION}"
+          STABLE_VERSION="${STEPS_VERSION_OUTPUTS_STABLE_VERSION}"
           SEMVER_REGEX='^[0-9]+\.[0-9]+\.[0-9]+$'
           CANARY_TAG="v${CANARY_VERSION}"
           STABLE_TAG="v${STABLE_VERSION}"
@@ -338,13 +351,13 @@ jobs:
             && git rev-parse -q --verify "refs/tags/${CANARY_TAG}" >/dev/null \
             && git rev-parse -q --verify "refs/tags/${STABLE_TAG}" >/dev/null; then
             if [ "$STABLE_VERSION" != "$CANARY_VERSION" ]; then
-              IN_CANARY_PR_SUBJECTS=$(git log "${STABLE_TAG}..${CANARY_TAG}" --pretty=format:'%s' | grep -E '\(#[0-9]+\)$' | grep -iE "${{ inputs.release_type_regex }}" | awk '!seen[$0]++')
+              IN_CANARY_PR_SUBJECTS=$(git log "${STABLE_TAG}..${CANARY_TAG}" --pretty=format:'%s' | grep -E '\(#[0-9]+\)$' | grep -iE "${INPUTS_RELEASE_TYPE_REGEX}" | awk '!seen[$0]++')
             fi
-          elif [ -n "${{ steps.status.outputs.stable_last_updated }}" ]; then
-            STABLE_LAST_UPDATED_EPOCH=$(date -d "${{ steps.status.outputs.stable_last_updated }}" +%s)
-            CANARY_LAST_UPDATED_EPOCH=$(date -d "${{ steps.status.outputs.canary_last_updated }}" +%s)
+          elif [ -n "${STEPS_STATUS_OUTPUTS_STABLE_LAST_UPDATED}" ]; then
+            STABLE_LAST_UPDATED_EPOCH=$(date -d "${STEPS_STATUS_OUTPUTS_STABLE_LAST_UPDATED}" +%s)
+            CANARY_LAST_UPDATED_EPOCH=$(date -d "${STEPS_STATUS_OUTPUTS_CANARY_LAST_UPDATED}" +%s)
             if [ "$STABLE_LAST_UPDATED_EPOCH" -le "$CANARY_LAST_UPDATED_EPOCH" ]; then
-              IN_CANARY_PR_SUBJECTS=$(git log --since="${{ steps.status.outputs.stable_last_updated }}" --until="${{ steps.status.outputs.canary_last_updated }}" --pretty=format:'%s' | grep -E '\(#[0-9]+\)$' | grep -iE "${{ inputs.release_type_regex }}" | awk '!seen[$0]++')
+              IN_CANARY_PR_SUBJECTS=$(git log --since="${STEPS_STATUS_OUTPUTS_STABLE_LAST_UPDATED}" --until="${STEPS_STATUS_OUTPUTS_CANARY_LAST_UPDATED}" --pretty=format:'%s' | grep -E '\(#[0-9]+\)$' | grep -iE "${INPUTS_RELEASE_TYPE_REGEX}" | awk '!seen[$0]++')
             fi
           fi
           {
@@ -352,6 +365,12 @@ jobs:
             render_links "$IN_CANARY_PR_SUBJECTS"
             echo "IN_CANARY_LINKS_EOF"
           } >> "$GITHUB_OUTPUT"
+        env:
+          STEPS_VERSION_OUTPUTS_CANARY_VERSION: ${{ steps.version.outputs.canary_version }}
+          STEPS_VERSION_OUTPUTS_STABLE_VERSION: ${{ steps.version.outputs.stable_version }}
+          INPUTS_RELEASE_TYPE_REGEX: ${{ inputs.release_type_regex }}
+          STEPS_STATUS_OUTPUTS_STABLE_LAST_UPDATED: ${{ steps.status.outputs.stable_last_updated }}
+          STEPS_STATUS_OUTPUTS_CANARY_LAST_UPDATED: ${{ steps.status.outputs.canary_last_updated }}
 
       # issue #1202。commit-via-pr・check-rollback-staleness複合actionを
       # ローカル参照するために必要（dev-standards#1071と同じ理由）
@@ -382,9 +401,10 @@ jobs:
         id: last_run
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUTS_PROMOTE_WORKFLOW_FILE: ${{ inputs.promote_workflow_file }}
         run: |
           set -eu
-          RUN_JSON=$(gh run list --repo "${{ github.repository }}" --workflow="${{ inputs.promote_workflow_file }}" --limit 1 --json databaseId,conclusion,status,createdAt,url --jq '.[0] // {}')
+          RUN_JSON=$(gh run list --repo "${{ github.repository }}" --workflow="${INPUTS_PROMOTE_WORKFLOW_FILE}" --limit 1 --json databaseId,conclusion,status,createdAt,url --jq '.[0] // {}')
           RUN_ID=$(echo "$RUN_JSON" | jq -r '.databaseId // ""')
           RUN_URL=$(echo "$RUN_JSON" | jq -r '.url // ""')
           RUN_RESULT=$(echo "$RUN_JSON" | jq -r '(.conclusion // .status) // ""')
@@ -419,7 +439,7 @@ jobs:
         if: always()
         run: |
           set -eu
-          DOCS_OUTPUT_PATH="${{ inputs.docs_output_path }}"
+          DOCS_OUTPUT_PATH="${INPUTS_DOCS_OUTPUT_PATH}"
           out() {
             if [ -n "$DOCS_OUTPUT_PATH" ]; then
               tee -a "$DOCS_OUTPUT_PATH"
@@ -432,48 +452,66 @@ jobs:
             echo ""
             echo "| 項目 | 値 |"
             echo "|---|---|"
-            echo "| canary_weight（canaryへ振り分ける割合） | ${{ steps.kvs.outputs.canary_weight }}% |"
-            echo "| force_stable（管理者ロールバック中か） | ${{ steps.kvs.outputs.force_stable }} |"
-            echo "| canary_queue_pending（反映待ちのマージがあるか） | ${{ steps.kvs.outputs.canary_queue_pending }} |"
-            echo "| canaryスタックが存在するか | ${{ steps.status.outputs.canary_exists }} |"
+            echo "| canary_weight（canaryへ振り分ける割合） | ${STEPS_KVS_OUTPUTS_CANARY_WEIGHT}% |"
+            echo "| force_stable（管理者ロールバック中か） | ${STEPS_KVS_OUTPUTS_FORCE_STABLE} |"
+            echo "| canary_queue_pending（反映待ちのマージがあるか） | ${STEPS_KVS_OUTPUTS_CANARY_QUEUE_PENDING} |"
+            echo "| canaryスタックが存在するか | ${STEPS_STATUS_OUTPUTS_CANARY_EXISTS} |"
           } | out >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.status.outputs.canary_exists }}" = "true" ]; then
+          if [ "${STEPS_STATUS_OUTPUTS_CANARY_EXISTS}" = "true" ]; then
             {
               echo "| stableの最終更新 | ${{ steps.status.outputs.stable_last_updated || '（stableスタックが存在しない）' }} |"
-              echo "| canaryの最終更新 | ${{ steps.status.outputs.canary_last_updated }} |"
-              echo "| 本番昇格の条件を満たす日時（この日時を過ぎたら昇格対象） | ${{ steps.status.outputs.promotion_eligible_at }}以降 |"
+              echo "| canaryの最終更新 | ${STEPS_STATUS_OUTPUTS_CANARY_LAST_UPDATED} |"
+              echo "| 本番昇格の条件を満たす日時（この日時を過ぎたら昇格対象） | ${STEPS_STATUS_OUTPUTS_PROMOTION_ELIGIBLE_AT}以降 |"
             } | out >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ -n "${{ steps.version.outputs.stable_version }}" ]; then
+          if [ -n "${STEPS_VERSION_OUTPUTS_STABLE_VERSION}" ]; then
             {
-              echo "| stableの配信中バージョン | ${{ steps.version.outputs.stable_version }} |"
-              echo "| canaryの配信中バージョン | ${{ steps.version.outputs.canary_version }} |"
+              echo "| stableの配信中バージョン | ${STEPS_VERSION_OUTPUTS_STABLE_VERSION} |"
+              echo "| canaryの配信中バージョン | ${STEPS_VERSION_OUTPUTS_CANARY_VERSION} |"
             } | out >> "$GITHUB_STEP_SUMMARY"
           fi
           {
-            echo "| 直近の${{ inputs.promote_workflow_file }}実行 | ${{ steps.last_run.outputs.run_link }}（${{ steps.last_run.outputs.run_created_at }}、結果: ${{ steps.last_run.outputs.run_result }}） |"
+            echo "| 直近の${INPUTS_PROMOTE_WORKFLOW_FILE}実行 | ${STEPS_LAST_RUN_OUTPUTS_RUN_LINK}（${STEPS_LAST_RUN_OUTPUTS_RUN_CREATED_AT}、結果: ${STEPS_LAST_RUN_OUTPUTS_RUN_RESULT}） |"
           } | out >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.status.outputs.canary_exists }}" = "true" ]; then
+          if [ "${STEPS_STATUS_OUTPUTS_CANARY_EXISTS}" = "true" ]; then
             {
               echo ""
               echo "### canaryに反映済み・stable昇格待ちの変更"
               echo ""
-              echo "${{ steps.changes.outputs.in_canary_pr_links }}"
+              echo "${STEPS_CHANGES_OUTPUTS_IN_CANARY_PR_LINKS}"
               echo ""
               echo "### キューイング中の変更（canaryにも未反映・canary最終更新以降にmainへマージされたPR）"
               echo ""
-              echo "${{ steps.status.outputs.queued_pr_links }}"
+              echo "${STEPS_STATUS_OUTPUTS_QUEUED_PR_LINKS}"
             } | out >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "${{ steps.staleness.outputs.stale }}" = "true" ]; then
+          if [ "${STEPS_STALENESS_OUTPUTS_STALE}" = "true" ]; then
             {
               echo ""
-              echo "⚠️ force_stableが${{ steps.staleness.outputs.since }}からtrueのまま${{ inputs.rollback_max_age_hours }}時間超放置されている。戻し忘れの可能性がないか確認すること。"
+              echo "⚠️ force_stableが${STEPS_STALENESS_OUTPUTS_SINCE}からtrueのまま${{ inputs.rollback_max_age_hours }}時間超放置されている。戻し忘れの可能性がないか確認すること。"
             } | out >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -n "$DOCS_OUTPUT_PATH" ]; then
             echo "changed=$(git status --porcelain -- "$DOCS_OUTPUT_PATH" | grep -q . && echo true || echo false)" >> "$GITHUB_OUTPUT"
           fi
+        env:
+          INPUTS_DOCS_OUTPUT_PATH: ${{ inputs.docs_output_path }}
+          STEPS_KVS_OUTPUTS_CANARY_WEIGHT: ${{ steps.kvs.outputs.canary_weight }}
+          STEPS_KVS_OUTPUTS_FORCE_STABLE: ${{ steps.kvs.outputs.force_stable }}
+          STEPS_KVS_OUTPUTS_CANARY_QUEUE_PENDING: ${{ steps.kvs.outputs.canary_queue_pending }}
+          STEPS_STATUS_OUTPUTS_CANARY_EXISTS: ${{ steps.status.outputs.canary_exists }}
+          STEPS_STATUS_OUTPUTS_CANARY_LAST_UPDATED: ${{ steps.status.outputs.canary_last_updated }}
+          STEPS_STATUS_OUTPUTS_PROMOTION_ELIGIBLE_AT: ${{ steps.status.outputs.promotion_eligible_at }}
+          STEPS_VERSION_OUTPUTS_STABLE_VERSION: ${{ steps.version.outputs.stable_version }}
+          STEPS_VERSION_OUTPUTS_CANARY_VERSION: ${{ steps.version.outputs.canary_version }}
+          INPUTS_PROMOTE_WORKFLOW_FILE: ${{ inputs.promote_workflow_file }}
+          STEPS_LAST_RUN_OUTPUTS_RUN_LINK: ${{ steps.last_run.outputs.run_link }}
+          STEPS_LAST_RUN_OUTPUTS_RUN_CREATED_AT: ${{ steps.last_run.outputs.run_created_at }}
+          STEPS_LAST_RUN_OUTPUTS_RUN_RESULT: ${{ steps.last_run.outputs.run_result }}
+          STEPS_CHANGES_OUTPUTS_IN_CANARY_PR_LINKS: ${{ steps.changes.outputs.in_canary_pr_links }}
+          STEPS_STATUS_OUTPUTS_QUEUED_PR_LINKS: ${{ steps.status.outputs.queued_pr_links }}
+          STEPS_STALENESS_OUTPUTS_STALE: ${{ steps.staleness.outputs.stale }}
+          STEPS_STALENESS_OUTPUTS_SINCE: ${{ steps.staleness.outputs.since }}
 
       - name: 変更をcommit-via-pr経由でコミットする
         if: inputs.docs_output_path != '' && steps.write_docs.outputs.changed == 'true'

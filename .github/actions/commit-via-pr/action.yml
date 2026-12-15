@@ -247,10 +247,13 @@ runs:
       shell: bash
       run: |
         set -eu
-        if [ "${{ steps.check-changes.outputs.changed }}" != "true" ]; then
+        if [ "${STEPS_CHECK_CHANGES_OUTPUTS_CHANGED}" != "true" ]; then
           echo "method=none" >> "$GITHUB_OUTPUT"
-        elif [ "${{ steps.check-push.outputs.needs_pr }}" = "false" ]; then
+        elif [ "${STEPS_CHECK_PUSH_OUTPUTS_NEEDS_PR}" = "false" ]; then
           echo "method=direct-push" >> "$GITHUB_OUTPUT"
         else
           echo "method=pr" >> "$GITHUB_OUTPUT"
         fi
+      env:
+        STEPS_CHECK_CHANGES_OUTPUTS_CHANGED: ${{ steps.check-changes.outputs.changed }}
+        STEPS_CHECK_PUSH_OUTPUTS_NEEDS_PR: ${{ steps.check-push.outputs.needs_pr }}

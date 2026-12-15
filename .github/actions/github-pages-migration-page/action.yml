@@ -29,8 +29,11 @@ runs:
       shell: bash
       run: |
         set -eu
-        mkdir -p "${{ inputs.output-directory }}"
-        sed "s|__PRODUCT_NAME__|${{ inputs.product-name }}|g" \
-          "${{ github.action_path }}/templates/index.html" > "${{ inputs.output-directory }}/index.html"
-        cp "${{ github.action_path }}/templates/sw.js" "${{ inputs.output-directory }}/sw.js"
-        echo "移行ページを${{ inputs.output-directory }}へ生成した（__NEW_URL__の置換は呼び出し元で行うこと）"
+        mkdir -p "${INPUTS_OUTPUT_DIRECTORY}"
+        sed "s|__PRODUCT_NAME__|${INPUTS_PRODUCT_NAME}|g" \
+          "${{ github.action_path }}/templates/index.html" > "${INPUTS_OUTPUT_DIRECTORY}/index.html"
+        cp "${{ github.action_path }}/templates/sw.js" "${INPUTS_OUTPUT_DIRECTORY}/sw.js"
+        echo "移行ページを${INPUTS_OUTPUT_DIRECTORY}へ生成した（__NEW_URL__の置換は呼び出し元で行うこと）"
+      env:
+        INPUTS_OUTPUT_DIRECTORY: ${{ inputs.output-directory }}
+        INPUTS_PRODUCT_NAME: ${{ inputs.product-name }}
