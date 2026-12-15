@@ -29,6 +29,7 @@
 - [`ai-driven-app-inventory-phase.md`](docs/ai-driven-app-inventory-phase.md): カリキュラムのフェーズ5（品質課題の棚卸し）の手順・プロンプト例・失敗パターン
 - [`standard-tech-stack.md`](docs/standard-tech-stack.md): 標準技術スタックの索引・新規プロジェクトの立ち上げ手順
 - [`reusable-workflows-reference.md`](docs/reusable-workflows-reference.md): dev-standards導入手順・reusable workflow全入力リファレンス
+- [`external-skills.md`](docs/external-skills.md): 外部のスキル集（superpowers等）から、共通スキルを取り込む方針・取り込み済みの一覧・除外の理由・更新の手順。プラグインの有効化を共通設定へ入れない理由もまとめる
 - [`cleanup-branches-pattern.md`](docs/cleanup-branches-pattern.md): 不要なブランチを一覧にして、まとめて削除する再利用workflowの使い方
 - [`repository-contents.md`](docs/repository-contents.md): このリポジトリに含まれるファイル・ディレクトリの一覧
 - [`documentation-format-conventions.md`](docs/documentation-format-conventions.md): ドキュメントの表現形式（文章・表・mermaid図）の選び方
@@ -71,6 +72,8 @@
 - [`security-headers-pattern.md`](docs/security-headers-pattern.md): CloudFront配信のセキュリティヘッダー標準（CSP・HSTS・ResponseHeadersPolicy・展開の順序）
 - [`serverless-api-integrity-checklist.md`](docs/serverless-api-integrity-checklist.md): サーバーレスAPIのデータ整合性・運用チェックリスト（認可・同時更新・親子削除・GSI・IAM等）
 - [`daily-rate-limit-pattern.md`](docs/daily-rate-limit-pattern.md): 日次利用回数の上限カウンタ（`shared/lambda/dailyRateLimit.js`）
+- [`ops-alert-guide-pattern.md`](docs/ops-alert-guide-pattern.md): 運用アラームの日本語通知パターン。原因・影響・対応に分けた通知と、AWSの英語の理由の日本語化（`shared/lambda/opsAlertNotifier.js`）
+- [`error-message-catalog-pattern.md`](docs/error-message-catalog-pattern.md): エラーメッセージ一覧の文書パターン。出どころごとの表（ステータス・文言・原因・対応）と、文言の書き方・更新の手順
 - [`ops-monitoring-pattern.md`](docs/ops-monitoring-pattern.md): 運用監視（サイレント障害検知）パターン。CloudWatch Alarm→SNS→運用監視専用LINE Bot（`shared/lambda/opsAlertNotifier.js`）
 - [`client-error-reporting-pattern.md`](docs/client-error-reporting-pattern.md)がある。フロントエンドError Boundary＋サーバーサイドロギング構成である。`shared/ui/ErrorBoundary.jsx`・`shared/lambda/clientErrorReporting.js`を使う
 - [`blue-green-stage-pattern.md`](docs/blue-green-stage-pattern.md): S3+CloudFrontによるブルーグリーン（stable/canary）デプロイパターンである。CloudFront Functions重み付けルーティング・カナリア直列化・自動昇格を使う。DynamoDBスキーマ互換性も組み合わせる
@@ -117,6 +120,7 @@
 | hanko-master-kentei（ハンコ捺印の作法をテーマにした風刺Webアプリ） | [bamiyanapp.github.io/hanko-master-kentei/](https://bamiyanapp.github.io/hanko-master-kentei/) | [bamiyanapp/hanko-master-kentei](https://github.com/bamiyanapp/hanko-master-kentei) |
 | shock-lab（車両サスペンション物理シミュレータ） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
 | opinion-map（イベントの意見を匿名で集め、AIで整理する地図） | [dq63ds5qh9abj.cloudfront.net](https://dq63ds5qh9abj.cloudfront.net/) | [uchi-stock/opinion-map](https://github.com/uchi-stock/opinion-map) |
+| bird-finder（とりのめ） | [uchi-stock.github.io/bird-finder/](https://uchi-stock.github.io/bird-finder/) | [uchi-stock/bird-finder](https://github.com/uchi-stock/bird-finder) |
 
 - **Camp-Stock**: cd.yml実行時にCloudFormation/SAMのスタック出力からCloudFrontドメインを動的に取得する構成である。そのため、コードの静的確認だけでは固定URLを特定できない。Google OAuthログインで保護されている（許可リスト等は無く、Googleアカウントを持つ人であれば誰でもログインしフルアクセスの利用者になれる点に留意）。
 - **examination**: CloudFront配信で、現時点で確認できた実際のドメイン。スタックを削除・再作成しない限り変わらない想定だが、Google OAuthログインで保護された家族限定利用。

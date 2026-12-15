@@ -1,3 +1,66 @@
+## [2.199.2](https://github.com/bamiyanapp/dev-standards/compare/v2.199.1...v2.199.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* reusable-ciのPRタイトル検証を現在のタイトルで行う ([#1740](https://github.com/bamiyanapp/dev-standards/issues/1740)) ([729a065](https://github.com/bamiyanapp/dev-standards/commit/729a065bfb4c83da95f771f842c22c03629bb648)), closes [#1733](https://github.com/bamiyanapp/dev-standards/issues/1733) [#1737](https://github.com/bamiyanapp/dev-standards/issues/1737) [#1739](https://github.com/bamiyanapp/dev-standards/issues/1739)
+
+## [2.199.1](https://github.com/bamiyanapp/dev-standards/compare/v2.199.0...v2.199.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* 共有Renovateプリセットにsemanticcommitsを追加する ([#1738](https://github.com/bamiyanapp/dev-standards/issues/1738)) ([66facad](https://github.com/bamiyanapp/dev-standards/commit/66facad869bf5f8e4e155896d305303c602b85c0)), closes [#1733](https://github.com/bamiyanapp/dev-standards/issues/1733) [#1737](https://github.com/bamiyanapp/dev-standards/issues/1737)
+
+# [2.199.0](https://github.com/bamiyanapp/dev-standards/compare/v2.198.0...v2.199.0) (2026-12-10)
+
+
+### Features
+
+* **shared:** 運用アラームを、原因・影響・対応つきの日本語で通知する部品を足す ([#1727](https://github.com/bamiyanapp/dev-standards/issues/1727)) ([9585641](https://github.com/bamiyanapp/dev-standards/commit/9585641ccb6f11ad246234b5b701359bfb58af7b)), closes [#1724](https://github.com/bamiyanapp/dev-standards/issues/1724)
+
+# [2.198.0](https://github.com/bamiyanapp/dev-standards/compare/v2.197.0...v2.198.0) (2026-12-10)
+
+
+### Features
+
+* **shared:** serverError の message を、呼び出し側で差し替えられるようにする ([#1726](https://github.com/bamiyanapp/dev-standards/issues/1726)) ([523b182](https://github.com/bamiyanapp/dev-standards/commit/523b182c5315645dddba0920ac89607e1cefa3e6)), closes [#1723](https://github.com/bamiyanapp/dev-standards/issues/1723) [#1724](https://github.com/bamiyanapp/dev-standards/issues/1724)
+
+# [2.197.0](https://github.com/bamiyanapp/dev-standards/compare/v2.196.0...v2.197.0) (2026-12-10)
+
+
+### Features
+
+* **ci:** reusable-ciのE2E matrixに、並列数の上限（e2e_max_parallel）を足す ([#1722](https://github.com/bamiyanapp/dev-standards/issues/1722)) ([f864280](https://github.com/bamiyanapp/dev-standards/commit/f86428056de0fa39a6aff9d69f7f6a46e54ee5a7)), closes [#1721](https://github.com/bamiyanapp/dev-standards/issues/1721)
+
+# [2.196.0](https://github.com/bamiyanapp/dev-standards/compare/v2.195.0...v2.196.0) (2026-12-10)
+
+
+### Features
+
+* **skills:** superpowersの5スキルを共通スキルとして取り込む ([#1719](https://github.com/bamiyanapp/dev-standards/issues/1719)) ([0b33172](https://github.com/bamiyanapp/dev-standards/commit/0b33172424d36e18d2419fc43cfda3722ffa637c)), closes [#1718](https://github.com/bamiyanapp/dev-standards/issues/1718)
+
+# [2.195.0](https://github.com/bamiyanapp/dev-standards/compare/v2.194.0...v2.195.0) (2026-12-06)
+
+
+### Features
+
+* **ci:** 変更に関係するE2Eパッケージだけを実行する選択機能を追加 ([#1706](https://github.com/bamiyanapp/dev-standards/issues/1706)) ([8fcd841](https://github.com/bamiyanapp/dev-standards/commit/8fcd841b3bf1a9f847041c8c49beed1a62e2ea19))
+
+# [2.194.0](https://github.com/bamiyanapp/dev-standards/compare/v2.193.1...v2.194.0) (2026-12-06)
+
+
+### Features
+
+* **ci:** E2E失敗要約に、flakyのテストの題名とエラーを出す ([#1700](https://github.com/bamiyanapp/dev-standards/issues/1700)) ([e7861e7](https://github.com/bamiyanapp/dev-standards/commit/e7861e7fbe026469eb013dcb39d9d5fe77851452)), closes [#1699](https://github.com/bamiyanapp/dev-standards/issues/1699)
+
+## [2.193.1](https://github.com/bamiyanapp/dev-standards/compare/v2.193.0...v2.193.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **ci:** keep release branches by default in reusable-cleanup-branches ([#1684](https://github.com/bamiyanapp/dev-standards/issues/1684)) ([8997dde](https://github.com/bamiyanapp/dev-standards/commit/8997ddef58e58a3d29a90bdd56323499e77d691c)), closes [#1682](https://github.com/bamiyanapp/dev-standards/issues/1682)
+
 # [2.193.0](https://github.com/bamiyanapp/dev-standards/compare/v2.192.0...v2.193.0) (2026-11-28)
 
 

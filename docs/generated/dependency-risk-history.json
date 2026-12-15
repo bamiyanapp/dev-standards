@@ -2735,5 +2735,113 @@
     "staleRiskReasons": [
       "現行バージョンに既知の脆弱性は見つかりませんでした"
     ]
+  },
+  {
+    "version": "2.193.1",
+    "date": "2026-11-28T06:43:09.006Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
+  },
+  {
+    "version": "2.194.0",
+    "date": "2026-12-06T01:49:57.503Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
+  },
+  {
+    "version": "2.195.0",
+    "date": "2026-12-06T06:44:21.548Z",
+    "riskLevel": "medium",
+    "riskReasons": [
+      "メンテナ（公開者）が変化したパッケージがありますが、新旧メールドメインの一致、またはnpm Trusted Publishing（OIDC検証済み）への移行が確認できたため緩和しています: fast-uri"
+    ],
+    "staleRiskLevel": "medium",
+    "staleRiskReasons": [
+      "現行バージョンにCritical/High severityのCVEが残っています"
+    ]
+  },
+  {
+    "version": "2.196.0",
+    "date": "2026-12-10T00:45:50.683Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
+  },
+  {
+    "version": "2.197.0",
+    "date": "2026-12-10T06:49:59.582Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
+  },
+  {
+    "version": "2.198.0",
+    "date": "2026-12-10T21:57:53.196Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
+  },
+  {
+    "version": "2.199.0",
+    "date": "2026-12-10T21:59:37.671Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
+  },
+  {
+    "version": "2.199.1",
+    "date": "2026-12-12T21:57:56.609Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
+  },
+  {
+    "version": "2.199.2",
+    "date": "2026-12-12T22:04:15.558Z",
+    "riskLevel": "low",
+    "riskReasons": [
+      "patch/minor updateで、既知の脆弱性・CI失敗・ファンアウトのいずれも検出されませんでした"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
   }
 ]

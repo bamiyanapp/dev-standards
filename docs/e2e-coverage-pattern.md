@@ -61,7 +61,8 @@ export default buildPlaywrightConfig({
 - `buildPlaywrightConfig()`は、jsonレポーター（`outputFile: 'playwright-report/results.json'`）を含む。自前の設定を使う場合は、同じレポーターを足す
 - reporterは、設定ファイルの`reporter`配列へ足す。CLIの`--reporter`で足してはいけない。`--reporter`は設定ファイルの配列を丸ごと置き換えるため、`monocart-reporter`が外れて、E2Eカバレッジが出なくなる
 - `results.json`が無いときは、警告を出してスキップする。失敗にはしない
-- 再試行で成功したテスト（flaky）は、失敗に含めず、件数だけを出す
+- 再試行で成功したテスト（flaky）は、失敗とは別の見出しで、題名・ファイル・最初に失敗した試行のエラーを出す。失敗が0件でも出す（再試行でカバレッジが欠け、閾値で落ちたとき、原因のテストを特定するため。issue #1699）
+- flakyだけのときは、Job Summaryにだけ出し、PRコメントはしない
 - エラーメッセージのANSIエスケープシーケンスは除去する。`E2E_SECRETS_JSON`の値がメッセージに含まれていたら、伏せ字にする
 
 ### 計測対象の急変と、想定外のパスの検知
@@ -188,6 +189,18 @@ test.beforeEach(async ({ context }) => {
 
 - Cookie名は引数である。値を環境変数から直接読まない。どのSecretを使うかは、参照側が決める
 - 値が空のCookieは注入しない。すべて空なら、例外を投げる。Secretが未設定であることに気づける
+
+## 変更に関係するアプリだけE2Eを実行する（`enable_e2e_path_selection`）
+
+E2Eが本番APIを叩く構成では、無関係なPRでも全アプリを回すと、日次上限（AI呼び出し等）を使い切る（#1705）。
+
+`enable_e2e_path_selection: true`（`self_ref`も必要）を指定すると、PRの変更ファイルに関係する`e2e_packages`の要素だけを実行する。
+
+- 要素に`paths`（globの配列）を足す。例: `{"dir":"app/voice-practice","paths":["shared/**","infra/bot-stack/functions/ai*.js"]}`
+- 次のどれかに当てはまる要素を実行する: 自身のdir配下の変更、`paths`に一致する変更、`paths`を持たない要素
+- `.github/workflows/`・ルートの`package.json`・`package-lock.json`の変更や、変更ファイルの取得失敗では、全要素を実行する
+- 選択結果は、`E2E対象の選択`ジョブのJob Summaryで確認できる
+- 実行しなかった要素は、ジョブ自体がmatrixに現れない。pushイベント（main）では選択せず、全要素を実行する
 
 ## 実例
 

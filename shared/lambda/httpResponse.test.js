@@ -66,6 +66,20 @@ test("serverError: includeMessage: trueを指定するとerror.messageをbodyに
   }
 });
 
+test("serverError: messageを指定すると、bodyのmessageを差し替える（既定は変えない）", () => {
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const custom = serverError("https://example.com", new Error("boom"), { message: "サーバーでエラーが発生しました。しばらくしてから、もう一度お試しください。" });
+    assert.deepEqual(JSON.parse(custom.body), { message: "サーバーでエラーが発生しました。しばらくしてから、もう一度お試しください。" });
+    const withDetail = serverError("https://example.com", new Error("boom"), { includeMessage: true, message: "失敗しました" });
+    assert.deepEqual(JSON.parse(withDetail.body), { message: "失敗しました", error: "boom" });
+    assert.deepEqual(JSON.parse(serverError("https://example.com", new Error("boom")).body), { message: "Internal Server Error" });
+  } finally {
+    console.error = original;
+  }
+});
+
 test("serverError: エラーをconsole.errorへログ出力する", () => {
   const loggedErrors = [];
   const originalConsoleError = console.error;

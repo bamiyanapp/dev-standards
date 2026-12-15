@@ -31,15 +31,33 @@ test("最終結果が成功したテスト（flaky）は失敗に含めず、件
   const r = summarize(report(spec("不安定", "flaky", ""), spec("落ちる", "unexpected", "boom")));
   assert.equal(r.failed, 1);
   assert.equal(r.flaky, 1);
-  assert.ok(!r.markdown.includes("不安定"));
-  assert.match(r.markdown, /再試行で成功したテスト（flaky）: 1件/);
+  assert.match(r.markdown, /### E2Eテストの失敗（1件）/);
+  assert.match(r.markdown, /### E2Eテストの不安定（flaky）（1件）/);
+  assert.match(r.markdown, /\*\*ログイン › 不安定\*\*/);
 });
 
-test("失敗が無ければ、何も出さない", () => {
-  const r = summarize(report(spec("成功", "expected", ""), spec("不安定", "flaky", "")));
+test("失敗もflakyも無ければ、何も出さない", () => {
+  const r = summarize(report(spec("成功", "expected", "")));
   assert.equal(r.markdown, "");
   assert.equal(r.failed, 0);
+  assert.equal(r.flaky, 0);
+});
+
+test("flakyだけのときも、題名・ファイル・最初に失敗した試行のエラーを出す。失敗の見出しは出さない", () => {
+  const flaky = {
+    title: "不安定",
+    file: "e2e/app.spec.ts",
+    line: 30,
+    tests: [{ projectName: "chromium", status: "flaky", results: [{ status: "failed", errors: [{ message: "locator timed out token=SECRET-VALUE-123" }] }, { status: "passed", errors: [] }] }],
+  };
+  const r = summarize(report(flaky), { secrets: ["SECRET-VALUE-123"] });
+  assert.equal(r.failed, 0);
   assert.equal(r.flaky, 1);
+  assert.match(r.markdown, /### E2Eテストの不安定（flaky）（1件）/);
+  assert.ok(!r.markdown.includes("### E2Eテストの失敗"));
+  assert.match(r.markdown, /ログイン › 不安定/);
+  assert.match(r.markdown, /e2e\/app\.spec\.ts:30/);
+  assert.match(r.markdown, /locator timed out token=\*\*\*/);
 });
 
 test("secretsの値は伏せ字にする。短い値は対象にしない", () => {
@@ -56,7 +74,7 @@ test("長いメッセージは切り詰め、失敗が多ければ件数に上�
   assert.ok(long.markdown.length < 2500);
   const many = summarize(report(...Array.from({ length: 30 }, (_, i) => spec(`t${i}`, "unexpected", "e"))));
   assert.equal(many.failed, 30);
-  assert.match(many.markdown, /ほか10件の失敗は/);
+  assert.match(many.markdown, /ほか10件は/);
 });
 
 test("入れ子のdescribeをたどり、projectが無くても動く", () => {

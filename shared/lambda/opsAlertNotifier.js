@@ -40,4 +40,96 @@ async function sendOpsAlert({ message, channelAccessToken, userId, fetchImpl = f
   }
 }
 
-module.exports = { buildOpsAlertMessage, sendOpsAlert };
+// ---- 日本語の通知（原因・影響・対応つき。examination#1115由来、dev-standards#1724）----
+// 既存のbuildOpsAlertMessage・sendOpsAlertは変えない。日本語で、原因・影響・対応を分けて通知したい
+// 参照側が、追加で使う（任意）。アラーム名→案内（guide）の表と、Lambda関数名の表示名は、参照側が持つ。
+
+const KNOWN_REASON_PATTERN =
+  /Threshold Crossed: (\d+) (?:out of the last (\d+) )?datapoints? \[(.*?)\] (?:were|was) (not )?greater than or equal to the threshold \(([\d.]+)\)/;
+
+// AWSの「10/12/26 07:28:00」（日/月/年 時:分:秒。UTC）を、日本時間の「12/10 16:28」にする
+function toJst(text) {
+  const m = /(\d{2})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):\d{2}/.exec(text);
+  if (!m) return text;
+  const [, day, month, year, hour, minute] = m;
+  const utc = new Date(Date.UTC(2000 + Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute)));
+  const jst = new Date(utc.getTime() + 9 * 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(jst.getUTCMonth() + 1)}/${pad(jst.getUTCDate())} ${pad(jst.getUTCHours())}:${pad(jst.getUTCMinutes())}`;
+}
+
+function formatDatapoints(raw) {
+  return raw
+    .split(/,\s*(?=[\d.]+ \()/)
+    .map((point) => {
+      const m = /^([\d.]+) \((.*)\)$/.exec(point.trim());
+      return m ? `${Number(m[1])}（${toJst(m[2])}）` : point;
+    })
+    .join("、");
+}
+
+// AWSの理由（英語）を、日本語に直す。直せない文言は、AWSの記載（英語）として、そのまま添える
+function translateAlarmReason(reason) {
+  const text = String(reason ?? "");
+  const m = KNOWN_REASON_PATTERN.exec(text);
+  if (!m) return text === "" ? "" : `AWSの記載（英語）: ${text}`;
+  const [, hit, total, points, not, threshold] = m;
+  const span = total ? `直近${total}期間のうち${hit}期間で、` : "";
+  const state = not ? "しきい値に達しませんでした" : "しきい値に達しました";
+  return `${span}値が、${state}（しきい値: ${Number(threshold)}以上）。値（日時は日本時間）: ${formatDatapoints(points)}`;
+}
+
+const MAX_REASON_LENGTH = 300;
+
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+// 時刻は、日本時間で表示する（ISO文字列でなければ、そのまま）
+function formatJst(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return String(iso);
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("month")}/${get("day")} ${get("hour")}:${get("minute")}`;
+}
+
+// アラーム名の末尾（suffix）で、案内を探す。見つからなければ、null
+function matchGuideBySuffix(alarmName, guides) {
+  return guides.find((guide) => alarmName.endsWith(guide.suffix)) ?? null;
+}
+
+const DEFAULT_GUIDE = {
+  title: "運用アラーム",
+  cause: "CloudWatchのアラームが、発報しました。詳しい原因は、アラーム名と「内容」から判断します。",
+  impact: "影響する機能は、アラーム名から判断します。",
+  action: "もう一度、操作してください。続く場合は、アラーム名と時刻を、開発者に伝えてください。",
+};
+
+// SNSのMessage（CloudWatchアラームのJSON文字列）から、日本語の通知文を作る。
+// 通知するのは、ALARM（発報）のときだけ。戻り値がnullなら、通知しない。
+// JSONでないメッセージ（手動のテスト等）は、本文をそのまま通知する。
+// guideFor(alarmName)は、{ title, cause, impact, action }を返す関数（参照側が渡す）。省略時は、既定の案内
+function formatAlarmGuideMessage(rawMessage, { guideFor = () => DEFAULT_GUIDE } = {}) {
+  let alarm;
+  try {
+    alarm = JSON.parse(rawMessage);
+  } catch {
+    return rawMessage ? `【システム通知】\n${clip(String(rawMessage), MAX_REASON_LENGTH)}` : null;
+  }
+  if (!alarm || typeof alarm !== "object" || !alarm.AlarmName) return null;
+  if (alarm.NewStateValue !== "ALARM") return null;
+  const guide = guideFor(String(alarm.AlarmName)) ?? DEFAULT_GUIDE;
+  const lines = [`【エラー通知】${guide.title}`];
+  if (alarm.StateChangeTime) lines.push(`発生: ${formatJst(alarm.StateChangeTime)}（日本時間）`);
+  if (alarm.NewStateReason) lines.push(`内容: ${clip(translateAlarmReason(alarm.NewStateReason), MAX_REASON_LENGTH)}`);
+  lines.push("", "■原因", guide.cause, "", "■影響", guide.impact, "", "■対応", guide.action, "", `アラーム名: ${alarm.AlarmName}`);
+  return lines.join("\n");
+}
+
+module.exports = { buildOpsAlertMessage, sendOpsAlert, translateAlarmReason, matchGuideBySuffix, formatAlarmGuideMessage, formatJst, DEFAULT_GUIDE };
