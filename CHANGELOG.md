@@ -1,3 +1,10 @@
+# [2.203.0](https://github.com/bamiyanapp/dev-standards/compare/v2.202.0...v2.203.0) (2026-12-15)
+
+
+### Features
+
+* **ci:** dev-standards取得用のcheckoutで認証情報を残さず、zizmorに失敗モードを追加する ([#1768](https://github.com/bamiyanapp/dev-standards/issues/1768)) ([bef6c90](https://github.com/bamiyanapp/dev-standards/commit/bef6c90ffa40eb06cd5dbb9b7126aace943a5cb3)), closes [#1682](https://github.com/bamiyanapp/dev-standards/issues/1682) [#1752](https://github.com/bamiyanapp/dev-standards/issues/1752) [#1753](https://github.com/bamiyanapp/dev-standards/issues/1753) [#1760](https://github.com/bamiyanapp/dev-standards/issues/1760) [#1763](https://github.com/bamiyanapp/dev-standards/issues/1763) [#1754](https://github.com/bamiyanapp/dev-standards/issues/1754) [#1756](https://github.com/bamiyanapp/dev-standards/issues/1756)
+
 # [2.202.0](https://github.com/bamiyanapp/dev-standards/compare/v2.201.0...v2.202.0) (2026-12-15)
 
 
