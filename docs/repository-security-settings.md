@@ -50,7 +50,7 @@ hooks・許可・MCPサーバー・スキル・指示書は、悪意のある内
 1. [`templates/CODEOWNERS`](../templates/CODEOWNERS)を、`.github/CODEOWNERS`へコピーする
 2. `@OWNER`を、管理者のアカウントまたはチームへ置き換える
 3. ルールセットで「Require review from Code Owners」を有効にする
-4. 変更を検知するCIは、[#1753](https://github.com/bamiyanapp/dev-standards/issues/1753)で追加する
+4. `reusable-ci.yml`の`enable_agent_config_check: true`と`self_ref`を指定する（次節）
 
 保護の対象は、次の経路である。
 
@@ -60,6 +60,24 @@ hooks・許可・MCPサーバー・スキル・指示書は、悪意のある内
 | 指示書 | `CLAUDE.md`・`AGENTS.md`・`GEMINI.md` |
 | CI/CD | `.github/workflows/`・`.github/actions/` |
 | 依存更新の経路 | `renovate.json`・`dev-standards`（サブモジュール）・`default.json` |
+
+### 変更の検知（`enable_agent_config_check`）
+
+PRがAI設定ファイルを変更すると、`agent-config-check` jobが、変更したファイルを警告として出す。
+結果は、Job SummaryとPRの注釈に出る。
+追加された行に、次の内容があれば、`agent_config_check_mode: fail`（既定）で失敗にする。
+
+- `hooks`（イベントで自動実行されるコマンド）
+- MCPサーバーの定義、プロジェクトのMCPサーバーの一括許可
+- 権限確認のバイパス
+- `Bash(*)`・`Write(*)`・`Edit(*)`のような、広すぎる許可
+- hookのコマンドに含まれる`curl`・`wget`・`eval`等
+- 取得したスクリプトを、そのまま実行する形（`curl ... | sh`）
+- 不可視文字（指示を、人の目から隠す手口）
+
+削除された行は見ない。hooksを消す変更は、失敗にならない。
+意図した変更で失敗した場合は、内容を確認した上で、人が承認してマージする。
+導入時に様子を見たい場合は、`agent_config_check_mode: warn`にする。
 
 ### 効果の範囲
 
@@ -71,7 +89,7 @@ hooks・許可・MCPサーバー・スキル・指示書は、悪意のある内
 次の対策と、組み合わせる。
 
 - GitHubアカウントにパスキーまたは2要素認証を使い、長期のトークンを持たない
-- 変更の検知（[#1753](https://github.com/bamiyanapp/dev-standards/issues/1753)）で、PRに警告を出す
+- 変更の検知（上の`enable_agent_config_check`）で、PRに警告を出す
 - 管理者が1人のリポジトリでは、ルールセットの例外（bypass）に管理者を入れない
 
 ### 自動マージとの関係
