@@ -34,6 +34,19 @@
 
 理由が空の場合は、無効として警告する。
 
+## workflowの脆弱性検査の失敗モード
+
+`enable_workflow_security_check`は、既定では警告だけを出す。
+`workflow_security_check_mode: fail`にすると、次の指摘があれば失敗にする（[#1756](https://github.com/bamiyanapp/dev-standards/issues/1756)）。
+
+- 重大度がHighまたはMediumの指摘
+- ただし、`template-injection`は対象外にする
+
+`template-injection`は、既存の件数が多く、段階的に直している（[#1637](https://github.com/bamiyanapp/dev-standards/issues/1637)）。
+直し終えたら、対象に加える。
+導入時は`warn`で始め、指摘を直してから`fail`へ切り替える。
+dev-standards自身は、`fail`で動かしている。
+
 ## 新規プロジェクト
 
 新規プロジェクトの`ci.yml`は、次の入力を最初から`true`にして始める。

@@ -357,8 +357,9 @@ jobs:
       # ローカル参照するために必要（dev-standards#1071と同じ理由）
       - name: dev-standardsをチェックアウトする（ローカルcomposite action用）
         if: inputs.docs_output_path != '' || (inputs.rollback_set_true_workflow != '' && inputs.rollback_set_false_workflow != '')
-        uses: actions/checkout@v7 # zizmor: ignore[artipacked] 後続のgit操作（push・fetch等）で、認証情報が要る
+        uses: actions/checkout@v7
         with:
+          persist-credentials: false
           repository: bamiyanapp/dev-standards
           ref: ${{ inputs.self_ref }}
           path: .dev-standards-actions
