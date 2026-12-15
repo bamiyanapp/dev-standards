@@ -123,3 +123,5 @@ APIで読める設定と、読めない設定がある。権限に依存する�
 
 既存の参照側への展開は、各プロダクトの管理とする（[#1527](https://github.com/bamiyanapp/dev-standards/issues/1527)）。
 新規リポジトリは、作成時に、上の基準を一度確かめる。
+手順は、[`standard-tech-stack.md`](standard-tech-stack.md)「新規プロジェクトの立ち上げ手順」の手順1に載せている。
+`CODEOWNERS`とルールセットの設定は、人が行う。設定が抜けても、CIは失敗しない（検知は[#1761](https://github.com/bamiyanapp/dev-standards/issues/1761)で扱う）。
