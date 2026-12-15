@@ -92,6 +92,20 @@ PRがAI設定ファイルを変更すると、`agent-config-check` jobが、変�
 - 変更の検知（上の`enable_agent_config_check`）で、PRに警告を出す
 - 管理者が1人のリポジトリでは、ルールセットの例外（bypass）に管理者を入れない
 
+### AIツールの許可設定
+
+`.claude/settings.json`の`deny`は、悪意のある指示が実行されても、被害を抑える（[#1754](https://github.com/bamiyanapp/dev-standards/issues/1754)）。
+次を、禁止している。
+
+- 認証情報のファイルの読み取りと変更（`~/.ssh/`・`~/.aws/`・`~/.config/gh/`・`~/.npmrc`・`~/.netrc`・`~/.git-credentials`）
+- 取得した内容を、そのままシェルへ渡す形（`... | sh`・`... | bash`）
+- ホームディレクトリの削除
+
+`allow`の全許可（`Bash(*)`等）は、絞っていない。
+絞ると、確認が増え、スマホだけの自律作業が止まりやすくなる。
+絞るかどうかは、[#1765](https://github.com/bamiyanapp/dev-standards/issues/1765)で決める。
+このファイルは、`CODEOWNERS`の保護対象である。変更は、検知jobの対象にもなる。
+
 ### 管理者が1人の場合
 
 PRの作成者は、自分のPRを承認できない。
