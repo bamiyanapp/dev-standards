@@ -60,6 +60,11 @@ Shai-Huludのような、npm経由の感染は、この経路を使う。
 - 失敗したら、`false`へ戻す。必要なパッケージだけを、別のステップで、明示的にビルドする
 - ローカルでも、`.npmrc`に`ignore-scripts=true`を書くと、同じ効果がある
 
+dev-standardsの複合actionは、自分の依存のインストールで、スクリプトが要る場合がある。
+例えば、`render-mermaid-diagrams`のpuppeteerは、ブラウザをダウンロードする。
+この場合、そのactionのインストールだけ、スクリプトを実行する（[#1772](https://github.com/bamiyanapp/dev-standards/issues/1772)）。
+呼び出し元のプロダクトの依存は、スクリプトを実行しない。
+
 dev-standards自身は、`true`で動かしている。
 
 ## 新規プロジェクト

@@ -33,6 +33,12 @@ runs:
     - name: Install mermaid-cli
       shell: bash
       working-directory: ${{ github.action_path }}
+      # mermaid-cli（内部のpuppeteer）は、postinstallでブラウザ（chrome-headless-shell）を
+      # ダウンロードする。呼び出し元がnpm_ignore_scripts: true（NPM_CONFIG_IGNORE_SCRIPTS）を
+      # 有効にしていても、このインストールだけは、スクリプトを実行する。dev-standardsの
+      # lockfileで固定した、信頼できる依存だけを入れるためである（#1772）
+      env:
+        NPM_CONFIG_IGNORE_SCRIPTS: "false"
       run: npm ci --no-audit --no-fund
     - shell: bash
       working-directory: ${{ github.workspace }}
