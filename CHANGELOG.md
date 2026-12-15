@@ -1,3 +1,10 @@
+# [2.200.0](https://github.com/bamiyanapp/dev-standards/compare/v2.199.2...v2.200.0) (2026-12-15)
+
+
+### Features
+
+* **docs:** AI設定ファイルを保護するCODEOWNERS雛形と基準を追加する ([#1758](https://github.com/bamiyanapp/dev-standards/issues/1758)) ([5392f65](https://github.com/bamiyanapp/dev-standards/commit/5392f6558fad754146e27b4e46552a8ddf802c2c)), closes [#1682](https://github.com/bamiyanapp/dev-standards/issues/1682) [#1752](https://github.com/bamiyanapp/dev-standards/issues/1752)
+
 ## [2.199.2](https://github.com/bamiyanapp/dev-standards/compare/v2.199.1...v2.199.2) (2026-12-12)
 
 
