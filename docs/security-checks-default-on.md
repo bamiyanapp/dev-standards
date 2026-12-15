@@ -46,6 +46,7 @@
       enable_email_scan: true
       enable_workflow_security_check: true
       enable_eslint_rules_check: true
+      enable_agent_config_check: true
       enable_security_headers_check: true
       enable_iac_check: true
       enable_iam_actions_check: true
@@ -53,4 +54,5 @@
 ```
 
 導入手順は、[`reusable-workflows-reference.md`](reusable-workflows-reference.md)を参照する。
+`CODEOWNERS`の配置とルールセットの設定は、[`repository-security-settings.md`](repository-security-settings.md)「AI設定ファイルの保護」を参照する。
 今後追加するセキュリティ検査も、`CHECKS`へ登録して同じ仕組みに載せる。
