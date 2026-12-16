@@ -29,6 +29,15 @@ const BUILTIN_ALLOWED_DOMAINS = [
 ];
 const BUILTIN_ALLOWED_LOCALS = ["noreply", "no-reply", "donotreply"];
 
+// 依存パッケージの非推奨メッセージ等に、公開の連絡先が含まれることがある。
+// ルートだけでなく、モノレポのサブディレクトリにあるロックファイルも対象外にする（#1731）
+const LOCKFILE_NAMES = new Set(["package-lock.json", "yarn.lock", "pnpm-lock.yaml"]);
+
+function isLockfile(file) {
+  if (!file) return false;
+  return LOCKFILE_NAMES.has(file.split("/").pop());
+}
+
 function parseAllowlist(text) {
   const entries = { addresses: new Set(), domains: new Set() };
   for (const raw of (text || "").split("\n")) {
@@ -74,8 +83,10 @@ function detect(unifiedDiff, allow = parseAllowlist("")) {
       continue;
     }
     if (!text.startsWith("+")) continue;
-    for (const address of text.slice(1).match(EMAIL) || []) {
-      if (!isAllowed(address, allow)) findings.push({ file, line, masked: mask(address) });
+    if (!isLockfile(file)) {
+      for (const address of text.slice(1).match(EMAIL) || []) {
+        if (!isAllowed(address, allow)) findings.push({ file, line, masked: mask(address) });
+      }
     }
     line++;
   }
@@ -99,4 +110,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { detect, parseAllowlist, isAllowed };
+module.exports = { detect, parseAllowlist, isAllowed, isLockfile };
