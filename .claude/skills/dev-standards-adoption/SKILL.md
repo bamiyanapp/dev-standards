@@ -46,6 +46,7 @@ dev-standardsの修正には、参照側プロダクトで設定の修正が要�
 分類が「破壊的変更」「設定修正が要る修正」「任意の新機能」の項目ごとに、次を調べる。
 
 - 該当する設定ファイル・workflowの入力・共有物のsymlinkが、プロダクトにあるか
+- `renovate.json`の`customManagers`がある場合は、`managerFilePatterns`が`/.../`形式かを確認する。`/`で囲まない正規表現はglobとして扱われ、`self_ref`が検知されない（dev-standards#1675）。導入済みなら、Dependency Dashboardの「Detected Dependencies」にregexマネージャーの欄があるかも確認する
 - 項目が指す問題（誤った書式、古い入力等）が、実際に残っているか
 - 新機能なら、プロダクトで有効にする価値があるか（例: Google Fontsを使っているか）
 

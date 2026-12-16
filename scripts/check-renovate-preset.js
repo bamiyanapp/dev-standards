@@ -21,12 +21,18 @@ const OPT_OUT_FILE = ".github/renovate-preset-opt-out.json";
 const PRESET = /^(?:github|local)>bamiyanapp\/dev-standards(?:[#:].*)?$/;
 
 // JSON5のコメント・末尾カンマに、ゆるく対応する（Renovateの設定は、JSON5も認める）
+// まず通常のJSONとして読む。コメント除去を先にすると、正規表現中の//（例: "/^actions\\//"）を
+// コメントと誤認して壊すため（issue #1675）
 function parseConfig(text) {
-  const stripped = text
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'])\/\/.*$/gm, "$1")
-    .replace(/,\s*([}\]])/g, "$1");
-  return JSON.parse(stripped);
+  try {
+    return JSON.parse(text);
+  } catch {
+    const stripped = text
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|[^:"'])\/\/.*$/gm, "$1")
+      .replace(/,\s*([}\]])/g, "$1");
+    return JSON.parse(stripped);
+  }
 }
 
 // config: パース済みのRenovate設定。戻り値: true（継承している）
@@ -35,12 +41,43 @@ function extendsPreset(config) {
   return list.some((entry) => typeof entry === "string" && PRESET.test(entry.trim()));
 }
 
-// optOut: { reason }|null。戻り値: null（警告なし）または警告の文言
+// managerFilePatternsは、/で囲むと正規表現、囲まないとglobとして扱われる。
+// ^・$・\.を含むのに/で囲んでいないものは、正規表現のつもりで書かれて
+// 何にも一致していない可能性が高い（issue #1522・#1675）
+function managerFilePatternWarnings(config) {
+  const warnings = [];
+  const managers = Array.isArray(config.customManagers) ? config.customManagers : [];
+  for (const manager of managers) {
+    const patterns = Array.isArray(manager?.managerFilePatterns) ? manager.managerFilePatterns : [];
+    for (const pattern of patterns) {
+      if (typeof pattern !== "string") continue;
+      const trimmed = pattern.trim();
+      if (trimmed.startsWith("/") && trimmed.endsWith("/") && trimmed.length > 1) continue;
+      if (trimmed.startsWith("^") || trimmed.endsWith("$") || trimmed.includes("\\.")) {
+        warnings.push(
+          `managerFilePatternsの「${pattern}」は、/で囲まれていないためglobとして扱われ、正規表現としては一致しません。"/.../"の形式に直してください（docs/reusable-workflows-reference.md）`
+        );
+      }
+    }
+  }
+  return warnings;
+}
+
+// optOut: { reason }|null。戻り値: null（警告なし）または警告の文言（複数行の場合がある）
 function evaluate(config, optOut) {
-  if (extendsPreset(config)) return null;
-  if (optOut && typeof optOut.reason === "string" && optOut.reason.trim() !== "") return null;
-  if (optOut) return `${OPT_OUT_FILE}に、理由（reasonの、空でない文字列）を書いてください`;
-  return `renovate.jsonが、dev-standardsの共有プリセットを継承していません。"extends"へ"github>bamiyanapp/dev-standards"を足してください。継承しない場合は、${OPT_OUT_FILE}に理由を書いてください（docs/cicd-pipeline-specification.md）`;
+  const warnings = managerFilePatternWarnings(config);
+  if (!extendsPreset(config)) {
+    if (optOut && typeof optOut.reason === "string" && optOut.reason.trim() !== "") {
+      // 理由つきopt-outは、プリセット継承の警告だけを消す
+    } else if (optOut) {
+      warnings.push(`${OPT_OUT_FILE}に、理由（reasonの、空でない文字列）を書いてください`);
+    } else {
+      warnings.push(
+        `renovate.jsonが、dev-standardsの共有プリセットを継承していません。"extends"へ"github>bamiyanapp/dev-standards"を足してください。継承しない場合は、${OPT_OUT_FILE}に理由を書いてください（docs/cicd-pipeline-specification.md）`
+      );
+    }
+  }
+  return warnings.length > 0 ? warnings.join("\n") : null;
 }
 
 function readJson(file) {
@@ -65,10 +102,11 @@ function main() {
     return;
   }
   const message = evaluate(config, readJson(OPT_OUT_FILE));
-  if (message) console.log(`::warning file=${file}::${message}`);
-  else console.log("Renovateは、dev-standardsの共有プリセットを継承しているか、理由つきで継承しないと明示されています。");
+  if (message) {
+    for (const line of message.split("\n")) console.log(`::warning file=${file}::${line}`);
+  } else console.log("Renovateは、dev-standardsの共有プリセットを継承しているか、理由つきで継承しないと明示されています。");
 }
 
 if (require.main === module) main();
 
-module.exports = { parseConfig, extendsPreset, evaluate, OPT_OUT_FILE };
+module.exports = { parseConfig, extendsPreset, evaluate, managerFilePatternWarnings, OPT_OUT_FILE };
