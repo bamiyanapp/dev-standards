@@ -24,6 +24,22 @@ function isRequiredChecksPending(error) {
   return error.status === 405 && /required status check|status checks? (are|is|have)|rule violations/i.test(error.message ?? "");
 }
 
+// コードオーナー等の必須レビューが未承認で、ルール違反（405）になったか。
+// CIは通っており、人の承認待ちである。自動マージjobを失敗にすると、CI失敗と
+// 誤解されるため、警告とJob Summaryを出して成功で終える（PR #1802）
+function isRequiredReviewPending(error) {
+  return error.status === 405 && /review|code ?owner|approv/i.test(error.message ?? "");
+}
+
+function reportPendingReview(pullNumber, error) {
+  const note = `PR #${pullNumber} はCIを通過していますが、コードオーナー等の必須レビューの承認待ちのため、自動マージしませんでした。承認後に手動でマージしてください。`;
+  console.log(`::warning::${note}`);
+  console.log(`(詳細: ${error.message})`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n> ⚠ ${note}\n`);
+  }
+}
+
 // 待たずに終えたことを、警告とJob Summaryに出す（PRが残るため、人が気づけるようにする）
 function reportPendingChecks(pullNumber, error) {
   const note = `PR #${pullNumber} は、必須チェックの完了待ちのため、この処理ではマージしませんでした。チェックの通過後に、参照側のCIの自動マージが、マージします（自動マージが無いリポジトリでは、手動でマージしてください）。`;
@@ -59,6 +75,10 @@ async function mergePrWithRetry({
         console.log(
           `PR #${pullNumber}'s head no longer matches the tested commit (${expectedHeadSha}). Skipping merge: ${error.message}`,
         );
+        return null;
+      }
+      if (isRequiredReviewPending(error)) {
+        reportPendingReview(pullNumber, error);
         return null;
       }
       if (attempt === maxAttempts) {
