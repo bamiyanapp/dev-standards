@@ -54,3 +54,18 @@ test("バージョン指定の誤検知を除いても、通常のアドレス�
   const found = detect(diff(["a: taro@gmail.com", "b: hanako@mail.example.co.jp.", "c: x@corp.io"]));
   assert.deepEqual(found.map((f) => f.masked), ["t***@gmail.com", "h***@mail.example.co.jp", "x***@corp.io"]);
 });
+
+test("任意の階層のロックファイルは対象外で、似た名前のファイルは検知する（#1731）", () => {
+  const lockfiles = [
+    "package-lock.json",
+    "backend/package-lock.json",
+    "app/top/yarn.lock",
+    "frontend/pnpm-lock.yaml",
+  ];
+  for (const file of lockfiles) {
+    assert.deepEqual(detect(diff(["deprecated: contact author@gmail.com"], file)), [], file);
+  }
+  for (const file of ["backend/my-package-lock.json", "backend/package-lock.json.bak", "src/config.js"]) {
+    assert.equal(detect(diff(["contact: author@gmail.com"], file)).length, 1, file);
+  }
+});
