@@ -31,12 +31,43 @@ function isRequiredReviewPending(error) {
   return error.status === 405 && /review|code ?owner|approv/i.test(error.message ?? "");
 }
 
-function reportPendingReview(pullNumber, error) {
+const PENDING_REVIEW_MARKER = "<!-- auto-merge-pending-review -->";
+
+async function reportPendingReview(github, context, pullNumber, error) {
   const note = `PR #${pullNumber} はCIを通過していますが、コードオーナー等の必須レビューの承認待ちのため、自動マージしませんでした。承認後に手動でマージしてください。`;
   console.log(`::warning::${note}`);
   console.log(`(詳細: ${error.message})`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n> ⚠ ${note}\n`);
+  }
+  // 警告だけでは気づかれにくいため、PRにも残す。CIのたびに増えないよう、
+  // 目印つきの既存コメントがあれば更新する
+  try {
+    const body = `${PENDING_REVIEW_MARKER}\n⚠ ${note}`;
+    const { data: comments } = await github.rest.issues.listComments({
+      owner: context.repo.owner,
+      repo: context.repo.repo,
+      issue_number: pullNumber,
+      per_page: 100,
+    });
+    const existing = comments.find((comment) => comment.body?.includes(PENDING_REVIEW_MARKER));
+    if (existing) {
+      await github.rest.issues.updateComment({
+        owner: context.repo.owner,
+        repo: context.repo.repo,
+        comment_id: existing.id,
+        body,
+      });
+    } else {
+      await github.rest.issues.createComment({
+        owner: context.repo.owner,
+        repo: context.repo.repo,
+        issue_number: pullNumber,
+        body,
+      });
+    }
+  } catch (commentError) {
+    console.log(`::warning::承認待ちのコメントを残せませんでした: ${commentError.message}`);
   }
 }
 
@@ -78,7 +109,7 @@ async function mergePrWithRetry({
         return null;
       }
       if (isRequiredReviewPending(error)) {
-        reportPendingReview(pullNumber, error);
+        await reportPendingReview(github, context, pullNumber, error);
         return null;
       }
       if (attempt === maxAttempts) {

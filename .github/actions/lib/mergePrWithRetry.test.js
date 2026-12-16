@@ -180,6 +180,7 @@ test("deleteBranchIgnoringNotFound: 他のエラーは無視せず握りつぶ�
 
 test("mergePrWithRetry: 必須レビューの承認待ち（405）は失敗にせずnullを返す", async () => {
   let calls = 0;
+  const created = [];
   const github = {
     rest: {
       pulls: {
@@ -190,9 +191,16 @@ test("mergePrWithRetry: 必須レビューの承認待ち（405）は失敗に�
           throw error;
         },
       },
+      issues: {
+        listComments: async () => ({ data: [] }),
+        createComment: async (input) => created.push(input),
+        updateComment: async () => { throw new Error("update should not be called"); },
+      },
     },
   };
   const result = await mergePrWithRetry({ github, context, pullNumber: 1802, sleep: async () => {} });
   assert.equal(result, null);
   assert.equal(calls, 1);
+  assert.equal(created.length, 1);
+  assert.match(created[0].body, /承認待ち/);
 });
