@@ -50,3 +50,16 @@ test("render: 検知あり・読めなかった・なしを区別する", () => 
 test("render: 全件なしならhasFindingsはfalse", () => {
   assert.strictEqual(render([{ repo: "o/c", unreadable: null, runs: [] }]).hasFindings, false);
 });
+
+test("checkRepoSettings: 設定の問題と読めない項目を返す（#1658）", async () => {
+  const { checkRepoSettings, renderSettings } = require("./consumer-ci-health");
+  const fetchImpl = async (url) => {
+    if (url.endsWith("/actions/permissions/workflow")) return { ok: true, json: async () => ({ default_workflow_permissions: "write" }) };
+    if (url.endsWith("/vulnerability-alerts")) return { ok: false, status: 404 };
+    if (url.endsWith("/rulesets")) return { ok: true, json: async () => [] };
+    return { ok: true, json: async () => ({ security_and_analysis: { secret_scanning: { status: "disabled" } } }) };
+  };
+  const result = await checkRepoSettings("bamiyanapp/example", { fetchImpl, token: "x" });
+  assert.deepEqual(result.findings, ["secret scanningが無効", "Actionsの既定権限がwrite", "Dependabot alertsが無効", "rulesetが無い"]);
+  assert.match(renderSettings([result]), /secret scanningが無効/);
+});

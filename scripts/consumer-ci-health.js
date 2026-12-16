@@ -41,6 +41,63 @@ async function checkRepo(repo, { fetchImpl, token, now }) {
   }
 }
 
+// issue #1658。BOT_TOKENなら参照側リポジトリの設定がAPIで読める。
+// 読めない項目は失敗させず「読めなかった」として返す
+async function checkRepoSettings(repo, { fetchImpl, token }) {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  const get = async (path) => {
+    const res = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, { headers });
+    if (!res.ok) return { unreadable: `HTTP ${res.status}` };
+    return { data: await res.json() };
+  };
+  try {
+    const [repoInfo, actionsPerm, dependabot, rulesets] = await Promise.all([
+      get(""),
+      get("/actions/permissions/workflow"),
+      get("/vulnerability-alerts"),
+      get("/rulesets"),
+    ]);
+    const findings = [];
+    const unreadable = [];
+    const note = (label, result, check) => {
+      if (result.unreadable) unreadable.push(`${label}: ${result.unreadable}`);
+      else check(result.data);
+    };
+    note("リポジトリ情報", repoInfo, (data) => {
+      const secretScanning = data.security_and_analysis?.secret_scanning?.status;
+      if (secretScanning && secretScanning !== "enabled") findings.push("secret scanningが無効");
+    });
+    note("Actions既定権限", actionsPerm, (data) => {
+      if (data.default_workflow_permissions === "write") findings.push("Actionsの既定権限がwrite");
+    });
+    // vulnerability-alertsは、有効なら204、無効なら404
+    if (dependabot.unreadable === "HTTP 404") findings.push("Dependabot alertsが無効");
+    else if (dependabot.unreadable) unreadable.push(`Dependabot alerts: ${dependabot.unreadable}`);
+    note("ruleset", rulesets, (data) => {
+      if (Array.isArray(data) && data.length === 0) findings.push("rulesetが無い");
+    });
+    return { repo, findings, unreadable };
+  } catch (e) {
+    return { repo, findings: [], unreadable: [String(e.message ?? e)] };
+  }
+}
+
+function renderSettings(results) {
+  const lines = ["", "## 参照側のリポジトリ設定", "", "| リポジトリ | 状態 |", "|---|---|"];
+  for (const r of results) {
+    const state = r.findings.length > 0
+      ? `⚠️ ${r.findings.join("、")}`
+      : r.unreadable.length > 0
+        ? `読めなかった（${r.unreadable.join("、")}）`
+        : "✅ 問題なし";
+    lines.push(`| ${r.repo} | ${state} |`);
+  }
+  return lines.join("\n") + "\n";
+}
+
 function render(results) {
   const failing = results.filter((r) => r.runs.length > 0);
   const unreadable = results.filter((r) => r.unreadable);
@@ -66,10 +123,14 @@ function render(results) {
 
 async function main() {
   const repos = listConsumerRepositories(fs.readFileSync(DOC_PATH, "utf-8")).map((r) => r.repo);
-  const opts = { fetchImpl: fetch, token: process.env.GITHUB_TOKEN, now: new Date() };
+  const opts = { fetchImpl: fetch, token: process.env.BOT_TOKEN || process.env.GITHUB_TOKEN, now: new Date() };
   const results = [];
   for (const repo of repos) results.push(await checkRepo(repo, opts));
-  const { markdown, hasFindings } = render(results);
+  const settings = [];
+  for (const repo of repos) settings.push(await checkRepoSettings(repo, opts));
+  const rendered = render(results);
+  const markdown = rendered.markdown + renderSettings(settings);
+  const hasFindings = rendered.hasFindings || settings.some((r) => r.findings.length > 0);
   console.log(markdown);
   if (process.env.GITHUB_OUTPUT) {
     const delim = "EOF_BODY";
@@ -87,4 +148,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { sinceDate, checkRepo, render };
+module.exports = { sinceDate, checkRepo, checkRepoSettings, render, renderSettings };
