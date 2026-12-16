@@ -80,7 +80,7 @@ issue #1071での`self_ref`必須入力（デフォルト値なし）追加は�
 }
 ```
 
-`managerFilePatterns`の正規表現は、`/`で囲む。囲まない文字列はglobとして扱われ、何にも一致せず、検知されない（issue #1522）。
+`managerFilePatterns`の正規表現は、`/`で囲む。囲まない文字列はglobとして扱われ、何にも一致せず、検知されない（issue #1522）。導入後は、Dependency Dashboardの「Detected Dependencies」にregexマネージャーの欄が出ることを確認する。出ていなければ書式を疑う（issue #1675）。`enable_standards_check`でも、囲まない正規表現らしい書式は警告する。
 
 束ねるルールは、`matchManagers`と`matchDepNames`で指定する。前者は3つのマネージャー、後者は`dev-standards`と`bamiyanapp/dev-standards`である。`matchDatasources`へマネージャー名を書くと一度も一致しない。検証は、変更前後の設定を別ディレクトリに置き、`renovate --platform=local --dry-run=lookup`でブランチ名を比べる。
 

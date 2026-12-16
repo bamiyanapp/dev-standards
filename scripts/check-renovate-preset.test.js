@@ -42,20 +42,49 @@ test("parseConfig: JSON5のコメント・末尾カンマを許す（URLの//は
   assert.equal(config.x, "https://example.com/a");
 });
 
+test("evaluate: /で囲まない正規表現らしいmanagerFilePatternsを警告する（#1675）", () => {
+  const config = {
+    extends: ["github>bamiyanapp/dev-standards"],
+    customManagers: [{ managerFilePatterns: ["^\\.github/workflows/.*\\.yml$"] }],
+  };
+  const message = evaluate(config, null);
+  assert.match(message, /managerFilePatterns/);
+  assert.match(message, /\/\.\.\.\//);
+});
+
+test("evaluate: /で囲んだ正規表現と、globのmanagerFilePatternsは警告しない（#1675）", () => {
+  const config = {
+    extends: ["github>bamiyanapp/dev-standards"],
+    customManagers: [
+      { managerFilePatterns: ["/^\\.github/workflows/.*\\.yml$/"] },
+      { managerFilePatterns: [".github/workflows/*.yml", "**/*.yaml"] },
+    ],
+  };
+  assert.equal(evaluate(config, null), null);
+});
+
+test("parseConfig: 正規表現の//を含む通常のJSONを壊さない（#1675）", () => {
+  const text = JSON.stringify({
+    extends: ["github>bamiyanapp/dev-standards"],
+    packageRules: [{ matchPackageNames: ["/^actions\\//"] }],
+    customManagers: [{ managerFilePatterns: ["/^\\.github/workflows/.*\\.yml$/"] }],
+  });
+  const config = parseConfig(text);
+  assert.equal(extendsPreset(config), true);
+  assert.equal(evaluate(config, null), null);
+});
+
 test("default.json: submodule・uses:・self_refを束ね、semantic-release v26を保留する（#1674）", () => {
   const fs = require("node:fs");
   const path = require("node:path");
   const preset = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "default.json"), "utf8"));
-
   const group = preset.packageRules.find((rule) => rule.groupName === "dev-standards");
   assert.ok(group, "dev-standardsのグループ化ルールがある");
   assert.deepEqual(group.matchManagers, ["git-submodules", "github-actions", "custom.regex"]);
   assert.deepEqual(group.matchDepNames, ["dev-standards", "bamiyanapp/dev-standards"]);
   assert.equal(group.matchDatasources, undefined);
-
   const hold = preset.packageRules.find((rule) => rule.matchPackageNames?.includes("semantic-release"));
   assert.equal(hold?.allowedVersions, "<26");
-
   const manager = preset.customManagers?.find((entry) => entry.depNameTemplate === "bamiyanapp/dev-standards");
   assert.ok(manager, "self_refのcustomManagerがある");
   assert.deepEqual(manager.managerFilePatterns, ["/^\\.github/workflows/.*\\.yml$/"]);
