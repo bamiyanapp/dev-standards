@@ -1,3 +1,10 @@
+## [2.207.3](https://github.com/bamiyanapp/dev-standards/compare/v2.207.2...v2.207.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** 必須レビュー承認待ちで自動マージを失敗にしない ([#1804](https://github.com/bamiyanapp/dev-standards/issues/1804)) ([30b53c9](https://github.com/bamiyanapp/dev-standards/commit/30b53c999c2aa656fbb72ea3a35f7c53ec0bcc4b)), closes [#1802](https://github.com/bamiyanapp/dev-standards/issues/1802)
+
 ## [2.207.2](https://github.com/bamiyanapp/dev-standards/compare/v2.207.1...v2.207.2) (2026-12-16)
 
 
