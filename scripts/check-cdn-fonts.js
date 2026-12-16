@@ -36,7 +36,9 @@ function* walk(target) {
     if (entry.isDirectory()) {
       if (!SKIP_DIRS.has(entry.name)) yield* walk(path.join(target, entry.name));
     } else if (isTarget(entry.name)) {
-      yield path.join(target, entry.name);
+      const file = path.join(target, entry.name);
+      // 壊れたsymlink（サブモジュール未取得）は、リンク先が無いため読めない。スキップする（#1717）
+      if (fs.existsSync(file)) yield file;
     }
   }
 }

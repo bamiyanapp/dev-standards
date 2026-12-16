@@ -49,3 +49,14 @@ test("許可の目印（同じ行・直前の行）がある場合は、拾わ�
 test("Google FontsのCDNは、この検査の対象にしない（check-cdn-fontsが見る）", () => {
   assert.deepEqual(findCdnTags('<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">'), []);
 });
+
+test("walk: 壊れたsymlink（サブモジュール未取得）は、スキップする（#1717）", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { walk } = require("./check-cdn-libs.js");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cdn-libs-"));
+  fs.writeFileSync(path.join(root, "index.html"), "<p>x</p>\n");
+  fs.symlinkSync(path.join(root, "dev-standards/shared/index.html"), path.join(root, "linked.html"));
+  assert.deepEqual([...walk(root)].map((file) => path.basename(file)), ["index.html"]);
+});

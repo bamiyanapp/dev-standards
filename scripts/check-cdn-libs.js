@@ -44,7 +44,9 @@ function* walk(dir) {
     if (entry.isDirectory()) {
       if (!SKIP_DIRS.has(entry.name)) yield* walk(path.join(dir, entry.name));
     } else if (/\.html?$/i.test(entry.name)) {
-      yield path.join(dir, entry.name);
+      const file = path.join(dir, entry.name);
+      // 壊れたsymlink（サブモジュール未取得）は、リンク先が無いため読めない。スキップする（#1717）
+      if (fs.existsSync(file)) yield file;
     }
   }
 }
@@ -71,4 +73,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { findCdnTags, CDN_HOSTS };
+module.exports = { findCdnTags, walk, CDN_HOSTS };
