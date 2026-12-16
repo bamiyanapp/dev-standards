@@ -76,6 +76,7 @@ React 19 + Vite + TypeScript + Bootstrap 5.3の単一パッケージ構成。詳
 |---|---|---|
 | Firebase Authentication（Google SSO）+ API Gateway + Lambda（OSLS）+ DynamoDB | [`lambda-api-firebase-auth-pattern.md`](lambda-api-firebase-auth-pattern.md) | uchi-stock |
 | Google OAuthのIDトークンをバックエンドで直接検証 + API Gateway + Lambda（OSLS）+ DynamoDB（「3. バックエンドAPI」の標準構成と組み合わせる） | 認証ロジックは[`serverless-api-dynamodb-pattern.md`](serverless-api-dynamodb-pattern.md)「認証パターン（Cognitoを使わない）」を参照（同ドキュメントの実装例自体はAWS SAMだが、認証ロジック自体はデプロイツールと独立している） | Camp-Stock |
+| LINEログイン（LIFF）+ API Gateway + Lambda（OSLS）+ DynamoDB（利用者の経路がLINEの場合） | [`line-login-liff-pattern.md`](line-login-liff-pattern.md) | uchi-stock/machiasobi |
 
 サイトの閲覧自体（トップページ含め）を非公開にしたい場合は標準構成の対象外。[`serverless-static-site-pattern.md`](serverless-static-site-pattern.md)（Cognito + Lambda@Edgeによる全リクエスト認証ゲート）を個別に検討する。
 
