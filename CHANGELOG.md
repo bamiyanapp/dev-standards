@@ -1,3 +1,15 @@
+# [2.205.0](https://github.com/bamiyanapp/dev-standards/compare/v2.204.7...v2.205.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* **pwa:** APIキャッシュ除外と、sw.jsが変わらない更新の検知を追加する ([#1795](https://github.com/bamiyanapp/dev-standards/issues/1795)) ([cdbf55f](https://github.com/bamiyanapp/dev-standards/commit/cdbf55fc2c56e3f6573602ecdea7999f313bd4a7)), closes [#1710](https://github.com/bamiyanapp/dev-standards/issues/1710) [#1709](https://github.com/bamiyanapp/dev-standards/issues/1709)
+
+
+### Features
+
+* **ci:** Renovate猶予・SHA固定とCI限定テストリトライを標準化する ([#1794](https://github.com/bamiyanapp/dev-standards/issues/1794)) ([2bcc350](https://github.com/bamiyanapp/dev-standards/commit/2bcc3506a4697acacbe6e1385c0a7f17bb8c7fe5)), closes [#1755](https://github.com/bamiyanapp/dev-standards/issues/1755) [#1639](https://github.com/bamiyanapp/dev-standards/issues/1639) [#1743](https://github.com/bamiyanapp/dev-standards/issues/1743)
+
 ## [2.204.7](https://github.com/bamiyanapp/dev-standards/compare/v2.204.6...v2.204.7) (2026-12-16)
 
 
