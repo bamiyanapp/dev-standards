@@ -73,3 +73,19 @@ test("parseConfig: 正規表現の//を含む通常のJSONを壊さない（#167
   assert.equal(extendsPreset(config), true);
   assert.equal(evaluate(config, null), null);
 });
+
+test("default.json: submodule・uses:・self_refを束ね、semantic-release v26を保留する（#1674）", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const preset = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "default.json"), "utf8"));
+  const group = preset.packageRules.find((rule) => rule.groupName === "dev-standards");
+  assert.ok(group, "dev-standardsのグループ化ルールがある");
+  assert.deepEqual(group.matchManagers, ["git-submodules", "github-actions", "custom.regex"]);
+  assert.deepEqual(group.matchDepNames, ["dev-standards", "bamiyanapp/dev-standards"]);
+  assert.equal(group.matchDatasources, undefined);
+  const hold = preset.packageRules.find((rule) => rule.matchPackageNames?.includes("semantic-release"));
+  assert.equal(hold?.allowedVersions, "<26");
+  const manager = preset.customManagers?.find((entry) => entry.depNameTemplate === "bamiyanapp/dev-standards");
+  assert.ok(manager, "self_refのcustomManagerがある");
+  assert.deepEqual(manager.managerFilePatterns, ["/^\\.github/workflows/.*\\.yml$/"]);
+});
