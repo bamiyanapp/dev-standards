@@ -1,3 +1,10 @@
+# [2.210.0](https://github.com/bamiyanapp/dev-standards/compare/v2.209.0...v2.210.0) (2026-12-16)
+
+
+### Features
+
+* **ci:** 波及の大きい経路の変更を要約するスクリプトを追加する ([#1813](https://github.com/bamiyanapp/dev-standards/issues/1813)) ([09943bf](https://github.com/bamiyanapp/dev-standards/commit/09943bf5ccb74e47994d842c893d0ce4a63799d0)), closes [#1755](https://github.com/bamiyanapp/dev-standards/issues/1755)
+
 # [2.209.0](https://github.com/bamiyanapp/dev-standards/compare/v2.208.1...v2.209.0) (2026-12-16)
 
 
