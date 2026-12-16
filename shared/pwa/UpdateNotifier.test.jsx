@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import UpdateNotifier from "./UpdateNotifier.jsx";
+import UpdateNotifier, { extractScriptSrcs, hasNewVersion } from "./UpdateNotifier.jsx";
 
 function installSW(controller) {
   const target = new EventTarget();
@@ -42,5 +42,14 @@ describe("UpdateNotifier", () => {
     const { unmount } = render(<UpdateNotifier />);
     unmount();
     expect(() => sw.dispatchEvent(new Event("controllerchange"))).not.toThrow();
+  });
+});
+
+describe("hasNewVersion（#1709）", () => {
+  it("スクリプト名が変われば新バージョンとみなす", () => {
+    expect(extractScriptSrcs('<script src="/assets/index-abc.js"></script>')).toEqual(["/assets/index-abc.js"]);
+    expect(hasNewVersion(["/assets/index-abc.js"], '<script src="/assets/index-def.js"></script>')).toBe(true);
+    expect(hasNewVersion(["/assets/index-abc.js"], '<script src="/assets/index-abc.js"></script>')).toBe(false);
+    expect(hasNewVersion(["/assets/index-abc.js"], "<html></html>")).toBe(false);
   });
 });

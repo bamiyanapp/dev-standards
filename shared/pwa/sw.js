@@ -22,10 +22,13 @@
 //                             // 返し続けてしまう。ここに列挙したprefixに一致する同一オリジン
 //                             // GETはキャッシュ対象から完全に除外し、常にネットワークへ
 //                             // 直接流す
+//     noCacheApiPathPrefixes: string[], // （任意、既定[]）apiHostnamesのホストでも
+//                             // キャッシュしないパスprefix一覧。利用者ごとに応答が変わる
+//                             // API・直前の更新が見えるべきAPIを列挙する（#1710）
 //   };
 importScripts("./sw-config.js");
 
-const { cacheVersion, precacheUrls, apiHostnames, noCacheSameOriginPrefixes = [] } = self.SW_CONFIG;
+const { cacheVersion, precacheUrls, apiHostnames, noCacheSameOriginPrefixes = [], noCacheApiPathPrefixes = [] } = self.SW_CONFIG;
 const STATIC_CACHE = `pwa-static-${cacheVersion}`;
 const API_CACHE = `pwa-api-${cacheVersion}`;
 const CURRENT_CACHES = [STATIC_CACHE, API_CACHE];
@@ -108,6 +111,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (apiHostnames.includes(url.hostname)) {
+    // 利用者ごとに応答が変わる・直前の更新が見えるべきAPIはキャッシュしない（#1710）
+    if (noCacheApiPathPrefixes.some((prefix) => url.pathname.startsWith(prefix))) return;
     event.respondWith(staleWhileRevalidate(request, API_CACHE));
     return;
   }
