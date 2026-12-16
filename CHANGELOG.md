@@ -1,3 +1,10 @@
+## [2.208.1](https://github.com/bamiyanapp/dev-standards/compare/v2.208.0...v2.208.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** 承認待ちの正常終了とマージ後workflow起動を追加する ([#1810](https://github.com/bamiyanapp/dev-standards/issues/1810)) ([83975fb](https://github.com/bamiyanapp/dev-standards/commit/83975fb022f0cf9997c6fefb7afc172d5145b588)), closes [#1748](https://github.com/bamiyanapp/dev-standards/issues/1748) [#1698](https://github.com/bamiyanapp/dev-standards/issues/1698) [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)
+
 # [2.208.0](https://github.com/bamiyanapp/dev-standards/compare/v2.207.3...v2.208.0) (2026-12-16)
 
 
