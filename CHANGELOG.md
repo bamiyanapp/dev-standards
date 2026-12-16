@@ -1,3 +1,10 @@
+# [2.207.0](https://github.com/bamiyanapp/dev-standards/compare/v2.206.0...v2.207.0) (2026-12-16)
+
+
+### Features
+
+* **e2e:** スクリーンショット撮影のCommonJS版を追加する ([#1792](https://github.com/bamiyanapp/dev-standards/issues/1792)) ([c02111d](https://github.com/bamiyanapp/dev-standards/commit/c02111d9594f30e88d3651f9e796dc0184336a53)), closes [#1697](https://github.com/bamiyanapp/dev-standards/issues/1697) [#1697](https://github.com/bamiyanapp/dev-standards/issues/1697)
+
 # [2.206.0](https://github.com/bamiyanapp/dev-standards/compare/v2.205.0...v2.206.0) (2026-12-16)
 
 
