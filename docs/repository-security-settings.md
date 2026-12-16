@@ -101,9 +101,9 @@ PRがAI設定ファイルを変更すると、`agent-config-check` jobが、変�
 - 取得した内容を、そのままシェルへ渡す形（`... | sh`・`... | bash`）
 - ホームディレクトリの削除
 
-`allow`の全許可（`Bash(*)`等）は、絞っていない。
+`allow`の全許可（`Bash(*)`等）は、絞らない方針とする（[#1765](https://github.com/bamiyanapp/dev-standards/issues/1765)）。
 絞ると、確認が増え、スマホだけの自律作業が止まりやすくなる。
-絞るかどうかは、[#1765](https://github.com/bamiyanapp/dev-standards/issues/1765)で決める。
+守りは、`deny`と、変更の検知（`enable_agent_config_check`）、コードオーナーの保護で担う。
 このファイルは、`CODEOWNERS`の保護対象である。変更は、検知jobの対象にもなる。
 
 ### 管理者が1人の場合
