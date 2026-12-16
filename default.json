@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "dev-standardsの参照側リポジトリへ共有するRenovate設定のプリセット（dev-standards#1370）。参照側は、renovate.jsonの`extends`へ`github>bamiyanapp/dev-standards`を書いて継承する。プリセットは既定ブランチの最新を読むため、この設定を変えると、継承している全参照側へ、即時に反映される。参照側固有の設定（packageRulesの上限固定等）は、参照側のrenovate.jsonに書く。`extends`の後に書いた設定が優先される。minimumReleaseAge: 公開直後のバージョンはコミュニティ検証が済んでいないため、リリースから3日間はPRを作成させず、異常発覚の猶予期間を作る（issue #647 Phase 2 8-3）。lockFileMaintenance: 間接依存は親パッケージのバージョン範囲内で解決されるため、親の更新PRが来ない限りRenovateは通常関知しない。range内で解決可能な新しいバージョンへ週次でlockfile全体を再生成し、放置を防ぐ（issue #1094）。git-submodules: dev-standardsをsubmoduleとして参照するため、Renovateの既定では無効なマネージャーを有効にする。semanticCommits: コミットメッセージを`chore(deps): ...`の形式にする。既定（auto）は、リポジトリの履歴から判定する。履歴に規約外のコミットがあると、無効になる。無効だと、commitlintで失敗し、自動マージされない（suku2park・google_photo_backupで発生）。stylelint: peer依存の片側だけが更新されて壊れる問題への対処（examination#624・#625）",
+  "description": "dev-standardsの参照側リポジトリへ共有するRenovate設定のプリセット（dev-standards#1370）。参照側は、renovate.jsonの`extends`へ`github>bamiyanapp/dev-standards`を書いて継承する。プリセットは既定ブランチの最新を読むため、この設定を変えると、継承している全参照側へ、即時に反映される。参照側固有の設定（packageRulesの上限固定等）は、参照側のrenovate.jsonに書く。`extends`の後に書いた設定が優先される。minimumReleaseAge: 公開直後のバージョンはコミュニティ検証が済んでいないため、リリースから3日間はPRを作成させず、異常発覚の猶予期間を作る（issue #647 Phase 2 8-3）。lockFileMaintenance: 間接依存は親パッケージのバージョン範囲内で解決されるため、親の更新PRが来ない限りRenovateは通常関知しない。range内で解決可能な新しいバージョンへ週次でlockfile全体を再生成し、放置を防ぐ（issue #1094）。git-submodules: dev-standardsをsubmoduleとして参照するため、Renovateの既定では無効なマネージャーを有効にする。semanticCommits: コミットメッセージを`chore(deps): ...`の形式にする。既定（auto）は、リポジトリの履歴から判定する。履歴に規約外のコミットがあると、無効になる。無効だと、commitlintで失敗し、自動マージされない（suku2park・google_photo_backupで発生）。stylelint: peer依存の片側だけが更新されて壊れる問題への対処（examination#624・#625）。dev-standardsの束ね方: submodule・uses:のタグ・self_refは、そろわないとstandards-checkで必ず失敗するため、1つのPRへ束ねる（issue #1674）。self_refはcustomManagersで検知する。semantic-release: v26はNode.js >=26.13を要求し、beta版プラグインを含むため、安定版プラグインが出て、reusable-cd.ymlのNode.jsとRenovate環境のnpm ciが確認できるまで、v26未満に保留する（issue #1674）",
   "extends": [
     "config:recommended"
   ],
@@ -25,6 +25,41 @@
         "stylelint-config-standard"
       ],
       "separateMajorMinor": false
+    },
+    {
+      "groupName": "dev-standards",
+      "matchManagers": [
+        "git-submodules",
+        "github-actions",
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "dev-standards",
+        "bamiyanapp/dev-standards"
+      ],
+      "description": "issue #1674: submodule・uses:のタグ・self_refを1つのPRへ束ねる。matchDatasourcesではなくmatchManagersで指定する（git-submodules・github-actionsはマネージャー名であり、データソース名ではない）"
+    },
+    {
+      "matchPackageNames": [
+        "semantic-release"
+      ],
+      "allowedVersions": "<26",
+      "description": "issue #1674: semantic-release v26はengines.node >=26.13で、beta版プラグインを含む。安定版プラグインの公開、reusable-cd.ymlのNode.js >=26.13、Renovate環境でnpm ciが通ること、の3点を確認してから保留を解く"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "issue #1316・#1674: self_refはuses:行と同じdev-standardsバージョンを指すべきだが、Renovateのgithub-actionsマネージャーはプレーンな文字列入力であるself_ref:を検知しない。正規表現で明示的に検知対象へ加える",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.*\\.yml$/"
+      ],
+      "matchStrings": [
+        "self_ref: v(?<currentValue>[\\d.]+)"
+      ],
+      "depNameTemplate": "bamiyanapp/dev-standards",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v(?<version>.*)$"
     }
   ]
 }
