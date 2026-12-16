@@ -1,3 +1,10 @@
+## [2.204.4](https://github.com/bamiyanapp/dev-standards/compare/v2.204.3...v2.204.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** サブディレクトリのロックファイルをメール直書き検知から除外する ([#1781](https://github.com/bamiyanapp/dev-standards/issues/1781)) ([9eefe94](https://github.com/bamiyanapp/dev-standards/commit/9eefe949d3eec52a45089c6ee6b2db1c9c7efcec)), closes [#1731](https://github.com/bamiyanapp/dev-standards/issues/1731)
+
 ## [2.204.3](https://github.com/bamiyanapp/dev-standards/compare/v2.204.2...v2.204.3) (2026-12-16)
 
 
