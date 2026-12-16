@@ -85,6 +85,8 @@ SPAクライアントサイドルーティングを導入しない全ページ�
 
 Speculation Rules API（Chrome）による他ページのprefetch。`urls`（先読み対象のURL一覧）をpropsで受け取る。現在ページ自身は自動的に除外する。データセーバー有効時・低速回線時は先読みしない。
 
+CSPを付けている場合は、`script-src`へ`'inline-speculation-rules'`を足す。無いと、インラインの`<script type="speculationrules">`が違反になる（[`security-headers-pattern.md`](security-headers-pattern.md)、issue #1742）。
+
 ```jsx
 <SpeculationRules urls={["/", "/about/"]} />
 ```
