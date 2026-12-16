@@ -177,3 +177,22 @@ test("deleteBranchIgnoringNotFound: 他のエラーは無視せず握りつぶ�
   };
   await assert.doesNotReject(() => deleteBranchIgnoringNotFound({ github, context, branchName: "foo" }));
 });
+
+test("mergePrWithRetry: 必須レビューの承認待ち（405）は失敗にせずnullを返す", async () => {
+  let calls = 0;
+  const github = {
+    rest: {
+      pulls: {
+        merge: async () => {
+          calls++;
+          const error = new Error("Repository rule violations found: At least 1 approving review is required by reviewers with write access.");
+          error.status = 405;
+          throw error;
+        },
+      },
+    },
+  };
+  const result = await mergePrWithRetry({ github, context, pullNumber: 1802, sleep: async () => {} });
+  assert.equal(result, null);
+  assert.equal(calls, 1);
+});
