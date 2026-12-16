@@ -1,3 +1,10 @@
+# [2.206.0](https://github.com/bamiyanapp/dev-standards/compare/v2.205.0...v2.206.0) (2026-12-16)
+
+
+### Features
+
+* **docs:** LINEログイン認証パターンを追加し、allow全許可の方針を明記する ([#1797](https://github.com/bamiyanapp/dev-standards/issues/1797)) ([48a1a81](https://github.com/bamiyanapp/dev-standards/commit/48a1a81f5c29aab2023465f3917e23fd58abfc25)), closes [#1696](https://github.com/bamiyanapp/dev-standards/issues/1696) [#1765](https://github.com/bamiyanapp/dev-standards/issues/1765)
+
 # [2.205.0](https://github.com/bamiyanapp/dev-standards/compare/v2.204.7...v2.205.0) (2026-12-16)
 
 
