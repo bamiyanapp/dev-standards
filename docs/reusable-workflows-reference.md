@@ -80,7 +80,7 @@ issue #1071での`self_ref`必須入力（デフォルト値なし）追加は�
 }
 ```
 
-`managerFilePatterns`の正規表現は、`/`で囲む。囲まない文字列はglobとして扱われ、何にも一致せず、検知されない（issue #1522）。
+`managerFilePatterns`の正規表現は、`/`で囲む。囲まない文字列はglobとして扱われ、何にも一致せず、検知されない（issue #1522）。導入後は、Dependency Dashboardの「Detected Dependencies」にregexマネージャーの欄が出ることを確認する。出ていなければ書式を疑う（issue #1675）。`enable_standards_check`でも、囲まない正規表現らしい書式は警告する。
 
 `uses:`行（`github-actions`マネージャー）と`self_ref:`行（上記customManager）は別々のPRとして提案されうる。同じバージョンへ揃えて1PRでまとめたい場合は、`packageRules`で両方の`depName`（`bamiyanapp/dev-standards`）を`groupName`で束ねる。
 
