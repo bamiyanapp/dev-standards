@@ -9,6 +9,8 @@
 //     { "enable_iam_actions_check": "IAMを定義するserverless.ymlが無い" }
 //   理由が空のopt-outは、無効として警告する
 // - 対象条件（requires）を満たさない検査は、確認しない
+// - CODEOWNERSの有無も警告する（issue #1761）。ルールセットの「コードオーナー必須」は
+//   APIの権限に依存して読めないことがあるため、ここでは見ない
 // - 判定は、workflowのテキストで行う（コメントを除き、`enable_xxx: true`の有無を見る）
 //
 // 使い方: node check-security-checks.js   （参照側のリポジトリのルートで実行）
@@ -54,6 +56,18 @@ function evaluate(workflows, optOut, facts = {}) {
         : `${OPT_OUT_FILE}の${check.name}に、理由（空でない文字列）を書いてください`,
     });
   }
+  if (facts.hasCodeowners === false) {
+    const reason = optOut.codeowners;
+    if (!(typeof reason === "string" && reason.trim() !== "")) {
+      findings.push({
+        name: "codeowners",
+        label: "CODEOWNERS",
+        reason: reason === undefined
+          ? `CODEOWNERSがありません。templates/CODEOWNERSを.github/CODEOWNERSへ置くか、${OPT_OUT_FILE}のcodeownersに理由を書いてください（docs/repository-security-settings.md）`
+          : `${OPT_OUT_FILE}のcodeownersに、理由（空でない文字列）を書いてください`,
+      });
+    }
+  }
   return findings;
 }
 
@@ -74,7 +88,8 @@ function main() {
     .filter((f) => /\.ya?ml$/.test(f))
     .map((f) => ({ file: path.posix.join(dir, f), text: fs.readFileSync(path.join(dir, f), "utf8") }));
   const hasServerless = collectDeclarations(process.cwd()).length > 0;
-  const findings = evaluate(workflows, readOptOut(), { hasServerless });
+  const hasCodeowners = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"].some((f) => fs.existsSync(f));
+  const findings = evaluate(workflows, readOptOut(), { hasServerless, hasCodeowners });
   if (findings.length === 0) {
     console.log("セキュリティ検査は、有効か、理由つきで無効と明示されています。");
     return;

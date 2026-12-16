@@ -40,3 +40,13 @@ test("理由つきopt-outは警告しない。理由が空なら理由を求め�
   const e = f.find((x) => x.name === "enable_eslint_rules_check");
   assert.match(e.reason, /理由（空でない文字列）/);
 });
+
+test("CODEOWNERSが無ければ警告する。あれば・理由つきopt-outなら警告しない（#1761）", () => {
+  const missing = run(all, {}, { hasServerless: true, hasCodeowners: false });
+  assert.deepEqual(missing.map((x) => x.name), ["codeowners"]);
+  assert.match(missing[0].reason, /CODEOWNERS/);
+  assert.deepEqual(run(all, {}, { hasServerless: true, hasCodeowners: true }), []);
+  assert.deepEqual(run(all, { codeowners: "個人リポジトリのため" }, { hasServerless: true, hasCodeowners: false }), []);
+  const empty = run(all, { codeowners: " " }, { hasServerless: true, hasCodeowners: false });
+  assert.match(empty[0].reason, /理由（空でない文字列）/);
+});
