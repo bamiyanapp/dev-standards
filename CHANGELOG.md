@@ -1,3 +1,10 @@
+## [2.204.5](https://github.com/bamiyanapp/dev-standards/compare/v2.204.4...v2.204.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** managerFilePatternsの書式誤りを警告し、設定の読み取りを直す ([#1784](https://github.com/bamiyanapp/dev-standards/issues/1784)) ([c8119d3](https://github.com/bamiyanapp/dev-standards/commit/c8119d37e6c872e7187ea2a0c46763ca9af1ef52)), closes [#1675](https://github.com/bamiyanapp/dev-standards/issues/1675)
+
 ## [2.204.4](https://github.com/bamiyanapp/dev-standards/compare/v2.204.3...v2.204.4) (2026-12-16)
 
 
