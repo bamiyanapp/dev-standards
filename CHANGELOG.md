@@ -1,3 +1,10 @@
+## [2.207.1](https://github.com/bamiyanapp/dev-standards/compare/v2.207.0...v2.207.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** 共有プリセットでdev-standards更新を束ね、semantic-release v26を保留する ([#1800](https://github.com/bamiyanapp/dev-standards/issues/1800)) ([efbb544](https://github.com/bamiyanapp/dev-standards/commit/efbb544a7c91598353b89535ff9def1f748fee21)), closes [#1674](https://github.com/bamiyanapp/dev-standards/issues/1674)
+
 # [2.207.0](https://github.com/bamiyanapp/dev-standards/compare/v2.206.0...v2.207.0) (2026-12-16)
 
 
