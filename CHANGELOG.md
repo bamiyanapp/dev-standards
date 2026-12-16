@@ -1,3 +1,10 @@
+## [2.207.2](https://github.com/bamiyanapp/dev-standards/compare/v2.207.1...v2.207.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** semantic-releaseプラグインのメジャー更新も保留する ([#1803](https://github.com/bamiyanapp/dev-standards/issues/1803)) ([413a710](https://github.com/bamiyanapp/dev-standards/commit/413a71062724eee8d10d271cb38c39f15ec239fd)), closes [#1674](https://github.com/bamiyanapp/dev-standards/issues/1674)
+
 ## [2.207.1](https://github.com/bamiyanapp/dev-standards/compare/v2.207.0...v2.207.1) (2026-12-16)
 
 
