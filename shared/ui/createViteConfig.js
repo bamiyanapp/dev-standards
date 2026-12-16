@@ -51,6 +51,9 @@ export default function createViteConfig({
   if (typeof base !== "string" || base === "") throw new Error("baseは必須です");
   const test = {
     environment: "jsdom",
+    // CIでだけ最大2回リトライする（#1743）。ローカルは0回のままにして不安定さに気づけるようにする。
+    // リトライで通ったテストは隠さず、原因調査のissueを起票する（docs/vite-spa-shared-presets.md）
+    retry: process.env.CI ? 2 : 0,
     setupFiles,
     // e2e/配下はPlaywright（npm run test:e2e）専用のテストで、vitestの既定のincludeパターン
     // （**/*.spec.js等）に一致してしまうため明示的に除外する（examination#414、PR #428で実際に

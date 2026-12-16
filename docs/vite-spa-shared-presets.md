@@ -94,3 +94,9 @@ afterEach(() => {
 ```
 
 `createViteConfig`の既定の`setupFiles`は、`./src/setupTests.ts`である。
+
+## 不安定なテストのリトライと可視化
+
+`createViteConfig`は、CIでだけ失敗したテストを最大2回リトライする（`test.retry`）。ローカルは0回のままにして、不安定さに気づけるようにする（[#1743](https://github.com/bamiyanapp/dev-standards/issues/1743)）。
+
+リトライは応急処置であり、原因の解消の代わりにしない。リトライで通ったテストが出たら、原因調査のissueを起票する。テストのスキップ・無効化で緑にすることは禁止する。Job Summaryへの一覧表示は、reusable-ci側の対応が要るため別途扱う。

@@ -46,3 +46,15 @@ test("baseが無い・空のときは例外を投げる", () => {
   assert.throws(() => createViteConfig({}), /baseは必須/);
   assert.throws(() => createViteConfig({ base: "" }), /baseは必須/);
 });
+
+test("retryはCIでだけ2回、ローカルは0回（#1743）", () => {
+  const before = process.env.CI;
+  try {
+    delete process.env.CI;
+    assert.equal(createViteConfig({ base: "/" }).test.retry, 0);
+    process.env.CI = "true";
+    assert.equal(createViteConfig({ base: "/" }).test.retry, 2);
+  } finally {
+    if (before === undefined) delete process.env.CI; else process.env.CI = before;
+  }
+});
