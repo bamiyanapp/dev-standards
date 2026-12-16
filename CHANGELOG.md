@@ -1,3 +1,10 @@
+## [2.204.7](https://github.com/bamiyanapp/dev-standards/compare/v2.204.6...v2.204.7) (2026-12-16)
+
+
+### Bug Fixes
+
+* **docs:** CSP標準にinline-speculation-rulesの記載を追加する ([#1788](https://github.com/bamiyanapp/dev-standards/issues/1788)) ([475c238](https://github.com/bamiyanapp/dev-standards/commit/475c2382d8f7ec9ce384004578a522ae39202364)), closes [#1742](https://github.com/bamiyanapp/dev-standards/issues/1742)
+
 ## [2.204.6](https://github.com/bamiyanapp/dev-standards/compare/v2.204.5...v2.204.6) (2026-12-16)
 
 
