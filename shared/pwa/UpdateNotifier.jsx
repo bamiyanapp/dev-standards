@@ -14,7 +14,17 @@ import { useEffect, useState } from "react";
 // クラス名はBootstrap 5.3向け（docs/standard-tech-stack.mdの標準構成、issue #289）。
 // daisyUI構成のプロダクト（examination等）はこのファイルをsymlink共有せず、個別コピーで
 // daisyUIのクラス名に置き換えて管理する（docs/service-worker-update-pattern.md参照）
-export default function UpdateNotifier() {
+// index.htmlが参照するスクリプト名の一覧を取り出す（#1709）
+export function extractScriptSrcs(html) {
+  return [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1]).sort();
+}
+
+export function hasNewVersion(currentSrcs, fetchedHtml) {
+  const fetched = extractScriptSrcs(fetchedHtml);
+  return fetched.length > 0 && JSON.stringify(fetched) !== JSON.stringify([...currentSrcs].sort());
+}
+
+export default function UpdateNotifier({ indexUrl, pollIntervalMs = 5 * 60 * 1000 } = {}) {
   const [updateAvailable, setUpdateAvailable] = useState(false);
 
   useEffect(() => {
@@ -29,8 +39,34 @@ export default function UpdateNotifier() {
     }
 
     navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
-    return () => navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
-  }, []);
+
+    // sw.jsが変わらないデプロイではcontrollerchangeが起きないため、index.htmlが
+    // 参照するハッシュ付きスクリプト名の変化でも更新を検知する（#1709）。
+    // バックグラウンドから戻ったとき（visibilitychange）にも確認する
+    const currentSrcs = [...document.querySelectorAll("script[src]")].map((el) => el.getAttribute("src"));
+    let cancelled = false;
+    async function checkForNewVersion() {
+      try {
+        const res = await fetch(indexUrl || window.location.pathname, { cache: "no-store" });
+        if (!cancelled && res.ok && hasNewVersion(currentSrcs, await res.text())) {
+          setUpdateAvailable(true);
+        }
+      } catch {
+        // オフライン等では次回に回す
+      }
+    }
+    const timer = setInterval(checkForNewVersion, pollIntervalMs);
+    function handleVisibility() {
+      if (document.visibilityState === "visible") checkForNewVersion();
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+    };
+  }, [indexUrl, pollIntervalMs]);
 
   if (!updateAvailable) return null;
 

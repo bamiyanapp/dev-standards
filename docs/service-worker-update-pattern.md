@@ -34,6 +34,9 @@ self.SW_CONFIG = {
   // 前のアカウントのレスポンスを返し続けてしまう（bamiyanapp/dev-standards#284）。
   // 該当パスはキャッシュ対象から完全に除外し、常にネットワークへ直接流す
   noCacheSameOriginPrefixes: ["/_"],
+  // （任意、既定[]）apiHostnamesのホストでもキャッシュしないパスprefix一覧。
+  // 利用者ごとに応答が変わるAPI・直前の更新が見えるべきAPIは、ここへ列挙する（#1710）
+  noCacheApiPathPrefixes: [],
 };
 ```
 
@@ -91,3 +94,8 @@ export default function App() {
 - `importScripts`はクラシックスクリプトとしてのService Worker（`register("/sw.js")`、`{ type: "module" }`を指定しない場合）でのみ使える。モジュール形式のService Workerを使う場合は`import`文へ書き換える必要がある
 - `sw.js`・`sw-config.js`はVite等のビルドツールの`public/`ディレクトリ（処理されず素通しでコピーされる）に置くことを想定している。バンドラーの変換を経由させたい場合は別途検討が必要
 - `cacheVersion`は`sw-config.js`側の値である。`sw.js`の内容自体（dev-standards側）を更新した場合でも、参照側リポジトリが独自に`cacheVersion`を上げない限り古いキャッシュは破棄されない。`sw.js`本体の戦略を変更した際は、更新履歴（`CHANGELOG.md`等）でその旨を明示し、参照側リポジトリでの`cacheVersion`更新を促すこと
+
+
+## sw.jsが変わらないデプロイでの更新検知
+
+`cacheVersion`を上げない通常のデプロイでは`sw.js`が変わらず、`controllerchange`が起きないため、更新バナーが出ない。`UpdateNotifier`は、index.htmlが参照するハッシュ付きスクリプト名を定期取得し、実行中のものと比べて新バージョンを検知する（[#1709](https://github.com/bamiyanapp/dev-standards/issues/1709)）。取得は既定5分間隔と、バックグラウンドから戻ったときに行う。取得先は`indexUrl` propで変えられる。

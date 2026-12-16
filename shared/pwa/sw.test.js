@@ -292,3 +292,23 @@ test("network-first falls back to the cache when the network request fails", asy
   assert.deepEqual(secondResponse, { ok: true, cached: true });
   assert.ok(sandbox.caches._stores.get("pwa-static-v1").has("https://example.test/"));
 });
+
+test("noCacheApiPathPrefixesに一致するAPI GETはキャッシュしない（#1710）", async () => {
+  const fetchImpl = async () => ({ ok: true, clone: () => ({ ok: true }) });
+  const { sandbox, listeners } = makeSandbox({
+    config: { cacheVersion: "v1", precacheUrls: [], apiHostnames: ["api.example.com"], noCacheApiPathPrefixes: ["/school-selection", "/io-log"] },
+    fetchImpl,
+  });
+  for (const url of ["https://api.example.com/school-selection", "https://api.example.com/io-log/1"]) {
+    let responded = false;
+    listeners.fetch({ request: { method: "GET", url, mode: "cors" }, respondWith: () => { responded = true; } });
+    assert.equal(responded, false, url);
+  }
+  let respondedPromise;
+  listeners.fetch({
+    request: { method: "GET", url: "https://api.example.com/questions", mode: "cors" },
+    respondWith: (promise) => { respondedPromise = promise; },
+  });
+  await respondedPromise;
+  assert.ok(sandbox.caches._stores.get("pwa-api-v1").has("https://api.example.com/questions"));
+});
