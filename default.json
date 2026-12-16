@@ -57,6 +57,16 @@
       ],
       "allowedVersions": "<26",
       "description": "issue #1674: semantic-release v26はengines.node >=26.13で、beta版プラグインを含む。安定版プラグインの公開、reusable-cd.ymlのNode.js >=26.13、Renovate環境でnpm ciが通ること、の3点を確認してから保留を解く"
+    },
+    {
+      "description": "issue #1674・#1789: @semantic-release/*プラグインのメジャー更新も、semantic-release本体の保留解除条件を満たすまで止める。本体だけを保留すると、プラグインだけが先に上がる",
+      "matchPackageNames": [
+        "@semantic-release/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "customManagers": [
