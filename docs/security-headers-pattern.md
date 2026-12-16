@@ -31,6 +31,7 @@ object-src 'none'
 ```
 
 - `script-src 'self'`にする。インラインスクリプトは、外部ファイルへ移す。ハッシュ指定は採らない。スクリプトを変えるたびに、インフラ側の更新が必要になる。更新を忘れると、画面が壊れる
+- `SpeculationRules`（先読み）を使う場合は、`script-src`へ`'inline-speculation-rules'`を足す。インラインの`<script type="speculationrules">`を作るため、無いとChromeで違反になる（issue #1742）
 - `style-src 'unsafe-inline'`は、Reactの`style`属性のために許可する
 - `connect-src`には、APIのドメインを入れる。使う外部サービスは、ここへ足す
 - `img-src`・`media-src`の`data:`・`blob:`は、使っている場合だけ許可する
