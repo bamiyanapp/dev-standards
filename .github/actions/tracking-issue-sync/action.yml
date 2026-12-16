@@ -43,14 +43,21 @@ runs:
     - name: トラッキングissueを同期する
       id: sync
       uses: actions/github-script@v9
+      # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、dev-standards#1775）
+      env:
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_HAS_FINDINGS: ${{ inputs.has-findings }}
+        INPUT_BODY: ${{ inputs.body }}
+        INPUT_LABELS: ${{ inputs.labels }}
+        INPUT_CLOSE_COMMENT: ${{ inputs.close-comment }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
-          const title = ${{ toJSON(inputs.title) }};
-          const hasFindings = ${{ toJSON(inputs.has-findings) }} === "true";
-          const body = ${{ toJSON(inputs.body) }};
-          const labels = JSON.parse(${{ toJSON(inputs.labels) }});
-          const closeComment = ${{ toJSON(inputs.close-comment) }};
+          const title = process.env.INPUT_TITLE;
+          const hasFindings = process.env.INPUT_HAS_FINDINGS === "true";
+          const body = process.env.INPUT_BODY;
+          const labels = JSON.parse(process.env.INPUT_LABELS);
+          const closeComment = process.env.INPUT_CLOSE_COMMENT;
 
           const results = await github.paginate(github.rest.issues.listForRepo, {
             owner: context.repo.owner,

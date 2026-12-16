@@ -40,6 +40,11 @@ runs:
     - name: Check rollback staleness
       id: check
       uses: actions/github-script@v9
+      # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、dev-standards#1775）
+      env:
+        SET_TRUE_WORKFLOW: ${{ inputs.set-true-workflow }}
+        SET_FALSE_WORKFLOW: ${{ inputs.set-false-workflow }}
+        MAX_AGE_HOURS: ${{ inputs.max-age-hours }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
@@ -75,9 +80,9 @@ runs:
             return timestamps;
           }
 
-          const trueRuns = await latestSuccessTimestamps("${{ inputs.set-true-workflow }}");
-          const falseRuns = await latestSuccessTimestamps("${{ inputs.set-false-workflow }}");
-          const maxAgeHours = Number("${{ inputs.max-age-hours }}");
+          const trueRuns = await latestSuccessTimestamps(process.env.SET_TRUE_WORKFLOW);
+          const falseRuns = await latestSuccessTimestamps(process.env.SET_FALSE_WORKFLOW);
+          const maxAgeHours = Number(process.env.MAX_AGE_HOURS);
 
           const result = evaluateStaleness(trueRuns, falseRuns, maxAgeHours, new Date().toISOString());
           const summary = formatSummary(result, maxAgeHours);

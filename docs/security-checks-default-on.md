@@ -37,15 +37,18 @@
 ## workflowの脆弱性検査の失敗モード
 
 `enable_workflow_security_check`は、既定では警告だけを出す。
-`workflow_security_check_mode: fail`にすると、次の指摘があれば失敗にする（[#1756](https://github.com/bamiyanapp/dev-standards/issues/1756)）。
-
-- 重大度がHighまたはMediumの指摘
-- ただし、`template-injection`は対象外にする
-
-`template-injection`は、既存の件数が多く、段階的に直している（[#1637](https://github.com/bamiyanapp/dev-standards/issues/1637)）。
-直し終えたら、対象に加える。
+`workflow_security_check_mode: fail`にすると、重大度がHighまたはMediumの指摘があれば、失敗にする（[#1756](https://github.com/bamiyanapp/dev-standards/issues/1756)）。
 導入時は`warn`で始め、指摘を直してから`fail`へ切り替える。
 dev-standards自身は、`fail`で動かしている。
+
+指摘の主な種類と、直し方は次のとおりである。
+
+- `template-injection`: `${{ inputs.X }}`を直接書かず、`env:`へ移す。読み方は、`"${NAME}"`または`process.env.NAME`である（[#1637](https://github.com/bamiyanapp/dev-standards/issues/1637)・[#1775](https://github.com/bamiyanapp/dev-standards/issues/1775)）
+- `excessive-permissions`: workflow全体の`permissions`は読み取りだけにし、書き込みとOIDCは、必要なjobにだけ付ける
+- `unpinned-uses`: 第三者のactionは、コミットSHAで固定する
+
+コマンドを受け取る入力は、`eval "${NAME}"`で実行する。
+`zizmor --fix`の自動修正は、`uses: ./...`を壊すなどの不具合があるため、そのまま使わない。
 
 ## npmのインストールスクリプト
 

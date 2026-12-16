@@ -38,6 +38,10 @@ runs:
     - name: 通知issueへ反映する
       id: issue
       uses: actions/github-script@v9
+      # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、dev-standards#1775）
+      env:
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_LABELS: ${{ inputs.labels }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
@@ -46,8 +50,8 @@ runs:
             github,
             context,
             core,
-            title: ${{ toJSON(inputs.title) }},
-            labels: JSON.parse(${{ toJSON(inputs.labels) }}),
+            title: process.env.INPUT_TITLE,
+            labels: JSON.parse(process.env.INPUT_LABELS),
           });
     - name: LINEへ通知する
       if: inputs.line-channel-access-token != '' && inputs.line-user-id != ''
