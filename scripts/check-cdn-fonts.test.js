@@ -53,3 +53,10 @@ test("check: ディレクトリを走査し、違反のファイルと行を返�
 test("check: 存在しないパスは、無視する", () => {
   assert.deepEqual(check(["/nonexistent-dir-for-test"]), { violations: [], scanned: 0 });
 });
+
+test("check: 壊れたsymlink（サブモジュール未取得）は、読まずにスキップする（#1717）", () => {
+  const root = tmpTree({ "src/style.css": "body{}\n" });
+  fs.symlinkSync(path.join(root, "dev-standards/shared/ui/bootstrap-theme.css"), path.join(root, "src/bootstrap-theme.css"));
+  assert.deepEqual(check([root]), { violations: [], scanned: 1 });
+  assert.deepEqual(check([path.join(root, "src/bootstrap-theme.css")]), { violations: [], scanned: 0 });
+});
