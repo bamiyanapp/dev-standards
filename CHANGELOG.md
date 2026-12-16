@@ -1,3 +1,10 @@
+## [2.204.6](https://github.com/bamiyanapp/dev-standards/compare/v2.204.5...v2.204.6) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** 壊れたsymlinkでCDN検査が止まらないようにする ([#1786](https://github.com/bamiyanapp/dev-standards/issues/1786)) ([c8fd9da](https://github.com/bamiyanapp/dev-standards/commit/c8fd9da89432c64fb68e79af8a2609707ac7e8ca)), closes [#1717](https://github.com/bamiyanapp/dev-standards/issues/1717)
+
 ## [2.204.5](https://github.com/bamiyanapp/dev-standards/compare/v2.204.4...v2.204.5) (2026-12-16)
 
 
