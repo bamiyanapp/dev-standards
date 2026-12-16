@@ -110,3 +110,24 @@ test("waits for web fonts before taking the screenshot", async () => {
     assert.deepEqual(calls, ["evaluate", "screenshot"]);
   });
 });
+
+test("CommonJS版（screenshot.cjs）も同じ挙動で使える（#1697）", async () => {
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "screenshot-cjs-test-"));
+  const originalCwd = process.cwd();
+  process.chdir(tmpDir);
+  try {
+    delete require.cache[require.resolve("./screenshot.cjs")];
+    const { captureScreenshot, waitForWebFonts, SCREENSHOT_DIR } = require("./screenshot.cjs");
+    assert.equal(typeof waitForWebFonts, "function");
+    const calls = [];
+    await captureScreenshot(fakePage(undefined, calls), fakeTestInfo(), "cjs-example", "説明");
+    assert.deepEqual(calls, ["evaluate", "screenshot"]);
+    assert.equal(fs.readFileSync(path.join(SCREENSHOT_DIR, "cjs-example.png"), "utf-8"), "fake-png");
+    assert.equal(fs.readFileSync(path.join(SCREENSHOT_DIR, "cjs-example.caption.txt"), "utf-8"), "説明");
+  } finally {
+    process.chdir(originalCwd);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
