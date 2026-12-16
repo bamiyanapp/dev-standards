@@ -1,3 +1,10 @@
+# [2.208.0](https://github.com/bamiyanapp/dev-standards/compare/v2.207.3...v2.208.0) (2026-12-16)
+
+
+### Features
+
+* **ci:** consumer-ci-healthで参照側のリポジトリ設定を読む ([#1808](https://github.com/bamiyanapp/dev-standards/issues/1808)) ([31ac614](https://github.com/bamiyanapp/dev-standards/commit/31ac61480b5cb04de84f122b5923d8e914a388b7)), closes [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)
+
 ## [2.207.3](https://github.com/bamiyanapp/dev-standards/compare/v2.207.2...v2.207.3) (2026-12-16)
 
 
