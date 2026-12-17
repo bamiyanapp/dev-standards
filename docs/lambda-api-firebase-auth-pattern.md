@@ -121,7 +121,7 @@ CIでは見つからない。CIのNode.js（22.12以上）は、`require(esm)`�
 `reusable-cd.yml`は「`base_branch`→`release_branch`の同期・`release_branch`上でのリリース」を前提とした構成である。semantic-releaseを`base_branch`（`main`）に対して直接実行する運用（`.releaserc.cjs`の`branches: ["main"]`）を選ぶプロダクトでは前提が一致しない。この場合`cd.yml`はプロダクト固有のワークフローとして自前で維持し、`reusable-ci.yml`のみを利用する。
 
 - semantic-releaseの実行・CHANGELOG生成をする。GitHub Pagesへのフロントエンドデプロイ（[`cicd-pipeline-specification.md`](cicd-pipeline-specification.md)の`deploy-github-pages`複合action）がある。Lambdaへのバックエンドデプロイ（`osls deploy`）もある。それぞれ独立したjobとして`cd.yml`に定義する
-- Lambdaデプロイ前にDynamoDBの破壊的変更チェック・バックアップを行う運用にする場合を考える。`FORCE_DEPLOY`のような手動フラグで例外的に強行できるようにしておく。これにより、意図した破壊的変更（テーブル構造の変更等）まで機械的にブロックしてしまう事故を避けられる
+- Lambdaデプロイ前にDynamoDBの破壊的変更チェック・バックアップを行う運用にする場合を考える。`FORCE_DEPLOY`のような手動フラグで例外的に強行できるようにしておく。これにより、意図した破壊的変更（テーブル構造の変更等）まで機械的にブロックしてしまう事故を避けられる。チェック自体は `scripts/check-destructive-changes.js` が共通実装である（#1832 候補7）。`serverless print` で現在と比較元（既定は `HEAD`、`--base` で変更可能）の設定を解決する。DynamoDBテーブルの削除・`TableName`・`KeySchema`・`AttributeDefinitions` の変更を検出する。それ以外のリソースの削除・Type変更も検出し、デプロイを止める。設定の解決に失敗した場合は既定で警告して続行するため、安全側に倒す場合は `--strict` を付ける。バックアップはこのスクリプトの対象外で、別途行う
 
 ## 必要なGitHub Secretsの例
 

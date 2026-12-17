@@ -43,7 +43,8 @@
 - [`shared-ui-components.md`](docs/shared-ui-components.md): 横断的UIコンポーネントのsymlink共有（`shared/ui/`・`shared/pwa/`・`shared/sfx/`）
 - [`frontend-ui-conventions.md`](docs/frontend-ui-conventions.md): 共通フォント・トップページの必須の表示項目等のUI規約
 - [`pwa-initial-loading-indicator.md`](docs/pwa-initial-loading-indicator.md): PWA起動時の白画面対策
-- [`pwa-icon-generation-pattern.md`](docs/pwa-icon-generation-pattern.md): PWAホーム画面アイコンの生成手順・manifest.json構成
+- [`pwa-icon-generation-pattern.md`](docs/pwa-icon-generation-pattern.md): PWAホーム画面アイコンの生成手順・manifest.json構成。SVGを正本に一式を再生成する方法も含む
+- [`device-capability-matrix-pattern.md`](docs/device-capability-matrix-pattern.md): 端末・ブラウザ能力差を表で棚卸しし、非対応時の代替と実機確認を手順化する型
 - [`service-worker-update-pattern.md`](docs/service-worker-update-pattern.md): Service Workerのキャッシュ更新・反映パターン
 - [`ios-safari-audio-unlock-pattern.md`](docs/ios-safari-audio-unlock-pattern.md): iOS Safari自動再生ポリシー対策（音声要素シングルトン解錠パターン）
 - [`render-blocking-resources-pattern.md`](docs/render-blocking-resources-pattern.md): 外部CDNの重要レンダリングパスCSS/フォントを避けるパターンである。npmバンドル化でLighthouse Performanceスコアを改善する
@@ -75,8 +76,11 @@
 - [`daily-rate-limit-pattern.md`](docs/daily-rate-limit-pattern.md): 日次利用回数の上限カウンタ（`shared/lambda/dailyRateLimit.js`）
 - [`ops-alert-guide-pattern.md`](docs/ops-alert-guide-pattern.md): 運用アラームの日本語通知パターン。原因・影響・対応に分けた通知と、AWSの英語の理由の日本語化（`shared/lambda/opsAlertNotifier.js`）
 - [`line-login-liff-pattern.md`](docs/line-login-liff-pattern.md): LINEログイン（LIFF）によるスタッフ・参加者認証パターン
+- [`line-rich-menu-pattern.md`](docs/line-rich-menu-pattern.md): LINEリッチメニューの冪等な登録パターン（`shared/lambda/lineRichMenu.js`）
+- [`staff-setup-window-pattern.md`](docs/staff-setup-window-pattern.md): 初期管理者の登録口を短時間だけ開く、時間制限付きスタッフ登録ウィンドウ
+- [`traffic-source-measurement-pattern.md`](docs/traffic-source-measurement-pattern.md): 個人と結びつけず集計だけで見る、流入経路計測パターン
 - [`error-message-catalog-pattern.md`](docs/error-message-catalog-pattern.md): エラーメッセージ一覧の文書パターン。出どころごとの表（ステータス・文言・原因・対応）と、文言の書き方・更新の手順
-- [`ops-monitoring-pattern.md`](docs/ops-monitoring-pattern.md): 運用監視（サイレント障害検知）パターン。CloudWatch Alarm→SNS→運用監視専用LINE Bot（`shared/lambda/opsAlertNotifier.js`）
+- [`ops-monitoring-pattern.md`](docs/ops-monitoring-pattern.md): 運用監視（サイレント障害検知）パターン。CloudWatch Alarm→SNS→運用監視専用LINE Bot（`shared/lambda/opsAlertNotifier.js`）。アプリ側で捕まえたエラーの管理者通知（`shared/lambda/adminAlertNotifier.js`）
 - [`client-error-reporting-pattern.md`](docs/client-error-reporting-pattern.md)がある。フロントエンドError Boundary＋サーバーサイドロギング構成である。`shared/ui/ErrorBoundary.jsx`・`shared/lambda/clientErrorReporting.js`を使う
 - [`blue-green-stage-pattern.md`](docs/blue-green-stage-pattern.md): S3+CloudFrontによるブルーグリーン（stable/canary）デプロイパターンである。CloudFront Functions重み付けルーティング・カナリア直列化・自動昇格を使う。DynamoDBスキーマ互換性も組み合わせる
 - [`blue-green-workflow-templates.md`](docs/blue-green-workflow-templates.md): `blue-green-stage-pattern.md`の運用workflow用テンプレート集である。自動昇格・状態可視化・ロールバック・実機検証・手動per-stageデプロイのコピー＆調整に使う

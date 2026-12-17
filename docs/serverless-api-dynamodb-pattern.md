@@ -70,6 +70,8 @@ CORSはAPI Gateway（HTTP API）の`CorsConfiguration`側で処理し、Lambda�
 - バックエンド（初回ログイン、`POST /auth/session`のみ）: `google-auth-library`を使う。`OAuth2Client.verifyIdToken({ idToken, audience: clientId })`でこれを行う。これでGoogle IDトークンを検証する。この検証には`backend/src/lib/googleAuth.js`の`verifyGoogleIdToken`を使う。`audience`にGoogle Cloud ConsoleのクライアントIDを指定することで、他のGoogleサービス向けに発行されたIDトークンを弾く。検証後、`backend/src/services/authService.js`がセッショントークン（HS256 JWT、`sub`にGoogleアカウントのユーザーIDを設定）を発行する。有効期限は`AuthContext.jsx`のCookie保持期間と一致させて返す
 - バックエンド（それ以外の全リクエスト）: `backend/src/lib/sessionToken.js`の`createSessionAuthenticator({ secret })`を使う。これがセッショントークンを検証する。署名鍵`SESSION_SECRET`が一致しない・期限切れの場合は401を返す。Google APIへの通信は発生しない
 
+この認証コード自体は `shared/lambda/googleSessionAuth.js` へ共通化済みである（#1832 候補21）。`verifyGoogleIdToken` と `createSessionTokens`（`signSessionToken`・`verifySessionToken`・`authenticate`）を提供する。symlink共有時に呼び出し側の `node_modules` を解決できない。そのため、`google-auth-library` の `OAuth2Client` と `jsonwebtoken` は呼び出し側でrequireして注入する。クライアントIDと署名鍵は環境変数等から渡し、共有コードには含めない。
+
 <!-- jscpd:ignore-start -->
 <details>
 <summary>トークン交換フロー（mermaid図）</summary>
