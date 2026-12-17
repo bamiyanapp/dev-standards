@@ -1,3 +1,10 @@
+## [2.216.2](https://github.com/bamiyanapp/dev-standards/compare/v2.216.1...v2.216.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* RenovateのminimumReleaseAgeを0日にする ([#1852](https://github.com/bamiyanapp/dev-standards/issues/1852)) ([6383582](https://github.com/bamiyanapp/dev-standards/commit/6383582c0a28f5b82767df3fd2c4611620151b87)), closes [#1755](https://github.com/bamiyanapp/dev-standards/issues/1755)
+
 ## [2.216.1](https://github.com/bamiyanapp/dev-standards/compare/v2.216.0...v2.216.1) (2026-12-17)
 
 
