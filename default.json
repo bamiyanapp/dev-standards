@@ -10,7 +10,7 @@
   "rebaseWhen": "behind-base-branch",
   "semanticCommits": "enabled",
   "semanticCommitType": "chore",
-  "minimumReleaseAge": "3 days",
+  "minimumReleaseAge": "0 days",
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": [
@@ -37,7 +37,7 @@
         "dev-standards",
         "bamiyanapp/dev-standards"
       ],
-      "minimumReleaseAge": "1 day",
+      "minimumReleaseAge": "0 days",
       "groupName": "dev-standards"
     },
     {
