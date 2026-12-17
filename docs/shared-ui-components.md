@@ -10,6 +10,7 @@
 |---|---|
 | [`common-theme.css`](#sharedui-common-themecss) | フレームワーク非依存の共通テーマ（フォント・フェードイン/アウト等） |
 | [`bootstrap-theme.css`](#sharedui-bootstrap-themecss) | Bootstrap 5.3向けダークモード対応テーマ |
+| [`theme-init.js`](#shareduitheme-initjs) | 描画前にテーマを`<html>`へ反映する初期化スクリプト |
 | [`NavigationOverlay.jsx`](#shareduinavigationoverlayjsx) | 全ページ遷移時の読み込み中オーバーレイ |
 | [`BackToTop.jsx`](#shareduibacktotopjsx) | 他ページへ戻るリンク |
 | [`SpeculationRules.jsx`](#shareduispeculationrulesjsx) | Speculation Rules APIによる他ページのprefetch |
@@ -60,6 +61,18 @@ Bootstrap 5.3ベースのアプリ向け共通テーマ（issue #232）。ダー
 ```
 
 ダークモードの切り替え（`<html data-bs-theme="dark">`等の付与・トグルUI）自体は利用側アプリの責務であり、本ファイルはCSS側の追従のみを担う。
+
+### `shared/ui/theme-init.js`
+
+描画前に、保存済みのテーマ（`localStorage`の`theme`。`light`・`dark`・`system`）を`<html>`の`data-bs-theme`へ反映する初期化スクリプトである（issue #1843）。CSP（`script-src 'self'`）でインラインスクリプトを禁止するプロダクト向けに、外部ファイルとして提供する。設定画面を持たないプロダクトは、保存値が無いため「システム」として動き、OSの配色変更にも追従する。
+
+`sync-manifest.local.json`で公開ディレクトリ（`frontend/public/`等）へsymlinkし、`index.html`の`<head>`で通常スクリプトとして同期実行する。モジュール（`type="module"`）にすると実行が描画後へ遅れ、ちらつき防止にならない。
+
+```html
+<script src="/theme-init.js"></script>
+```
+
+配置先のパスは、配信構成（サブパス配信等）に合わせて利用側で決める。テーマの保存・切り替えUI自体は利用側アプリの責務である。
 
 ### `shared/ui/NavigationOverlay.jsx`
 

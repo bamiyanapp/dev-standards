@@ -89,7 +89,13 @@ function listServerlessFiles(dir) {
     if (entry.isDirectory()) {
       if (!SKIP_DIRS.has(entry.name)) files.push(...listServerlessFiles(path.join(dir, entry.name)));
     } else if (/^serverless.*\.ya?ml$/.test(entry.name)) {
-      files.push(path.join(dir, entry.name));
+      const file = path.join(dir, entry.name);
+      // 壊れたsymlink（サブモジュール未取得）やディレクトリへのsymlinkは読めないため除く（#1844）
+      try {
+        if (fs.statSync(file).isFile()) files.push(file);
+      } catch {
+        // リンク先が無い等、読めないものは検査対象にしない
+      }
     }
   }
   return files;

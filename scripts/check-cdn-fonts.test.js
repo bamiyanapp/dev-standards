@@ -60,3 +60,11 @@ test("check: 壊れたsymlink（サブモジュール未取得）は、読まず
   assert.deepEqual(check([root]), { violations: [], scanned: 1 });
   assert.deepEqual(check([path.join(root, "src/bootstrap-theme.css")]), { violations: [], scanned: 0 });
 });
+
+test("check: ルート直下の壊れた.cjsリンクと、ディレクトリへのリンクは読まない（#1844）", () => {
+  const root = tmpTree({ "index.html": "<p>x</p>\n", "sub/keep.css": "body{}\n" });
+  // submodule未取得時の参照側ルート直下（commitlint.config.cjs等）を模す
+  fs.symlinkSync(path.join(root, "dev-standards/commitlint.config.cjs"), path.join(root, "commitlint.config.cjs"));
+  fs.symlinkSync(path.join(root, "sub"), path.join(root, "linked.js"));
+  assert.deepEqual(check([root]), { violations: [], scanned: 2 });
+});

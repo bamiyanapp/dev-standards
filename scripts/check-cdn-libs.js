@@ -45,8 +45,13 @@ function* walk(dir) {
       if (!SKIP_DIRS.has(entry.name)) yield* walk(path.join(dir, entry.name));
     } else if (/\.html?$/i.test(entry.name)) {
       const file = path.join(dir, entry.name);
-      // 壊れたsymlink（サブモジュール未取得）は、リンク先が無いため読めない。スキップする（#1717）
-      if (fs.existsSync(file)) yield file;
+      // 壊れたsymlink（サブモジュール未取得）は、リンク先が無いため読めない。スキップする（#1717・#1844）
+      // ディレクトリへのsymlink（名前が.html）も、通常ファイルでないため読まない
+      try {
+        if (fs.statSync(file).isFile()) yield file;
+      } catch {
+        // リンク先が無い等、読めないものは検査対象にしない
+      }
     }
   }
 }

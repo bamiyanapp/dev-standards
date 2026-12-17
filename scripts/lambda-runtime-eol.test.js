@@ -2,7 +2,10 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { extractRuntimes, judge, evaluate, fetchEntries } = require("./lambda-runtime-eol.js");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { extractRuntimes, judge, evaluate, fetchEntries, collectDeclarations } = require("./lambda-runtime-eol.js");
 
 const ENTRIES = [
   { cycle: "nodejs24.x", support: "2028-04-30", eol: "2028-07-01" },
@@ -115,4 +118,14 @@ test("judge・evaluate: 載っている版の間の、載っていないラン�
   assert.equal(judge("python3.14", undefined, NOW, 90, ENTRIES).level, "unknown");
   assert.equal(judge("nodejs26.x", undefined, NOW, 90, []).level, "unknown");
   assert.equal(judge("nodejs26.x", undefined, NOW, 90).level, "unknown");
+});
+
+test("collectDeclarations: 壊れたsymlinkとディレクトリへのリンクは読まない（#1844）", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lambda-eol-"));
+  fs.writeFileSync(path.join(dir, "serverless.yml"), "provider:\n  runtime: nodejs22.x\n");
+  fs.symlinkSync(path.join(dir, "dev-standards/serverless.yml"), path.join(dir, "serverless-linked.yml"));
+  fs.mkdirSync(path.join(dir, "sub"));
+  fs.symlinkSync(path.join(dir, "sub"), path.join(dir, "serverless-dir.yml"));
+  const found = collectDeclarations(dir);
+  assert.deepEqual(found.map((d) => [path.basename(d.file), d.runtime]), [["serverless.yml", "nodejs22.x"]]);
 });
