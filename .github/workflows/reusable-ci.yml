@@ -27,6 +27,10 @@ on:
         description: "CI（frontend-test/backend-test/frontend-e2e-test）成功後にmergeジョブでPRを自動マージするかどうか。falseの場合、CIチェックのみ行い、マージは人手で行う。"
         type: boolean
         default: true
+      post_merge_workflows:
+        description: "自動マージ後にworkflow_dispatchで起動するworkflowファイル名（カンマ区切り、省略可）。GITHUB_TOKENによるマージではon: pushが起動しないため、配信workflowを明示的に呼ぶ（issue #1748・#1698）。"
+        type: string
+        default: ""
       enable_standards_check:
         description: "dev-standards submoduleのsync-manifest.jsonに基づき、symlink欠落・リンク切れ・.gitignoreの内容乖離を`scripts/bootstrap.js --check`で検知するジョブを実行するかどうか。"
         type: boolean
@@ -4767,6 +4771,9 @@ jobs:
       - name: プルリクエストをマージする
         id: merge-pr
         uses: actions/github-script@v9
+        # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#1775）
+        env:
+          INPUTS_POST_MERGE_WORKFLOWS: ${{ inputs.post_merge_workflows }}
         with:
           # base_branchへのpushでCDワークフローがトリガーされる必要があるため、
           # ここはBOT_TOKEN（未設定時はGITHUB_TOKEN）を使う
@@ -4821,6 +4828,27 @@ jobs:
                 console.log(`Successfully merged PR #${prNumber} as ${mergeSha}`);
                 break;
               } catch (error) {
+                if (error.status === 405 && /review|code ?owner|approv/i.test(error.message ?? "")) {
+                  const note = `PR #${prNumber} はCIを通過していますが、コードオーナー等の必須レビューの承認待ちのため、自動マージしませんでした。承認後に手動でマージしてください。`;
+                  core.warning(note);
+                  await core.summary.addRaw(`\n> ⚠ ${note}\n`).write();
+                  const marker = "<!-- auto-merge-pending-review -->";
+                  const { data: comments } = await github.rest.issues.listComments({
+                    owner: context.repo.owner, repo: context.repo.repo, issue_number: prNumber, per_page: 100,
+                  });
+                  const existing = comments.find((comment) => comment.body?.includes(marker));
+                  const body = `${marker}\n⚠ ${note}`;
+                  if (existing) {
+                    await github.rest.issues.updateComment({
+                      owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body,
+                    });
+                  } else {
+                    await github.rest.issues.createComment({
+                      owner: context.repo.owner, repo: context.repo.repo, issue_number: prNumber, body,
+                    });
+                  }
+                  return;
+                }
                 if (error.status === 409) {
                   console.log(`PR #${prNumber}'s head no longer matches the tested commit (${expectedHeadSha}). Skipping merge: ${error.message}`);
                   return;
@@ -4831,6 +4859,21 @@ jobs:
                 }
                 console.log(`Merge attempt ${attempt} failed (${error.message}), retrying...`);
                 await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+              }
+            }
+
+            const postMergeWorkflows = (process.env.INPUTS_POST_MERGE_WORKFLOWS || "").split(",").map((name) => name.trim()).filter(Boolean);
+            for (const workflowId of postMergeWorkflows) {
+              try {
+                await github.rest.actions.createWorkflowDispatch({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  workflow_id: workflowId,
+                  ref: context.payload.pull_request.base.ref,
+                });
+                console.log(`Dispatched post-merge workflow: ${workflowId}`);
+              } catch (error) {
+                core.warning(`マージ後workflow ${workflowId} を起動できませんでした: ${error.message}`);
               }
             }
 

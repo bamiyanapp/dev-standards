@@ -32,6 +32,7 @@ jobs:
         id: health
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: node scripts/consumer-ci-health.js | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: トラッキングissueを同期する
