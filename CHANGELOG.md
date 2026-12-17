@@ -1,3 +1,10 @@
+## [2.216.1](https://github.com/bamiyanapp/dev-standards/compare/v2.216.0...v2.216.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* 共有ファイルのlint違反を直す ([#1849](https://github.com/bamiyanapp/dev-standards/issues/1849)) ([8f2e971](https://github.com/bamiyanapp/dev-standards/commit/8f2e97170a0e0ff922c4c2c385f09dfe146b0413))
+
 # [2.216.0](https://github.com/bamiyanapp/dev-standards/compare/v2.215.0...v2.216.0) (2026-12-17)
 
 
