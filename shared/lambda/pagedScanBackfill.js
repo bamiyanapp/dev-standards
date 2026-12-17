@@ -26,11 +26,30 @@
 //
 // 戻り値: 更新した件数（スキップ件数は完了ログに出る）
 // 冪等性: shouldSkipとConditionExpressionにより、再実行しても2回目以降はほぼ何もしない。
-async function pagedScanBackfill({ ddb, ScanCommand, UpdateCommand, tableName, shouldSkip = () => false, buildUpdate, logLabel = "Backfilled", log, logger = console } = {}) {
+function validateOptions({ ddb, ScanCommand, UpdateCommand, buildUpdate }) {
   if (!ddb || typeof ddb.send !== "function" || typeof ScanCommand !== "function" || typeof UpdateCommand !== "function") {
     throw new Error("pagedScanBackfillには、ddbとScanCommand・UpdateCommand（呼び出し側でrequireしたもの）を渡してください。");
   }
   if (typeof buildUpdate !== "function") throw new Error("buildUpdateは必須です。");
+}
+
+// 1件を更新する。条件に失敗した（ライブトラフィックが先に書いた）場合はfalseを返す
+async function updateItem({ ddb, UpdateCommand, buildUpdate }, item) {
+  const update = buildUpdate(item);
+  if (!update || !update.ConditionExpression) {
+    throw new Error("buildUpdateの戻り値にはConditionExpressionが必須です（Scan後にライブトラフィックが書いた値を上書きしないため）。");
+  }
+  try {
+    await ddb.send(new UpdateCommand(update));
+    return true;
+  } catch (error) {
+    if (error.name === "ConditionalCheckFailedException") return false;
+    throw error;
+  }
+}
+
+async function pagedScanBackfill({ ddb, ScanCommand, UpdateCommand, tableName, shouldSkip = () => false, buildUpdate, logLabel = "Backfilled", log, logger = console } = {}) {
+  validateOptions({ ddb, ScanCommand, UpdateCommand, buildUpdate });
   const writeLog = typeof log === "function" ? log : (message) => logger.log(message);
   let updatedCount = 0;
   let skippedCount = 0;
@@ -40,20 +59,8 @@ async function pagedScanBackfill({ ddb, ScanCommand, UpdateCommand, tableName, s
     const scanResult = await ddb.send(new ScanCommand({ TableName: tableName, ExclusiveStartKey: exclusiveStartKey }));
     for (const item of scanResult.Items || []) {
       if (shouldSkip(item)) continue;
-      const update = buildUpdate(item);
-      if (!update || !update.ConditionExpression) {
-        throw new Error("buildUpdateの戻り値にはConditionExpressionが必須です（Scan後にライブトラフィックが書いた値を上書きしないため）。");
-      }
-      try {
-        await ddb.send(new UpdateCommand(update));
-        updatedCount++;
-      } catch (error) {
-        if (error.name === "ConditionalCheckFailedException") {
-          skippedCount++;
-          continue;
-        }
-        throw error;
-      }
+      if (await updateItem({ ddb, UpdateCommand, buildUpdate }, item)) updatedCount++;
+      else skippedCount++;
     }
     exclusiveStartKey = scanResult.LastEvaluatedKey;
   } while (exclusiveStartKey);
