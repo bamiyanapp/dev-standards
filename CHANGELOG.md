@@ -1,3 +1,10 @@
+# [2.211.0](https://github.com/bamiyanapp/dev-standards/compare/v2.210.1...v2.211.0) (2026-12-17)
+
+
+### Features
+
+* **ci:** 承認をきっかけに、CIが通ったPRを自動でマージする ([#1822](https://github.com/bamiyanapp/dev-standards/issues/1822)) ([c0686c4](https://github.com/bamiyanapp/dev-standards/commit/c0686c4ab5492ea549577def616127638eb45c76)), closes [#1816](https://github.com/bamiyanapp/dev-standards/issues/1816) [#1748](https://github.com/bamiyanapp/dev-standards/issues/1748) [#1698](https://github.com/bamiyanapp/dev-standards/issues/1698) [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658) [#1802](https://github.com/bamiyanapp/dev-standards/issues/1802) [#1821](https://github.com/bamiyanapp/dev-standards/issues/1821)
+
 ## [2.210.1](https://github.com/bamiyanapp/dev-standards/compare/v2.210.0...v2.210.1) (2026-12-17)
 
 
