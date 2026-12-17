@@ -16,6 +16,10 @@
 //   続いたときの扱い（issue #1500）。"throw"（既定）は、これまでどおり例外を投げる。
 //   "skip"は、失敗にせず、警告とJob Summaryを出してnullを返す。PRは残り、参照側のCIの自動マージが、
 //   チェックの通過後にマージする。数分かかるチェックの完了を、この処理では待てないため
+// tokenKind: マージに使うトークンの種別（"BOT_TOKEN"・"GITHUB_TOKEN"のどちらか。任意）。
+//   値そのものは受け取らず、種別だけをログへ出す（issue #1698。GITHUB_TOKENへの
+//   フォールバックに気づけないと、マージ後のworkflowが起動しない理由を追えないため）。
+//   どちらでもない値は、ログへそのまま出さず「不明」として扱う
 // maxAttempts: リトライ上限（既定5回）
 // sleep: リトライ間隔の待機に使う関数（テスト用に差し替え可能。既定はsetTimeout）
 // 戻り値: マージ後に生成されたコミットのSHA。expectedHeadSha不一致でスキップした場合はnull
@@ -57,8 +61,11 @@ async function mergePrWithRetry({
   expectedHeadSha,
   maxAttempts = 5,
   onRequiredChecksPending = "throw",
+  tokenKind,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
+  const kind = tokenKind === "BOT_TOKEN" || tokenKind === "GITHUB_TOKEN" ? tokenKind : "不明";
+  console.log(`PR #${pullNumber} の自動マージに使うトークン: ${kind}${kind === "GITHUB_TOKEN" ? "（BOT_TOKENへのフォールバックではなく、GITHUB_TOKENです。マージ後のon: pushは起動しません）" : ""}`);
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const { data } = await github.rest.pulls.merge({

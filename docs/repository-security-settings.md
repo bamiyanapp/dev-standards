@@ -132,6 +132,25 @@ Renovateなどのbotが作るPRは、管理者が承認できるため、問題�
 dev-standardsの更新PRは、サブモジュールとworkflowを変えるため、承認の対象になる。
 CLAUDE.mdは、botのPRにも人間の承認を求めており、この運用と整合する。
 
+## dev-standards更新の猶予と変更レビュー
+
+`.claude/`・workflow・`default.json`は、全参照側へ波及する。
+侵害された更新が、即時に全プロダクトへ広がることを避けるため、次の2つを組み合わせる（[#1755](https://github.com/bamiyanapp/dev-standards/issues/1755)）。
+
+- 共有プリセット（`default.json`）は、dev-standardsの更新に1日の`minimumReleaseAge`を置く。緊急修正を取り込む場合は、参照側の`renovate.json`で、その更新だけ猶予を上書きする
+- 更新PRでは、波及の大きい経路の差分を確認してからマージする。
+  対象は、AI設定（`.claude/`等）・CI/CD・`default.json`・`renovate.json`・共有コード（`shared/`）である
+
+変更ファイルの一覧は、次のコマンドで分類できる。
+出力は、Job Summaryにも追記される（`GITHUB_STEP_SUMMARY`がある場合）。
+
+```bash
+git diff --name-only origin/main...HEAD | node dev-standards/scripts/sensitive-path-summary.js
+```
+
+猶予は、検証の代わりではない。
+差分の確認を省く理由にはしない。
+
 ## スマホでの設定場所
 
 GitHubのモバイルアプリでは、設定の多くが開けない。
@@ -150,7 +169,8 @@ GitHubのモバイルアプリでは、設定の多くが開けない。
 APIで読める設定と、読めない設定がある。権限に依存する。
 読めない設定は、チェックリストとして扱う。
 読める設定は、`consumer-ci-health`が定期的に確認し、不足を警告として出す（失敗にはしない）。
-対象は、Secret scanning・Push protection・Actionsの既定権限・Dependabot alerts・ルールセット・`SECURITY.md`の有無である（[#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)）。
+対象は、次のとおりである（[#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)）。
+Secret scanning・Push protection・非公開の脆弱性報告・Actionsの既定権限・Dependabot alerts・ルールセット・`SECURITY.md`の有無を見る。
 Dependabot alertsを意図的に無効にする場合は、参照側の`.github/security-settings-opt-out.json`へ、理由を書く。
 
 ```json

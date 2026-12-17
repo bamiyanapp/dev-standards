@@ -62,12 +62,12 @@ shock-labのoxlintからの移行（約3,000行、エラー9件）で当たっ�
 
 - `typescript`が7系だと、`eslint`の実行が`typescript-eslint does not support TS 7.0.`の例外で止まる。npmのpeer依存の警告とは別の、ライブラリ自身の非対応チェックである。`--legacy-peer-deps`で`npm install`を通しても解決しない
 - 2026-11時点で未対応である（[typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)で追跡）
-- `typescript`を6系に固定する。Renovateのメジャー更新PRは、対応版が出るまでマージしない
-- 参照側の`renovate.json`の`packageRules`へ、次のルールを置く。共有プリセット（#1370）ができたら、そちらへ移す
-- 固定を解く条件は、typescript-eslintがTS 7に対応することである。外し忘れを防ぐため、解除用のissueを参照側で起票しておく（shock-lab#412が例）
+- `typescript`は7.0.0未満に保留する。共有プリセット（`default.json`、#1832）が`allowedVersions: "<7.0.0"`を持つため、プリセットを継承していれば参照側で書く必要はない
+- プリセットを継承していない場合は、参照側の`renovate.json`の`packageRules`へ、次のルールを置く。`major`無効ではなく`allowedVersions`にするのは、5系から6系への更新まで止めないためである
+- 固定を解く条件は、typescript-eslintとNext.jsの両方がTS 7に対応することである。プリセット側のルールを外すことで、全参照側へ一斉に反映される
 
 ```json
-{ "matchPackageNames": ["typescript"], "matchUpdateTypes": ["major"], "enabled": false }
+{ "matchPackageNames": ["typescript"], "allowedVersions": "<7.0.0" }
 ```
 
 **`eslint-plugin-n`は、`engines.node`が無いと誤検知する（kingyo#163）**

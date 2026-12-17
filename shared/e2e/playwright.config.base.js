@@ -37,6 +37,24 @@ export function makeEntryFilter(basePath) {
   };
 }
 
+/** blockHosts（ホスト名パターンの配列）をChromiumのhost-resolver-rules引数へ変換する。
+ * モックE2Eで、モックし損ねた呼び出しが本番APIへ届く事故をDNS解決の段階で遮断する
+ * （uchi-stock#779: E2Eが本番test-userデータを読み書きしていた）。
+ * 例: blockHosts: ['*.execute-api.ap-northeast-1.amazonaws.com']
+ * パターンに空白・カンマ・'~'等が混ざるとルール全体が壊れるため、検証して例外を投げる */
+export function buildBlockHostsArgs(blockHosts) {
+  if (blockHosts === undefined) return [];
+  if (!Array.isArray(blockHosts) || blockHosts.length === 0) {
+    throw new Error('blockHostsは、遮断するホスト名パターンの空でない配列で指定してください（例: ["*.execute-api.ap-northeast-1.amazonaws.com"]）。');
+  }
+  for (const host of blockHosts) {
+    if (typeof host !== 'string' || !/^(\*\.)?[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$/.test(host)) {
+      throw new Error(`blockHostsの要素はホスト名パターン（例: "*.execute-api.ap-northeast-1.amazonaws.com"）で指定してください。受け取った値: ${JSON.stringify(host)}`);
+    }
+  }
+  return [`--host-resolver-rules=${blockHosts.map((host) => `MAP ${host} ~NOTFOUND`).join(',')}`];
+}
+
 /**
  * options:
  *   defineConfig, devices: @playwright/testのもの（注入する）
@@ -44,6 +62,8 @@ export function makeEntryFilter(basePath) {
  *   basePath: 必須。vite.config.jsのbaseと同じ値（'/'で始まり'/'で終わる）
  *   webServer: 任意。ローカルのpreviewサーバーに対して実行する構成用（{ command, url, ... }）。
  *     baseURLはwebServer.url。無ければ、環境変数E2E_BASE_URL（本番環境に対して実行する構成）
+ *   blockHosts: 任意。DNS解決を遮断するホスト名パターンの配列（モックE2Eの本番誤接続防止。
+ *     buildBlockHostsArgs参照）。Chromium系projectのlaunchOptions.argsへ入る
  *   mobile: 任意（既定false）。trueなら、iPhone 13相当のproject（mobile-iphone）を足す。
  *     ブラウザはdevices定義のWebKitではなくchromiumにする（CIのブラウザインストールをchromiumだけにするため）。
  *     名前はchromiumと別にする。カバレッジは、従来どおりchromiumだけで収集する
@@ -53,7 +73,7 @@ export function makeEntryFilter(basePath) {
  * use.launchOptions.executablePathへ反映する。ブラウザをダウンロードできない環境（Claude Codeの
  * サンドボックス等）で、参照側のコードを変えずに、事前インストール済みのchromiumで実行するための手段
  */
-export function buildPlaywrightConfig({ defineConfig, devices, reportName, basePath, webServer, mobile = false, overrides = {} }) {
+export function buildPlaywrightConfig({ defineConfig, devices, reportName, basePath, webServer, blockHosts, mobile = false, overrides = {} }) {
   validateBasePath(basePath);
   if (typeof defineConfig !== 'function' || !devices) {
     throw new Error('defineConfigとdevicesは、参照側の@playwright/testのものを渡してください。');
@@ -86,7 +106,7 @@ export function buildPlaywrightConfig({ defineConfig, devices, reportName, baseP
     ...(webServer ? { webServer: { reuseExistingServer: !process.env.CI, ...webServer } } : {}),
     ...overrides,
   };
-  return defineConfig(applyExecutablePath(config));
+  return defineConfig(applyExecutablePath(applyBlockHosts(config, blockHosts)));
 }
 
 /** 環境変数PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATHが空でなければ、全projectのlaunchOptions.executablePathへ反映する */
@@ -98,6 +118,22 @@ function applyExecutablePath(config) {
     projects: config.projects.map((project) => ({
       ...project,
       use: { ...project.use, launchOptions: { ...project.use?.launchOptions, executablePath } },
+    })),
+  };
+}
+
+/** blockHostsを全projectのlaunchOptions.argsへ足す。overridesで渡したprojects・argsも壊さない */
+function applyBlockHosts(config, blockHosts) {
+  const args = buildBlockHostsArgs(blockHosts);
+  if (args.length === 0 || !Array.isArray(config.projects)) return config;
+  return {
+    ...config,
+    projects: config.projects.map((project) => ({
+      ...project,
+      use: {
+        ...project.use,
+        launchOptions: { ...project.use?.launchOptions, args: [...(project.use?.launchOptions?.args ?? []), ...args] },
+      },
     })),
   };
 }

@@ -16,6 +16,13 @@ inputs:
       ではなく`secrets.BOT_TOKEN`を渡すことを推奨する
       （`GITHUB_TOKEN`によるpushは新たなworkflow実行を作らないため）。
     required: true
+  token-kind:
+    description: >-
+      github-tokenへ渡したトークンの種別（BOT_TOKEN・GITHUB_TOKENのどちらか）。
+      値は渡さず、種別だけをログへ出す（dev-standards#1698）。
+      例: secrets.BOT_TOKENが空でないときはBOT_TOKEN、空のときはGITHUB_TOKEN
+    required: false
+    default: ""
 
 runs:
   using: "composite"
@@ -23,6 +30,8 @@ runs:
     - name: Merge pull request
       id: merge-pr
       uses: actions/github-script@v9
+      env:
+        INPUTS_TOKEN_KIND: ${{ inputs.token-kind }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
@@ -58,7 +67,7 @@ runs:
           // コミット以降にPRへ別のpushが割り込んでいた場合（例:
           // Renovateによるrebase）、テストされていないコミットを誤って
           // マージしないようにする
-          const mergeSha = await mergePrWithRetry({ github, context, pullNumber: prNumber, expectedHeadSha });
+          const mergeSha = await mergePrWithRetry({ github, context, pullNumber: prNumber, expectedHeadSha, tokenKind: process.env.INPUTS_TOKEN_KIND });
           if (mergeSha === null) {
             return;
           }
