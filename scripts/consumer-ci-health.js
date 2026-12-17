@@ -11,6 +11,8 @@ const { listConsumerRepositories } = require("./consumer-repositories");
 
 const DOC_PATH = path.join(__dirname, "..", "docs", "consumer-repositories.md");
 const WINDOW_DAYS = 7;
+const SECURITY_MD_PATHS = ["SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"];
+const OPT_OUT_FILE = ".github/security-settings-opt-out.json";
 
 function sinceDate(now, days = WINDOW_DAYS) {
   return new Date(now.getTime() - days * 86400000).toISOString().slice(0, 10);
@@ -50,15 +52,19 @@ async function checkRepoSettings(repo, { fetchImpl, token }) {
   };
   const get = async (path) => {
     const res = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, { headers });
-    if (!res.ok) return { unreadable: `HTTP ${res.status}` };
+    if (!res.ok) return { unreadable: `HTTP ${res.status}`, status: res.status };
     return { data: await res.json() };
   };
   try {
-    const [repoInfo, actionsPerm, dependabot, rulesets] = await Promise.all([
+    // issue #1658。SECURITY.mdは、ルート・.github/・docs/のどこにあってもよい。
+    // Dependabot alertsを意図的に無効にする場合は、理由つきopt-outで明示する
+    const [repoInfo, actionsPerm, dependabot, rulesets, securityMd, optOut] = await Promise.all([
       get(""),
       get("/actions/permissions/workflow"),
       get("/vulnerability-alerts"),
       get("/rulesets"),
+      Promise.all(SECURITY_MD_PATHS.map((p) => get(`/contents/${p}`))),
+      get(`/contents/${OPT_OUT_FILE}`),
     ]);
     const findings = [];
     const unreadable = [];
@@ -77,12 +83,32 @@ async function checkRepoSettings(repo, { fetchImpl, token }) {
     note("Actions既定権限", actionsPerm, (data) => {
       if (data.default_workflow_permissions === "write") findings.push("Actionsの既定権限がwrite");
     });
+    // opt-outは、理由が書かれているときだけ有効。理由が空・JSONでない場合は警告する
+    let dependabotOptOut = false;
+    if (!optOut.unreadable) {
+      try {
+        const text = Buffer.from(optOut.data.content ?? "", "base64").toString("utf-8");
+        const reason = JSON.parse(text).dependabotAlerts;
+        if (typeof reason === "string" && reason.trim() !== "") dependabotOptOut = true;
+        else findings.push(`${OPT_OUT_FILE}のdependabotAlertsの理由が空`);
+      } catch {
+        findings.push(`${OPT_OUT_FILE}がJSONとして読めない`);
+      }
+    } else if (optOut.status !== 404) {
+      unreadable.push(`opt-out: ${optOut.unreadable}`);
+    }
     // vulnerability-alertsは、有効なら204、無効なら404
-    if (dependabot.unreadable === "HTTP 404") findings.push("Dependabot alertsが無効");
-    else if (dependabot.unreadable) unreadable.push(`Dependabot alerts: ${dependabot.unreadable}`);
+    if (dependabot.unreadable === "HTTP 404") {
+      if (!dependabotOptOut) findings.push("Dependabot alertsが無効");
+    } else if (dependabot.unreadable) unreadable.push(`Dependabot alerts: ${dependabot.unreadable}`);
     note("ruleset", rulesets, (data) => {
       if (Array.isArray(data) && data.length === 0) findings.push("rulesetが無い");
     });
+    // どれか1つでも読めれば有り。全て404なら無い。404以外で読めない場合は断定しない
+    if (!securityMd.some((r) => !r.unreadable)) {
+      if (securityMd.every((r) => r.status === 404)) findings.push("SECURITY.mdが無い");
+      else unreadable.push(`SECURITY.md: ${securityMd.find((r) => r.status !== 404).unreadable}`);
+    }
     return { repo, findings, unreadable };
   } catch (e) {
     return { repo, findings: [], unreadable: [String(e.message ?? e)] };
