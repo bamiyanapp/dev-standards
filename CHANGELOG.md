@@ -1,3 +1,10 @@
+# [2.214.0](https://github.com/bamiyanapp/dev-standards/compare/v2.213.1...v2.214.0) (2026-12-17)
+
+
+### Features
+
+* **shared:** バックフィル・レート制限の包み・CORS判定を、共通部品にする ([#1838](https://github.com/bamiyanapp/dev-standards/issues/1838)) ([9b319cd](https://github.com/bamiyanapp/dev-standards/commit/9b319cdbaea40a740623c96efc2eac2c71897c8b)), closes [#1816](https://github.com/bamiyanapp/dev-standards/issues/1816) [#1748](https://github.com/bamiyanapp/dev-standards/issues/1748) [#1698](https://github.com/bamiyanapp/dev-standards/issues/1698) [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658) [#1802](https://github.com/bamiyanapp/dev-standards/issues/1802) [#1821](https://github.com/bamiyanapp/dev-standards/issues/1821) [#1833](https://github.com/bamiyanapp/dev-standards/issues/1833) [#1834](https://github.com/bamiyanapp/dev-standards/issues/1834) [#1835](https://github.com/bamiyanapp/dev-standards/issues/1835)
+
 ## [2.213.1](https://github.com/bamiyanapp/dev-standards/compare/v2.213.0...v2.213.1) (2026-12-17)
 
 
