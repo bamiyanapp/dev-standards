@@ -52,7 +52,8 @@ export function buildBlockHostsArgs(blockHosts) {
       throw new Error(`blockHostsの要素はホスト名パターン（例: "*.execute-api.ap-northeast-1.amazonaws.com"）で指定してください。受け取った値: ${JSON.stringify(host)}`);
     }
   }
-  return [`--host-resolver-rules=${blockHosts.map((host) => `MAP ${host} ~NOTFOUND`).join(',')}`];
+  const rules = blockHosts.map((host) => 'MAP ' + host + ' ~NOTFOUND').join(',');
+  return [`--host-resolver-rules=${rules}`];
 }
 
 /**
