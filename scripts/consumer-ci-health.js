@@ -69,6 +69,10 @@ async function checkRepoSettings(repo, { fetchImpl, token }) {
     note("リポジトリ情報", repoInfo, (data) => {
       const secretScanning = data.security_and_analysis?.secret_scanning?.status;
       if (secretScanning && secretScanning !== "enabled") findings.push("secret scanningが無効");
+      // issue #1658。push protectionも同じsecurity_and_analysisから読む。
+      // 項目自体が無い（プラン・可視性で返らない）場合は、無効と断定しない
+      const pushProtection = data.security_and_analysis?.secret_scanning_push_protection?.status;
+      if (pushProtection && pushProtection !== "enabled") findings.push("secret scanning push protectionが無効");
     });
     note("Actions既定権限", actionsPerm, (data) => {
       if (data.default_workflow_permissions === "write") findings.push("Actionsの既定権限がwrite");
@@ -121,6 +125,15 @@ function render(results) {
   return { markdown: lines.join("\n") + "\n", hasFindings: failing.length > 0 };
 }
 
+// issue #1820。トラッキングissueの題名はstartup_failureだが、設定の警告だけでも
+// 開いたままになる。本文の先頭で、開いている理由を区別して示す
+function renderTrigger({ hasStartupFailure, hasSettingsFindings }) {
+  if (hasStartupFailure && hasSettingsFindings) return "> ⚠ startup_failureと、リポジトリ設定の警告の両方があります。\n\n";
+  if (hasStartupFailure) return "> ❌ startup_failureが発生しています。\n\n";
+  if (hasSettingsFindings) return "> ⚠ startup_failureはありません。リポジトリ設定の警告だけで、このissueが開いています。\n\n";
+  return "";
+}
+
 async function main() {
   const repos = listConsumerRepositories(fs.readFileSync(DOC_PATH, "utf-8")).map((r) => r.repo);
   const opts = { fetchImpl: fetch, token: process.env.BOT_TOKEN || process.env.GITHUB_TOKEN, now: new Date() };
@@ -129,14 +142,21 @@ async function main() {
   const settings = [];
   for (const repo of repos) settings.push(await checkRepoSettings(repo, opts));
   const rendered = render(results);
-  const markdown = rendered.markdown + renderSettings(settings);
-  const hasFindings = rendered.hasFindings || settings.some((r) => r.findings.length > 0);
+  const hasSettingsFindings = settings.some((r) => r.findings.length > 0);
+  const markdown =
+    renderTrigger({ hasStartupFailure: rendered.hasFindings, hasSettingsFindings }) +
+    rendered.markdown +
+    renderSettings(settings);
+  const hasFindings = rendered.hasFindings || hasSettingsFindings;
   console.log(markdown);
   if (process.env.GITHUB_OUTPUT) {
     const delim = "EOF_BODY";
     fs.appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `has_findings=${hasFindings}\nbody<<${delim}\n${markdown}${delim}\n`,
+      `has_findings=${hasFindings}\n` +
+        `has_startup_failure=${rendered.hasFindings}\n` +
+        `has_settings_findings=${hasSettingsFindings}\n` +
+        `body<<${delim}\n${markdown}${delim}\n`,
     );
   }
 }
@@ -148,4 +168,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { sinceDate, checkRepo, checkRepoSettings, render, renderSettings };
+module.exports = { sinceDate, checkRepo, checkRepoSettings, render, renderSettings, renderTrigger };

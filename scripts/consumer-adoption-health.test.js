@@ -125,3 +125,19 @@ test("render: 取り残されているものが無ければ、hasFindingsは、f
   assert.strictEqual(hasFindings, false);
   assert.doesNotMatch(markdown, /取り残されている可能性/);
 });
+
+test("findingsOf: 共有プリセット未継承は、遅れが閾値未満でも一覧へ載せる（#1648）", () => {
+  const base = { repo: "o/a", unreadable: null, tags: ["v2.180.1"], oldest: "v2.180.1", lag: 4 };
+  assert.deepStrictEqual(
+    findingsOf({ ...base, renovate: { found: "renovate.json", preset: false } }, 30),
+    ["共有プリセットを継承していない"],
+  );
+  assert.deepStrictEqual(
+    findingsOf({ ...base, renovate: { found: "renovate.json", preset: null } }, 30),
+    [],
+  );
+  assert.deepStrictEqual(
+    findingsOf({ ...base, renovate: { found: "renovate.json", preset: true } }, 30),
+    [],
+  );
+});
