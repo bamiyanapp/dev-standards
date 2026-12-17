@@ -1,6 +1,6 @@
 # LLM APIのdual-format JSON応答生成と、緩いJSONパース救済
 
-Gemini・OpenAI等のLLM APIをチャット的な機能に統合する際の2つの設計判断をまとめる。examinationの`infra/bot-stack/functions/geminiConversation.js`（LINE bot・音声対話ページ共通の会話ロジック）で確立したパターン。コードの共有ではなく設計判断の共有が目的。
+Gemini・OpenAI等のLLM APIをチャット的な機能に統合する際の2つの設計判断をまとめる。examinationの`infra/bot-stack/functions/geminiConversation.js`（LINE bot・音声対話ページ共通の会話ロジック）で確立したパターン。パターン1は設計判断の共有、パターン2は共有コード（`shared/lambda/llmJson.js`）がある。
 
 ## パターン1: 1回の呼び出しで複数フォーマットを同時生成させる
 
@@ -81,6 +81,10 @@ function parseReply(rawText) {
 
 - どちらのパターンも「LLMの出力は構造化を指示しても100%守られるとは限らない」という前提に立つ。厳密なスキーマ検証（JSON Schema等）で弾いて再試行させる設計も可能だが、追加のAPI呼び出し（＝追加コスト）を避けたい小規模プロダクトでは、緩いパース＋フォールバックの方が費用対効果が良い
 - パターン1（dual-format）は、フォーマットの数を増やすほどプロンプトが複雑になりLLMの指示追従精度が下がるため、本当に必要な最小限のフォーマット数に留める
+
+## 共有コード
+
+パターン2は、examinationとmachiasobi（`bot/llm-json.js`）の2実装になった。そのため、`shared/lambda/llmJson.js`として共有化した（dev-standards#1832候補19）。symlinkして`parseLlmJson(rawText)`を使う。前後の説明文を除去し、文字列内の制御文字を救済し、パースできなければ`null`を返す。呼び出し側は`null`のときの安全側フォールバック（生テキストを両フィールドへ入れる等）を必ず用意する。ログへ本文は出さない。
 
 ## 実例
 

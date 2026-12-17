@@ -58,13 +58,14 @@ async function checkRepoSettings(repo, { fetchImpl, token }) {
   try {
     // issue #1658。SECURITY.mdは、ルート・.github/・docs/のどこにあってもよい。
     // Dependabot alertsを意図的に無効にする場合は、理由つきopt-outで明示する
-    const [repoInfo, actionsPerm, dependabot, rulesets, securityMd, optOut] = await Promise.all([
+    const [repoInfo, actionsPerm, dependabot, rulesets, securityMd, optOut, privateVuln] = await Promise.all([
       get(""),
       get("/actions/permissions/workflow"),
       get("/vulnerability-alerts"),
       get("/rulesets"),
       Promise.all(SECURITY_MD_PATHS.map((p) => get(`/contents/${p}`))),
       get(`/contents/${OPT_OUT_FILE}`),
+      get("/private-vulnerability-reporting"),
     ]);
     const findings = [];
     const unreadable = [];
@@ -83,6 +84,11 @@ async function checkRepoSettings(repo, { fetchImpl, token }) {
     note("Actions既定権限", actionsPerm, (data) => {
       if (data.default_workflow_permissions === "write") findings.push("Actionsの既定権限がwrite");
     });
+    // issue #1658。非公開の脆弱性報告も、BOT_TOKENで読める設定の1つ。
+    // enabledが真偽値で返らない場合は、無効と断定せず「読めなかった」にする
+    if (privateVuln.unreadable) unreadable.push(`非公開の脆弱性報告: ${privateVuln.unreadable}`);
+    else if (privateVuln.data.enabled === false) findings.push("非公開の脆弱性報告が無効");
+    else if (privateVuln.data.enabled !== true) unreadable.push("非公開の脆弱性報告: enabledが返らなかった");
     // opt-outは、理由が書かれているときだけ有効。理由が空・JSONでない場合は警告する
     let dependabotOptOut = false;
     if (!optOut.unreadable) {

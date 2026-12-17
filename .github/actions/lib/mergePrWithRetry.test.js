@@ -196,3 +196,19 @@ test("mergePrWithRetry: 必須レビューの承認待ち（405）は失敗に�
   assert.equal(result, null);
   assert.equal(calls, 1);
 });
+
+test("mergePrWithRetry: トークンの種別だけをログへ出し、値らしき文字列は出さない（#1698）", async () => {
+  const logs = [];
+  const original = console.log;
+  console.log = (...args) => logs.push(args.join(" "));
+  try {
+    const github = { rest: { pulls: { merge: async () => ({ data: { sha: "abc123" } }) } } };
+    await mergePrWithRetry({ github, context, pullNumber: 7, tokenKind: "GITHUB_TOKEN" });
+    await mergePrWithRetry({ github, context, pullNumber: 8, tokenKind: "ghp_secretvalue" });
+  } finally {
+    console.log = original;
+  }
+  assert.match(logs.join("\n"), /PR #7 の自動マージに使うトークン: GITHUB_TOKEN/);
+  assert.match(logs.join("\n"), /PR #8 の自動マージに使うトークン: 不明/);
+  assert.doesNotMatch(logs.join("\n"), /ghp_secretvalue/);
+});

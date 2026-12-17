@@ -89,3 +89,22 @@ test("default.json: submodule・uses:・self_refを束ね、semantic-release v26
   assert.ok(manager, "self_refのcustomManagerがある");
   assert.deepEqual(manager.managerFilePatterns, ["/^\\.github/workflows/.*\\.yml$/"]);
 });
+
+test("default.json: エコシステム共通の上限固定・保留を持つ（#1832）", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const preset = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "default.json"), "utf8"));
+  const ruleFor = (name) => preset.packageRules.find((rule) => rule.matchPackageNames?.includes(name));
+  // TypeScript 7系はtypescript-eslint・Next.jsが未対応のため保留する
+  assert.equal(ruleFor("typescript")?.allowedVersions, "<7.0.0");
+  // serverless/osls v4はサインイン必須化・frameworkVersion: 3との非互換のため保留する
+  assert.equal(ruleFor("serverless")?.allowedVersions, "<4.0.0");
+  assert.equal(ruleFor("osls")?.allowedVersions, "<4.0.0");
+  // Node.jsメジャーは、検知できる参照だけが進んでずれるため自動更新しない
+  const node = preset.packageRules.find((rule) => rule.matchDepNames?.includes("node"));
+  assert.deepEqual(node?.matchUpdateTypes, ["major"]);
+  assert.equal(node?.enabled, false);
+  // 第三者GitHub ActionsだけをSHA固定する（#1639）
+  const pin = preset.packageRules.find((rule) => rule.pinDigests === true);
+  assert.deepEqual(pin?.matchPackageNames, ["!actions/**", "!bamiyanapp/**"]);
+});

@@ -31,7 +31,7 @@ const run = (ddb, over = {}) => {
   const promise = pagedScanBackfill({
     ddb, ScanCommand, UpdateCommand, tableName: "t", logLabel: "Backfilled x",
     shouldSkip: (item) => item.done === true,
-    buildUpdate: (item) => ({ TableName: "t", Key: { id: item.id } }),
+    buildUpdate: (item) => ({ TableName: "t", Key: { id: item.id }, ConditionExpression: "attribute_not_exists(newField)" }),
     log: (message) => logs.push(message),
     ...over,
   });
@@ -72,4 +72,34 @@ test("全件が補完済みなら、更新しない", async () => {
   const ddb = fakeDdb({ pages: [{ Items: [{ id: "a", done: true }] }] });
   assert.equal(await run(ddb).promise, 0);
   assert.deepEqual(ddb.calls.updates, []);
+});
+
+test("ConditionExpressionが無いbuildUpdateは例外を投げる（無条件上書き防止）", async () => {
+  const ddb = fakeDdb({ pages: [{ Items: [{ id: "a" }] }] });
+  await assert.rejects(
+    run(ddb, { buildUpdate: (item) => ({ TableName: "t", Key: { id: item.id } }) }).promise,
+    /ConditionExpression/,
+  );
+  assert.deepEqual(ddb.calls.updates, []);
+});
+
+test("必須引数が無ければ例外を投げる", async () => {
+  await assert.rejects(pagedScanBackfill({}), /ddb/);
+  const ddb = fakeDdb({ pages: [{ Items: [] }] });
+  await assert.rejects(
+    pagedScanBackfill({ ddb, ScanCommand, UpdateCommand, tableName: "t" }),
+    /buildUpdate/,
+  );
+});
+
+test("shouldSkip・logLabelの既定値とlogger指定でも動く", async () => {
+  const ddb = fakeDdb({ pages: [{ Items: [{ id: "a", done: true }] }] });
+  const logs = [];
+  const count = await pagedScanBackfill({
+    ddb, ScanCommand, UpdateCommand, tableName: "t",
+    buildUpdate: (item) => ({ TableName: "t", Key: { id: item.id }, ConditionExpression: "attribute_not_exists(newField)" }),
+    logger: { log: (message) => logs.push(message) },
+  });
+  assert.equal(count, 1);
+  assert.match(logs[0], /^Backfilled for 1 item\(s\), skipped 0/);
 });

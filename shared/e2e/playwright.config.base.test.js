@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlaywrightConfig, makeEntryFilter, validateBasePath } from './playwright.config.base.js';
+import { buildBlockHostsArgs, buildPlaywrightConfig, makeEntryFilter, validateBasePath } from './playwright.config.base.js';
 
 const defineConfig = (c) => c;
 const devices = {
@@ -101,4 +101,38 @@ test('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: overridesで渡したprojectsにも�
   } finally {
     delete process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   }
+});
+
+
+test('blockHosts: host-resolver-rules引数へ変換し、全projectへ入る（モックE2Eの本番誤接続遮断）', () => {
+  assert.deepEqual(buildBlockHostsArgs(undefined), []);
+  assert.deepEqual(
+    buildBlockHostsArgs(['*.execute-api.ap-northeast-1.amazonaws.com', 'api.example.com']),
+    ['--host-resolver-rules=MAP *.execute-api.ap-northeast-1.amazonaws.com ~NOTFOUND,MAP api.example.com ~NOTFOUND'],
+  );
+  const c = buildPlaywrightConfig({
+    defineConfig, devices, reportName: 'R', basePath: '/', mobile: true,
+    blockHosts: ['*.execute-api.ap-northeast-1.amazonaws.com'],
+  });
+  for (const project of c.projects) {
+    assert.deepEqual(project.use.launchOptions.args, ['--host-resolver-rules=MAP *.execute-api.ap-northeast-1.amazonaws.com ~NOTFOUND'], project.name);
+  }
+  // 未指定ならlaunchOptionsを足さない（従来どおり）
+  const plain = buildPlaywrightConfig({ defineConfig, devices, reportName: 'R', basePath: '/' });
+  assert.equal(plain.projects[0].use.launchOptions, undefined);
+});
+
+test('blockHosts: 不正なパターンは例外を投げる（ルール全体が壊れるのを防ぐ）', () => {
+  for (const bad of [[], 'api.example.com', [''], ['a b.com'], ['a.com,b.com'], ['https://a.com'], [42], ['localhost']]) {
+    assert.throws(() => buildBlockHostsArgs(bad), /blockHosts/, JSON.stringify(bad));
+  }
+});
+
+test('blockHosts: overridesのprojects・既存argsを壊さず足す', () => {
+  const c = buildPlaywrightConfig({
+    defineConfig, devices, reportName: 'R', basePath: '/',
+    blockHosts: ['api.example.com'],
+    overrides: { projects: [{ name: 'custom', use: { launchOptions: { args: ['--foo'] } } }] },
+  });
+  assert.deepEqual(c.projects[0].use.launchOptions.args, ['--foo', '--host-resolver-rules=MAP api.example.com ~NOTFOUND']);
 });

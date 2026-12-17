@@ -70,7 +70,7 @@ async function backfillNewField(tableName) {
 
 ## 共通部品: `shared/lambda/pagedScanBackfill.js`
 
-上のループは、共通部品にしてある（[#1833](https://github.com/bamiyanapp/dev-standards/issues/1833)）。
+上のループは、共通部品にしてある（[#1833](https://github.com/bamiyanapp/dev-standards/issues/1833)・#1832候補20）。
 AWS SDKは、共通部品の中でrequireしない。クライアントとコマンドクラスを、呼び出し側から渡す。
 
 ```js
@@ -90,7 +90,7 @@ await pagedScanBackfill({
 });
 ```
 
-条件に失敗した（ライブトラフィックが先に書いた）アイテムは、数えて、続ける。それ以外の例外は、投げる。
+条件に失敗した（ライブトラフィックが先に書いた）アイテムは、数えて、続ける。それ以外の例外は、投げる。`buildUpdate`の戻り値に`ConditionExpression`が無い場合は、無条件上書き事故を防ぐため例外を投げる。戻り値は更新した件数で、スキップ件数は完了ログに出る。
 
 ## 設計上の要点
 
