@@ -102,4 +102,31 @@ async function checkRateLimitFailOpen({ onError = console.error, ...options }) {
   }
 }
 
-module.exports = { incrementAndCheckDailyLimit, rateLimitIdentifier, checkRateLimitFailOpen };
+/**
+ * 認証なしの公開API向けの、レート制限の薄い包みを作る（dev-standards#1834。karuta#2188のrateLimit.jsを共通化したもの）。
+ * 上限値の定義（プロダクト固有）以外の、次の処理をまとめる。
+ * - テーブル名が空（ローカル開発・テスト等で環境変数が未設定）なら、制限しない（常にtrue）
+ * - IP単位の上限（isWithinIpLimit）と、全体の総量の上限（isWithinGlobalLimit）を、呼び分ける
+ * - テーブルへのアクセス失敗は、fail-open（checkRateLimitFailOpen）
+ *
+ * options:
+ *   ddb / UpdateItemCommand / keyAttribute: incrementAndCheckDailyLimitと同じ
+ *   tableName: テーブル名の文字列、または、呼び出し時に評価する関数（環境変数を、後から読むため。例: () => process.env.RATE_LIMIT_TABLE_NAME）
+ *   onError: 記録の関数（既定: console.error）
+ *
+ * 戻り値: { isWithinIpLimit(event, { name, ip }), isWithinGlobalLimit({ name, global }) }
+ *   どちらも、上限内ならtrue、上限に達していればfalse（呼び出し側で429を返す）
+ */
+function createRateLimiter({ ddb, UpdateItemCommand, tableName, keyAttribute, onError }) {
+  async function checkLimit({ identifier, limit }) {
+    const table = typeof tableName === "function" ? tableName() : tableName;
+    if (!table) return true;
+    return checkRateLimitFailOpen({ ddb, UpdateItemCommand, tableName: table, keyAttribute, identifier, limit, ...(onError ? { onError } : {}) });
+  }
+  return {
+    isWithinIpLimit: (event, { name, ip }) => checkLimit({ identifier: rateLimitIdentifier(event, name), limit: ip }),
+    isWithinGlobalLimit: ({ name, global }) => checkLimit({ identifier: `${name}#all`, limit: global }),
+  };
+}
+
+module.exports = { incrementAndCheckDailyLimit, rateLimitIdentifier, checkRateLimitFailOpen, createRateLimiter };

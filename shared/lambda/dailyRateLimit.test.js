@@ -200,3 +200,45 @@ test("tooManyRequests: 429とCORSヘッダー、messageを返す", () => {
   assert.equal(r.headers["Access-Control-Allow-Origin"], "https://example.com");
   assert.deepEqual(JSON.parse(r.body), { message: "しばらくしてからお試しください" });
 });
+
+// ---- createRateLimiter（dev-standards#1834） ----
+const { createRateLimiter } = require("./dailyRateLimit.js");
+
+function limiterWith({ tableName = "t", ddb = makeFakeDdb(), onError } = {}) {
+  return { ddb, limiter: createRateLimiter({ ddb, UpdateItemCommand, tableName, keyAttribute: "limitKey", onError }) };
+}
+const eventFrom = (ip) => ({ requestContext: { http: { sourceIp: ip } } });
+
+test("createRateLimiter: IP単位の上限を、IPごとに数える", async () => {
+  const { limiter } = limiterWith();
+  assert.equal(await limiter.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 2 }), true);
+  assert.equal(await limiter.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 2 }), true);
+  assert.equal(await limiter.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 2 }), false);
+  // 別のIPは、別に数える
+  assert.equal(await limiter.isWithinIpLimit(eventFrom("2.2.2.2"), { name: "n", ip: 2 }), true);
+});
+
+test("createRateLimiter: 全体の総量の上限は、IPに関わらず数える", async () => {
+  const { limiter } = limiterWith();
+  assert.equal(await limiter.isWithinGlobalLimit({ name: "alert", global: 1 }), true);
+  assert.equal(await limiter.isWithinGlobalLimit({ name: "alert", global: 1 }), false);
+});
+
+test("createRateLimiter: テーブル名が空なら、制限しない（常にtrue）。関数でも文字列でも指定できる", async () => {
+  const { limiter, ddb } = limiterWith({ tableName: () => undefined });
+  for (let i = 0; i < 5; i++) assert.equal(await limiter.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 1 }), true);
+  assert.equal(ddb.table.size, 0);
+  const { limiter: late } = limiterWith({ tableName: () => process.env.TEST_RATE_TABLE });
+  process.env.TEST_RATE_TABLE = "late-table"; // 呼び出し時に評価される
+  assert.equal(await late.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 1 }), true);
+  assert.equal(await late.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 1 }), false);
+  delete process.env.TEST_RATE_TABLE;
+});
+
+test("createRateLimiter: テーブルへのアクセス失敗は、記録して通す（fail-open）", async () => {
+  const errors = [];
+  const ddb = { send: async () => { throw new Error("ddb down"); } };
+  const { limiter } = limiterWith({ ddb, onError: (...args) => errors.push(args) });
+  assert.equal(await limiter.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 1 }), true);
+  assert.equal(errors.length, 1);
+});
