@@ -14,12 +14,12 @@
 | [`BackToTop.jsx`](#shareduibacktotopjsx) | 他ページへ戻るリンク |
 | [`SpeculationRules.jsx`](#shareduispeculationrulesjsx) | Speculation Rules APIによる他ページのprefetch |
 | [`BackendCacheWarmer.jsx`](#sharedpwabackendcachewarmerjsx) | 初回訪問時のバックエンドAPIキャッシュ温め |
-| [`resizeTextareaToFitContent.js`](#sharedresizetextareatofitcontentjs) | textareaを入力内容に応じて高さ可変にする |
+| [`resizeTextareaToFitContent.js`](#shareduiresizetextareatofitcontentjs) | textareaを入力内容に応じて高さ可変にする |
 | [`ShareButton.jsx`](#shareduisharebuttonjsx) | QRコード表示・URLコピーの共有ボタン＋モーダル |
-| [`getAppVersionDefine.js`・`formatBuildTime.js`](#shareduigetappversiondefinejs・shareduiformatbuildtimejs) | トップページのバージョン・更新日時表示 |
+| [`getAppVersionDefine.js`・`formatBuildTime.js`](#shareduigetappversiondefinejsshareduiformatbuildtimejs) | トップページのバージョン・更新日時表示 |
 | [`createVersionJsonPlugin.js`](#shareduicreateversionjsonpluginjs) | `dist/version.json`書き出しVite複合プラグイン |
 | [`wadodon.mp3`](#sharedsfxwadodonmp3) | 太鼓のイントロ音（出題の合図等） |
-| [`click.mp3`・`shock.mp3`](#sharedsfxclickmp3・sharedsfxshockmp3) | 決定/クリック音、不正解・警告のブザー音 |
+| [`click.mp3`・`shock.mp3`](#sharedsfxclickmp3sharedsfxshockmp3) | 決定/クリック音、不正解・警告のブザー音 |
 | [`success.mp3`・`failure.mp3`](#sharedsfxsuccessmp3--sharedsfxfailuremp3) | 操作の成功・失敗を通知する汎用効果音 |
 | [`success-2.mp3`](#sharedsfxsuccess-2mp3) | `success.mp3`の別バリエーション |
 | [`ErrorBoundary.jsx`](#shareduierrorboundaryjsx) | 未捕捉例外時のError Boundary・クライアントエラー報告 |
@@ -32,6 +32,8 @@
 | [`useAutoRefresh.js`](#sharedhooksuseautorefreshjs) | 画面の再表示時・表示中の一定間隔で再取得を促すhook |
 | [`useWakeLock.js`](#sharedhooksusewakelockjs) | 画面スリープ防止hook（フィーチャー検出付き） |
 | [`useSpeechRecognition.js`](#sharedhooksusespeechrecognitionjs) | ブラウザ標準音声認識hook（フィーチャー検出付き） |
+| [`ConfirmDialog.jsx`](#shareduiconfirmdialogjsx) | 元に戻せない操作の前に挟む確認ダイアログ |
+| [`NotificationProvider.jsx`](#shareduinotificationproviderjsx) | `alert()`の代わりに使うトースト通知 |
 
 ### `shared/ui/common-theme.css`
 
