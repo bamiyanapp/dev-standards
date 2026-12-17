@@ -88,6 +88,11 @@
     ],
     "requiredSecrets": []
   },
+  "reusable-merge-on-approval.yml": {
+    "permissions": {},
+    "requiredInputs": [],
+    "requiredSecrets": []
+  },
   "reusable-promote-canary.yml": {
     "permissions": {},
     "requiredInputs": [

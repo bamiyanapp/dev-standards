@@ -1,0 +1,91 @@
+name: Reusable Merge On Approval
+
+# issue #1821。承認（コードオーナー等の必須レビュー）をきっかけに、CIが通ったPRを自動でマージする。
+#
+# 背景: reusable-ci.ymlのmerge jobは、必須レビューの承認待ちのとき、警告とPRコメント
+# （<!-- auto-merge-pending-review -->）を残して終了する。その後、人が承認しても、マージの処理は走らない。
+# このworkflowは、承認（pull_request_review）をきっかけに動き、CI全体は再実行しない。
+#
+# 次の条件がすべて揃ったときだけ、マージする（判定は、.github/actions/lib/mergeOnApproval.jsにある）。
+# - 承認の状態が「承認」で、承認が、PRの現在のコミットに対するものである
+# - PRが開いていて、下書きでなく、同じリポジトリのブランチである（フォークは、対象外）
+# - 「承認待ち」のマーカー付きコメントが残っている（自動マージが意図されたPRだけが対象になる）
+# - 現在のコミットで、CIの集約チェック（gate_check_pattern）が成功している
+#
+# 使い方（参照側）:
+#   on:
+#     pull_request_review:
+#       types: [submitted]
+#   jobs:
+#     merge:
+#       if: github.event.review.state == 'approved'
+#       permissions: { contents: write, pull-requests: write, checks: read }
+#       uses: bamiyanapp/dev-standards/.github/workflows/reusable-merge-on-approval.yml@vX.Y.Z
+#       with: { self_ref: vX.Y.Z }
+#       secrets: { BOT_TOKEN: "${{ secrets.BOT_TOKEN }}" }
+#
+# このworkflowは`permissions`を宣言しない（呼び出し側の権限を引き継ぐ）。
+# 呼び出し側のjobに、`contents: write`・`pull-requests: write`・`checks: read`を与えること
+on:
+  workflow_call:
+    inputs:
+      self_ref:
+        description: "dev-standardsのタグ（uses:と同じ値）。判定のスクリプトを取得するために、指定が必要である（空のままだと、最初のstepが失敗する）。他のreusable workflowと同じく、必須入力にはしない（呼び出し側への要求を増やさないため）"
+        type: string
+        default: ""
+      gate_check_pattern:
+        description: "CIの集約チェックの名前（正規表現）。reusable-ci.ymlの`checks-gate`のjob名「チェックの集約」に一致する"
+        type: string
+        default: "チェックの集約$"
+      post_merge_workflows:
+        description: "マージ後にworkflow_dispatchで起動するworkflowのファイル名（カンマ区切り、省略可）。reusable-ci.ymlの同名の入力と同じ"
+        type: string
+        default: ""
+    secrets:
+      BOT_TOKEN:
+        description: "マージ・ブランチ削除に使うトークン。配信workflow（CD）を起動するため、設定を推奨する（未設定時はGITHUB_TOKEN）"
+        required: false
+
+jobs:
+  merge:
+    name: "承認後に自動マージする"
+    runs-on: ubuntu-latest
+    steps:
+      - name: self_refが指定されているか確かめる
+        env:
+          INPUTS_SELF_REF: ${{ inputs.self_ref }}
+        run: |
+          if [ -z "${INPUTS_SELF_REF}" ]; then
+            echo "::error::self_refが指定されていません。uses:のタグと同じ値を、with:のself_refへ指定してください（dev-standards#1821）"
+            exit 1
+          fi
+
+      - name: dev-standardsをチェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-actions
+
+      - name: 条件を確かめて、マージする
+        uses: actions/github-script@v9
+        # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#1775）
+        env:
+          INPUTS_GATE_CHECK_PATTERN: ${{ inputs.gate_check_pattern }}
+          INPUTS_POST_MERGE_WORKFLOWS: ${{ inputs.post_merge_workflows }}
+        with:
+          github-token: ${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          script: |
+            const { mergeOnApproval } = require(`${process.env.GITHUB_WORKSPACE}/.dev-standards-actions/.github/actions/lib/mergeOnApproval.js`);
+            const result = await mergeOnApproval({
+              github,
+              context,
+              core,
+              gatePattern: process.env.INPUTS_GATE_CHECK_PATTERN,
+              postMergeWorkflows: (process.env.INPUTS_POST_MERGE_WORKFLOWS || "").split(",").map((name) => name.trim()).filter(Boolean),
+            });
+            const line = result.merged
+              ? `✅ 承認を受けて、PR #${context.payload.pull_request.number} を自動でマージしました。`
+              : `ℹ️ マージしませんでした: ${result.reason}`;
+            await core.summary.addRaw(`\n${line}\n`).write();

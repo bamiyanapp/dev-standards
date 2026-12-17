@@ -1,0 +1,23 @@
+name: Merge On Approval
+
+# issue #1821。承認（コードオーナー等の必須レビュー）をきっかけに、CIが通ったPRを自動でマージする。
+# 詳細は、reusable-merge-on-approval.ymlを参照する。
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    if: github.event.review.state == 'approved'
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+    uses: ./.github/workflows/reusable-merge-on-approval.yml
+    with:
+      self_ref: ${{ github.sha }}
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
