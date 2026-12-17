@@ -6,9 +6,14 @@
 - `.clinerules/`: Cline向けルールファイル（実体はすべてCLAUDE.md・skillsを参照するポインタ）
 - `.claude/skills/`: CLAUDE.mdから呼び出す共通Skill一式。新規Skillを追加した場合は本ファイル・参照側リポジトリのシンボリックリンク双方を更新すること。
   - 通常の開発ループで使用するSkillは以下である。`development-loop` / `git-workflow` / `verifier` / `commit`である。加えて`code-review` / `git-conventions` / `safe-bash-commands`もそうである
+  - `planning-and-task-breakdown`: 大きいタスクを実装可能な単位へ分解するSkillである
+  - `dev-standards-adoption`: dev-standardsの更新を読み、参照側で必要な対応を洗い出すSkillである
+  - `pr-sweep`: open PRを横断的に巡回し、コンフリクト解消と放置PRを報告するSkillである
+  - `sandbox-unreachable-investigation`: サンドボックスから届かない対象を、GitHub Actionsの一時workflowで調べるSkillである
   - `loop-triage` / `minimal-fix` / `loop-verifier` / `loop-budget`: 自律ループ（`/loop`等）実行時に使用するSkill
+  - 外部から取り込んだSkillは以下である。`systematic-debugging` / `test-driven-development` / `verification-before-completion`である。加えて`receiving-code-review` / `dispatching-parallel-agents`もそうである。取り込み方針と一覧は[`external-skills.md`](external-skills.md)を参照する
 - `commitlint.config.cjs`: commitlint共通設定
-- `release-config.cjs`: semantic-releaseの共通設定を組み立てる`buildReleaseConfig()`関数。参照側の`.releaserc.cjs`から`require`して使う。詳細は`enable_shared_release_config`入力を参照（[`reusable-workflows-reference.md`](reusable-workflows-reference.md)）
+- `release-config.cjs`: semantic-releaseの共通設定を組み立てる`buildReleaseConfig()`関数。参照側の`.releaserc.cjs`から`require`して使う。テストは`release-config.test.js`である。詳細は`enable_shared_release_config`入力を参照（[`reusable-workflows-reference.md`](reusable-workflows-reference.md)）
 - `sync-manifest.json` / `scripts/bootstrap.js`: 参照側リポジトリのセットアップ（symlink作成・`.gitignore`コピー）を自動化するスクリプトである。対象一覧を定義するマニフェストと合わせて使う（[`reusable-workflows-reference.md`](reusable-workflows-reference.md)「参照側リポジトリでの導入」参照）
 - `.clineignore`: Cline向け共通ignore設定
 - `.gitignore`: Node.jsプロジェクトに共通するignoreパターン（依存物・ビルド出力・IDE/OSファイル・環境変数ファイルなど）
@@ -35,3 +40,33 @@
 - `templates/CODEOWNERS`: 新規リポジトリへコピーするCODEOWNERSの雛形。AI設定・CI・依存更新の経路を保護する（[`docs/repository-security-settings.md`](repository-security-settings.md)、#1752）
 - `scripts/check-agent-config.js`: PRによるAI設定ファイルの変更を検知する（[`docs/repository-security-settings.md`](repository-security-settings.md)、#1753）。`reusable-ci.yml`の`enable_agent_config_check`で使う。変更の一覧を、警告として出す。追加された行にhooksや権限のバイパス等があれば、失敗にする。
 - `.github/actions/generate-dev-standards-version-doc/`: 採用中バージョンをREADME等へ表示する複合action（issue #1197）。`.github/workflows/*.yml`内の`uses:`参照を走査する。対象Markdownファイル内のマーカー（`<!-- dev-standards-version:start -->`〜`<!-- dev-standards-version:end -->`）間へ書き込む。`markdown-path`（既定`README.md`）・`workflows-dir`（既定`.github/workflows`）を入力に取る。バージョンが複数混在する場合は不一致の旨を明示する。karuta issue #1898/#1899の実装を一般化したものである。
+- `scripts/preflight.js`: PRを出す前に、変更ファイルに関係する検査だけをローカルで実行する。文章チェック・README目次の到達性・workflow lint・対応テスト等をまとめて走らせる。使い方は`node scripts/preflight.js [変更ファイル...]`である。省略時は全体を実行する
+- `scripts/validate.js`: `CLAUDE.md`・`commitlint.config.cjs`・`.claude/skills/*/SKILL.md`の整合を検証する。CLAUDE.mdのSkills節と実ディレクトリのドリフトも検知する
+- `scripts/check-workflows.js`: `.github/workflows/`配下をactionlintで検証する。`uses:`と`self_ref:`のバージョン一致も確かめる。参照側から実行した場合は、参照側自身のworkflowを対象にする
+- `default.json`: 参照側へ共有するRenovate設定のプリセットである。参照側は`renovate.json`の`extends`で継承する。`renovate.json`はdev-standards自身のRenovate設定である
+- `textlint.config.cjs` / `textlint-rules/` / `.textlintignore`: 文章チェック（textlint）の共有設定・独自ルール・除外一覧である
+- `stylelint.config.cjs`: 共有CSS（`shared/ui/*.css`）のstylelint設定である
+- `dependency-cruiser.config.cjs`: 依存関係の循環等を検知するdependency-cruiserの共有設定である
+- `vitest.config.mjs`: 共有コンポーネントの`*.test.jsx`を実行するVitest設定である
+- `.gitleaks.toml` / `.gitleaksignore`: ハードコードされたクレデンシャルの検知設定と、誤検知の除外一覧である。詳細は[`hardcoded-credential-detection-pattern.md`](hardcoded-credential-detection-pattern.md)を参照する
+- `skills-lock.json`: 外部から取り込んだSkillの出どころとハッシュを記録する。`scripts/validate.js`が実体との一致を検証する
+- `package.json` / `package-lock.json`: dev-standards自身の依存とスクリプト定義である。`CHANGELOG.md`はsemantic-releaseが更新する変更履歴である
+- `SECURITY.md`: 脆弱性の報告方法を記す。雛形は`templates/SECURITY.md`にある。`THIRD_PARTY_NOTICES.md`は第三者ライセンスの表示である
+- `shared/`: symlinkで参照側へ共有するコード群である。`shared/ui/`・`shared/pwa/`・`shared/sfx/`・`shared/hooks/`は画面側の部品である。`shared/lambda/`はバックエンド側の部品である。`shared/api/`は共通APIクライアントである。`shared/config/`はtsconfig・oxlint等の共有プリセットである。`shared/e2e/`はE2Eテストの共通部品である。詳細は[`shared-ui-components.md`](shared-ui-components.md)・[`vite-spa-shared-presets.md`](vite-spa-shared-presets.md)を参照する
+- `.github/actions/check-coverage-threshold/`: カバレッジ集計を読み、閾値を下回れば失敗させる複合actionである
+- `.github/actions/check-rollback-staleness/`: ロールバック用kill switchの放置を検知する複合actionである
+- `.github/actions/commit-via-pr/`: 変更を直接pushし、拒否されたらPR経由へ切り替えてコミットする複合actionである
+- `.github/actions/compare-e2e-screenshots/`: E2Eスクリーンショットを前回分とピクセル単位で比較する複合actionである
+- `.github/actions/copy-changelog-script/`: 本体の変換スクリプトを、呼び出し元へコピーする複合actionである
+- `.github/actions/copy-release-config/`: 本体のrelease設定を、呼び出し元へコピーする複合actionである
+- `.github/actions/github-pages-migration-page/`: 旧URLからの移行時に使うkill switchページを生成する複合actionである
+- `.github/actions/merge-pr/`: 現在のPRをsquash mergeし、作業ブランチを削除する複合actionである
+- `.github/workflows/ci.yml`: dev-standards自身のCIである。`cleanup-branches.yml`は不要ブランチの手動削除である。`periodic-scans.yml`は自身への定期スキャンである
+- `.github/workflows/consumer-check.yml`: 参照側で検証するworkflowである
+- `.github/workflows/consumer-ci-health.yml`: 参照側CIの起動失敗を検知するworkflowである
+- 定期スキャン系のreusable workflowは以下である。`reusable-dependency-full-scan.yml` / `reusable-dependency-deprecation-scan.yml`である。加えて`reusable-runtime-version-scan.yml`もそうである。`reusable-lambda-runtime-eol-scan.yml`もそうである。`reusable-secret-full-scan.yml`もそうである。詳細は[`dependency-risk-judgment-periodic-scans.md`](dependency-risk-judgment-periodic-scans.md)を参照する
+- ブルーグリーン運用系のreusable workflowは以下である。`reusable-canary-status.yml` / `reusable-promote-canary.yml` / `reusable-rollback-to-stable.yml`である。詳細は[`blue-green-stage-pattern.md`](blue-green-stage-pattern.md)を参照する
+- `.github/workflows/reusable-backup-dynamodb.yml`: DynamoDBテーブルのオンデマンドバックアップを取得する reusable workflowである
+- `.github/workflows/reusable-cleanup-branches.yml`: 不要ブランチを一覧にし、削除する reusable workflowである。詳細は[`cleanup-branches-pattern.md`](cleanup-branches-pattern.md)を参照する
+- `.github/workflows/reusable-consumer-check.yml`: reusable workflowである。共有物の変更を、代表の参照側のlint・test・buildで検証する
+- `.github/actions/lib/`: 複合action同士で共有するライブラリである

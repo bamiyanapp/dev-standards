@@ -1,3 +1,31 @@
+## [2.213.1](https://github.com/bamiyanapp/dev-standards/compare/v2.213.0...v2.213.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* consumer-ci-healthにSECURITY.md確認などを追加する ([#1830](https://github.com/bamiyanapp/dev-standards/issues/1830)) ([eedded4](https://github.com/bamiyanapp/dev-standards/commit/eedded48245b0515481d3fa6cfc14a0b3689753a)), closes [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)
+
+# [2.213.0](https://github.com/bamiyanapp/dev-standards/compare/v2.212.0...v2.213.0) (2026-12-17)
+
+
+### Features
+
+* **ci:** consumer-health警告追加とUpdateNotifier誤検知防止などをまとめる ([#1827](https://github.com/bamiyanapp/dev-standards/issues/1827)) ([6f84f59](https://github.com/bamiyanapp/dev-standards/commit/6f84f59a0626b0bbb4602179ffc8e50e7c63849b)), closes [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658) [#1709](https://github.com/bamiyanapp/dev-standards/issues/1709) [#1743](https://github.com/bamiyanapp/dev-standards/issues/1743) [#1755](https://github.com/bamiyanapp/dev-standards/issues/1755) [#1648](https://github.com/bamiyanapp/dev-standards/issues/1648) [#649](https://github.com/bamiyanapp/dev-standards/issues/649)
+
+# [2.212.0](https://github.com/bamiyanapp/dev-standards/compare/v2.211.0...v2.212.0) (2026-12-17)
+
+
+### Features
+
+* **ci:** preflight改善とdocs一覧の実態反映、テスト追加をまとめる ([#1825](https://github.com/bamiyanapp/dev-standards/issues/1825)) ([b632f99](https://github.com/bamiyanapp/dev-standards/commit/b632f9915d8276e4c50564fe37c93575830aade6)), closes [#1824](https://github.com/bamiyanapp/dev-standards/issues/1824)
+
+# [2.211.0](https://github.com/bamiyanapp/dev-standards/compare/v2.210.1...v2.211.0) (2026-12-17)
+
+
+### Features
+
+* **ci:** 承認をきっかけに、CIが通ったPRを自動でマージする ([#1822](https://github.com/bamiyanapp/dev-standards/issues/1822)) ([c0686c4](https://github.com/bamiyanapp/dev-standards/commit/c0686c4ab5492ea549577def616127638eb45c76)), closes [#1816](https://github.com/bamiyanapp/dev-standards/issues/1816) [#1748](https://github.com/bamiyanapp/dev-standards/issues/1748) [#1698](https://github.com/bamiyanapp/dev-standards/issues/1698) [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658) [#1802](https://github.com/bamiyanapp/dev-standards/issues/1802) [#1821](https://github.com/bamiyanapp/dev-standards/issues/1821)
+
 ## [2.210.1](https://github.com/bamiyanapp/dev-standards/compare/v2.210.0...v2.210.1) (2026-12-17)
 
 

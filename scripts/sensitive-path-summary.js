@@ -8,10 +8,20 @@
 const fs = require("node:fs");
 
 const SENSITIVE = [
-  { label: "AI設定（.claude/）", test: (file) => file.startsWith(".claude/") },
+  {
+    label: "AI設定（.claude/・CLAUDE.md・AGENTS.md・GEMINI.md・.cursor/・.gemini/・.vscode/）",
+    test: (file) =>
+      file.startsWith(".claude/") ||
+      file.startsWith(".cursor/") ||
+      file.startsWith(".gemini/") ||
+      file.startsWith(".vscode/") ||
+      ["CLAUDE.md", "AGENTS.md", "GEMINI.md"].includes(file),
+  },
   { label: "CI/CD（.github/workflows/・actions/）", test: (file) => file.startsWith(".github/workflows/") || file.startsWith(".github/actions/") },
   { label: "Renovate共有プリセット（default.json）", test: (file) => file === "default.json" },
   { label: "依存更新の経路（renovate.json）", test: (file) => file === "renovate.json" },
+  // shared/は参照側へsymlink・コピーで配布され、全プロダクトの実行コードになる
+  { label: "共有コード（shared/）", test: (file) => file.startsWith("shared/") },
 ];
 
 function summarize(files) {

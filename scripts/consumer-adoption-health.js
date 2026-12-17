@@ -120,12 +120,16 @@ function findingsOf(r, threshold) {
   if (r.unreadable) return [];
   const reasons = [];
   if (!r.renovate.found) reasons.push("Renovateの設定が無い");
+  // issue #1648。共有プリセットを継承していないと、dev-standards更新の束ね・
+  // 猶予（#1674・#1755）が効かず、版遅れの原因になる。遅れが閾値未満でも一覧へ載せる。
+  // 読めなかった場合（preset: null）は、不明として載せない
+  else if (r.renovate.preset === false) reasons.push("共有プリセットを継承していない");
   if (r.lag !== null && r.lag >= threshold) reasons.push(r.lag === Infinity ? "メジャーバージョンが古い" : `${r.lag}版遅れ`);
   return reasons;
 }
 
 function render(results, latest, threshold = DEFAULT_LAG_THRESHOLD) {
-  const lines = ["## 参照側のdev-standardsの取り込み状況", "", `最新: ${latest ?? "（取得できなかった）"} / 一覧に載せる遅れ: ${threshold}版以上、またはRenovate設定なし`, ""];
+  const lines = ["## 参照側のdev-standardsの取り込み状況", "", `最新: ${latest ?? "（取得できなかった）"} / 一覧に載せる遅れ: ${threshold}版以上、Renovate設定なし、または共有プリセット未継承`, ""];
   lines.push("| リポジトリ | Renovate設定 | 共有プリセット | 参照している版 | 最新との差 | 状態 |", "|---|---|---|---|---|---|");
   const flagged = [];
   for (const r of results) {

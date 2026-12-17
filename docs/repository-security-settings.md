@@ -24,7 +24,7 @@
 ## SECURITY.md
 
 雛形は、[`templates/SECURITY.md`](../templates/SECURITY.md)にある。
-リポジトリのルートへコピーする。
+リポジトリのルートへコピーする（`.github/`・`docs/`配下でもよい）。
 連絡先は、メールアドレスを書かず、GitHubの非公開報告へ誘導する。
 個人情報の扱いは、[`public-repo-no-pii-pattern.md`](public-repo-no-pii-pattern.md)に従う。
 
@@ -149,7 +149,15 @@ GitHubのモバイルアプリでは、設定の多くが開けない。
 
 APIで読める設定と、読めない設定がある。権限に依存する。
 読めない設定は、チェックリストとして扱う。
-読める設定を、`consumer-ci-health`へ載せるかは、別に判断する。
+読める設定は、`consumer-ci-health`が定期的に確認し、不足を警告として出す（失敗にはしない）。
+対象は、Secret scanning・Push protection・Actionsの既定権限・Dependabot alerts・ルールセット・`SECURITY.md`の有無である（[#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)）。
+Dependabot alertsを意図的に無効にする場合は、参照側の`.github/security-settings-opt-out.json`へ、理由を書く。
+
+```json
+{ "dependabotAlerts": "無効にする理由" }
+```
+
+理由が空のopt-outは、無効として警告する。
 
 ## 既存の参照側
 
