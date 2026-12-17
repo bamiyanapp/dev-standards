@@ -1,3 +1,10 @@
+# [2.216.0](https://github.com/bamiyanapp/dev-standards/compare/v2.215.0...v2.216.0) (2026-12-17)
+
+
+### Features
+
+* 競合解消済みの変更をまとめる ([#1845](https://github.com/bamiyanapp/dev-standards/issues/1845)) ([7276f00](https://github.com/bamiyanapp/dev-standards/commit/7276f007374861ceebac3787bd0ec07c376df778)), closes [#1832](https://github.com/bamiyanapp/dev-standards/issues/1832)
+
 # [2.215.0](https://github.com/bamiyanapp/dev-standards/compare/v2.214.0...v2.215.0) (2026-12-17)
 
 
