@@ -47,11 +47,11 @@ jobs:
       # JavaScript/TypeScriptはインタプリタ言語のため、コンパイル言語向けの
       # autobuildステップは不要（init→analyzeのみで解析できる）
       - name: CodeQLを初期化する
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: ${{ matrix.language }}
 
       - name: CodeQL解析を実行する
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: "/language:${{ matrix.language }}"
