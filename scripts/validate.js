@@ -144,18 +144,24 @@ function validateSkillsSectionDrift(skillDirNames) {
   }
 }
 
-validateClaudeMd();
-validateCommitlintConfig();
-const skillDirNames = validateSkills();
-validateSkillsSectionDrift(skillDirNames);
-errors.push(...checkSkillsLock());
+function main() {
+  validateClaudeMd();
+  validateCommitlintConfig();
+  const skillDirNames = validateSkills();
+  validateSkillsSectionDrift(skillDirNames);
+  errors.push(...checkSkillsLock());
 
-if (errors.length > 0) {
-  console.error("検証エラー:");
-  for (const error of errors) {
-    console.error(`  - ${error}`);
+  if (errors.length > 0) {
+    console.error("検証エラー:");
+    for (const error of errors) {
+      console.error(`  - ${error}`);
+    }
+    process.exit(1);
   }
-  process.exit(1);
+
+  console.log("CLAUDE.md / commitlint.config.cjs / .claude/skills/*/SKILL.md の検証に成功しました");
 }
 
-console.log("CLAUDE.md / commitlint.config.cjs / .claude/skills/*/SKILL.md の検証に成功しました");
+if (require.main === module) main();
+
+module.exports = { parseFrontmatter, extractSkillsSectionNames };
