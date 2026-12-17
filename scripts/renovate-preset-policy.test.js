@@ -3,8 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const preset = require("../default.json");
 
-test("dev-standards更新に1日の猶予がある（#1755）", () => {
-  const rule = preset.packageRules.find((r) => r.minimumReleaseAge === "1 day");
+test("dev-standards更新の猶予は0日である（#1755）", () => {
+  const rule = preset.packageRules.find((r) => r.minimumReleaseAge === "0 days");
   assert.ok(rule);
   assert.deepEqual(rule.matchDepNames, ["dev-standards", "bamiyanapp/dev-standards"]);
 });
