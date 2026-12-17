@@ -30,3 +30,30 @@
 - `dependency-package-anomaly-info.js`（新規install script検知）: `package-lock.json`内の`hasInstallScript`フラグ比較のみ
 - `dependency-sbom-summary.js`: SBOM生成自体は別ツール（CI側の`@cyclonedx/cdxgen`等）の出力を要約するのみ
 - `dependency-update-info.js`・`github-actions-update-info.js`: いずれも`package-lock.json`・workflowファイルのdiffのみ
+
+## Human Reviewの記録（issue #649）
+
+Medium・High判定で自動マージが止まったPRは、人が判断する。
+その判断の理由を残さないと、判定ルールを改善できない。
+実績データが無い状態では、ルールの調整もできない。
+
+判断した人は、PRへ次の形式でコメントを残す。
+Risk Summaryコメント自体は判定根拠の台帳として残る。
+この記録は、それへ「なぜ自動判定できなかったか」を補うものである。
+
+```text
+Human Review記録
+- 結論: マージした / 見送った / 保留した
+- 自動判定できなかった理由: （例: テストが無く、影響範囲を判断できなかった）
+- 次に直すこと: 不足テスト追加 / Risk Rule改善 / Static Analysis追加 / なし
+```
+
+記録が一定量たまったら、理由の内訳を数える。
+同じ理由が繰り返し出るものから、テスト追加やルール改善へ反映する。
+指標は次の2つを見る。
+
+- `auto_remediation_rate`: 依存更新PRのうち、人の判断なしに処理できた割合
+- Human Review件数の理由別内訳: どの理由が自動判定を止めているか
+
+数えるための検索は、GitHubの検索で `is:pr "Human Review記録"` を使う。
+専用のデータストアは、件数が増えて検索で足りなくなってから検討する。

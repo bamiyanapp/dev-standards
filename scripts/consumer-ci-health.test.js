@@ -57,9 +57,29 @@ test("checkRepoSettings: 設定の問題と読めない項目を返す（#1658�
     if (url.endsWith("/actions/permissions/workflow")) return { ok: true, json: async () => ({ default_workflow_permissions: "write" }) };
     if (url.endsWith("/vulnerability-alerts")) return { ok: false, status: 404 };
     if (url.endsWith("/rulesets")) return { ok: true, json: async () => [] };
-    return { ok: true, json: async () => ({ security_and_analysis: { secret_scanning: { status: "disabled" } } }) };
+    return { ok: true, json: async () => ({ security_and_analysis: { secret_scanning: { status: "disabled" }, secret_scanning_push_protection: { status: "disabled" } } }) };
   };
   const result = await checkRepoSettings("bamiyanapp/example", { fetchImpl, token: "x" });
-  assert.deepEqual(result.findings, ["secret scanningが無効", "Actionsの既定権限がwrite", "Dependabot alertsが無効", "rulesetが無い"]);
+  assert.deepEqual(result.findings, ["secret scanningが無効", "secret scanning push protectionが無効", "Actionsの既定権限がwrite", "Dependabot alertsが無効", "rulesetが無い"]);
   assert.match(renderSettings([result]), /secret scanningが無効/);
+});
+
+test("checkRepoSettings: push protectionの項目が無ければ無効と断定しない（#1658）", async () => {
+  const { checkRepoSettings } = require("./consumer-ci-health");
+  const fetchImpl = async (url) => {
+    if (url.endsWith("/vulnerability-alerts")) return { ok: true, status: 204, json: async () => ({}) };
+    if (url.endsWith("/rulesets")) return { ok: true, json: async () => [{}] };
+    if (url.endsWith("/actions/permissions/workflow")) return { ok: true, json: async () => ({ default_workflow_permissions: "read" }) };
+    return { ok: true, json: async () => ({ security_and_analysis: { secret_scanning: { status: "enabled" } } }) };
+  };
+  const result = await checkRepoSettings("bamiyanapp/example", { fetchImpl, token: "x" });
+  assert.deepEqual(result.findings, []);
+});
+
+test("renderTrigger: 開いている理由を区別する（#1820）", () => {
+  const { renderTrigger } = require("./consumer-ci-health");
+  assert.match(renderTrigger({ hasStartupFailure: false, hasSettingsFindings: true }), /startup_failureはありません/);
+  assert.match(renderTrigger({ hasStartupFailure: true, hasSettingsFindings: false }), /startup_failureが発生/);
+  assert.match(renderTrigger({ hasStartupFailure: true, hasSettingsFindings: true }), /両方/);
+  assert.strictEqual(renderTrigger({ hasStartupFailure: false, hasSettingsFindings: false }), "");
 });
