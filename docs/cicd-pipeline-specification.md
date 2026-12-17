@@ -349,7 +349,7 @@ Secretsの有無・鍵の有効性・権限を確認したい場合も、ユー�
 }
 ```
 
-プリセットには、次の設定が入っている。`minimumReleaseAge`（3日）・`lockFileMaintenance`・`rebaseWhen`・`git-submodules`の有効化・stylelintのグループ化である。参照側固有の設定（`packageRules`の上限固定など）は、`extends`の後に書く。後に書いた設定が優先される。
+プリセットには、次の設定が入っている。`minimumReleaseAge`（3日）・`lockFileMaintenance`・`rebaseWhen`・`git-submodules`の有効化・stylelintのグループ化・dev-standards更新（submodule・`uses:`・`self_ref`）の束ねと`self_ref`検知・第三者GitHub ActionsのSHA固定である。加えて、エコシステム共通の上限固定・保留もプリセットに置く（#1832）。具体的には、semantic-releaseのv26未満・TypeScriptの7.0.0未満・serverless/oslsの4.0.0未満への保留と、Node.jsメジャー自動更新の無効化である。各保留の解除条件は、`default.json`の`packageRules`の`description`に書く。参照側固有の設定（プロダクト固有の上限固定など）は、`extends`の後に書く。後に書いた設定が優先される。
 
 - **変更は即時かつ全体に及ぶ**: プリセットは、dev-standardsの既定ブランチの最新を読む。submoduleや`uses:`のタグ固定と違い、mainへマージした瞬間に、継承している全参照側の挙動が変わる
 - **固定しない運用を推奨する**: `github>bamiyanapp/dev-standards#vX.Y.Z`と書けば固定できる。ただし、その値の更新が別途必要になる

@@ -108,3 +108,20 @@ test("renderTrigger: 開いている理由を区別する（#1820）", () => {
   assert.match(renderTrigger({ hasStartupFailure: true, hasSettingsFindings: true }), /両方/);
   assert.strictEqual(renderTrigger({ hasStartupFailure: false, hasSettingsFindings: false }), "");
 });
+
+test("checkRepoSettings: 非公開の脆弱性報告が無効なら警告する（#1658）", async () => {
+  const { checkRepoSettings } = require("./consumer-ci-health");
+  const base = (enabled) => async (url) => {
+    if (url.endsWith("/private-vulnerability-reporting")) return { ok: true, json: async () => ({ enabled }) };
+    if (url.endsWith("/vulnerability-alerts")) return { ok: true, status: 204, json: async () => ({}) };
+    if (url.endsWith("/rulesets")) return { ok: true, json: async () => [{}] };
+    if (url.endsWith("/actions/permissions/workflow")) return { ok: true, json: async () => ({ default_workflow_permissions: "read" }) };
+    if (url.endsWith("/contents/SECURITY.md")) return { ok: true, json: async () => ({}) };
+    if (url.includes("/contents/")) return { ok: false, status: 404 };
+    return { ok: true, json: async () => ({ security_and_analysis: { secret_scanning: { status: "enabled" } } }) };
+  };
+  const off = await checkRepoSettings("o/a", { fetchImpl: base(false), token: "x" });
+  assert.deepEqual(off.findings, ["非公開の脆弱性報告が無効"]);
+  const on = await checkRepoSettings("o/a", { fetchImpl: base(true), token: "x" });
+  assert.deepEqual(on.findings, []);
+});

@@ -76,6 +76,25 @@ async function backfillNewField(tableName) {
 - **進捗をログ出力する**: 大規模テーブルでは`Scan`のページネーションに時間がかかるため、更新件数・スキップ件数を最後にログ出力しておくと、実行結果の妥当性（想定件数と一致するか）を確認しやすい
 - 決定的ID・冪等な同期処理全般については[`deterministic-seed-id-pattern.md`](deterministic-seed-id-pattern.md)も参照。あちらは「新規追加を何度実行しても重複させない」パターン、本ドキュメントは「既存アイテムの更新をライブトラフィックと安全に共存させる」パターンで、解決する問題が異なる
 
+## 共有コード
+
+ページング付きScan＋条件付きUpdateのループは、`shared/lambda/pagedScanBackfill.js`として共有化した（dev-standards#1832候補20、karuta `backend/pagedScanBackfill.js`を一般化）。AWS SDKはrequireせず、`ddb`・`ScanCommand`・`UpdateCommand`を呼び出し側から渡す。`buildUpdate(item)`の戻り値に`ConditionExpression`が無い場合は、無条件上書き事故を防ぐため例外を投げる。
+
+```js
+const { pagedScanBackfill } = require("./pagedScanBackfill.js"); // symlink
+const { updatedCount, skippedCount } = await pagedScanBackfill({
+  ddb: docClient, ScanCommand, UpdateCommand, tableName,
+  shouldSkip: (item) => typeof item.newField !== "undefined",
+  buildUpdate: (item) => ({
+    TableName: tableName, Key: { /* 主キー */ },
+    ConditionExpression: "attribute_not_exists(newField)",
+    UpdateExpression: "set newField = :v",
+    ExpressionAttributeValues: { ":v": deriveNewValue(item) },
+  }),
+  logLabel: "Backfilled newField",
+});
+```
+
 ## 実例
 
 karuta（`bamiyanapp/karuta`）の`backend/backfill-total-stats.js`が本パターンの完全な実装例（設計コメントを含む）。

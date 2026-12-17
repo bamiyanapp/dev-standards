@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "dev-standardsの参照側リポジトリへ共有するRenovate設定のプリセット（dev-standards#1370）。参照側は、renovate.jsonの`extends`へ`github>bamiyanapp/dev-standards`を書いて継承する。プリセットは既定ブランチの最新を読むため、この設定を変えると、継承している全参照側へ、即時に反映される。参照側固有の設定（packageRulesの上限固定等）は、参照側のrenovate.jsonに書く。`extends`の後に書いた設定が優先される。minimumReleaseAge: 公開直後のバージョンはコミュニティ検証が済んでいないため、リリースから3日間はPRを作成させず、異常発覚の猶予期間を作る（issue #647 Phase 2 8-3）。lockFileMaintenance: 間接依存は親パッケージのバージョン範囲内で解決されるため、親の更新PRが来ない限りRenovateは通常関知しない。range内で解決可能な新しいバージョンへ週次でlockfile全体を再生成し、放置を防ぐ（issue #1094）。git-submodules: dev-standardsをsubmoduleとして参照するため、Renovateの既定では無効なマネージャーを有効にする。semanticCommits: コミットメッセージを`chore(deps): ...`の形式にする。既定（auto）は、リポジトリの履歴から判定する。履歴に規約外のコミットがあると、無効になる。無効だと、commitlintで失敗し、自動マージされない（suku2park・google_photo_backupで発生）。stylelint: peer依存の片側だけが更新されて壊れる問題への対処（examination#624・#625） dev-standards更新の猶予: .claude/・workflow・default.jsonは全参照側へ波及するため、dev-standardsの更新は1日のminimumReleaseAgeを置き、更新PRではそれらの差分を確認する（issue #1755。緊急修正は参照側でminimumReleaseAgeを上書きして取り込む）。SHA固定: 第三者のGitHub ActionsだけをpinDigestsでコミットSHAに固定し、actions/*（公式）とbamiyanapp/*（同一組織）はタグ参照を許容する（issue #1639。zizmorのunpinned-uses方針と揃える）。dev-standardsの束ね方: submodule・uses:のタグ・self_refは、そろわないとstandards-checkで必ず失敗するため、1つのPRへ束ねる（issue #1674）。self_refはcustomManagersで検知する。semantic-release: v26はNode.js >=26.13を要求し、beta版プラグインを含むため、安定版プラグインが出て、reusable-cd.ymlのNode.jsとRenovate環境のnpm ciが確認できるまで、v26未満に保留する（issue #1674）",
+  "description": "dev-standardsの参照側リポジトリへ共有するRenovate設定のプリセット（dev-standards#1370）。参照側は、renovate.jsonの`extends`へ`github>bamiyanapp/dev-standards`を書いて継承する。プリセットは既定ブランチの最新を読むため、この設定を変えると、継承している全参照側へ、即時に反映される。エコシステム共通の上限固定・保留（semantic-release・TypeScript・serverless/osls・Node.jsメジャー）は、このプリセットに置く（issue #1832）。各保留の解除条件は、packageRulesのdescriptionに書く。参照側固有の設定（プロダクト固有の上限固定等）は、参照側のrenovate.jsonに書く。`extends`の後に書いた設定が優先される。minimumReleaseAge: 公開直後のバージョンはコミュニティ検証が済んでいないため、リリースから3日間はPRを作成させず、異常発覚の猶予期間を作る（issue #647 Phase 2 8-3）。lockFileMaintenance: 間接依存は親パッケージのバージョン範囲内で解決されるため、親の更新PRが来ない限りRenovateは通常関知しない。range内で解決可能な新しいバージョンへ週次でlockfile全体を再生成し、放置を防ぐ（issue #1094）。git-submodules: dev-standardsをsubmoduleとして参照するため、Renovateの既定では無効なマネージャーを有効にする。semanticCommits: コミットメッセージを`chore(deps): ...`の形式にする。既定（auto）は、リポジトリの履歴から判定する。履歴に規約外のコミットがあると、無効になる。無効だと、commitlintで失敗し、自動マージされない（suku2park・google_photo_backupで発生）。stylelint: peer依存の片側だけが更新されて壊れる問題への対処（examination#624・#625） dev-standards更新の猶予: .claude/・workflow・default.jsonは全参照側へ波及するため、dev-standardsの更新は1日のminimumReleaseAgeを置き、更新PRではそれらの差分を確認する（issue #1755。緊急修正は参照側でminimumReleaseAgeを上書きして取り込む）。SHA固定: 第三者のGitHub ActionsだけをpinDigestsでコミットSHAに固定し、actions/*（公式）とbamiyanapp/*（同一組織）はタグ参照を許容する（issue #1639。zizmorのunpinned-uses方針と揃える）。dev-standardsの束ね方: submodule・uses:のタグ・self_refは、そろわないとstandards-checkで必ず失敗するため、1つのPRへ束ねる（issue #1674）。self_refはcustomManagersで検知する。semantic-release: v26はNode.js >=26.13を要求し、beta版プラグインを含むため、安定版プラグインが出て、reusable-cd.ymlのNode.jsとRenovate環境のnpm ciが確認できるまで、v26未満に保留する（issue #1674）。TypeScript: 7系はtypescript-eslintが未対応でlintが起動せず、Next.jsも旧コンパイラAPIに依存するため、7.0.0未満に保留する（issue #1464・#1832）。serverless/osls: v4はSaaSサインイン必須化とframeworkVersion: 3との非互換のため、4.0.0未満に保留する（issue #1832）。Node.js: メジャー更新はRenovateが検知できる参照だけが進み、CI・CD・Lambdaランタイムとずれるため、自動更新を無効にし、手動で全参照をそろえる（issue #1832）",
   "extends": [
     "config:recommended"
   ],
@@ -62,6 +62,31 @@
       "description": "issue #1674・#1789: @semantic-release/*プラグインのメジャー更新も、semantic-release本体の保留解除条件を満たすまで止める。本体だけを保留すると、プラグインだけが先に上がる",
       "matchPackageNames": [
         "@semantic-release/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "issue #1464・#1832: TypeScript 7系はtypescript-eslintが未対応で、eslintが例外で止まる。Next.jsも、7系が提供しない旧コンパイラAPIに依存する。typescript-eslintとNext.jsの両方が7系に対応したことを確認してから保留を解く。major無効ではなくallowedVersionsにするのは、5系から6系への更新まで止めないため",
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7.0.0"
+    },
+    {
+      "description": "issue #1832: serverless v4はCLI起動時にSaaSへのサインインが必須になり、CIでのデプロイが失敗する。osls v4はframeworkVersion: 3（v3スキーマ）と互換性が無く、デプロイが即座に失敗する（examination#439で本番デプロイ失敗）。serverless.ymlのframeworkVersion移行を計画的に行い、サインイン不要でCIデプロイできることを確認してから保留を解く",
+      "matchPackageNames": [
+        "serverless",
+        "osls"
+      ],
+      "allowedVersions": "<4.0.0"
+    },
+    {
+      "description": "issue #1832: Node.jsのメジャー更新を自動化すると、Renovateが検知できる参照（.nvmrc・setup-node等）だけが進み、検知できない参照（workflowのnode_version入力・Lambdaランタイム等）が取り残されて、CI・CD・実行環境でずれる（docs/renovate-adoption-lessons.md）。メジャー更新は、全参照を手動でそろえる作業として行い、このルールはその都度ではなく恒常的に置く。minor・patch更新は対象外",
+      "matchDepNames": [
+        "node"
       ],
       "matchUpdateTypes": [
         "major"

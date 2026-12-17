@@ -49,7 +49,7 @@ async function dispatchPostMerge({ github, context, core, workflows, ref }) {
   }
 }
 
-async function mergeOnApproval({ github, context, core, gatePattern, postMergeWorkflows = [] }) {
+async function mergeOnApproval({ github, context, core, gatePattern, postMergeWorkflows = [], tokenKind }) {
   const prNumber = context.payload.pull_request.number;
   const { data: pr } = await github.rest.pulls.get({ owner: context.repo.owner, repo: context.repo.repo, pull_number: prNumber });
   const comments = await github.paginate(github.rest.issues.listComments, {
@@ -71,7 +71,7 @@ async function mergeOnApproval({ github, context, core, gatePattern, postMergeWo
     return { merged: false, reason: verdict.reason };
   }
 
-  const mergeSha = await mergePrWithRetry({ github, context, pullNumber: prNumber, expectedHeadSha: pr.head.sha });
+  const mergeSha = await mergePrWithRetry({ github, context, pullNumber: prNumber, expectedHeadSha: pr.head.sha, tokenKind });
   if (mergeSha === null) return { merged: false, reason: "マージできませんでした（詳細は、上のログを参照）" };
   core.setOutput("merge_sha", mergeSha);
 
