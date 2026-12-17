@@ -30,9 +30,9 @@ on:
   workflow_call:
     inputs:
       self_ref:
-        description: "dev-standardsのタグ（uses:と同じ値）。判定のスクリプトを取得するために必要である"
+        description: "dev-standardsのタグ（uses:と同じ値）。判定のスクリプトを取得するために、指定が必要である（空のままだと、最初のstepが失敗する）。他のreusable workflowと同じく、必須入力にはしない（呼び出し側への要求を増やさないため）"
         type: string
-        required: true
+        default: ""
       gate_check_pattern:
         description: "CIの集約チェックの名前（正規表現）。reusable-ci.ymlの`checks-gate`のjob名「チェックの集約」に一致する"
         type: string
@@ -51,6 +51,15 @@ jobs:
     name: "承認後に自動マージする"
     runs-on: ubuntu-latest
     steps:
+      - name: self_refが指定されているか確かめる
+        env:
+          INPUTS_SELF_REF: ${{ inputs.self_ref }}
+        run: |
+          if [ -z "${INPUTS_SELF_REF}" ]; then
+            echo "::error::self_refが指定されていません。uses:のタグと同じ値を、with:のself_refへ指定してください（dev-standards#1821）"
+            exit 1
+          fi
+
       - name: dev-standardsをチェックアウトする
         uses: actions/checkout@v7
         with:

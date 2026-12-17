@@ -90,9 +90,7 @@
   },
   "reusable-merge-on-approval.yml": {
     "permissions": {},
-    "requiredInputs": [
-      "self_ref"
-    ],
+    "requiredInputs": [],
     "requiredSecrets": []
   },
   "reusable-promote-canary.yml": {

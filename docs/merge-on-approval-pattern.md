@@ -38,7 +38,7 @@ jobs:
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `self_ref` | `uses:`と同じタグ。判定のスクリプトを取得する（必須） | なし |
+| `self_ref` | `uses:`と同じタグ。判定のスクリプトを取得する。指定が必要で、空のままだと失敗する | 空 |
 | `gate_check_pattern` | CIの集約チェックの名前（正規表現） | `チェックの集約$` |
 | `post_merge_workflows` | マージ後に`workflow_dispatch`で起動するworkflow（カンマ区切り） | 空 |
 
