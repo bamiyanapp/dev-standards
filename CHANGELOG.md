@@ -1,3 +1,10 @@
+# [2.215.0](https://github.com/bamiyanapp/dev-standards/compare/v2.214.0...v2.215.0) (2026-12-17)
+
+
+### Features
+
+* 個別プロジェクトの共通ノウハウ移行と健全性チェック改善をまとめる ([#1840](https://github.com/bamiyanapp/dev-standards/issues/1840)) ([7a0359c](https://github.com/bamiyanapp/dev-standards/commit/7a0359cf41dfa26b02b03acee371ad09f4e363bf)), closes [#1832](https://github.com/bamiyanapp/dev-standards/issues/1832) [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)
+
 # [2.214.0](https://github.com/bamiyanapp/dev-standards/compare/v2.213.1...v2.214.0) (2026-12-17)
 
 
