@@ -1,3 +1,10 @@
+## [2.213.1](https://github.com/bamiyanapp/dev-standards/compare/v2.213.0...v2.213.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* consumer-ci-healthにSECURITY.md確認などを追加する ([#1830](https://github.com/bamiyanapp/dev-standards/issues/1830)) ([eedded4](https://github.com/bamiyanapp/dev-standards/commit/eedded48245b0515481d3fa6cfc14a0b3689753a)), closes [#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)
+
 # [2.213.0](https://github.com/bamiyanapp/dev-standards/compare/v2.212.0...v2.213.0) (2026-12-17)
 
 
