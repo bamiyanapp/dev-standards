@@ -1,3 +1,10 @@
+# [2.212.0](https://github.com/bamiyanapp/dev-standards/compare/v2.211.0...v2.212.0) (2026-12-17)
+
+
+### Features
+
+* **ci:** preflight改善とdocs一覧の実態反映、テスト追加をまとめる ([#1825](https://github.com/bamiyanapp/dev-standards/issues/1825)) ([b632f99](https://github.com/bamiyanapp/dev-standards/commit/b632f9915d8276e4c50564fe37c93575830aade6)), closes [#1824](https://github.com/bamiyanapp/dev-standards/issues/1824)
+
 # [2.211.0](https://github.com/bamiyanapp/dev-standards/compare/v2.210.1...v2.211.0) (2026-12-17)
 
 
