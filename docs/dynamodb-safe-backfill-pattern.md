@@ -78,7 +78,7 @@ async function backfillNewField(tableName) {
 
 ## 共有コード
 
-ページング付きScan＋条件付きUpdateのループは、`shared/lambda/pagedScanBackfill.js`として共有化した（dev-standards#1832候補20、karuta `backend/pagedScanBackfill.js`を一般化）。AWS SDKはrequireせず、`ddb`・`ScanCommand`・`UpdateCommand`を呼び出し側から渡す。`buildUpdate(item)`の戻り値に`ConditionExpression`が無い場合は、無条件上書き事故を防ぐため例外を投げる。
+ページング付きScan＋条件付きUpdateのループは、`shared/lambda/pagedScanBackfill.js`として共有化した（dev-standards#1832候補20）。karuta `backend/pagedScanBackfill.js`を一般化した。AWS SDKはrequireせず、`ddb`・`ScanCommand`・`UpdateCommand`を呼び出し側から渡す。`buildUpdate(item)`の戻り値に`ConditionExpression`が無い場合は、無条件上書き事故を防ぐため例外を投げる。
 
 ```js
 const { pagedScanBackfill } = require("./pagedScanBackfill.js"); // symlink

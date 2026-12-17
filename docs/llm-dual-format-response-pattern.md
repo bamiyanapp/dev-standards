@@ -84,7 +84,7 @@ function parseReply(rawText) {
 
 ## 共有コード
 
-パターン2は、examinationとmachiasobi（`bot/llm-json.js`）の2実装になったため、`shared/lambda/llmJson.js`として共有化した（dev-standards#1832候補19）。symlinkして`parseLlmJson(rawText)`を使う。前後の説明文の除去・文字列内の制御文字の救済を行い、パースできなければ`null`を返す。呼び出し側は`null`のときの安全側フォールバック（生テキストを両フィールドへ入れる等）を必ず用意する。ログへ本文は出さない。
+パターン2は、examinationとmachiasobi（`bot/llm-json.js`）の2実装になった。そのため、`shared/lambda/llmJson.js`として共有化した（dev-standards#1832候補19）。symlinkして`parseLlmJson(rawText)`を使う。前後の説明文を除去し、文字列内の制御文字を救済し、パースできなければ`null`を返す。呼び出し側は`null`のときの安全側フォールバック（生テキストを両フィールドへ入れる等）を必ず用意する。ログへ本文は出さない。
 
 ## 実例
 

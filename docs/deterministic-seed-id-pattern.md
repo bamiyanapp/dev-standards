@@ -97,7 +97,7 @@ async function removeLegacySeedRows(ddb, tableName, familySlug) {
 
 実行のきっかけ（毎回のCD・手動workflow・デプロイ時）もモードと合わせて決める。手動workflowでマスタデータを投入する形（Camp-Stockの`seed-items.yml`）は、投入タイミングを人間が握る代わりに、投入忘れが起きる。上書き同期・insert-onlyのように冪等なモードはCDへ組み込めるが、破壊的seedは組み込まない。
 
-共通の注意:
+共通の注意は次のとおりである。
 
 - どのモードでも、再実行して結果が変わらないこと（冪等性）を確認する。決定的ID・条件付き書き込みはそのための部品である
 - seed由来の行には`createdBy`等の由来を記録し、ユーザー由来の行と機械的に区別できるようにする
