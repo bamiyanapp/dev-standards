@@ -61,6 +61,25 @@ DynamoDBは1回の応答を1MBで打ち切る。`LastEvaluatedKey`を見ずに`I
 - ローカル開発（`localhost`）から本番APIを呼ぶ運用をしている場合、その可否を決めて文書に書く
 - 変更後、ブラウザ経由のE2Eで確認する。CORSの誤りはサーバー側のテストでは検知できない
 
+### CORSの許可オリジンの一致テスト
+
+許可オリジンの一覧は、Lambda側のコードと、API GatewayのCORS設定（`serverless.yml`の`custom.allowedOrigins`等）の、2か所に要る。
+片方だけを更新すると、CORSが壊れる。
+判定は`shared/lambda/cors.js`の`resolveAllowedOrigin(allowedOrigins, event)`を使い、一覧の一致は、テストで確かめる（[#1835](https://github.com/bamiyanapp/dev-standards/issues/1835)）。
+
+```js
+import { readFileSync } from "node:fs";
+import { readYamlList } from "../dev-standards/shared/config/readYamlList.js";
+import { ALLOWED_ORIGINS } from "./cors";
+
+it("許可オリジンが、serverless.ymlのcustom.allowedOriginsと一致する", () => {
+  expect(ALLOWED_ORIGINS).toEqual(readYamlList(readFileSync(new URL("./serverless.yml", import.meta.url), "utf8"), "allowedOrigins"));
+});
+```
+
+キーが見つからない場合は、例外になる。空の一覧同士で、テストが通ることはない。
+CSPなど、同じ型の「コードとYAMLの一覧の一致」にも、使える。
+
 ### 共有シークレットの比較
 
 サーバー間の内部APIを共有シークレットで守る場合、通常の文字列比較（`===`）を使わない。`shared/lambda/sharedSecret.js`の`isSameSecret()`を使う。期待値が未設定のときに必ず不一致を返す点も、この関数が担保する。

@@ -68,6 +68,30 @@ async function backfillNewField(tableName) {
 }
 ```
 
+## 共通部品: `shared/lambda/pagedScanBackfill.js`
+
+上のループは、共通部品にしてある（[#1833](https://github.com/bamiyanapp/dev-standards/issues/1833)）。
+AWS SDKは、共通部品の中でrequireしない。クライアントとコマンドクラスを、呼び出し側から渡す。
+
+```js
+const { pagedScanBackfill } = require("./pagedScanBackfill.js"); // symlink先
+const { ScanCommand, UpdateCommand } = require("@aws-sdk/lib-dynamodb");
+
+await pagedScanBackfill({
+  ddb: docClient, ScanCommand, UpdateCommand, tableName,
+  shouldSkip: (item) => typeof item.newField !== "undefined", // 補完済みは、更新しない
+  buildUpdate: (item) => ({
+    TableName: tableName, Key: { id: item.id },
+    UpdateExpression: "SET newField = :v",
+    ConditionExpression: "attribute_not_exists(newField)", // 上書き防止。必ず指定する
+    ExpressionAttributeValues: { ":v": deriveNewValue(item) },
+  }),
+  logLabel: "Backfilled newField",
+});
+```
+
+条件に失敗した（ライブトラフィックが先に書いた）アイテムは、数えて、続ける。それ以外の例外は、投げる。
+
 ## 設計上の要点
 
 - **実行タイミングを明記する**: このパターンは「同時書き込みでライブトラフィックの記録を上書きしない」ことは保証するが、「移行前の履歴が新フィールドへ反映されないまま残る」ケース自体は防げない。`ConditionalCheckFailedException`でスキップしたアイテムは、移行元フィールドの旧い値のまま新フィールドには反映されない。新しい書き込みロジック（新フィールドへの`ADD`等）をデプロイする**前**、もしくはトラフィックが無い時間帯に一度だけ実行するようスクリプトのコメント・実行手順に明記する

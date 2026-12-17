@@ -77,6 +77,25 @@ if (!allowed) return tooManyRequests(origin, "しばらくしてからお試し�
 - `checkRateLimitFailOpen`は、テーブルへのアクセス自体が失敗したとき、`onError`（既定は`console.error`）で記録して`true`を返す。レート制限の障害で、本来の機能を止めないためである。上限に達したときは、従来どおり`false`を返す
 - 全体の総量の上限（IPを変えながら送られても、外部通知の送信数を使い切らないようにする）は、識別子を固定文字列（例: `send-notice#all`）にすれば作れる
 
+### 薄い包みを作る: `createRateLimiter`
+
+IP単位の上限と、全体の総量の上限を、複数のエンドポイントで使う場合は、`createRateLimiter`で包みを作る（[#1834](https://github.com/bamiyanapp/dev-standards/issues/1834)）。
+上限値（プロダクト固有）だけを、プロダクト側で定義する。
+
+```js
+const { createRateLimiter } = require("./dailyRateLimit.js"); // symlink先
+
+const limiter = createRateLimiter({
+  ddb, UpdateItemCommand, keyAttribute: "limitKey",
+  tableName: () => process.env.RATE_LIMIT_TABLE_NAME, // 呼び出し時に評価する。空なら、制限しない
+});
+const RATE_LIMITS = { postComment: { name: "post-comment", ip: 20 }, opsAlert: { name: "ops-alert", global: 30 } };
+
+if (!(await limiter.isWithinIpLimit(event, RATE_LIMITS.postComment))) return tooManyRequests(origin, "しばらくしてからお試しください");
+```
+
+テーブル名が空（ローカル開発・テスト）のときは、常に通す。テーブルへのアクセス失敗は、fail-openである。
+
 ### 上限値の選び方
 
 - 学校・イベント会場等では、多数の端末が同じIPを共有する。上限値は、通常の利用で到達しない水準にする
