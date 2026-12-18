@@ -46,4 +46,38 @@ describe("ShareButton", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(screen.getByText("URLをコピー")).toBeTruthy();
   });
+
+  it("renderModalで表示を差し替えると、共有ロジックはそのまま使える（Camp-Stock#582）", async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(
+      <ShareButton
+        label="共有"
+        getUrl={() => "https://example.com/daisy"}
+        renderModal={({ label, shareUrl, copied, onCopy, onClose }) => (
+          <div className="modal modal-open">
+            <div className="modal-box">
+              <h3>{label}</h3>
+              <p>{shareUrl}</p>
+              <button type="button" onClick={onCopy}>
+                {copied ? "コピーしました" : "URLをコピー"}
+              </button>
+              <button type="button" onClick={onClose}>
+                閉じる
+              </button>
+            </div>
+          </div>
+        )}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "共有" }));
+    expect(screen.getByText("https://example.com/daisy")).toBeTruthy();
+    // Bootstrap既定表示の構造は出ない
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "URLをコピー" }));
+    await waitFor(() => expect(screen.getByText("コピーしました")).toBeTruthy());
+    expect(writeText).toHaveBeenCalledWith("https://example.com/daisy");
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+    expect(screen.queryByText("https://example.com/daisy")).toBeNull();
+  });
 });

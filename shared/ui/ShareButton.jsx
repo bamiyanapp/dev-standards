@@ -11,7 +11,12 @@ import { QRCodeSVG } from "qrcode.react";
 // label: トリガーボタン・モーダル見出しの文言
 // className: トリガーボタンへ追加するクラス名（メニュー項目等、埋め込み先の見た目に合わせる）
 // getUrl: 共有するURLを返す関数（既定はwindow.location.href）
-export default function ShareButton({ label = "このページを共有", className = "", getUrl = () => window.location.href }) {
+// renderModal: モーダルの表示を差し替える関数（任意）。既定の表示はBootstrap 5.3の
+//   クラス前提のため、Tailwind等の参照側がロジック（開閉・URL取得・コピー）を
+//   書き写さずにsymlinkで使えるようにする（ErrorBoundaryのrenderFallbackと同型。
+//   Camp-Stock#582）。renderModal({ label, shareUrl, copied, onCopy, onClose })の
+//   戻り値を表示する。QRコードは参照側でqrcode.reactのQRCodeSVGへshareUrlを渡す
+export default function ShareButton({ label = "このページを共有", className = "", getUrl = () => window.location.href, renderModal }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
@@ -49,7 +54,16 @@ export default function ShareButton({ label = "このページを共有", classN
         {label}
       </button>
 
-      {open && (
+      {open &&
+        (renderModal ? (
+          renderModal({
+            label,
+            shareUrl,
+            copied,
+            onCopy: handleCopy,
+            onClose: () => setOpen(false),
+          })
+        ) : (
         <>
           {/* BootstrapのモーダルのCSSに合わせた構造のため、<dialog>要素へは置き換えない
               （既定のスタイル・フォーカスの扱いが変わる）。role="dialog"は意図した指定 */}
@@ -80,7 +94,7 @@ export default function ShareButton({ label = "このページを共有", classN
           </div>
           <div ref={backdropRef} className="modal-backdrop show" />
         </>
-      )}
+        ))}
     </>
   );
 }
