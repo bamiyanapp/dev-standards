@@ -160,8 +160,8 @@ const checkResults = () => [
   { perspective: "カバレッジの計測対象", status: STATUS.MISSING, evidence: "変えない" },
 ];
 const jobsWith = (frontendConclusion, backendConclusion) => [
-  { name: "ci / 単体 (frontend)", steps: [{ name: "Checkout", conclusion: "success" }, { name: "カバレッジ閾値を確認する", conclusion: frontendConclusion }] },
-  { name: "ci / 単体 (backend)", steps: [{ name: "カバレッジ閾値を確認する（1回目/2回）", conclusion: backendConclusion }] },
+  { name: "ci / 単体 フロントエンド", steps: [{ name: "Checkout", conclusion: "success" }, { name: "カバレッジ閾値を確認する", conclusion: frontendConclusion }] },
+  { name: "ci / 単体 バックエンド", steps: [{ name: "カバレッジ閾値を確認する（1回目/2回）", conclusion: backendConclusion }] },
   { name: "ci / E2E (e2e)", steps: [{ name: "カバレッジ閾値を確認する", conclusion: "skipped" }] },
 ];
 
