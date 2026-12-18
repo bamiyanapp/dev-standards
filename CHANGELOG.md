@@ -1,3 +1,10 @@
+## [2.218.1](https://github.com/bamiyanapp/dev-standards/compare/v2.218.0...v2.218.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** 走査スクリプトのsymlink対策とtheme-init.js共通化 ([#1844](https://github.com/bamiyanapp/dev-standards/issues/1844), [#1843](https://github.com/bamiyanapp/dev-standards/issues/1843)) ([#1855](https://github.com/bamiyanapp/dev-standards/issues/1855)) ([f9c2c37](https://github.com/bamiyanapp/dev-standards/commit/f9c2c371e481c1a400abc27ae66190fe75509360))
+
 # [2.218.0](https://github.com/bamiyanapp/dev-standards/compare/v2.217.0...v2.218.0) (2026-12-18)
 
 
