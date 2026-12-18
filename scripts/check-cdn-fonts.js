@@ -37,8 +37,13 @@ function* walk(target) {
       if (!SKIP_DIRS.has(entry.name)) yield* walk(path.join(target, entry.name));
     } else if (isTarget(entry.name)) {
       const file = path.join(target, entry.name);
-      // 壊れたsymlink（サブモジュール未取得）は、リンク先が無いため読めない。スキップする（#1717）
-      if (fs.existsSync(file)) yield file;
+      // 壊れたsymlink（サブモジュール未取得）は、リンク先が無いため読めない。スキップする（#1717・#1844）
+      // ディレクトリへのsymlink（名前が対象拡張子）も、通常ファイルでないため読まない
+      try {
+        if (fs.statSync(file).isFile()) yield file;
+      } catch {
+        // リンク先が無い等、読めないものは検査対象にしない
+      }
     }
   }
 }

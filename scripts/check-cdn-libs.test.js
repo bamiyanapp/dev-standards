@@ -60,3 +60,15 @@ test("walk: 壊れたsymlink（サブモジュール未取得）は、スキッ�
   fs.symlinkSync(path.join(root, "dev-standards/shared/index.html"), path.join(root, "linked.html"));
   assert.deepEqual([...walk(root)].map((file) => path.basename(file)), ["index.html"]);
 });
+
+test("walk: ディレクトリへの.htmlリンクは読まない（#1844）", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { walk } = require("./check-cdn-libs.js");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cdn-libs-"));
+  fs.mkdirSync(path.join(root, "sub"));
+  fs.writeFileSync(path.join(root, "index.html"), "<p>x</p>\n");
+  fs.symlinkSync(path.join(root, "sub"), path.join(root, "linked.html"));
+  assert.deepEqual([...walk(root)].map((f) => path.relative(root, f)), ["index.html"]);
+});
