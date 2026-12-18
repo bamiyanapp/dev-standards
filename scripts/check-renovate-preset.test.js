@@ -100,6 +100,8 @@ test("default.json: エコシステム共通の上限固定・保留を持つ（
   // serverless/osls v4はサインイン必須化・frameworkVersion: 3との非互換のため保留する
   assert.equal(ruleFor("serverless")?.allowedVersions, "<4.0.0");
   assert.equal(ruleFor("osls")?.allowedVersions, "<4.0.0");
+  // sass v2はred()等の削除でBootstrapのSCSSがコンパイルできないため保留する（karuta#2655）
+  assert.equal(ruleFor("sass")?.allowedVersions, "<2.0.0");
   // Node.jsメジャーは、検知できる参照だけが進んでずれるため自動更新しない
   const node = preset.packageRules.find((rule) => rule.matchDepNames?.includes("node"));
   assert.deepEqual(node?.matchUpdateTypes, ["major"]);
