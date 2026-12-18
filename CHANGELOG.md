@@ -1,3 +1,10 @@
+# [2.219.0](https://github.com/bamiyanapp/dev-standards/compare/v2.218.2...v2.219.0) (2026-12-18)
+
+
+### Features
+
+* **shared:** ShareButtonへrenderModalを追加し表示差し替えを可能にする (Camp-Stock[#582](https://github.com/bamiyanapp/dev-standards/issues/582)) ([#1867](https://github.com/bamiyanapp/dev-standards/issues/1867)) ([4685ba1](https://github.com/bamiyanapp/dev-standards/commit/4685ba1cd8c0621c52a3505fe3ad1af8662b5d7d))
+
 ## [2.218.2](https://github.com/bamiyanapp/dev-standards/compare/v2.218.1...v2.218.2) (2026-12-18)
 
 
