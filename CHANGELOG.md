@@ -1,3 +1,10 @@
+## [2.219.1](https://github.com/bamiyanapp/dev-standards/compare/v2.219.0...v2.219.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **renovate:** sass v2はBootstrapのSCSSがコンパイルできないため2.0.0未満に保留する ([#1871](https://github.com/bamiyanapp/dev-standards/issues/1871)) ([7f7dcbe](https://github.com/bamiyanapp/dev-standards/commit/7f7dcbe550b69a1a937858a73daad906bacbc496))
+
 # [2.219.0](https://github.com/bamiyanapp/dev-standards/compare/v2.218.2...v2.219.0) (2026-12-18)
 
 
