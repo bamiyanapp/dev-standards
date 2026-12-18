@@ -1,3 +1,10 @@
+## [2.219.2](https://github.com/bamiyanapp/dev-standards/compare/v2.219.1...v2.219.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** use fixed names for the single-config unit jobs and ship [#1885](https://github.com/bamiyanapp/dev-standards/issues/1885) and [#1886](https://github.com/bamiyanapp/dev-standards/issues/1886) ([#1888](https://github.com/bamiyanapp/dev-standards/issues/1888)) ([2b36211](https://github.com/bamiyanapp/dev-standards/commit/2b3621106e20b70a35ce44ad1357ac578b4376b6))
+
 ## [2.219.1](https://github.com/bamiyanapp/dev-standards/compare/v2.219.0...v2.219.1) (2026-12-18)
 
 
