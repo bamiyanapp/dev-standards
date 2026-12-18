@@ -1,3 +1,10 @@
+## [2.219.3](https://github.com/bamiyanapp/dev-standards/compare/v2.219.2...v2.219.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **a11y:** BackToTopをランドマーク（nav）に入れ、axeのregion違反を解消する（[#1890](https://github.com/bamiyanapp/dev-standards/issues/1890)） ([#1891](https://github.com/bamiyanapp/dev-standards/issues/1891)) ([76a8ceb](https://github.com/bamiyanapp/dev-standards/commit/76a8ceb2c118e87b7ff20b17d771742f93e94008)), closes [bamiyanapp/examination#1265](https://github.com/bamiyanapp/examination/issues/1265)
+
 ## [2.219.2](https://github.com/bamiyanapp/dev-standards/compare/v2.219.1...v2.219.2) (2026-12-18)
 
 
