@@ -199,7 +199,7 @@ E2Eが本番APIを叩く構成では、無関係なPRでも全アプリを回す
 - 要素に`paths`（globの配列）を足す。例: `{"dir":"app/voice-practice","paths":["shared/**","infra/bot-stack/functions/ai*.js"]}`
 - 次のどれかに当てはまる要素を実行する: 自身のdir配下の変更、`paths`に一致する変更、`paths`を持たない要素
 - `.github/workflows/`・ルートの`package.json`・`package-lock.json`の変更や、変更ファイルの取得失敗では、全要素を実行する
-- 選択結果は、`E2E対象の選択`ジョブのJob Summaryで確認できる
+- 選択結果は、`E2E 対象の選択`ジョブのJob Summaryで確認できる
 - 実行しなかった要素は、ジョブ自体がmatrixに現れない。pushイベント（main）では選択せず、全要素を実行する
 
 ## モックE2Eの本番への誤接続遮断（`blockHosts`）

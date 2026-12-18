@@ -225,8 +225,8 @@ function audit(root) {
 // --run（issue #1503）: CIのジョブのステップの結果で、「要確認」の観点を判定する。
 // jobsは、GitHub APIのジョブ一覧（{ name, steps: [{ name, conclusion }] }の配列）
 const RUN_CHECKS = [
-  { perspective: "フロントエンド単体テスト", jobName: "フロントエンドテスト", stepPrefix: "カバレッジ閾値を確認する" },
-  { perspective: "バックエンドAPIを持つ場合のテスト", jobName: "バックエンドテスト", stepPrefix: "カバレッジ閾値を確認する" },
+  { perspective: "フロントエンド単体テスト", jobName: "単体 (frontend", stepPrefix: "カバレッジ閾値を確認する" },
+  { perspective: "バックエンドAPIを持つ場合のテスト", jobName: "単体 (backend", stepPrefix: "カバレッジ閾値を確認する" },
 ];
 
 function judgeStep(step, jobName) {

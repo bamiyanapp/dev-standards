@@ -160,9 +160,9 @@ const checkResults = () => [
   { perspective: "カバレッジの計測対象", status: STATUS.MISSING, evidence: "変えない" },
 ];
 const jobsWith = (frontendConclusion, backendConclusion) => [
-  { name: "ci / フロントエンドテスト", steps: [{ name: "Checkout", conclusion: "success" }, { name: "カバレッジ閾値を確認する", conclusion: frontendConclusion }] },
-  { name: "ci / バックエンドテスト", steps: [{ name: "カバレッジ閾値を確認する（1回目/2回）", conclusion: backendConclusion }] },
-  { name: "ci / フロントエンドE2Eテスト", steps: [{ name: "カバレッジ閾値を確認する", conclusion: "skipped" }] },
+  { name: "ci / 単体 (frontend)", steps: [{ name: "Checkout", conclusion: "success" }, { name: "カバレッジ閾値を確認する", conclusion: frontendConclusion }] },
+  { name: "ci / 単体 (backend)", steps: [{ name: "カバレッジ閾値を確認する（1回目/2回）", conclusion: backendConclusion }] },
+  { name: "ci / E2E (e2e)", steps: [{ name: "カバレッジ閾値を確認する", conclusion: "skipped" }] },
 ];
 
 test("applyRunResults: skippedのステップは「未達」、successは「達成」と判定し、見たステップ名を根拠に書く", () => {
@@ -177,7 +177,7 @@ test("applyRunResults: skippedのステップは「未達」、successは「達�
 });
 
 test("applyRunResults: E2Eのジョブを、フロントエンド単体テストと取り違えない", () => {
-  const jobs = [{ name: "ci / フロントエンドE2Eテスト", steps: [{ name: "カバレッジ閾値を確認する", conclusion: "skipped" }] }];
+  const jobs = [{ name: "ci / E2E (e2e)", steps: [{ name: "カバレッジ閾値を確認する", conclusion: "skipped" }] }];
   const out = applyRunResults(checkResults(), jobs);
   assert.equal(find(out, "フロントエンド単体テスト").status, STATUS.CHECK);
 });

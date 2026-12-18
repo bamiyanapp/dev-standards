@@ -35,7 +35,7 @@ Verifierが成功するまで、以下を行ってはならない。
 dev-standards自身を変更した場合は、コミット前に`node scripts/preflight.js <変更ファイル...>`を実行する。変更範囲に関係する検査（文章チェック・対応テスト等）をまとめて走らせる。
 
 `docs/`・`README.md`・`CLAUDE.md`・`.claude/skills/`のいずれかを変更した場合は、コミット前に`npm run lint:text`も実行する。
-`npm test`には`lint:text`が含まれない。`npm test`が成功しても、CIの「文章チェック」で落ちることがある（1文の長さ100文字超過など）。
+`npm test`には`lint:text`が含まれない。`npm test`が成功しても、CIの「静的 文章」で落ちることがある（1文の長さ100文字超過など）。
 
 ### CI/CDワークフロー自体を新規追加・変更した場合
 

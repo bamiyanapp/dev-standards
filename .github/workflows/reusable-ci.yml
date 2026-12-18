@@ -747,7 +747,7 @@ jobs:
   # infra_failureか否かの分類自体を誤りにくくすることが目的で、根本的な対策
   # （CI完了前のマージを防ぐ）は各リポジトリのブランチ保護設定側の責務とする。
   commitlint:
-    name: "コミットメッセージ検証"
+    name: "規約 コミットメッセージ"
     runs-on: ubuntu-latest
     outputs:
       infra_failure: ${{ steps.result.outputs.infra_failure }}
@@ -885,7 +885,7 @@ jobs:
   # このジョブ自体を実行しない（後続ジョブ側の`inputs.packages != ''`分岐で
   # 「常に全ジョブ実行」にフォールバックする）。
   detect-changes:
-    name: "変更検出"
+    name: "制御 変更検出"
     if: inputs.enable_path_filtering && inputs.packages == ''
     runs-on: ubuntu-latest
     outputs:
@@ -912,7 +912,7 @@ jobs:
               - '.github/workflows/**'
 
   frontend-test:
-    name: "フロントエンドテスト"
+    name: "単体 (${{ inputs.frontend_dir }})"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
@@ -1058,7 +1058,7 @@ jobs:
         run: npm run build
 
   backend-test:
-    name: "バックエンドテスト"
+    name: "単体 (${{ inputs.backend_dir }})"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
@@ -1247,7 +1247,7 @@ jobs:
           unmeasured-mode: "off"
 
   package-test:
-    name: "パッケージテスト"
+    name: "単体 (${{ matrix.package.dir }})"
     needs: commitlint
     # packages: '[]'（空配列）はinputs.packages != ''を満たしてしまい、matrix展開が
     # 0件のままif:trueでジョブが「実行されるべきだったが1つも実行されなかった」状態になる。
@@ -1356,7 +1356,7 @@ jobs:
         run: npm run build
 
   e2e-select:
-    name: "E2E対象の選択"
+    name: "E2E 対象の選択"
     if: inputs.enable_e2e_test && inputs.enable_e2e_path_selection && inputs.e2e_packages != '' && inputs.self_ref != '' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -1394,7 +1394,7 @@ jobs:
   frontend-e2e-test:
     # e2e_packagesが空（既定）なら、従来どおりfrontend_dir 1つだけを実行し、ジョブ名も変えない
     # （必須チェック名への影響を避ける）。指定したときは、要素ごとのmatrixで実行し、名前にdirを付ける（#1665）
-    name: "フロントエンドE2Eテスト${{ inputs.e2e_packages != '' && format(' ({0})', matrix.dir) || '' }}"
+    name: "E2E${{ inputs.e2e_packages != '' && format(' ({0})', matrix.dir) || '' }}"
     strategy:
       fail-fast: false
       # 0（既定）は制限なし（matrixの最大数256）。1以上なら、同時に実行するジョブをその数に絞る（#1721）
@@ -1826,7 +1826,7 @@ jobs:
             });
 
   standards-check:
-    name: "標準化チェック"
+    name: "規約 標準化"
     needs: commitlint
     if: |
       always() &&
@@ -1998,7 +1998,7 @@ jobs:
           exit 1
 
   duplication-check:
-    name: "コード重複チェック"
+    name: "静的 コード重複"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
@@ -2123,7 +2123,7 @@ jobs:
   # 複数の完全なコード例を並べているドキュメントがある場合はその分の重複が閾値に
   # 乗る点に注意（doc_duplication_thresholdで許容する）。
   doc-duplication-check:
-    name: "ドキュメント重複チェック"
+    name: "静的 ドキュメント重複"
     needs: commitlint
     if: |
       always() &&
@@ -2203,7 +2203,7 @@ jobs:
   # 構造が似る（checkout→setup-node→実処理）ことによる自己重複がノイズになる
   # だけのため（実機検証で確認）
   workflow-duplication-check:
-    name: "ワークフロー重複チェック"
+    name: "静的 ワークフロー重複"
     needs: commitlint
     if: |
       always() &&
@@ -2260,7 +2260,7 @@ jobs:
   # （dependency-cruiser.config.cjs）はdev-standardsからsymlinkで配布するため、
   # 参照側リポジトリはこのジョブの有効化のみでよい
   architecture-check:
-    name: "アーキテクチャチェック"
+    name: "構造 アーキテクチャ"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
@@ -2332,7 +2332,7 @@ jobs:
   # 追加する必要はない（npx経由でこのjob内に閉じて取得する。stylelintのような
   # 参照側リポジトリ個別のnpm scripts追加が不要な、より共通化された導入方式）
   text-lint:
-    name: "文章チェック"
+    name: "静的 文章"
     needs: commitlint
     if: |
       always() &&
@@ -2386,7 +2386,7 @@ jobs:
   # （http/https）は一時的な障害でCIが不安定になることを避けるため検証対象から
   # 除外し、相対パスのドキュメント内リンクの検証に限定する。
   dead-link-check:
-    name: "リンク切れチェック"
+    name: "静的 リンク切れ"
     needs: commitlint
     if: |
       always() &&
@@ -2460,7 +2460,7 @@ jobs:
   # スクリプト本体はnpmパッケージとして配布せず、このjob内にインライン展開する
   # （text-lint・dead-link-check等と同様、参照側リポジトリ側の追加設定は不要）
   doc-reachability-check:
-    name: "ドキュメント到達性チェック"
+    name: "静的 ドキュメント到達性"
     needs: commitlint
     if: |
       always() &&
@@ -2701,7 +2701,7 @@ jobs:
           node /tmp/check-doc-reachability.js
 
   dynamodb-protection-check:
-    name: "DynamoDB保護設定の検査"
+    name: "静的 DynamoDB保護設定"
     needs: commitlint
     if: |
       always() &&
@@ -2743,7 +2743,7 @@ jobs:
           exit "$status"
 
   workflow-security-check:
-    name: "workflowの脆弱性検査"
+    name: "静的 workflowの脆弱性"
     needs: commitlint
     if: |
       always() &&
@@ -2806,7 +2806,7 @@ jobs:
           PY
 
   iac-check:
-    name: "IaCの静的検査"
+    name: "静的 IaC"
     needs: commitlint
     if: |
       always() &&
@@ -2857,7 +2857,7 @@ jobs:
           exit 0
 
   iam-actions-check:
-    name: "IAM Actionの不足の検査"
+    name: "静的 IAM Actionの不足"
     needs: commitlint
     if: |
       always() &&
@@ -2901,7 +2901,7 @@ jobs:
           exit "$status"
 
   security-headers-check:
-    name: "セキュリティヘッダーの関連付けの検査"
+    name: "静的 セキュリティヘッダー"
     needs: commitlint
     if: |
       always() &&
@@ -2942,7 +2942,7 @@ jobs:
           exit "$status"
 
   cdn-fonts-check:
-    name: "Google Fonts CDN読み込みの検査"
+    name: "静的 Google Fonts CDN"
     needs: commitlint
     if: |
       always() &&
@@ -2980,7 +2980,7 @@ jobs:
           exit "$status"
 
   eslint-rules-check:
-    name: "ESLint必須ルールの検査"
+    name: "静的 ESLint必須ルール"
     needs: commitlint
     if: |
       always() &&
@@ -3020,7 +3020,7 @@ jobs:
           exit "$status"
 
   agent-config-check:
-    name: "AI設定ファイルの変更の検知"
+    name: "静的 AI設定ファイルの変更"
     needs: commitlint
     if: |
       always() &&
@@ -3058,7 +3058,7 @@ jobs:
           exit "$status"
 
   secret-scan:
-    name: "シークレットスキャン"
+    name: "静的 シークレット"
     needs: commitlint
     if: |
       always() &&
@@ -3179,7 +3179,7 @@ jobs:
   # （スマートフォンのブラウザからも閲覧可能）。Markdown側のmermaidソース自体は
   # このジョブでは一切書き換えない
   render-mermaid-diagrams:
-    name: "mermaid図レンダリング"
+    name: "静的 mermaid図"
     needs: commitlint
     if: |
       always() &&
@@ -3528,7 +3528,7 @@ jobs:
   # 各ステップはcontinue-on-error: trueとし、このジョブの失敗がmergeジョブを
   # ブロックしないようにする（dependency-risk-summaryと同じ方針）
   bundle-size-check:
-    name: "バンドルサイズチェック"
+    name: "計測 バンドルサイズ"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
@@ -3632,7 +3632,7 @@ jobs:
   # 閾値を持たない。bundle-size-check・dependency-risk-summaryと同じ方針で、
   # 各ステップをcontinue-on-error: trueとしmergeジョブをブロックしない
   lighthouse-ci:
-    name: "Lighthouse CI実行"
+    name: "計測 Lighthouse"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
@@ -3812,7 +3812,7 @@ jobs:
   # マージ判断そのものには関与しないため、各ステップはcontinue-on-error: trueとし、
   # このジョブの失敗がmergeジョブをブロックしないようにする
   dependency-risk-summary:
-    name: "依存更新Risk Summary"
+    name: "依存 Riskサマリー"
     # frontend-test等のtest系・architecture-check等のstatic analysis系jobの結果を
     # needsコンテキスト経由でAPI呼び出し無しに取得するため、これらをneedsに含める
     # （issue #646 Task E）。これによりこのjobの実行はCI全体の完了を待つ形になるが、
