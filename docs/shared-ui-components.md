@@ -146,7 +146,18 @@ import resizeTextareaToFitContent from "./components/resizeTextareaToFitContent.
 
 現在のページをQRコードで表示し、URLをワンタップコピーできるボタン＋モーダル。スマートフォンオンリーの利用環境での画面共有を想定。
 
-**Bootstrap 5.3クラス実装（issue #328・PR #349）**。daisyUI（Tailwind）構成のプロダクトでは無スタイルになる。symlinkで共有せず、ロジックのみ流用してクラス名をdaisyUI用に書き換えたローカルコピーを持つこと。実例はCamp-Stock `frontend/src/components/ShareButton.jsx`（issue #393）である。特定のCSSフレームワークのクラスをハードコードする共有コンポーネントには制約がある。異なるフレームワークの消費者に同時対応できないという制約である。そのため、新規にこの種のコンポーネントを追加・変更する際は[`consumer-repositories.md`](consumer-repositories.md)で全消費側のCSSフレームワークを確認すること。
+**既定表示はBootstrap 5.3クラス実装（issue #328・PR #349）**。
+daisyUI（Tailwind）構成では、`renderModal`でモーダルの表示だけを差し替えられる。
+ロジック（開閉・URL取得・コピー）を書き写さずにsymlinkで使える。
+ErrorBoundaryの`renderFallback`と同型である（Camp-Stock#582）。
+`renderModal({ label, shareUrl, copied, onCopy, onClose })`の戻り値を表示する。
+QRコードは、参照側で`qrcode.react`の`QRCodeSVG`へ`shareUrl`を渡す。
+差し替え前は、クラス名をdaisyUI用に書き換えたローカルコピーを持つ方式だった。
+実例はCamp-Stock `frontend/src/components/ShareButton.jsx`である（issue #393）。
+特定のCSSフレームワークのクラスを固定する共有部品には制約がある。
+異なるフレームワークの消費者に同時対応できないという制約である。
+そのため、この種の部品を追加・変更する際は注意する。
+[`consumer-repositories.md`](consumer-repositories.md)で全消費側の構成を確認すること。
 
 ```jsx
 <ShareButton label="このページを共有" />
@@ -336,7 +347,7 @@ import AppShell from "./AppShell.jsx"; // symlink
 - `reload`は、再読み込みの操作である。`fallbackUrl`があればそこへ遷移し、無ければ`window.location.reload()`を呼ぶ。参照側が同じ分岐を書かずに済む
 - `error`は、捕捉した例外である。画面に表示する場合は、利用者へ内部情報を見せないよう注意する
 - 未指定のときは、従来のBootstrapの表示になる。既存の参照側には影響しない
-- 同じ制約（CSSフレームワークの固定）は、`ShareButton.jsx`等にもある。同じ方式を広げるかは、まだ決めていない
+- 同じ制約（CSSフレームワークの固定）があった`ShareButton.jsx`にも、同じ方式（`renderModal`）を広げた（Camp-Stock#582）
 
 ### 手動切り替えリンクパターン（ブルーグリーン/カナリアデプロイ）
 
