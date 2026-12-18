@@ -1,3 +1,10 @@
+## [2.218.2](https://github.com/bamiyanapp/dev-standards/compare/v2.218.1...v2.218.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **pwa:** UpdateNotifierの純粋関数をupdateVersionCheck.jsへ分離する ([#1864](https://github.com/bamiyanapp/dev-standards/issues/1864)) ([3ce3556](https://github.com/bamiyanapp/dev-standards/commit/3ce355667c53811502c38d9d248f325640944b16)), closes [#1709](https://github.com/bamiyanapp/dev-standards/issues/1709)
+
 ## [2.218.1](https://github.com/bamiyanapp/dev-standards/compare/v2.218.0...v2.218.1) (2026-12-18)
 
 
