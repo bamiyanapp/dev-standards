@@ -7,8 +7,11 @@ Service Workerでオフライン対応・表示高速化のキャッシュを導
 - `shared/pwa/sw.js`: Service Worker本体。ナビゲーション（ページ本体）はNetwork First、それ以外の同一オリジンサブリソース・設定済みAPIホストへのGETはStale-While-Revalidateで扱う。プロダクト固有の値は一切持たない
 - `shared/pwa/ServiceWorkerRegistration.jsx`: `sw.js`を登録するReactコンポーネント（`swUrl`未指定時は`/sw.js`）。iOS PWAでの更新チェック遅延に対応するため、フォアグラウンド復帰時・5分おきに`registration.update()`を呼ぶ
 - `shared/pwa/UpdateNotifier.jsx`: 新バージョン検知（`controllerchange`イベント）時に再読み込みを促すバナーを表示するReactコンポーネント
+- `shared/pwa/updateVersionCheck.js`: `UpdateNotifier`が使う新バージョン判定の純粋関数。コンポーネントのファイルから純粋関数をexportすると、参照側の`react/only-export-components`でlintが落ちるため分離している
 
-3ファイルともプロダクト固有の値を持たないため、そのままsymlinkで共有できる。
+いずれもプロダクト固有の値を持たないため、そのままsymlinkで共有できる。
+ただし`UpdateNotifier.jsx`は`./updateVersionCheck.js`を相対importする。
+symlink共有では兄弟ファイルを相対importできないため、同じディレクトリへ併せてsymlinkすること。
 
 ## なぜページ本体だけNetwork Firstにするのか
 
@@ -47,7 +50,8 @@ self.SW_CONFIG = {
   "symlinks": [
     { "source": "shared/pwa/sw.js", "target": "app/top/public/sw.js" },
     { "source": "shared/pwa/ServiceWorkerRegistration.jsx", "target": "app/top/src/components/ServiceWorkerRegistration.jsx" },
-    { "source": "shared/pwa/UpdateNotifier.jsx", "target": "app/top/src/components/UpdateNotifier.jsx" }
+    { "source": "shared/pwa/UpdateNotifier.jsx", "target": "app/top/src/components/UpdateNotifier.jsx" },
+    { "source": "shared/pwa/updateVersionCheck.js", "target": "app/top/src/components/updateVersionCheck.js" }
   ]
 }
 ```
