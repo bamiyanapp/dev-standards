@@ -24,13 +24,13 @@ test("環境変数が渡っている", () => {
 
 test("条件付き書き込みは、2回目が失敗する（偽物では見えない動作）", async () => {
   const create = await call("CreateTable", {
-    TableName: "t", BillingMode: "PAY_PER_REQUEST",
+    TableName: "tbl", BillingMode: "PAY_PER_REQUEST",
     AttributeDefinitions: [{ AttributeName: "pk", AttributeType: "S" }],
     KeySchema: [{ AttributeName: "pk", KeyType: "HASH" }],
   });
   assert.equal(create.status, 200, await create.clone().text());
   const put = () => call("PutItem", {
-    TableName: "t", Item: { pk: { S: "a" } }, ConditionExpression: "attribute_not_exists(pk)",
+    TableName: "tbl", Item: { pk: { S: "a" } }, ConditionExpression: "attribute_not_exists(pk)",
   });
   const first = await put();
   assert.equal(first.status, 200, await first.clone().text());
