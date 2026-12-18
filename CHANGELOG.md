@@ -1,3 +1,11 @@
+## [2.219.4](https://github.com/bamiyanapp/dev-standards/compare/v2.219.3...v2.219.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **audit:** judge multi-package job names such as 単体 (frontend) ([#1896](https://github.com/bamiyanapp/dev-standards/issues/1896)) ([5cd2c1f](https://github.com/bamiyanapp/dev-standards/commit/5cd2c1fc1c16227a57f3f873172b9263e15ce3dc)), closes [#201](https://github.com/bamiyanapp/dev-standards/issues/201)
+* **ci:** show the root package job as 単体 (ルート) instead of 単体 (.) ([#1898](https://github.com/bamiyanapp/dev-standards/issues/1898)) ([432f840](https://github.com/bamiyanapp/dev-standards/commit/432f8405a76ebf3509b01191a18210bc6074a42b))
+
 ## [2.219.3](https://github.com/bamiyanapp/dev-standards/compare/v2.219.2...v2.219.3) (2026-12-18)
 
 
