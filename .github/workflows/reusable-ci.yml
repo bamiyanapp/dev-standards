@@ -524,6 +524,41 @@ on:
           を置く。詳細はdocs/public-repo-no-pii-pattern.mdを参照。
         type: boolean
         default: false
+      enable_integration_test:
+        description: >-
+          trueの場合、結合テストを実行する`integration-test` jobを有効にする
+          （bamiyanapp/dev-standards#1884）。実際のハンドラ・保存層を、本物に近い
+          基盤（DynamoDB Local等）で通す層である。テストの中身は参照側が持つ。
+          本jobは、起動と環境変数の受け渡しだけを担う。単体テストと同じく、失敗すると
+          `merge` jobをブロックする。
+        type: boolean
+        default: false
+      integration_test_dir:
+        description: >-
+          結合テストのコマンドを実行するディレクトリ（`enable_integration_test`が
+          trueの場合のみ使用）。`package-lock.json`は、このディレクトリに置く
+          （`workspaces`がtrueの場合はルート）。
+        type: string
+        default: "backend"
+      integration_test_command:
+        description: >-
+          結合テストを実行するコマンド（`enable_integration_test`がtrueの場合のみ使用）。
+          `integration_test_dir`で実行する。
+        type: string
+        default: "npm run test:integration"
+      integration_test_dynamodb_local:
+        description: >-
+          trueの場合、結合テストの前にDynamoDB Localを起動し、接続先の環境変数
+          （`DYNAMODB_ENDPOINT`・`AWS_ENDPOINT_URL_DYNAMODB`）とダミーの認証情報を
+          テストへ渡す（`enable_integration_test`がtrueの場合のみ使用）。
+        type: boolean
+        default: false
+      integration_test_dynamodb_local_image:
+        description: >-
+          DynamoDB Localのイメージ（`integration_test_dynamodb_local`がtrueの場合のみ使用）。
+          Docker Hubのレート制限を避けるため、公開ECRの固定タグを既定とする。
+        type: string
+        default: "public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2"
       enable_bundle_size_check:
         description: >-
           trueの場合、frontendのビルド後JSバンドルサイズを`size-limit`で計測し、
@@ -3519,6 +3554,72 @@ jobs:
               body,
             });
 
+  # 結合テスト（bamiyanapp/dev-standards#1884）。実際のハンドラ・保存層を、本物に近い
+  # 基盤（DynamoDB Local）で通す。テストの中身は参照側が持ち、本jobは、起動と
+  # 環境変数の受け渡しだけを担う。単体テストと同じく、失敗するとmergeをブロックする
+  # （checks-gate経由）。ジョブ名を固定にしているのは、スキップ時に、
+  # 式が展開されないまま表示されるのを避けるため
+  integration-test:
+    name: "結合"
+    needs: commitlint
+    if: |
+      always() &&
+      inputs.enable_integration_test &&
+      !(inputs.skip_verification_on_push && github.event_name == 'push') &&
+      (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: チェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          submodules: ${{ inputs.enable_standards_check }}
+
+      - name: Node.jsをセットアップする
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: 'npm'
+          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.integration_test_dir) }}
+
+      # DynamoDB Localは、HTTPで応答する（GET /は、ステータスにかかわらず応答があれば起動済み）。
+      # 接続先とダミーの認証情報は、後続のステップへ$GITHUB_ENVで渡す。
+      # 実際のAWSの認証情報は、使わない
+      - name: DynamoDB Localを起動する
+        if: inputs.integration_test_dynamodb_local
+        env:
+          DDB_IMAGE: ${{ inputs.integration_test_dynamodb_local_image }}
+        run: |
+          docker run -d --name dynamodb-local -p 8000:8000 "$DDB_IMAGE"
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:8000; then
+              echo "DynamoDB Localが起動しました。"
+              {
+                echo "DYNAMODB_ENDPOINT=http://localhost:8000"
+                echo "AWS_ENDPOINT_URL_DYNAMODB=http://localhost:8000"
+                echo "AWS_REGION=us-east-1"
+                echo "AWS_ACCESS_KEY_ID=dummy"
+                echo "AWS_SECRET_ACCESS_KEY=dummy"
+              } >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::DynamoDB Localが30秒以内に起動しませんでした。"
+          docker logs dynamodb-local
+          exit 1
+
+      - name: 依存パッケージをインストールする
+        working-directory: ${{ inputs.workspaces && '.' || inputs.integration_test_dir }}
+        run: npm ci
+
+      - name: 結合テストを実行する
+        working-directory: ${{ inputs.integration_test_dir }}
+        env:
+          TEST_COMMAND: ${{ inputs.integration_test_command }}
+        run: bash -c "$TEST_COMMAND"
+
   # frontendのビルド後JSバンドルサイズをsize-limitで計測し、結果をPRコメント・
   # Job Summaryへ投稿する（issue #893）。依存追加・コード肥大化によるバンドルサイズの
   # 退行は、コードカバレッジ・lint等の既存チェックでは検知できない。計測対象・
@@ -4688,7 +4789,7 @@ jobs:
   # `!contains(['failure', 'cancelled'], needs.<job>.result)`の並びと同じである
   checks-gate:
     name: "チェックの集約"
-    needs: [standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci]
+    needs: [standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test]
     if: always() && inputs.enable_auto_merge && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
