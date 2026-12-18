@@ -176,6 +176,19 @@ test("applyRunResults: skippedのステップは「未達」、successは「達�
   assert.match(backend.evidence, /1回目\/2回/);
 });
 
+test("applyRunResults: 複数パッケージ構成のジョブ名（単体 (frontend) など）も判定する。スキップされるルートは見ない", () => {
+  const step = (conclusion) => [{ name: "カバレッジ閾値を確認する", conclusion }];
+  const jobs = [
+    { name: "ci / 単体 (.)", steps: step("skipped") },
+    { name: "ci / 単体 (frontend)", steps: step("success") },
+    { name: "ci / 単体 (backend)", steps: step("success") },
+  ];
+  const out = applyRunResults(checkResults(), jobs);
+  assert.equal(find(out, "フロントエンド単体テスト").status, STATUS.ACHIEVED);
+  assert.match(find(out, "フロントエンド単体テスト").evidence, /単体 \(frontend\)/);
+  assert.equal(find(out, "バックエンドAPIを持つ場合のテスト").status, STATUS.ACHIEVED);
+});
+
 test("applyRunResults: E2Eのジョブを、フロントエンド単体テストと取り違えない", () => {
   const jobs = [{ name: "ci / E2E (e2e)", steps: [{ name: "カバレッジ閾値を確認する", conclusion: "skipped" }] }];
   const out = applyRunResults(checkResults(), jobs);

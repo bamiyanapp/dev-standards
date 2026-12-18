@@ -225,8 +225,9 @@ function audit(root) {
 // --run（issue #1503）: CIのジョブのステップの結果で、「要確認」の観点を判定する。
 // jobsは、GitHub APIのジョブ一覧（{ name, steps: [{ name, conclusion }] }の配列）
 const RUN_CHECKS = [
-  { perspective: "フロントエンド単体テスト", jobName: "単体 フロントエンド", stepPrefix: "カバレッジ閾値を確認する" },
-  { perspective: "バックエンドAPIを持つ場合のテスト", jobName: "単体 バックエンド", stepPrefix: "カバレッジ閾値を確認する" },
+  // 単一構成は「単体 フロントエンド」、packages指定の複数パッケージ構成は「単体 (frontend)」のように、ジョブ名が変わる
+  { perspective: "フロントエンド単体テスト", jobNames: ["単体 フロントエンド", "単体 (frontend"], stepPrefix: "カバレッジ閾値を確認する" },
+  { perspective: "バックエンドAPIを持つ場合のテスト", jobNames: ["単体 バックエンド", "単体 (backend"], stepPrefix: "カバレッジ閾値を確認する" },
 ];
 
 function judgeStep(step, jobName) {
@@ -241,9 +242,9 @@ function applyRunResults(results, jobs) {
   return results.map((r) => {
     const check = RUN_CHECKS.find((c) => c.perspective === r.perspective);
     if (!check || r.status !== STATUS.CHECK) return r;
-    const job = jobs.find((j) => String(j.name).includes(check.jobName));
+    const job = jobs.find((j) => check.jobNames.some((n) => String(j.name).includes(n)));
     const step = job && (job.steps || []).find((st) => String(st.name).startsWith(check.stepPrefix));
-    if (!step) return { ...r, evidence: `${r.evidence}（指定したrunに、${check.jobName}の「${check.stepPrefix}」ステップが見つからない）` };
+    if (!step) return { ...r, evidence: `${r.evidence}（指定したrunに、${check.jobNames.join("または")}の「${check.stepPrefix}」ステップが見つからない）` };
     const judged = judgeStep(step, job.name);
     return judged ? result(r.perspective, judged.status, judged.evidence) : r;
   });
