@@ -11,6 +11,12 @@ describe("BackToTop", () => {
     expect(link.getAttribute("href")).toBe("/");
   });
 
+  it("リンクはナビゲーションのランドマークに入っている（axeのregion違反を避ける）", () => {
+    render(<BackToTop />);
+    const nav = screen.getByRole("navigation", { name: "トップへ戻る" });
+    expect(nav.contains(screen.getByRole("link", { name: "← トップに戻る" }))).toBe(true);
+  });
+
   it("hrefとlabelをpropsで差し替えられる", () => {
     render(<BackToTop href="/apps/" label="← 一覧に戻る" />);
     const link = screen.getByRole("link", { name: "← 一覧に戻る" });
