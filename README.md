@@ -94,6 +94,7 @@
 - [`security-checks-default-on.md`](docs/security-checks-default-on.md): セキュリティ検査を既定で有効にし、外すなら理由つきopt-outとする方針と警告の仕組み
 - [`authorization-test-pattern.md`](docs/authorization-test-pattern.md): 他人のデータを読めないこと（認可の漏れ）を確かめるテストの型とレビューの観点（#1616）
 - [`repository-security-settings.md`](docs/repository-security-settings.md): GitHubリポジトリのセキュリティ設定の基準とSECURITY.mdの雛形（#1618）
+- [`test-strategy.md`](docs/test-strategy.md): テスト戦略と、CIのテストジョブの対応。構成ごとの動くジョブ・スキップされる条件（`packages`指定時の`package-test`など）
 - [`e2e-coverage-pattern.md`](docs/e2e-coverage-pattern.md): PlaywrightのE2Eテストのカバレッジ収集パターン（`monocart-reporter`）
 - [`symlink-shared-commonjs.md`](docs/symlink-shared-commonjs.md): symlink共有のCommonJSを、`--preserve-symlinks`環境で使うときの注意（#1297）
 - [`consumer-repositories.md`](docs/consumer-repositories.md): 参照側リポジトリの登録簿
