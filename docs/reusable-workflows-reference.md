@@ -201,6 +201,11 @@ with:
 | `text_lint_paths` | lint対象Markdownのglobパターン | `""` |
 | `enable_dead_link_check` | Markdown間の相対リンク切れを検証する（`dead-link-check` job） | `false` |
 | `dead_link_check_paths` | 検証対象Markdownのglobパターン | `""` |
+| `enable_integration_test` | 結合テストを実行する（`integration-test` job。失敗すると`merge`をブロックする） | `false` |
+| `integration_test_dir` | 結合テストのコマンドを実行するディレクトリ | `"backend"` |
+| `integration_test_command` | 結合テストを実行するコマンド | `"npm run test:integration"` |
+| `integration_test_dynamodb_local` | 結合テストの前にDynamoDB Localを起動し、接続先の環境変数とダミーの認証情報を渡す | `false` |
+| `integration_test_dynamodb_local_image` | DynamoDB Localのイメージ（公開ECRの固定タグ） | `"public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2"` |
 | `enable_secret_scan` | PR差分に誤ってコミットされた認証情報を検知する（`secret-scan` job） | `false` |
 | `enable_workflow_security_check` | workflow・composite actionの脆弱性をzizmorで検査する（`workflow-security-check` job。警告のみ。SHA固定の指摘は対象外） | `false` |
 | `enable_iac_check` | serverless.ymlのIaCをcheckovで検査する（`iac-check` job。`self_ref`も必要。IAMの過剰・S3の公開・HTTPS未強制に絞る） | `false` |

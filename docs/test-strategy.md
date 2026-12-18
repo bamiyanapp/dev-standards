@@ -10,7 +10,7 @@
 | 層 | 確かめること | 道具の例 | 基準 |
 |---|---|---|---|
 | 単体 | 判定・計算・保存の規則、画面部品の振る舞い | `node --test`、`vitest`、Testing Library | カバレッジの閾値。フロントはビルドも通す |
-| 結合 | 実際のハンドラと保存層が、本物に近い基盤で動くこと | DynamoDB Local | 数か所に絞って通る（予約済み。[#1884](https://github.com/bamiyanapp/dev-standards/issues/1884)） |
+| 結合 | 実際のハンドラと保存層が、本物に近い基盤で動くこと | DynamoDB Local | 数か所に絞って通る。失敗でマージを止める（[#1884](https://github.com/bamiyanapp/dev-standards/issues/1884)） |
 | E2E | 画面の流れ（開始から完了まで） | Playwright | 主要な流れが通る |
 | 構造 | 循環依存、層をまたぐimport | アーキテクチャの検査 | 違反で失敗 |
 | 静的 | lint、文章、重複、IaC、IAM | CIの各ジョブ | 違反で失敗 |
@@ -24,7 +24,7 @@
 | 先頭 | 意味 | 例 |
 |---|---|---|
 | `単体` | 単体テスト | `単体 (frontend)`、`単体 (backend)` |
-| `結合` | 結合テスト（予約） | `結合 (backend)` |
+| `結合` | 結合テスト | `結合` |
 | `E2E` | E2Eテスト | `E2E (e2e)`、`E2E 対象の選択` |
 | `構造` | 構造の検査 | `構造 アーキテクチャ` |
 | `静的` | 静的な検査 | `静的 文章`、`静的 IaC`、`静的 シークレット` |
@@ -66,6 +66,7 @@
 | 単体 (backend) | `packages`が空 | `packages`を指定している |
 | 単体 (パッケージ名) | `packages`が空でない配列 | `packages`が空、または`[]` |
 | 制御 変更検出 | `enable_path_filtering`が有効で、`packages`が空 | それ以外 |
+| 結合 | `enable_integration_test`が有効 | スイッチが切れている |
 | 計測 バンドルサイズ | `enable_bundle_size_check`が有効 | スイッチが切れている |
 | 計測 Lighthouse | `enable_lighthouse_ci`が有効 | スイッチが切れている |
 | 静的 mermaid図 | `enable_mermaid_render`が有効 | スイッチが切れている |
@@ -83,6 +84,19 @@
 2. 見当たらないときは、参照側の`ci.yml`の`packages`と、`enable_*`の指定を確認する
 3. 条件を満たすのにスキップされるときは、[`cicd-pipeline-specification.md`](cicd-pipeline-specification.md)の仕様と、`reusable-ci.yml`の`if`を見る
 4. ジョブが無いまま、チェックの集約が成功している場合は、集約の対象から漏れていないかを確認する
+
+## 結合テストを有効にする
+
+参照側は、次の3つを用意する。
+
+1. `integration_test_dir`の`package.json`に、`test:integration`を書く（コマンド名は、`integration_test_command`で変えられる）
+2. 本物のDynamoDBに近い動作を見るときは、`integration_test_dynamodb_local: true`にする
+3. `ci.yml`で`enable_integration_test: true`にする
+
+- DynamoDB Localの接続先は、環境変数`DYNAMODB_ENDPOINT`と`AWS_ENDPOINT_URL_DYNAMODB`で渡る
+- 認証情報は、ダミーである。実際のAWSには、つながらない
+- テストは、1回ごとに、テーブルを作り、終わったら消す。他のテストとの共有は、しない
+- 数か所に絞る。条件付き書き込み、TTL、GSIのように、偽物では見えないものを選ぶ
 
 ## 関連
 
