@@ -1,4 +1,5 @@
 # 一時workflow: bamiyanapp/dev-standards#1884 の結合ジョブの実機検証（作成: 2026-12-18）。
+# （再実行1: fixtureの署名ヘッダーを補った）
 # 検証後に、このファイルと tmp-integration-fixture/ を削除する
 name: tmp-verify-integration-1884
 

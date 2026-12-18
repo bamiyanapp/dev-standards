@@ -9,6 +9,7 @@ const call = (target, body) =>
     headers: {
       "Content-Type": "application/x-amz-json-1.0",
       "X-Amz-Target": `DynamoDB_20120810.${target}`,
+      "X-Amz-Date": "20260101T000000Z",
       Authorization: "AWS4-HMAC-SHA256 Credential=dummy/20260101/us-east-1/dynamodb/aws4_request, SignedHeaders=host, Signature=x",
     },
     body: JSON.stringify(body),
@@ -27,11 +28,12 @@ test("条件付き書き込みは、2回目が失敗する（偽物では見え�
     AttributeDefinitions: [{ AttributeName: "pk", AttributeType: "S" }],
     KeySchema: [{ AttributeName: "pk", KeyType: "HASH" }],
   });
-  assert.equal(create.status, 200);
+  assert.equal(create.status, 200, await create.clone().text());
   const put = () => call("PutItem", {
     TableName: "t", Item: { pk: { S: "a" } }, ConditionExpression: "attribute_not_exists(pk)",
   });
-  assert.equal((await put()).status, 200);
+  const first = await put();
+  assert.equal(first.status, 200, await first.clone().text());
   const second = await put();
   assert.equal(second.status, 400);
   assert.match((await second.json()).__type, /ConditionalCheckFailedException/);
