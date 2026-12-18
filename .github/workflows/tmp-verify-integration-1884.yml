@@ -1,0 +1,24 @@
+# 一時workflow: bamiyanapp/dev-standards#1884 の結合ジョブの実機検証（作成: 2026-12-18）。
+# 検証後に、このファイルと tmp-integration-fixture/ を削除する
+name: tmp-verify-integration-1884
+
+on:
+  push:
+    branches: [claude/integration-test-job-1884]
+    paths: [.github/workflows/tmp-verify-integration-1884.yml]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  verify:
+    uses: ./.github/workflows/reusable-ci.yml
+    with:
+      self_ref: ${{ github.sha }}
+      packages: '[]'
+      run_shared_checks: false
+      enable_integration_test: true
+      integration_test_dir: tmp-integration-fixture
+      integration_test_dynamodb_local: true

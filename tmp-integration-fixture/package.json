@@ -1,0 +1,5 @@
+{
+  "name": "tmp-integration-fixture",
+  "private": true,
+  "scripts": { "test:integration": "node --test" }
+}
