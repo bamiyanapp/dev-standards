@@ -1282,7 +1282,8 @@ jobs:
           unmeasured-mode: "off"
 
   package-test:
-    name: "単体 (${{ matrix.package.dir }})"
+    # dir が「.」（リポジトリのルート）のときは、名前から意味が分かるよう「ルート」と表示する（#1897）
+    name: "単体 (${{ matrix.package.dir == '.' && 'ルート' || matrix.package.dir }})"
     needs: commitlint
     # packages: '[]'（空配列）はinputs.packages != ''を満たしてしまい、matrix展開が
     # 0件のままif:trueでジョブが「実行されるべきだったが1つも実行されなかった」状態になる。
