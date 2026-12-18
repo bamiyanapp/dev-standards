@@ -947,7 +947,7 @@ jobs:
               - '.github/workflows/**'
 
   frontend-test:
-    name: "単体 (${{ inputs.frontend_dir }})"
+    name: "単体 フロントエンド"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
@@ -1093,7 +1093,7 @@ jobs:
         run: npm run build
 
   backend-test:
-    name: "単体 (${{ inputs.backend_dir }})"
+    name: "単体 バックエンド"
     needs: [commitlint, detect-changes]
     if: |
       always() &&
