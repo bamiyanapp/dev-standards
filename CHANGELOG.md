@@ -1,3 +1,10 @@
+# [2.220.0](https://github.com/bamiyanapp/dev-standards/compare/v2.219.4...v2.220.0) (2026-12-19)
+
+
+### Features
+
+* **pwa:** sw.jsのナビゲーション戦略を設定で選べるようにする（stale-while-revalidateを足す） ([#1911](https://github.com/bamiyanapp/dev-standards/issues/1911)) ([6b9e0a9](https://github.com/bamiyanapp/dev-standards/commit/6b9e0a9cb02372fd896fd597e0a775203c5e76ea)), closes [#1910](https://github.com/bamiyanapp/dev-standards/issues/1910) [bamiyanapp/examination#175](https://github.com/bamiyanapp/examination/issues/175)
+
 ## [2.219.4](https://github.com/bamiyanapp/dev-standards/compare/v2.219.3...v2.219.4) (2026-12-18)
 
 
