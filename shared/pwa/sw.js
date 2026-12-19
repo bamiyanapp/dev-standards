@@ -25,10 +25,23 @@
 //     noCacheApiPathPrefixes: string[], // （任意、既定[]）apiHostnamesのホストでも
 //                             // キャッシュしないパスprefix一覧。利用者ごとに応答が変わる
 //                             // API・直前の更新が見えるべきAPIを列挙する（#1710）
+//     navigationStrategy: string, // （任意、既定"network-first"）ナビゲーション（ページ本体）の戦略。
+//                             // "network-first"は、常にネットワークの最新を返す。
+//                             // "stale-while-revalidate"は、保存済みのHTMLをすぐ返し、裏で最新を取る。
+//                             // エッジでの認証等で、HTMLの到達が遅い構成の体感を速くする（#1910）。
+//                             // デプロイ直後の最初の表示が、前の版になりうるため、UpdateNotifierで
+//                             // 更新を知らせる構成と組み合わせる
 //   };
 importScripts("./sw-config.js");
 
-const { cacheVersion, precacheUrls, apiHostnames, noCacheSameOriginPrefixes = [], noCacheApiPathPrefixes = [] } = self.SW_CONFIG;
+const {
+  cacheVersion,
+  precacheUrls,
+  apiHostnames,
+  noCacheSameOriginPrefixes = [],
+  noCacheApiPathPrefixes = [],
+  navigationStrategy = "network-first",
+} = self.SW_CONFIG;
 const STATIC_CACHE = `pwa-static-${cacheVersion}`;
 const API_CACHE = `pwa-api-${cacheVersion}`;
 const CURRENT_CACHES = [STATIC_CACHE, API_CACHE];
@@ -103,6 +116,41 @@ async function networkFirst(request, cacheName) {
   }
 }
 
+// ページ本体（HTMLナビゲーション）用の、もう1つの戦略（SW_CONFIG.navigationStrategy）。
+// 保存済みのHTMLがあれば、すぐ返し、裏で最新を取って保存する。保存が無いときだけ、
+// ネットワークを待つ。エッジでの認証等でHTMLの到達が遅い構成で、体感の待ち時間を減らす。
+// - 裏の取得が成功（ok）したときだけ、保存を更新する。5xx等は、保存済みのHTMLを残す
+// - 裏の取得が、リダイレクト（ログイン切れ等）だったときは、保存済みのHTMLを捨て、そのタブを
+//   開き直す。保存済みの画面が、ログイン切れのまま出続けるのを防ぐ。捨ててから開き直すため、
+//   開き直しの取得は、保存を介さずネットワークへ行き、繰り返さない
+async function navigationStaleWhileRevalidate(event, cacheName) {
+  const { request } = event;
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  const revalidate = (async () => {
+    try {
+      const response = await fetch(request);
+      if (response.ok) {
+        await cache.put(request, response.clone());
+        return response;
+      }
+      if (cached && (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400))) {
+        await cache.delete(request);
+        const client = event.resultingClientId ? await self.clients.get(event.resultingClientId) : undefined;
+        if (client && typeof client.navigate === "function") await client.navigate(request.url);
+      }
+      return response;
+    } catch {
+      return undefined;
+    }
+  })();
+  if (cached) {
+    event.waitUntil(revalidate);
+    return cached;
+  }
+  return (await revalidate) || Response.error();
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   // POST等は毎回必ず最新のネットワークリクエストが必要なためキャッシュ対象から除外する
@@ -129,7 +177,11 @@ self.addEventListener("fetch", (event) => {
     // リンククリック等によるフルページ遷移）を指す標準的な判定方法。それ以外の
     // 同一オリジンGET（ハッシュ付きJS/CSS等のサブリソース）はStale-While-Revalidateのまま
     if (request.mode === "navigate") {
-      event.respondWith(networkFirst(request, STATIC_CACHE));
+      event.respondWith(
+        navigationStrategy === "stale-while-revalidate"
+          ? navigationStaleWhileRevalidate(event, STATIC_CACHE)
+          : networkFirst(request, STATIC_CACHE)
+      );
     } else {
       event.respondWith(staleWhileRevalidate(request, STATIC_CACHE));
     }

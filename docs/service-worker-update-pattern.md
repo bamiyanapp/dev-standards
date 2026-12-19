@@ -40,6 +40,9 @@ self.SW_CONFIG = {
   // （任意、既定[]）apiHostnamesのホストでもキャッシュしないパスprefix一覧。
   // 利用者ごとに応答が変わるAPI・直前の更新が見えるべきAPIは、ここへ列挙する（#1710）
   noCacheApiPathPrefixes: [],
+  // （任意、既定"network-first"）ナビゲーション（ページ本体）の戦略。後述の
+  // 「ナビゲーション戦略の選択」を参照（#1910）
+  navigationStrategy: "network-first",
 };
 ```
 
@@ -59,6 +62,30 @@ self.SW_CONFIG = {
 `sw.js`をホストするページ（Service Workerを`/sw.js`として配信する1箇所）を考える。それだけでなく、同一サイトを構成する複数の独立ビルドアプリそれぞれで`ServiceWorkerRegistration.jsx`・`UpdateNotifier.jsx`を使う場合も考える。アプリの数だけ`symlinks`エントリを追加する（`source`は同じでよい）。`sync-manifest.json`/`sync-manifest.local.json`は同一`source`を複数の`target`へ結びつけることを制限していない。
 
 `node dev-standards/scripts/bootstrap.js`を実行するとsymlinkが作成される。`reusable-ci.yml`の`enable_standards_check: true`を有効にしておく。これによりCIで`bootstrap.js --check`がsymlinkの欠落・リンク切れを自動検知できる。
+
+## ナビゲーション戦略の選択（`navigationStrategy`）
+
+既定は`"network-first"`で、ページ本体は常にネットワークの最新を返す。更新が確実に届く反面、HTMLの到達が遅いと、白画面が続く。
+
+エッジで認証する構成（Lambda@Edge等）は、HTMLの到達が遅くなりやすい。実測の例は、東京で、p90が約640ミリ秒、p99が約3秒だった（examination#175）。この場合は、`"stale-while-revalidate"`を選べる。
+
+| 項目 | network-first（既定） | stale-while-revalidate |
+| --- | --- | --- |
+| 開く速さ | ネットワークの速さに従う | 保存済みの画面を、すぐ表示する |
+| 最新の版 | 常に最新 | 次の取得で、最新になる |
+| 保存が無いとき | ネットワークを待つ | ネットワークを待つ |
+
+**挙動（stale-while-revalidate）**
+
+- 保存済みのHTMLがあれば、すぐ返し、裏で最新を取って保存する
+- 裏の取得が失敗・5xxでも、保存済みのHTMLを使い続ける
+- 裏の取得が、リダイレクト（ログイン切れ等）になったときは、保存済みのHTMLを捨て、そのタブを開き直す。ログイン切れの画面が、出続けない。捨ててから開き直すため、繰り返さない
+
+**注意**
+
+- デプロイ直後の最初の表示が、前の版になりうる。`UpdateNotifier`を組み込み、新しい版を知らせること。バナーを押すと、再読み込みする
+- 前の版のHTMLが参照するスクリプトは、前回の表示で、同じService Workerが保存している。そのため、前の版の画面は、壊れずに動く
+- 戦略を変えたときは、`cacheVersion`も上げ、旧キャッシュを確実に破棄させる
 
 ## 各コンポーネントの利用側での組み込み
 

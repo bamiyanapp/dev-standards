@@ -28,6 +28,9 @@ function makeFakeCacheStorage() {
         async put(request, response) {
           store.set(typeof request === "string" ? request : request.url, response);
         },
+        async delete(request) {
+          return store.delete(typeof request === "string" ? request : request.url);
+        },
       };
     },
     async keys() {
@@ -311,4 +314,107 @@ test("noCacheApiPathPrefixesに一致するAPI GETはキャッシュしない（
   });
   await respondedPromise;
   assert.ok(sandbox.caches._stores.get("pwa-api-v1").has("https://api.example.com/questions"));
+});
+
+// navigationStrategy（dev-standards#1910）。既定のnetwork-firstは変えず、stale-while-revalidateは設定で選ぶ
+const NAV_URL = "https://example.test/education/";
+const navRequest = { method: "GET", url: NAV_URL, mode: "navigate" };
+
+async function runNavigation({ config, fetchImpl, cached, resultingClientId, client }) {
+  const { sandbox, listeners } = makeSandbox({ config: { cacheVersion: "v1", precacheUrls: [], apiHostnames: [], ...config }, fetchImpl });
+  if (cached) sandbox.caches._stores.set("pwa-static-v1", new Map([[NAV_URL, cached]]));
+  const navigated = [];
+  sandbox.clients = {
+    claim: async () => {},
+    get: async (id) => (id === resultingClientId ? client?.(navigated) : undefined),
+  };
+  let responded;
+  const waited = [];
+  listeners.fetch({
+    request: navRequest,
+    resultingClientId,
+    respondWith: (promise) => {
+      responded = promise;
+    },
+    waitUntil: (promise) => waited.push(promise),
+  });
+  const response = await responded;
+  await Promise.all(waited);
+  return { response, sandbox, navigated };
+}
+
+const okResponse = (tag) => ({ ok: true, tag, clone: () => ({ ok: true, tag }) });
+
+test("navigationStrategyを指定しない既定は、network-firstのまま（保存があっても、ネットワークの最新を返す）", async () => {
+  const { response } = await runNavigation({
+    config: {},
+    fetchImpl: async () => okResponse("network"),
+    cached: okResponse("cached"),
+  });
+  assert.equal(response.tag, "network");
+});
+
+test("stale-while-revalidate: 保存があれば、すぐ保存を返し、裏で最新を保存する", async () => {
+  const { response, sandbox } = await runNavigation({
+    config: { navigationStrategy: "stale-while-revalidate" },
+    fetchImpl: async () => okResponse("network"),
+    cached: okResponse("cached"),
+  });
+  assert.equal(response.tag, "cached");
+  assert.equal(sandbox.caches._stores.get("pwa-static-v1").get(NAV_URL).tag, "network");
+});
+
+test("stale-while-revalidate: 保存が無ければ、ネットワークを待って返し、保存する", async () => {
+  const { response, sandbox } = await runNavigation({
+    config: { navigationStrategy: "stale-while-revalidate" },
+    fetchImpl: async () => okResponse("network"),
+  });
+  assert.equal(response.tag, "network");
+  assert.equal(sandbox.caches._stores.get("pwa-static-v1").get(NAV_URL).tag, "network");
+});
+
+test("stale-while-revalidate: 保存があり、ネットワークが失敗しても、保存を返す", async () => {
+  const { response } = await runNavigation({
+    config: { navigationStrategy: "stale-while-revalidate" },
+    fetchImpl: async () => {
+      throw new Error("offline");
+    },
+    cached: okResponse("cached"),
+  });
+  assert.equal(response.tag, "cached");
+});
+
+test("stale-while-revalidate: ネットワークが5xxのときは、保存を返し、保存を更新しない", async () => {
+  const { response, sandbox } = await runNavigation({
+    config: { navigationStrategy: "stale-while-revalidate" },
+    fetchImpl: async () => ({ ok: false, status: 503, type: "basic" }),
+    cached: okResponse("cached"),
+  });
+  assert.equal(response.tag, "cached");
+  assert.equal(sandbox.caches._stores.get("pwa-static-v1").get(NAV_URL).tag, "cached");
+});
+
+test("stale-while-revalidate: 裏の取得がリダイレクト（ログイン切れ等）なら、保存を捨て、そのタブを開き直す", async () => {
+  const { response, sandbox, navigated } = await runNavigation({
+    config: { navigationStrategy: "stale-while-revalidate" },
+    fetchImpl: async () => ({ ok: false, status: 0, type: "opaqueredirect" }),
+    cached: okResponse("cached"),
+    resultingClientId: "client-1",
+    client: (navigated) => ({ navigate: async (url) => navigated.push(url) }),
+  });
+  assert.equal(response.tag, "cached");
+  assert.equal(sandbox.caches._stores.get("pwa-static-v1").has(NAV_URL), false);
+  assert.deepEqual(navigated, [NAV_URL]);
+});
+
+test("stale-while-revalidate: 保存が無く、ネットワークがリダイレクトなら、その応答をそのまま返し、開き直さない", async () => {
+  const redirect = { ok: false, status: 0, type: "opaqueredirect" };
+  const { response, navigated } = await runNavigation({
+    config: { navigationStrategy: "stale-while-revalidate" },
+    fetchImpl: async () => redirect,
+    resultingClientId: "client-1",
+    client: (navigated) => ({ navigate: async (url) => navigated.push(url) }),
+  });
+  assert.equal(response, redirect);
+  assert.deepEqual(navigated, []);
 });
