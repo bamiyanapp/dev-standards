@@ -1,3 +1,10 @@
+## [2.220.1](https://github.com/bamiyanapp/dev-standards/compare/v2.220.0...v2.220.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **site:** リダイレクトページのURLでscript要素を閉じられないようにし生成を固定する ([#1922](https://github.com/bamiyanapp/dev-standards/issues/1922)) ([#1923](https://github.com/bamiyanapp/dev-standards/issues/1923)) ([0cafb84](https://github.com/bamiyanapp/dev-standards/commit/0cafb84e0b23b3430a6a234f9026e1e99dac6621))
+
 # [2.220.0](https://github.com/bamiyanapp/dev-standards/compare/v2.219.4...v2.220.0) (2026-12-19)
 
 
