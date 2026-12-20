@@ -115,6 +115,8 @@ ${items}
 `;
 }
 
+// URLを<script>内へJSON文字列として埋めるため、「</script>」で要素を閉じられないよう
+// 「<」はUnicodeエスケープする（href・meta側はescapeHtmlで引用符まで落とす）
 function renderRedirectHtml(app) {
   const url = escapeHtml(app.url);
   const name = escapeHtml(app.name);
@@ -125,7 +127,7 @@ function renderRedirectHtml(app) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="0; url=${url}">
 <title>${name}へ移動します</title>
-<script>location.replace(${JSON.stringify(app.url)});</script>
+<script>location.replace(${JSON.stringify(app.url).replace(/</g, "\\u003c")});</script>
 </head>
 <body>
   <p>${name}へ移動しています。自動的に移動しない場合は<a href="${url}">こちらをクリック</a>してください。</p>
