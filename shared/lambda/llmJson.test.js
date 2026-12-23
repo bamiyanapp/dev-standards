@@ -10,6 +10,12 @@ test("通常のJSON・前後の説明文付き・配列をパースする", () =
   assert.deepEqual(parseLlmJson('[{"a":1}]', { logger: quiet }), [{ a: 1 }]);
 });
 
+test("説明文の括弧をJSONの開始と誤認しても本体を救済する", () => {
+  assert.deepEqual(parseLlmJson('[注意] {"a":1}', { logger: quiet }), { a: 1 });
+  assert.deepEqual(parseLlmJson('{メモ} [1,2]', { logger: quiet }), [1, 2]);
+  assert.deepEqual(parseLlmJson('結果 [ok] です {"a":"[x]"} 以上', { logger: quiet }), { a: "[x]" });
+});
+
 test("文字列リテラル内の生改行・タブを救済し、構造上の区切りは変えない", () => {
   assert.deepEqual(parseLlmJson('{"text":"1行目\n2行目\tタブ"}', { logger: quiet }), { text: "1行目\n2行目\tタブ" });
   assert.equal(escapeControlCharsInJsonStrings('{\n  "a": "x\ny"\n}'), '{\n  "a": "x\\ny"\n}');

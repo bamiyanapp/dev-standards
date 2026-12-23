@@ -46,8 +46,20 @@ function parseLlmJson(rawText, { logger = console } = {}) {
       { first: firstArray, last: text.lastIndexOf("]") },
     ].filter((c) => c.first >= 0 && c.last > c.first);
     candidates.sort((a, b) => a.first - b.first);
-    const slice = candidates.length > 0 ? text.slice(candidates[0].first, candidates[0].last + 1) : text;
-    return JSON.parse(escapeControlCharsInJsonStrings(slice));
+    // 説明文の中の括弧（例: "[注意] {\"a\":1}"）をJSONの開始と誤認しても、
+    // 次の候補（オブジェクト側）で救済できるよう、候補を順に試す
+    const slices = candidates.length > 0
+      ? candidates.map((c) => text.slice(c.first, c.last + 1))
+      : [text];
+    let lastError;
+    for (const slice of slices) {
+      try {
+        return JSON.parse(escapeControlCharsInJsonStrings(slice));
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError;
   } catch (error) {
     logger.error("llm json parse failed", error && error.name);
     return null;
