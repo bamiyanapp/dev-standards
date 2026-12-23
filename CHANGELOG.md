@@ -1,3 +1,10 @@
+# [2.221.0](https://github.com/bamiyanapp/dev-standards/compare/v2.220.4...v2.221.0) (2026-12-23)
+
+
+### Features
+
+* 開発の運転モード（自動運行・協業）のSkillを追加（[#1949](https://github.com/bamiyanapp/dev-standards/issues/1949)） ([#1950](https://github.com/bamiyanapp/dev-standards/issues/1950)) ([5b14fff](https://github.com/bamiyanapp/dev-standards/commit/5b14fff94839e465aa249329d8a5a48c8f8e861e))
+
 ## [2.220.4](https://github.com/bamiyanapp/dev-standards/compare/v2.220.3...v2.220.4) (2026-12-23)
 
 
