@@ -77,6 +77,12 @@ function findOtherBackendHint(root) {
   return null;
 }
 
+/** renovate.json の extends に、共有プリセット（固定版 #vX.Y.Z 付き・プリセット名付きを含む）があるか */
+function extendsSharedPreset(renovate) {
+  const list = Array.isArray(renovate.extends) ? renovate.extends : [renovate.extends];
+  return list.some((e) => typeof e === "string" && /^github>bamiyanapp\/dev-standards(?:[#:].*)?$/.test(e));
+}
+
 function audit(root) {
   const read = (rel) => readIfExists(path.join(root, rel));
   const exists = (rel) => fs.existsSync(path.join(root, rel));
@@ -200,6 +206,9 @@ function audit(root) {
     }
     if (renovate === null) {
       results.push(result("依存更新の自動化（Renovate）", STATUS.MISSING, "renovate.json がJSONとして読めない"));
+    } else if (extendsSharedPreset(renovate)) {
+      // 共有プリセット（default.json）に、git-submodules・customManagers・packageRules が入っている。直下に無くても、達成と判定する
+      results.push(result("依存更新の自動化（Renovate）", STATUS.ACHIEVED, "共有プリセット（github>bamiyanapp/dev-standards）を継承している"));
     } else {
       const lacking = [];
       if (renovate["git-submodules"]?.enabled !== true) lacking.push("git-submodules の有効化");
