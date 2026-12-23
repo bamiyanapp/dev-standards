@@ -1,3 +1,10 @@
+## [2.222.1](https://github.com/bamiyanapp/dev-standards/compare/v2.222.0...v2.222.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **shared:** LLM応答の説明文にある括弧をJSON開始と誤認しても本体を救済する ([#1965](https://github.com/bamiyanapp/dev-standards/issues/1965)) ([4a3037b](https://github.com/bamiyanapp/dev-standards/commit/4a3037be790d253bf2f0a18faf98c8df3d251e78)), closes [#1832](https://github.com/bamiyanapp/dev-standards/issues/1832)
+
 # [2.222.0](https://github.com/bamiyanapp/dev-standards/compare/v2.221.0...v2.222.0) (2026-12-23)
 
 
