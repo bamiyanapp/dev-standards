@@ -58,6 +58,21 @@ CIが完了していないPRや、`enable_auto_merge: false`のPRは、承認だ
 承認の後に、新しいコミットが追加された場合は、マージしない。CIの再実行後に、あらためて承認する。
 マージする時は、承認したコミットのSHAを指定する。別のコミットが割り込んだ場合は、GitHubが409を返し、マージしない。
 
+## コードスキャンの指摘が残るPRは、マージしない
+
+コードスキャン（CodeQL）の結果は、GitHub Advanced Securityが付ける`CodeQL`のcheck runである（[#1961](https://github.com/bamiyanapp/dev-standards/issues/1961)）。
+workflowのjobではないため、集約チェック（`checks-gate`）の`needs:`に入らない。以前は、新しい指摘が残っていても、自動マージされた。
+
+マージの前に、このcheck runを確かめる。次の場合は、マージしない。
+
+- 新しい指摘がある（`failure`等）。job を失敗にして、PRへコメントする
+- 結果が、最大10分待っても出ない。同じく、job を失敗にする
+- コードスキャンを使っていない（check runも解析jobもない）場合は、そのまま通す
+
+対象は、`reusable-ci.yml`のmerge job、`merge-pr`、承認起点のマージ（本ドキュメントの処理）である。
+check runの読み取りには、`checks: read`が要る。`secrets.BOT_TOKEN`があれば、権限は要らない。
+`GITHUB_TOKEN`だけで権限がないと、403になる。この場合は、警告を出して、確認を省く。
+
 ## 注意
 
 - 承認した人が、コードオーナーでない場合、GitHubのルールセットが、マージを拒否する（405）。この場合は、警告だけを出し、何もしない

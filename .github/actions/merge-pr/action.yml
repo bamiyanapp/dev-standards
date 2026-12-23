@@ -38,6 +38,7 @@ runs:
           const { mergePrWithRetry, deleteBranchIgnoringNotFound } = require(
             "${{ github.action_path }}/../lib/mergePrWithRetry.js"
           );
+          const { waitForCodeScanning } = require("${{ github.action_path }}/../lib/codeScanningGate.js");
 
           const prNumber = context.payload.pull_request.number;
           const branchName = context.payload.pull_request.head.ref;
@@ -59,6 +60,29 @@ runs:
           });
           if (currentPr.state !== "open") {
             console.log(`PR #${prNumber} is no longer open (state: ${currentPr.state}). Skipping merge.`);
+            return;
+          }
+
+          // dev-standards#1961。コードスキャン（CodeQL）の新しい指摘が残っていないことを、マージの前に確かめる。
+          // 結果のcheck runは、workflowのjobではなく、集約チェックに入らない。結果が出るまで、最大10分待つ
+          // check runの読み取りには、checks: readの権限が要る。GITHUB_TOKENだけで、呼び出し側が付けていない
+          // 場合は、403になる。この場合は、警告を出して、確認を省く（BOT_TOKENを使えば、権限は不要）
+          let scan = { state: "none", detail: "" };
+          try {
+            scan = await waitForCodeScanning({ github, context, sha: expectedHeadSha });
+          } catch (error) {
+            if (error.status !== 403) throw error;
+            core.warning(`コードスキャンの結果を読めませんでした（${error.message}）。BOT_TOKENを渡すか、呼び出し側のjobへchecks: readを付けると、指摘が残るPRの自動マージを止められます`);
+          }
+          if (scan.state === "failed" || scan.state === "pending") {
+            const reason = scan.state === "failed"
+              ? `コードスキャンに新しい指摘があるため、自動マージしません（${scan.detail}）。指摘を直してください`
+              : `コードスキャンの結果が時間内に出なかったため、自動マージしません（${scan.detail}）`;
+            core.setFailed(`PR #${prNumber}: ${reason}`);
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: prNumber,
+              body: `<!-- auto-merge-code-scanning -->\n⚠ ${reason}`,
+            });
             return;
           }
 

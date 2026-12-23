@@ -8,8 +8,10 @@
 // - PRが開いていて、下書きでなく、同じリポジトリのブランチである（フォークは、対象外）
 // - 「承認待ち」のマーカー付きコメントが残っている（自動マージが意図されたPRだけが対象になる）
 // - 現在のコミットで、CIの集約チェック（gatePattern）が成功している
+// - コードスキャン（CodeQL）の新しい指摘が無い（dev-standards#1961。結果が未完了のときも、マージしない）
 
 const { mergePrWithRetry, deleteBranchIgnoringNotFound } = require("./mergePrWithRetry.js");
+const { judgeCodeScanning } = require("./codeScanningGate.js");
 
 const MARKER = "<!-- auto-merge-pending-review -->";
 
@@ -35,6 +37,9 @@ function judge({ pr, reviewState, reviewCommitId, comments, checkRuns, gatePatte
   if (notSuccess.length > 0) {
     return { ok: false, reason: `集約チェックが成功していません（${notSuccess.map((run) => `${run.name}: ${run.conclusion ?? run.status}`).join("、")}）` };
   }
+  const scan = judgeCodeScanning(checkRuns);
+  if (scan.state === "failed") return { ok: false, reason: `コードスキャンに新しい指摘があるため、マージしません（${scan.detail}）` };
+  if (scan.state === "pending") return { ok: false, reason: `コードスキャンの結果が出ていないため、マージしません（${scan.detail}）` };
   return { ok: true, reason: "" };
 }
 

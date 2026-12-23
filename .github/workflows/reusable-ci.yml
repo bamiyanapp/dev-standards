@@ -4917,6 +4917,48 @@ jobs:
               return;
             }
 
+            // dev-standards#1961。コードスキャン（CodeQL）の新しい指摘が残っていないことを、マージの前に確かめる。
+            // 結果のcheck runは、workflowのjobではなく、集約チェックに入らない。結果が出るまで、最大10分待つ。
+            // 判定は、.github/actions/lib/codeScanningGate.js（judgeCodeScanning）と同じ。変更するときは、両方に反映する
+            const judgeCodeScanning = (checkRuns) => {
+              const results = checkRuns.filter((run) => run.app?.slug === "github-advanced-security");
+              const analyses = checkRuns.filter((run) => run.app?.slug === "github-actions" && /^CodeQL\s*\//.test(run.name));
+              const failed = results.filter((run) => run.status === "completed" && ["failure", "timed_out", "action_required", "cancelled", "stale"].includes(run.conclusion));
+              if (failed.length > 0) return { state: "failed", detail: failed.map((run) => `${run.name}: ${run.conclusion}${run.output?.title ? `（${run.output.title}）` : ""}`).join("、") };
+              const unfinished = [...results, ...analyses].filter((run) => run.status !== "completed");
+              if (unfinished.length > 0) return { state: "pending", detail: unfinished.map((run) => `${run.name}: ${run.status}`).join("、") };
+              if (results.length === 0) return analyses.length > 0 ? { state: "pending", detail: "解析の結果が、まだ反映されていません" } : { state: "none", detail: "" };
+              const notOk = results.filter((run) => !["success", "neutral", "skipped"].includes(run.conclusion));
+              return notOk.length > 0 ? { state: "failed", detail: notOk.map((run) => `${run.name}: ${run.conclusion}`).join("、") } : { state: "passed", detail: "" };
+            };
+            let scan = { state: "none", detail: "" };
+            try {
+              const deadline = Date.now() + 600000;
+              for (;;) {
+                const checkRuns = await github.paginate(github.rest.checks.listForRef, {
+                  owner: context.repo.owner, repo: context.repo.repo, ref: expectedHeadSha, per_page: 100,
+                });
+                scan = judgeCodeScanning(checkRuns);
+                if (scan.state !== "pending" || Date.now() + 20000 > deadline) break;
+                await new Promise((resolve) => setTimeout(resolve, 20000));
+              }
+            } catch (error) {
+              // check runの読み取りには、checks: readの権限が要る。GITHUB_TOKENだけでは、読めないことがある（BOT_TOKENなら不要）
+              if (error.status !== 403) throw error;
+              core.warning(`コードスキャンの結果を読めませんでした（${error.message}）。secrets.BOT_TOKENを渡すと、指摘が残るPRの自動マージを止められます`);
+            }
+            if (scan.state === "failed" || scan.state === "pending") {
+              const reason = scan.state === "failed"
+                ? `コードスキャンに新しい指摘があるため、自動マージしません（${scan.detail}）。指摘を直してください`
+                : `コードスキャンの結果が時間内に出なかったため、自動マージしません（${scan.detail}）`;
+              core.setFailed(`PR #${prNumber}: ${reason}`);
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: prNumber,
+                body: `<!-- auto-merge-code-scanning -->\n⚠ ${reason}`,
+              });
+              return;
+            }
+
             console.log(`Attempting to merge PR #${prNumber}`);
             let mergeSha = "";
             // pushで作成したコミット直後はGitHub側のmergeable判定が
