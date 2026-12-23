@@ -4000,6 +4000,9 @@ jobs:
               core.setOutput('package_lock_paths', JSON.stringify(lockPaths));
               // ルートのlockfileだけの場合は、従来と同じ処理（1組のlockfileを比べる）にする
               core.setOutput('multi_lockfile', String(lockPaths.length > 0 && !(lockPaths.length === 1 && lockPaths[0] === 'package-lock.json')));
+              // issue #1936: SBOMは、変更されたlockfileがちょうど1つのときに作る。サブディレクトリ（frontend/等）のlockfileも対象
+              // （そのディレクトリで生成する）。複数のlockfileが変わったPRは、SBOMを1つにまとめられないため、従来どおり作らない
+              core.setOutput('sbom_dir', lockPaths.length === 1 ? (lockPaths[0].includes('/') ? lockPaths[0].slice(0, lockPaths[0].lastIndexOf('/')) : '.') : '');
               const actionFiles = files
                 .map((f) => f.filename)
                 .filter((f) => /^\.github\/workflows\/.*\.ya?ml$/.test(f) || /^\.github\/actions\/[^/]+\/action\.ya?ml$/.test(f));
@@ -4218,9 +4221,14 @@ jobs:
       # ツール（jscpd・dependency-cruiser等）と同じくメジャーバージョン固定で呼ぶ
       - name: SBOMを生成する
         id: sbom
-        if: steps.dependency-info.outcome == 'success' && steps.gate.outputs.multi_lockfile != 'true'
+        if: steps.dependency-info.outcome == 'success' && steps.gate.outputs.sbom_dir != ''
         continue-on-error: true
-        run: npx --yes @cyclonedx/cyclonedx-npm@6 --package-lock-only --output-file /tmp/sbom.json
+        # 入力は、runへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#1775）
+        env:
+          SBOM_DIR: ${{ steps.gate.outputs.sbom_dir }}
+        run: |
+          cd "$SBOM_DIR"
+          npx --yes @cyclonedx/cyclonedx-npm@6 --package-lock-only --output-file /tmp/sbom.json
 
       # SBOM本体はPRコメントへ埋め込まず、artifactとして保存する（スマホのPR画面での
       # 閲覧に適さないため。要約のみをコメントへ載せる、後続のGenerate SBOM summary
@@ -4601,7 +4609,12 @@ jobs:
               for (const c of changes) {
                 body += `| ${c.name} | ${c.oldVersion ?? '-'} | ${c.newVersion ?? '-'} | ${updateTypeLabel[c.updateType]} | ${c.direct ? '直接' : '間接'} |${multiLock ? ` ${(c.lockfiles || []).join('<br>')} |` : ''}\n`;
               }
-              if (multiLock) body += '\n複数のlockfileを変更したPRのため、SBOMの判定は、スキップしました。ブラスト半径は、直接依存が更新されたディレクトリだけで判定しました。\n';
+              // issue #1936: lockfileが1つ（サブディレクトリ含む）なら、SBOMは作られている。複数のときだけ、スキップと書く
+              if (multiLock) {
+                body += fs.existsSync('/tmp/sbom-section.md')
+                  ? '\nブラスト半径は、直接依存が更新されたディレクトリだけで判定しました。\n'
+                  : '\n複数のlockfileを変更したPRのため、SBOMの判定は、スキップしました。ブラスト半径は、直接依存が更新されたディレクトリだけで判定しました。\n';
+              }
               body += '\n</details>\n\n';
             }
 
