@@ -1,3 +1,10 @@
+## [2.220.3](https://github.com/bamiyanapp/dev-standards/compare/v2.220.2...v2.220.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** サブディレクトリのlockfileでも、依存更新のSBOMを生成する ([#1941](https://github.com/bamiyanapp/dev-standards/issues/1941)) ([28121d6](https://github.com/bamiyanapp/dev-standards/commit/28121d6e88517dea93647d106f14cdf6d3754f9b)), closes [#1936](https://github.com/bamiyanapp/dev-standards/issues/1936)
+
 ## [2.220.2](https://github.com/bamiyanapp/dev-standards/compare/v2.220.1...v2.220.2) (2026-12-23)
 
 
