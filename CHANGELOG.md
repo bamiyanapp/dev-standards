@@ -1,3 +1,10 @@
+# [2.222.0](https://github.com/bamiyanapp/dev-standards/compare/v2.221.0...v2.222.0) (2026-12-23)
+
+
+### Features
+
+* **skills:** operation-modes に、協業モードの線引きと自動運行への受け渡しを足す ([#1962](https://github.com/bamiyanapp/dev-standards/issues/1962)) ([898c640](https://github.com/bamiyanapp/dev-standards/commit/898c640b61b19d85f7fa3d7ade2b8e014191be27)), closes [#1960](https://github.com/bamiyanapp/dev-standards/issues/1960)
+
 # [2.221.0](https://github.com/bamiyanapp/dev-standards/compare/v2.220.4...v2.221.0) (2026-12-23)
 
 
