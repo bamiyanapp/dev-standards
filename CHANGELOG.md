@@ -1,3 +1,10 @@
+## [2.223.2](https://github.com/bamiyanapp/dev-standards/compare/v2.223.1...v2.223.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** チェックの集約へテストjobを含め、テスト失敗が赤く見えるようにする ([#1971](https://github.com/bamiyanapp/dev-standards/issues/1971)) ([c1352b3](https://github.com/bamiyanapp/dev-standards/commit/c1352b3e9d2ab75af0667b2b89f98cf2c132403b)), closes [#1919](https://github.com/bamiyanapp/dev-standards/issues/1919)
+
 ## [2.223.1](https://github.com/bamiyanapp/dev-standards/compare/v2.223.0...v2.223.1) (2026-12-23)
 
 
