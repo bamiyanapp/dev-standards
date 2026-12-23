@@ -36,6 +36,17 @@ test("judge: 承認の後に、新しいコミットが追加されていたら�
 test("judge: 「承認待ち」のマーカーが無ければ、マージしない（自動マージが意図されていないPR）", () => {
   assert.equal(judge(args({ comments: [{ id: 1, body: "ふつうのコメント" }, { id: 2, body: null }] })).ok, false);
 });
+const ghasRun = (conclusion, status = "completed") => ({ app: { slug: "github-advanced-security" }, name: "CodeQL", status, conclusion });
+test("judge: コードスキャンが止める結果を出していれば、集約チェックが成功していても、マージしない（#1961）", () => {
+  const verdict = judge(args({ checkRuns: [...gateOk, ghasRun("failure")] }));
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /コードスキャン/);
+});
+test("judge: コードスキャンの結果が未完了なら、マージしない。成功か、使っていなければ、マージする（#1961）", () => {
+  assert.equal(judge(args({ checkRuns: [...gateOk, ghasRun(null, "in_progress")] })).ok, false);
+  assert.equal(judge(args({ checkRuns: [...gateOk, ghasRun("success")] })).ok, true);
+  assert.equal(judge(args({ checkRuns: gateOk })).ok, true);
+});
 test("judge: 集約チェックが、無い・未完了・失敗なら、マージしない", () => {
   assert.equal(judge(args({ checkRuns: [] })).ok, false);
   assert.equal(judge(args({ checkRuns: [{ name: "CI / lint", status: "completed", conclusion: "success" }] })).ok, false);
