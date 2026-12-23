@@ -85,6 +85,7 @@
 2. 見当たらないときは、参照側の`ci.yml`の`packages`と、`enable_*`の指定を確認する
 3. 条件を満たすのにスキップされるときは、[`cicd-pipeline-specification.md`](cicd-pipeline-specification.md)の仕様と、`reusable-ci.yml`の`if`を見る
 4. ジョブが無いまま、チェックの集約が成功している場合は、集約の対象から漏れていないかを確認する
+5. テストが失敗しているのに、チェックの集約が緑のときは、集約の`needs`にテストjobが入っているかを確認する。`scripts/checks-gate-needs.test.js`が、入れ忘れを検知する（[#1919](https://github.com/bamiyanapp/dev-standards/issues/1919)）。`package-test`は、`packages`が空のとき、判定から外している
 
 ## 結合テストを有効にする
 
