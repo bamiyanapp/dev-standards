@@ -25,8 +25,13 @@
 ### 索引・導入
 
 - [`claude-workflow-philosophy.md`](docs/claude-workflow-philosophy.md): Claudeはこのリポジトリ群で「残したいものは全てIssue化し、変更は必ずPRとして出す」という方針で動く。本書はその理由を初学者向けに俯瞰する入口である
-- [`ai-driven-app-curriculum.md`](docs/ai-driven-app-curriculum.md): アイデア→アプリ化→dev-standards準拠のモダナイズというAI駆動開発の進め方（カリキュラム）
-- [`ai-driven-app-inventory-phase.md`](docs/ai-driven-app-inventory-phase.md): カリキュラムのフェーズ5（品質課題の棚卸し）の手順・プロンプト例・失敗パターン
+- [`ai-driven-app-curriculum.md`](docs/ai-driven-app-curriculum.md): アイデア→アプリ化→dev-standards準拠のモダナイズというAI駆動開発の進め方（カリキュラム）。各フェーズへのリンク集と、各フェーズのプロンプト集
+- [`ai-driven-app-phase0-environment.md`](docs/ai-driven-app-phase0-environment.md): カリキュラムのフェーズ0（環境準備のチェックリスト）
+- [`ai-driven-app-phase1-idea.md`](docs/ai-driven-app-phase1-idea.md): カリキュラムのフェーズ1（アイデアを決める）
+- [`ai-driven-app-phase2-minimum-app.md`](docs/ai-driven-app-phase2-minimum-app.md): カリキュラムのフェーズ2（アイデアをアプリにする。最小のCIと自動マージ）
+- [`ai-driven-app-phase3-refactoring.md`](docs/ai-driven-app-phase3-refactoring.md): カリキュラムのフェーズ3（構成のリファクタリング）
+- [`ai-driven-app-phase4-modernize.md`](docs/ai-driven-app-phase4-modernize.md): カリキュラムのフェーズ4（モダナイズ。観点リストと達成条件）
+- [`ai-driven-app-inventory-phase.md`](docs/ai-driven-app-inventory-phase.md): カリキュラムのフェーズ5（品質課題の棚卸し）の手順・失敗パターン
 - [`standard-tech-stack.md`](docs/standard-tech-stack.md): 標準技術スタックの索引・新規プロジェクトの立ち上げ手順
 - [`reusable-workflows-reference.md`](docs/reusable-workflows-reference.md): dev-standards導入手順・reusable workflow全入力リファレンス
 - [`external-skills.md`](docs/external-skills.md): 外部のスキル集（superpowers等）から、共通スキルを取り込む方針・取り込み済みの一覧・除外の理由・更新の手順。プラグインの有効化を共通設定へ入れない理由もまとめる

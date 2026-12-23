@@ -1,6 +1,6 @@
 # サーバーレスAPIの堅牢化チェックリスト
 
-Lambda + API Gateway + DynamoDB構成のプロダクトで、lint・カバレッジ等の機械的な基準を満たしても残りやすい課題をまとめる。[`ai-driven-app-curriculum.md`](ai-driven-app-curriculum.md)「フェーズ5: 品質課題の棚卸しとリファクタリング」で、棚卸しの観点として使う。
+Lambda + API Gateway + DynamoDB構成のプロダクトで、lint・カバレッジ等の機械的な基準を満たしても残りやすい課題をまとめる。[`ai-driven-app-inventory-phase.md`](ai-driven-app-inventory-phase.md)（フェーズ5: 品質課題の棚卸しとリファクタリング）で、棚卸しの観点として使う。
 
 各項目は、参照側リポジトリの棚卸しで実際に見つかったものである。いずれも通常の動作確認では表面化しない。データ量の増加・外部サービスの不調・誤操作が起きて初めて問題になる。
 
