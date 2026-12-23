@@ -101,10 +101,7 @@ mainへのpush（PRマージ）をトリガーに実行されるCIの`commitlint
 ### 切り分け手順
 
 1. 失敗したジョブのログを確認する。エラーが`npm ci`由来（`npm error ... Missing: ... from lock file`等のインストールエラー）かを確認する。あるいはcommitlint本体の出力（`✖ ... problems`等の検証エラー）かを区別する。
-2. `npm ci`由来の場合は、直前のコミットメッセージの体裁を疑わない。リポジトリルート直下で
-   `npm install`を実行してpackage-lock.jsonをpackage.jsonと同期させ（`package.json`自体は
-   変更しない）、`npm ci --dry-run`が成功することを確認したうえで最小限の修正コミットとして
-   別途push・PR作成する。
+2. `npm ci`由来の場合は、直前のコミットメッセージの体裁を疑わない。リポジトリルート直下で`npm install`を実行し、package-lock.jsonをpackage.jsonと同期させる（`package.json`自体は変更しない）。`npm ci --dry-run`が成功することを確認する。確認できたら、最小限の修正コミットとして別途push・PR作成する。
 3. commitlint本体の出力の場合のみ、git-conventions Skillのフォーマット規則と照らして
    直前のコミットメッセージを修正する。
 
