@@ -228,3 +228,19 @@ test("fetchRunJobs: 失敗時は、トークンを含めずにエラーにする
     return true;
   });
 });
+
+test("Renovate: extendsで共有プリセットを継承していれば、直下に設定が無くても達成と判定する（#1935）", () => {
+  for (const ext of ["github>bamiyanapp/dev-standards", "github>bamiyanapp/dev-standards#v2.220.1", ["config:recommended", "github>bamiyanapp/dev-standards:default"]]) {
+    withRepo({ ...FULL_REPO, "renovate.json": JSON.stringify({ extends: ext }) }, (root) => {
+      const r = find(audit(root), "依存更新の自動化（Renovate）");
+      assert.equal(r.status, STATUS.ACHIEVED, JSON.stringify(ext));
+      assert.match(r.evidence, /共有プリセット/);
+    });
+  }
+});
+
+test("Renovate: 他のリポジトリのプリセットを継承しているだけなら、達成と判定しない", () => {
+  withRepo({ ...FULL_REPO, "renovate.json": JSON.stringify({ extends: ["github>other/dev-standards", "config:recommended"] }) }, (root) => {
+    assert.equal(find(audit(root), "依存更新の自動化（Renovate）").status, STATUS.MISSING);
+  });
+});
