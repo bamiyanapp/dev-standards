@@ -1,3 +1,10 @@
+## [2.220.2](https://github.com/bamiyanapp/dev-standards/compare/v2.220.1...v2.220.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **audit:** Renovateの判定で、共有プリセットの継承を達成と見なす ([#1938](https://github.com/bamiyanapp/dev-standards/issues/1938)) ([9227675](https://github.com/bamiyanapp/dev-standards/commit/922767543528224bc0144970bdc4039aab568209)), closes [#1935](https://github.com/bamiyanapp/dev-standards/issues/1935)
+
 ## [2.220.1](https://github.com/bamiyanapp/dev-standards/compare/v2.220.0...v2.220.1) (2026-12-20)
 
 
