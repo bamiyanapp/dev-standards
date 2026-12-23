@@ -1,3 +1,10 @@
+## [2.220.4](https://github.com/bamiyanapp/dev-standards/compare/v2.220.3...v2.220.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **audit:** backend/ 以外の構成のバックエンドを、対象外と誤判定しない ([#1939](https://github.com/bamiyanapp/dev-standards/issues/1939)) ([f00d0d2](https://github.com/bamiyanapp/dev-standards/commit/f00d0d2dcaafea8fea51ab9759d4cbf7fe1ecc72)), closes [#1934](https://github.com/bamiyanapp/dev-standards/issues/1934) [#1934](https://github.com/bamiyanapp/dev-standards/issues/1934)
+
 ## [2.220.3](https://github.com/bamiyanapp/dev-standards/compare/v2.220.2...v2.220.3) (2026-12-23)
 
 
