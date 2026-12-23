@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { UpdateItemCommand } = require("@aws-sdk/client-dynamodb");
-const { incrementAndCheckDailyLimit } = require("./dailyRateLimit.js");
+const { incrementAndCheckDailyLimit, secondsUntilNextWindow } = require("./dailyRateLimit.js");
 
 // UpdateItemCommandの実際のDynamoDB挙動（ADD + ConditionExpression）を模した
 // 簡易インメモリDynamoDBモック。identifier×日付キーごとにcountを保持する
@@ -241,4 +241,60 @@ test("createRateLimiter: テーブルへのアクセス失敗は、記録して�
   const { limiter } = limiterWith({ ddb, onError: (...args) => errors.push(args) });
   assert.equal(await limiter.isWithinIpLimit(eventFrom("1.1.1.1"), { name: "n", ip: 1 }), true);
   assert.equal(errors.length, 1);
+});
+
+// ---- 短い窓（windowSeconds）。dev-standards#1954 ----
+const base = { UpdateItemCommand, tableName: "t", keyAttribute: "k", identifier: "u#q1", limit: 10, windowSeconds: 300 };
+
+test("windowSeconds: 窓の中で、上限まで通り、超えると断る。次の窓で数え直しになる", async () => {
+  const ddb = makeFakeDdb();
+  let t = Date.UTC(2026, 11, 23, 10, 0, 10); // 窓の頭から10秒
+  const now = () => t;
+  for (let i = 0; i < 10; i++) assert.equal(await incrementAndCheckDailyLimit({ ...base, ddb, now }), true);
+  assert.equal(await incrementAndCheckDailyLimit({ ...base, ddb, now }), false);
+  t += 5 * 60 * 1000; // 次の窓
+  assert.equal(await incrementAndCheckDailyLimit({ ...base, ddb, now }), true);
+});
+
+test("windowSeconds: 識別子ごとに、別々に数える", async () => {
+  const ddb = makeFakeDdb();
+  const now = () => Date.UTC(2026, 11, 23, 10, 0, 10);
+  for (let i = 0; i < 10; i++) await incrementAndCheckDailyLimit({ ...base, ddb, now });
+  assert.equal(await incrementAndCheckDailyLimit({ ...base, ddb, now }), false);
+  assert.equal(await incrementAndCheckDailyLimit({ ...base, identifier: "u#q2", ddb, now }), true);
+});
+
+test("windowSeconds: キーは identifier#w<秒>#<窓の番号>。TTLは、窓の長さ＋1時間（窓より短くしない）", async () => {
+  const seen = [];
+  const ddb = { send: async (c) => { seen.push(c.input); return {}; } };
+  const nowMs = Date.UTC(2026, 11, 23, 10, 0, 10);
+  const now = () => nowMs;
+  await incrementAndCheckDailyLimit({ ...base, ddb, now });
+  await incrementAndCheckDailyLimit({ ...base, ddb, now, ttlSeconds: 10 }); // 窓より短い指定は、窓の長さへ引き上げる
+  const bucket = Math.floor(nowMs / 1000 / 300);
+  assert.equal(seen[0].Key.k.S, `u#q1#w300#${bucket}`);
+  assert.equal(Number(seen[0].ExpressionAttributeValues[":expiresAt"].N), Math.floor(nowMs / 1000) + 300 + 3600);
+  assert.equal(Number(seen[1].ExpressionAttributeValues[":expiresAt"].N), Math.floor(nowMs / 1000) + 300);
+});
+
+test("windowSeconds: 指定しないときは、これまでどおり、日付のキーと25時間のTTL", async () => {
+  const seen = [];
+  const ddb = { send: async (c) => { seen.push(c.input); return {}; } };
+  const nowMs = Date.UTC(2026, 11, 23, 10, 0, 10);
+  await incrementAndCheckDailyLimit({ ...base, windowSeconds: undefined, ddb, now: () => nowMs });
+  assert.equal(seen[0].Key.k.S, "u#q1#2026-12-23");
+  assert.equal(Number(seen[0].ExpressionAttributeValues[":expiresAt"].N), Math.floor(nowMs / 1000) + 60 * 60 * 25);
+});
+
+test("secondsUntilNextWindow: 次の窓までの秒数。窓の頭では、窓の長さ", () => {
+  assert.equal(secondsUntilNextWindow(300, Date.UTC(2026, 11, 23, 10, 0, 10)), 290);
+  assert.equal(secondsUntilNextWindow(300, Date.UTC(2026, 11, 23, 10, 5, 0)), 300);
+  assert.equal(secondsUntilNextWindow(300, Date.UTC(2026, 11, 23, 10, 4, 59, 500)), 1);
+});
+
+test("windowSeconds: 同時に50回呼んでも、上限の10回だけが通る", async () => {
+  const ddb = makeFakeDdb();
+  const now = () => Date.UTC(2026, 11, 23, 10, 0, 10);
+  const results = await Promise.all(Array.from({ length: 50 }, () => incrementAndCheckDailyLimit({ ...base, ddb, now })));
+  assert.equal(results.filter(Boolean).length, 10);
 });
