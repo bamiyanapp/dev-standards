@@ -47,6 +47,7 @@ CodeQLは、独立したworkflow（`reusable-codeql.yml`）である。
 - `merge` jobは、このファイルを読み込めない（checkoutしないため）。`BEGIN`〜`END`の本文を、`reusable-ci.yml`へ複製している
 - 複製が、ずれていないことは、`codeScanningGate.test.js`が確かめる。変更するときは、両方に同じ修正を入れる
 - 複合action `merge-pr`も、同じファイルを読み込み、マージの前に確かめる
+- 承認起点のマージ（`mergeOnApproval.js`、[`merge-on-approval-pattern.md`](merge-on-approval-pattern.md)）も、同じ判定（`evaluateCodeScanning`）を使う。待たずに、止める結果や未完了のときは、マージしない
 
 ## より強い防ぎ方
 
