@@ -1,3 +1,10 @@
+# [2.224.0](https://github.com/bamiyanapp/dev-standards/compare/v2.223.2...v2.224.0) (2026-12-23)
+
+
+### Features
+
+* add a short-window option to dailyRateLimit ([#1975](https://github.com/bamiyanapp/dev-standards/issues/1975)) ([005bf4f](https://github.com/bamiyanapp/dev-standards/commit/005bf4f9fdbabdea4ed98837ed8b31ee3529e108))
+
 ## [2.223.2](https://github.com/bamiyanapp/dev-standards/compare/v2.223.1...v2.223.2) (2026-12-23)
 
 
