@@ -4803,14 +4803,23 @@ jobs:
   # `!contains(['failure', 'cancelled'], needs.<job>.result)`の並びと同じである
   checks-gate:
     name: "チェックの集約"
-    needs: [standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test]
+    # dev-standards#1919: テストjob（frontend-test・backend-test・package-test・frontend-e2e-test）と
+    # commitlintも含める。含めないと、テストが失敗しても、このチェックは緑のままで、
+    # 自動マージのjobだけが、理由の表示なくskipされ、レビュー待ちに見えた
+    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test]
     if: always() && inputs.enable_auto_merge && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: 失敗・キャンセルしたチェックが無いか確認する
         env:
           NEEDS: ${{ toJSON(needs) }}
+          PACKAGES: ${{ inputs.packages }}
         run: |
+          # package-testは、matrixの要素が0件のとき、skippedではなくfailureになる（dev-standards#143）。
+          # packagesが空（または空の配列）のときは、判定の対象から外す
+          if [ -z "$PACKAGES" ] || [ "$(printf '%s' "$PACKAGES" | jq 'length' 2>/dev/null || echo 0)" = "0" ]; then
+            NEEDS=$(printf '%s' "$NEEDS" | jq 'del(.["package-test"])')
+          fi
           failed=$(printf '%s' "$NEEDS" | jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key')
           if [ -n "$failed" ]; then
             echo "::error::失敗またはキャンセルしたチェックがあります: $(echo $failed | tr '\n' ' ')"
