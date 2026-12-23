@@ -57,6 +57,32 @@ MyAppAiApiIssuanceTable:
 - キーは`${identifier}#YYYY-MM-DD`（UTC日付）で構成する。日付が変わるたびに新しいカウンタになる
 - `ttlSeconds`の既定値（25時間）は、単純な24時間ではなく1時間の余裕を持たせている。TTLによる削除はDynamoDB側でベストエフォート（数分〜数時間の遅延がある）のため、日付境界をまたいだタイミングでのカウンタ削除漏れによる誤判定を避けるため
 
+## 短い窓の試行回数を制限する（総当たりの防止）
+
+「1日」ではなく、数分の窓の試行回数を制限したいときは、`windowSeconds`を指定する。例は、謎解きの答えの総当たりの防止（machiasobi#564）である。
+
+```js
+const { incrementAndCheckDailyLimit, secondsUntilNextWindow } = require("./dailyRateLimit.js");
+
+const ok = await incrementAndCheckDailyLimit({
+  ddb, UpdateItemCommand, tableName, keyAttribute: "pk",
+  identifier: `try#${userId}#${questionId}`,
+  limit: 10,
+  windowSeconds: 300, // 5分の固定の窓
+});
+if (!ok) {
+  const minutes = Math.ceil(secondsUntilNextWindow(300) / 60);
+  throw new Error(`あと約${minutes}分したら、また答えられる`); // 429で返す
+}
+// ここまで通ったら、答えを確かめる
+```
+
+- **答えを確かめる前に数える**。確かめたあとに数えると、上限を超えたあとの正解が通ってしまい、総当たりを防げない。上限を超えたら、正解でも断る
+- 正解と不正解の両方を数える。数え分けると、数えない側から、手がかりが漏れる
+- キーは`${identifier}#w<秒>#<窓の番号>`になる。窓は固定で、境目で数え直しになる（滑る窓ではない）。境目をまたぐと、最大で上限の2倍まで通る。この余裕を許せる用途に使う
+- `ttlSeconds`の既定は、窓の長さに1時間を足した値である。窓より短い値を指定しても、窓の長さへ引き上げる（数え漏れを防ぐため）
+- 窓の指定は、日次の上限と同じ表を使える。接頭辞を分けて、数え方を混ぜない
+
 ## 認証なしの公開APIをIP単位で制限する
 
 認証の無いエンドポイントは、識別子を送信元IPにして制限できる（dev-standards#1406）。`dailyRateLimit.js`の薄いラッパーを使う。`incrementAndCheckDailyLimit`のシグネチャは変わらない。
