@@ -50,6 +50,33 @@ const result = (perspective, status, evidence) => ({ perspective, status, eviden
 /** `with:`のキーがtrueか（`enable_x: true`） */
 const isEnabled = (yaml, key) => new RegExp(`^\\s*${key}:\\s*["']?true["']?\\s*$`, "m").test(yaml || "");
 
+/**
+ * backend/ 以外の構成のバックエンドを、手がかりから探す（#1934）。
+ * Lambda の定義（CloudFormation・SAM）か、serverless.yml があれば、その相対パスを返す。無ければ null。
+ * 判定できないときに「対象外」と言い切らず、人が確認する観点（要確認）にするための手がかり
+ */
+function findOtherBackendHint(root) {
+  const lambdaPattern = /AWS::(?:Lambda::Function|Serverless::Function)/;
+  for (const name of ["serverless.yml", "serverless.yaml"]) {
+    if (fs.existsSync(path.join(root, name))) return name;
+  }
+  for (const dir of ["infra", "cdk", "cloudformation", "iac", "deploy", "."]) {
+    const full = path.join(root, dir);
+    let entries = [];
+    try {
+      entries = fs.readdirSync(full, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (!entry.isFile() || !/\.(?:ya?ml|json)$/.test(entry.name)) continue;
+      const rel = dir === "." ? entry.name : `${dir}/${entry.name}`;
+      if (lambdaPattern.test(readIfExists(path.join(root, rel)) || "")) return rel;
+    }
+  }
+  return null;
+}
+
 function audit(root) {
   const read = (rel) => readIfExists(path.join(root, rel));
   const exists = (rel) => fs.existsSync(path.join(root, rel));
@@ -57,6 +84,7 @@ function audit(root) {
   const cd = readYaml(path.join(root, ".github/workflows/cd.yml"));
   const codeql = readYaml(path.join(root, ".github/workflows/codeql.yml"));
   const hasBackend = exists("backend");
+  const otherBackendHint = hasBackend ? null : findOtherBackendHint(root);
   const frontendDir = exists("frontend") ? "frontend" : ".";
   const eslintConfigs = ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts"]
     .flatMap((name) => [path.join(frontendDir, name), name])
@@ -101,7 +129,9 @@ function audit(root) {
   results.push(
     hasBackend
       ? result("バックエンドAPIを持つ場合のテスト", STATUS.CHECK, "backend/ がある。CIのバックエンドのカバレッジ閾値の設定と実行を確認する")
-      : result("バックエンドAPIを持つ場合のテスト", STATUS.NA, "backend/ が無い")
+      : otherBackendHint
+        ? result("バックエンドAPIを持つ場合のテスト", STATUS.CHECK, `backend/ は無いが、${otherBackendHint} に Lambda の定義がある（backend/ 以外の構成）。バックエンドのテストと、CIのカバレッジ閾値を確認する`)
+        : result("バックエンドAPIを持つ場合のテスト", STATUS.NA, "backend/ も、Lambda の定義も無い")
   );
   results.push(
     !hasBackend
@@ -216,7 +246,9 @@ function audit(root) {
   results.push(
     hasBackend
       ? result("運用監視", STATUS.CHECK, "backend/ がある。CloudWatch Alarm等の通知の仕組みを確認する")
-      : result("運用監視", STATUS.NA, "backend/ が無い")
+      : otherBackendHint
+        ? result("運用監視", STATUS.CHECK, `backend/ は無いが、${otherBackendHint} に Lambda の定義がある（backend/ 以外の構成）。CloudWatch Alarm等の通知の仕組みを確認する`)
+        : result("運用監視", STATUS.NA, "backend/ も、Lambda の定義も無い")
   );
 
   return results;

@@ -228,3 +228,25 @@ test("fetchRunJobs: 失敗時は、トークンを含めずにエラーにする
     return true;
   });
 });
+
+test("backend/が無くても、Lambdaの定義があれば、バックエンド系の観点は対象外にならない（#1934）", () => {
+  const lambda = "Resources:\n  Fn:\n    Type: AWS::Lambda::Function\n";
+  for (const [rel, body] of [["infra/api.yml", lambda], ["template.yaml", "Resources:\n  Fn:\n    Type: AWS::Serverless::Function\n"], ["serverless.yml", "service: x\n"]]) {
+    withRepo({ ...FULL_REPO, [rel]: body }, (root) => {
+      const out = audit(root);
+      for (const perspective of ["バックエンドAPIを持つ場合のテスト", "運用監視"]) {
+        const r = find(out, perspective);
+        assert.equal(r.status, STATUS.CHECK, `${rel}: ${perspective}`);
+        assert.match(r.evidence, new RegExp(rel.replace(".", "\\.")));
+      }
+    });
+  }
+});
+
+test("backend/も、Lambdaの定義も無ければ、バックエンド系の観点は対象外のまま", () => {
+  withRepo({ ...FULL_REPO, "infra/site.yml": "Resources:\n  Bucket:\n    Type: AWS::S3::Bucket\n" }, (root) => {
+    const out = audit(root);
+    assert.equal(find(out, "バックエンドAPIを持つ場合のテスト").status, STATUS.NA);
+    assert.equal(find(out, "運用監視").status, STATUS.NA);
+  });
+});
