@@ -1,3 +1,10 @@
+## [2.223.1](https://github.com/bamiyanapp/dev-standards/compare/v2.223.0...v2.223.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** 承認起点のマージにも、コードスキャンの確認を入れる ([#1970](https://github.com/bamiyanapp/dev-standards/issues/1970)) ([b9756cf](https://github.com/bamiyanapp/dev-standards/commit/b9756cfccd18c00e94b2c2551bd76d9bde6af3ae)), closes [#1961](https://github.com/bamiyanapp/dev-standards/issues/1961)
+
 # [2.223.0](https://github.com/bamiyanapp/dev-standards/compare/v2.222.1...v2.223.0) (2026-12-23)
 
 
