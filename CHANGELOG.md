@@ -1,3 +1,10 @@
+# [2.223.0](https://github.com/bamiyanapp/dev-standards/compare/v2.222.1...v2.223.0) (2026-12-23)
+
+
+### Features
+
+* **ci:** 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる ([#1967](https://github.com/bamiyanapp/dev-standards/issues/1967)) ([2054035](https://github.com/bamiyanapp/dev-standards/commit/20540355881ba72126700dacc615fdc0f980a9fc)), closes [#1961](https://github.com/bamiyanapp/dev-standards/issues/1961)
+
 ## [2.222.1](https://github.com/bamiyanapp/dev-standards/compare/v2.222.0...v2.222.1) (2026-12-23)
 
 
