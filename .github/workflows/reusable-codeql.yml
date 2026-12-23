@@ -6,10 +6,13 @@ name: Reusable CodeQL
 #   トリガーでの定期実行が公式に推奨されている。schedule トリガーは呼び出し元
 #   （参照側の.github/workflows/codeql.yml）の`on:`に設定する必要があり、
 #   workflow_call先のこのファイル自体では設定できない
-# - reusable-ci.ymlのmergeジョブ（squash merge実行）に組み込むと、CodeQLの実行時間が
-#   PRのマージ可否に直結してしまう。CodeQLを必須チェックにするかどうかは各参照側
-#   リポジトリのブランチ保護設定（Required status checks）側の責務とし、この
-#   ワークフロー自体はマージ処理に関与しない
+# - reusable-ci.ymlのmergeジョブ（squash merge実行）に、CodeQLの完了待ちを組み込むと、
+#   CodeQLの実行時間が、マージの時刻に影響する。そのため、CodeQLの解析は、CIとは
+#   別のworkflowのままにする。ただし、重大度の高い新しい指摘が残ったまま自動マージ
+#   されることを防ぐため（#1961）、mergeジョブは、マージの直前に、CodeQLの結果
+#   （check run）を読み、止める結果があれば、マージしない。CodeQLを使っていない
+#   リポジトリは、待たない。より強い防ぎ方（ルールセットで必須にする）は、各参照側
+#   リポジトリの設定の責務である。このworkflow自体は、マージ処理に関与しない
 
 on:
   workflow_call:

@@ -38,6 +38,7 @@ runs:
           const { mergePrWithRetry, deleteBranchIgnoringNotFound } = require(
             "${{ github.action_path }}/../lib/mergePrWithRetry.js"
           );
+          const { checkCodeScanning } = require("${{ github.action_path }}/../lib/codeScanningGate.js");
 
           const prNumber = context.payload.pull_request.number;
           const branchName = context.payload.pull_request.head.ref;
@@ -60,6 +61,18 @@ runs:
           if (currentPr.state !== "open") {
             console.log(`PR #${prNumber} is no longer open (state: ${currentPr.state}). Skipping merge.`);
             return;
+          }
+
+          // issue #1961。コードスキャン（CodeQL）が、止める結果を出している間は、マージしない。
+          // CodeQLを使っていないリポジトリは、待たずに通る。詳細は lib/codeScanningGate.js
+          const gate = await checkCodeScanning({ github, context, sha: expectedHeadSha });
+          console.log(gate.message);
+          if (!gate.allow) {
+            core.setFailed(gate.message);
+            return;
+          }
+          if (gate.state === "unavailable" || gate.state === "result-missing") {
+            core.warning(gate.message);
           }
 
           console.log(`Attempting to merge PR #${prNumber}`);
