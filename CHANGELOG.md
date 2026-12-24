@@ -1,3 +1,10 @@
+# [2.226.0](https://github.com/bamiyanapp/dev-standards/compare/v2.225.1...v2.226.0) (2026-12-24)
+
+
+### Features
+
+* **workflows:** [@claude](https://github.com/claude) メンションに応答する reusable workflow を追加する（[#1978](https://github.com/bamiyanapp/dev-standards/issues/1978)） ([#1985](https://github.com/bamiyanapp/dev-standards/issues/1985)) ([41f8d3e](https://github.com/bamiyanapp/dev-standards/commit/41f8d3e76d32b5447c1cedfb17f37a0c4b2bad0c))
+
 ## [2.225.1](https://github.com/bamiyanapp/dev-standards/compare/v2.225.0...v2.225.1) (2026-12-24)
 
 
