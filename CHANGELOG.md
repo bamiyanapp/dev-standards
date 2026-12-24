@@ -1,3 +1,10 @@
+## [2.248.3](https://github.com/bamiyanapp/dev-standards/compare/v2.248.2...v2.248.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **claude-pickup:** 自動着手のPRのCIが承認待ちで止まる不具合と、権限不足の405の差分を適用する（[#1876](https://github.com/bamiyanapp/dev-standards/issues/1876)・[#2136](https://github.com/bamiyanapp/dev-standards/issues/2136)） ([#2153](https://github.com/bamiyanapp/dev-standards/issues/2153)) ([9a4a659](https://github.com/bamiyanapp/dev-standards/commit/9a4a65990962bb60bfe25eb7331cc85bfb5df60d))
+
 ## [2.248.2](https://github.com/bamiyanapp/dev-standards/compare/v2.248.1...v2.248.2) (2026-12-24)
 
 
