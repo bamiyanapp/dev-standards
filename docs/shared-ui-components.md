@@ -164,6 +164,8 @@ ErrorBoundaryの`renderFallback`と同型である（Camp-Stock#582）。
 QRコードは、参照側で`qrcode.react`の`QRCodeSVG`へ`shareUrl`を渡す。
 差し替え前は、クラス名をdaisyUI用に書き換えたローカルコピーを持つ方式だった。
 実例はCamp-Stock `frontend/src/components/ShareButton.jsx`である（issue #393）。
+
+TypeScriptから使うときは、型定義（`ShareButton.d.ts`）を、`ShareButton.jsx`と同じ名前でsymlinkする。型定義があれば、`renderModal`等の使わないpropsは、渡さなくてよい（#1927）。
 特定のCSSフレームワークのクラスを固定する共有部品には制約がある。
 異なるフレームワークの消費者に同時対応できないという制約である。
 そのため、この種の部品を追加・変更する際は注意する。
