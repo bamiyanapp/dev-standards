@@ -1,3 +1,10 @@
+# [2.230.0](https://github.com/bamiyanapp/dev-standards/compare/v2.229.0...v2.230.0) (2026-12-24)
+
+
+### Features
+
+* **workflows:** ラベルを付けたイシューへ、自動で着手し、PRまで作る ([#2006](https://github.com/bamiyanapp/dev-standards/issues/2006)) ([7fa1b98](https://github.com/bamiyanapp/dev-standards/commit/7fa1b985c223d47af9398458309d1e1361136fd6)), closes [#2005](https://github.com/bamiyanapp/dev-standards/issues/2005)
+
 # [2.229.0](https://github.com/bamiyanapp/dev-standards/compare/v2.228.0...v2.229.0) (2026-12-24)
 
 
