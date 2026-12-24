@@ -64,6 +64,7 @@ Issues → Labels → New label で、次の3つを作る。
 | `claude-repick.yml` | 待機したイシューを、毎時、拾い直す |
 
 `@vX.Y.Z`は、dev-standardsのリリースのタグである。Renovateが、更新のPRを出す。
+[イシューのテンプレート](../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)を参照する。
 Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、次の入力を足す。
 
 ```yaml

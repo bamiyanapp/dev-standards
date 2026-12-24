@@ -17,7 +17,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 4. PRが作られると、イシューに紐づく。CIが通れば、既存の仕組みでマージされる
 5. 判断が要る点があれば、イシューに質問が書かれ、`needs-human`が付く
 
-完了条件が曖昧なイシューに、ラベルを付けない。未完成のまま着手すると、的外れな作業になる。
+完了条件が曖昧なイシューに、ラベルを付けない。未完成のまま着手すると、的外れな作業になる。書き方の型は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)にある。
 ラベルを付けたあとの実行の様子は、リポジトリのActionsタブで、`Claude Pickup`を開くと見られる。
 
 ## 状態とラベル
