@@ -1,0 +1,24 @@
+name: Actions Log Scan
+
+# issue #1959。dev-standards自身の実行ログに、秘密情報・識別子の形の値が出ていないかを、手動で点検する。
+# 結果は、Job Summaryに出る（件数と位置だけ。値は出ない）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs_per_workflow:
+        description: "ワークフローごとに調べる、直近の成功した実行の本数（1〜5）"
+        type: string
+        default: "1"
+
+permissions: {}
+
+jobs:
+  scan:
+    name: "実行ログの点検"
+    permissions:
+      actions: read
+    uses: ./.github/workflows/reusable-actions-log-scan.yml
+    with:
+      self_ref: ${{ github.sha }}
+      runs_per_workflow: ${{ inputs.runs_per_workflow }}
