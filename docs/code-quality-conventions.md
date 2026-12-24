@@ -83,7 +83,7 @@ shock-labのoxlintからの移行（約3,000行、エラー9件）で当たっ�
 | 指摘 | 対処 |
 |---|---|
 | `sonarjs/pseudo-random` | 見た目の演出等、セキュリティと無関係な`Math.random()`は、`// eslint-disable-next-line sonarjs/pseudo-random`と理由コメントで許可する。式が複数行にまたがるときは、`Math.random()`がある行の直前へ置く。行がずれると、元の指摘と「未使用のdisable」警告が両方出る。`--max-warnings 0`では失敗する |
-| `sonarjs/no-fixed-wait-in-tests` | Playwrightの`page.waitForTimeout`を使わない。`expect.poll`・`toBeVisible`等の、観測できる条件を待つ。canvasの描画が進んだことは、`canvas.toDataURL()`が初期フレームから変わるまで`expect.poll`で待てる |
+| `sonarjs/no-fixed-wait-in-tests` | Playwrightの`page.waitForTimeout`を使わない。`expect.poll`・`toBeVisible`等の、観測できる条件を待つ。canvasの描画が進んだことは、`canvas.toDataURL()`が初期フレームから変わるまで`expect.poll`で待てる。開閉などの動きの終わりを待つ方法は、[`test-strategy.md`](test-strategy.md)にある |
 | `max-lines`（300行） | 500行級のコンポーネントは、純粋な描画関数・スタイル定義・状態判定を別モジュールへ切り出す。同じPRでは挙動を変えない（純粋なコード移動に限る） |
 
 **その他**

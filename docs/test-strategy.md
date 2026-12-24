@@ -100,6 +100,22 @@
 - テストは、1回ごとに、テーブルを作り、終わったら消す。他のテストとの共有は、しない
 - 数か所に絞る。条件付き書き込み、TTL、GSIのように、偽物では見えないものを選ぶ
 
+## E2Eで、アニメーションの終わりを待つ
+
+メニューの開閉の途中で入力欄に触れると、`overflow: hidden`の枠の中身が上へずれることがある。固定の待ち（`waitForTimeout`）は、`sonarjs/no-fixed-wait-in-tests`が禁じている。次の書き方で、動きの終わりを待つ。
+
+```js
+await page.evaluate(async () => {
+  // 2フレーム待ち、クリックで始まる動きが登録されてから調べる
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await Promise.all(document.getAnimations().map((a) => a.finished));
+});
+```
+
+- 対象は、CSSのアニメーション・トランジションと、Web Animations APIである。`requestAnimationFrame`で自作した動きは待てない
+- 無限に繰り返す動き（読み込み中の表示など）が画面にあると、終わらない。`document`の代わりに、対象の要素の`getAnimations({ subtree: true })`を使う
+- 途中で取り消された動きは、`finished`が失敗になる。取り消しが起きる画面では、`Promise.all`を`Promise.allSettled`にする
+
 ## 関連
 
 - CIの仕様: [`cicd-pipeline-specification.md`](cicd-pipeline-specification.md)

@@ -96,6 +96,7 @@
 - [`traffic-source-measurement-pattern.md`](docs/traffic-source-measurement-pattern.md): 個人と結びつけず集計だけで見る、流入経路計測パターン
 - [`error-message-catalog-pattern.md`](docs/error-message-catalog-pattern.md): エラーメッセージ一覧の文書パターン。出どころごとの表（ステータス・文言・原因・対応）と、文言の書き方・更新の手順
 - [`ops-monitoring-pattern.md`](docs/ops-monitoring-pattern.md): 運用監視（サイレント障害検知）パターン。CloudWatch Alarm→SNS→運用監視専用LINE Bot（`shared/lambda/opsAlertNotifier.js`）。アプリ側で捕まえたエラーの管理者通知（`shared/lambda/adminAlertNotifier.js`）
+- [`ops-health-check-pattern.md`](docs/ops-health-check-pattern.md): 定期の健康チェックを作るパターン。全アラームの名前と状態の表示・0件と取得失敗の検知・疑似の異常による通知の確認
 - [`ops-test-flag-pattern.md`](docs/ops-test-flag-pattern.md): 本番でのテスト用フラグの外し忘れを検知するパターン。既定オフ・常時の表示・健康チェックとIssue通知・オンとオフ両方のE2E・切り替え手順
 - [`client-error-reporting-pattern.md`](docs/client-error-reporting-pattern.md)がある。フロントエンドError Boundary＋サーバーサイドロギング構成である。`shared/ui/ErrorBoundary.jsx`・`shared/lambda/clientErrorReporting.js`を使う
 - [`blue-green-stage-pattern.md`](docs/blue-green-stage-pattern.md): S3+CloudFrontによるブルーグリーン（stable/canary）デプロイパターンである。CloudFront Functions重み付けルーティング・カナリア直列化・自動昇格を使う。DynamoDBスキーマ互換性も組み合わせる
@@ -110,7 +111,7 @@
 - [`security-checks-default-on.md`](docs/security-checks-default-on.md): セキュリティ検査を既定で有効にし、外すなら理由つきopt-outとする方針と警告の仕組み
 - [`authorization-test-pattern.md`](docs/authorization-test-pattern.md): 他人のデータを読めないこと（認可の漏れ）を確かめるテストの型とレビューの観点（#1616）
 - [`repository-security-settings.md`](docs/repository-security-settings.md): GitHubリポジトリのセキュリティ設定の基準とSECURITY.mdの雛形（#1618）
-- [`test-strategy.md`](docs/test-strategy.md): テスト戦略と、CIのテストジョブの対応。構成ごとの動くジョブ・スキップされる条件（`packages`指定時の`package-test`など）
+- [`test-strategy.md`](docs/test-strategy.md): テスト戦略と、CIのテストジョブの対応。構成ごとの動くジョブ・スキップされる条件（`packages`指定時の`package-test`など）。E2Eでのアニメーションの待ち方
 - [`e2e-coverage-pattern.md`](docs/e2e-coverage-pattern.md): PlaywrightのE2Eテストのカバレッジ収集パターン（`monocart-reporter`）
 - [`python-coverage-threshold-pattern.md`](docs/python-coverage-threshold-pattern.md): Pythonのカバレッジ閾値を、参照側のCIで判定する書き方（`pytest --cov-fail-under`。#1934）
 - [`symlink-shared-commonjs.md`](docs/symlink-shared-commonjs.md): symlink共有のCommonJSを、`--preserve-symlinks`環境で使うときの注意（#1297）
