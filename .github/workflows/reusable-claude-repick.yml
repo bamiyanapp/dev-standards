@@ -34,7 +34,7 @@ on:
       daily_limit:
         description: "1日（日本時間）に着手する件数の上限。reusable-claude-pickup.yml の daily_limit と同じ値にする"
         type: string
-        default: "10"
+        default: "100"
     secrets:
       BOT_TOKEN:
         description: "ラベルの付け直しに使うPAT（repo権限）。GITHUB_TOKENでは、workflowが起動しない"
