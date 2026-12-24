@@ -97,6 +97,40 @@ afterEach(() => {
 
 ## 不安定なテストのリトライと可視化
 
-`createViteConfig`は、CIでだけ失敗したテストを最大2回リトライする（`test.retry`）。ローカルは0回のままにして、不安定さに気づけるようにする（[#1743](https://github.com/bamiyanapp/dev-standards/issues/1743)）。
+本節は、Vite以外（Pythonなど）のテストにも適用する標準である（[#1743](https://github.com/bamiyanapp/dev-standards/issues/1743)）。
 
-リトライは応急処置であり、原因の解消の代わりにしない。リトライで通ったテストが出たら、原因調査のissueを起票する。テストのスキップ・無効化で緑にすることは禁止する。一覧表示は、VitestのJSONレポートを `scripts/flaky-test-summary.js` へ渡すとJob Summaryへ出る。reusable-ciへの組み込みは別途扱う。
+- **CIでだけリトライする**: 失敗したテストを、CIでだけ最大2回までやり直す。ローカルは0回のままにして、不安定さに気づけるようにする
+- **応急処置として扱う**: リトライは、本物の競合状態や、まれに起きる不具合を隠す。原因の解消の代わりにしない
+- **原因を調べる**: リトライで通ったテストが出たら、原因調査のissueを起票する
+- **スキップ・無効化は禁止する**: テストを飛ばして緑にしない
+
+### Vitest
+
+`createViteConfig`を使うアプリは、設定済みである。使わない場合は、`test.retry`を書く。
+
+```ts
+// vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    retry: process.env.CI ? 2 : 0,
+  },
+})
+```
+
+リトライで通ったテストの一覧は、VitestのJSONレポートを`scripts/flaky-test-summary.js`へ渡すと、Job Summaryへ出る。reusable-ciへの組み込みは別途扱う。
+
+### Python（pytest）
+
+`pytest-rerunfailures`を開発用の依存に加え、CIで実行するコマンドにだけ`--reruns`を付ける。
+
+```bash
+# CI。-rRで、やり直したテストを結果の末尾に一覧で出す
+pytest --reruns 2 -rR
+
+# ローカル（リトライしない）
+pytest
+```
+
+`--reruns`を`pytest.ini`や`pyproject.toml`の`addopts`に書かない。ローカルでもリトライが有効になるためである。
