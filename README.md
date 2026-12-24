@@ -131,32 +131,57 @@
 
 本リポジトリを参照している各アプリの一覧。参照方法・適用状況等の技術的な登録簿は[`docs/consumer-repositories.md`](docs/consumer-repositories.md)を参照する。
 
-**新しい参照側アプリが増えた場合は、[`site/apps.json`](site/apps.json)に追記し、`npm run generate:apps`を実行してこの一覧・ハブページ（後述）を再生成すること**。手動でこの表を直接編集しても、CIの同期チェック（`scripts/check-apps-sync.test.js`）が次のコミットで検知して失敗する。
+**新しい参照側アプリが増えた場合は、[`site/apps.json`](site/apps.json)に用途（`category`）を付けて追記すること**。次に`npm run fetch:apps`を実行し、概要とアイコンを引用する。続けて`npm run generate:apps`を実行し、この一覧・ハブページ（後述）を再生成する。どちらの結果もコミットする。用途の名前は、同ファイルの`categories`で変える。手動でこの表を直接編集しても、CIの同期チェック（`scripts/check-apps-sync.test.js`）が次のコミットで検知して失敗する。
 
 <!-- apps-table:start -->
+### 子供向け
+
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
-| karuta（カルタ読み上げアプリ） | [bamiyanapp.github.io/karuta/](https://bamiyanapp.github.io/karuta/) | [bamiyanapp/karuta](https://github.com/bamiyanapp/karuta) |
-| Camp-Stock（キャンプ道具管理アプリ） | 🔒 [d2mfi7ve53o8zl.cloudfront.net](https://d2mfi7ve53o8zl.cloudfront.net/) | [bamiyanapp/Camp-Stock](https://github.com/bamiyanapp/Camp-Stock) |
-| examination（小学校の受験対策ナレッジベース） | 🔒 [d3b80dryg4uis7.cloudfront.net](https://d3b80dryg4uis7.cloudfront.net/) | [bamiyanapp/examination](https://github.com/bamiyanapp/examination) |
-| uchi-stock（家庭用品の在庫管理アプリ） | [bamiyanapp.github.io/uchi-stock/](https://bamiyanapp.github.io/uchi-stock/) | [bamiyanapp/uchi-stock](https://github.com/bamiyanapp/uchi-stock) |
-| kingyo（金魚すくい体験アプリ） | [dmuxvf1bg8ldn.cloudfront.net](https://dmuxvf1bg8ldn.cloudfront.net/) | [uchi-stock/kingyo](https://github.com/uchi-stock/kingyo) |
-| Electric-Chair-Arena（電気イスゲームAI対戦） | [bamiyanapp.github.io/Electric-Chair-Arena/](https://bamiyanapp.github.io/Electric-Chair-Arena/) | [bamiyanapp/Electric-Chair-Arena](https://github.com/bamiyanapp/Electric-Chair-Arena) |
-| hanko-master-kentei（ハンコ捺印の作法をテーマにした風刺Webアプリ） | [bamiyanapp.github.io/hanko-master-kentei/](https://bamiyanapp.github.io/hanko-master-kentei/) | [bamiyanapp/hanko-master-kentei](https://github.com/bamiyanapp/hanko-master-kentei) |
-| shock-lab（車両サスペンション物理シミュレータ） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
-| opinion-map（イベントの意見を匿名で集め、AIで整理する地図） | [dq63ds5qh9abj.cloudfront.net](https://dq63ds5qh9abj.cloudfront.net/) | [uchi-stock/opinion-map](https://github.com/uchi-stock/opinion-map) |
-| bird-finder（とりのめ） | [uchi-stock.github.io/bird-finder/](https://uchi-stock.github.io/bird-finder/) | [uchi-stock/bird-finder](https://github.com/uchi-stock/bird-finder) |
-| machiasobi（仙川の歴史を歩いて解く没入型謎解きアプリ） | [d5i46j27t5ydl.cloudfront.net](https://d5i46j27t5ydl.cloudfront.net/) | [uchi-stock/machiasobi](https://github.com/uchi-stock/machiasobi) |
-| suku2park（すくすくぱーくのサイト） | [bamiyanapp.github.io/suku2park/](https://bamiyanapp.github.io/suku2park/) | [bamiyanapp/suku2park](https://github.com/bamiyanapp/suku2park) |
-| Mass_Controller_frontend（混雑状況と人数予測の表示） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
-| toio-Racing-Lab（toio自律走行AIの開発・学習・競技プラットフォーム） | [d30ikm157go1ne.cloudfront.net](https://d30ikm157go1ne.cloudfront.net/) | [uchi-stock/toio-Racing-Lab](https://github.com/uchi-stock/toio-Racing-Lab) |
+| karuta（`かるた読み上げアプリ`） | [d2o6qgma31ysgl.cloudfront.net](https://d2o6qgma31ysgl.cloudfront.net/) | [bamiyanapp/karuta](https://github.com/bamiyanapp/karuta) |
+| kingyo（`金魚掬いアプリ`） | [dmuxvf1bg8ldn.cloudfront.net](https://dmuxvf1bg8ldn.cloudfront.net/) | [uchi-stock/kingyo](https://github.com/uchi-stock/kingyo) |
 
-- **Camp-Stock**: cd.yml実行時にCloudFormation/SAMのスタック出力からCloudFrontドメインを動的に取得する構成である。そのため、コードの静的確認だけでは固定URLを特定できない。Google OAuthログインで保護されている（許可リスト等は無く、Googleアカウントを持つ人であれば誰でもログインしフルアクセスの利用者になれる点に留意）。
-- **examination**: CloudFront配信で、現時点で確認できた実際のドメイン。スタックを削除・再作成しない限り変わらない想定だが、Google OAuthログインで保護された家族限定利用。
+### 暮らしの実用
+
+| アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
+|---|---|---|
+| Camp-Stock（`キャンプ道具を管理する`） | 🔒 [d2mfi7ve53o8zl.cloudfront.net](https://d2mfi7ve53o8zl.cloudfront.net/) | [bamiyanapp/Camp-Stock](https://github.com/bamiyanapp/Camp-Stock) |
+| uchi-stock（`うちストック`） | [bamiyanapp.github.io/uchi-stock/](https://bamiyanapp.github.io/uchi-stock/) | [bamiyanapp/uchi-stock](https://github.com/bamiyanapp/uchi-stock) |
+| opinion-map（`意見の違いを、対話のきっかけに。`） | [dq63ds5qh9abj.cloudfront.net](https://dq63ds5qh9abj.cloudfront.net/) | [uchi-stock/opinion-map](https://github.com/uchi-stock/opinion-map) |
+| suku2park（`すくすくぱーくのサイト`） | [bamiyanapp.github.io/suku2park/](https://bamiyanapp.github.io/suku2park/) | [bamiyanapp/suku2park](https://github.com/bamiyanapp/suku2park) |
+| Mass_Controller_frontend（混雑状況と人数予測の表示） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
+
+### ゲーム・遊び
+
+| アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
+|---|---|---|
+| Electric-Chair-Arena（`電気イスゲームのルールを実装し、戦績データを蓄積しながらAIプレイヤーの育成・対戦・ランキング評価を行う研究プロジェクト。`） | [bamiyanapp.github.io/Electric-Chair-Arena/](https://bamiyanapp.github.io/Electric-Chair-Arena/) | [bamiyanapp/Electric-Chair-Arena](https://github.com/bamiyanapp/Electric-Chair-Arena) |
+| hanko-master-kentei（`その捺印、失礼です。`） | [bamiyanapp.github.io/hanko-master-kentei/](https://bamiyanapp.github.io/hanko-master-kentei/) | [bamiyanapp/hanko-master-kentei](https://github.com/bamiyanapp/hanko-master-kentei) |
+| bird-finder（`鳥の鳴き声・外見・行動・季節・場所から野鳥を識別するアプリ「とりのめ」`） | [uchi-stock.github.io/bird-finder/](https://uchi-stock.github.io/bird-finder/) | [uchi-stock/bird-finder](https://github.com/uchi-stock/bird-finder) |
+| machiasobi（`街を歩き、人と話し、地域とつながる参加型コミュニケーションゲームプラットフォーム`） | [d5i46j27t5ydl.cloudfront.net](https://d5i46j27t5ydl.cloudfront.net/) | [uchi-stock/machiasobi](https://github.com/uchi-stock/machiasobi) |
+
+### 学習
+
+| アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
+|---|---|---|
+| examination（`小学校受験対策`） | 🔒 [d3b80dryg4uis7.cloudfront.net](https://d3b80dryg4uis7.cloudfront.net/) | [bamiyanapp/examination](https://github.com/bamiyanapp/examination) |
+
+### 技術・AI
+
+| アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
+|---|---|---|
+| shock-lab（`自動車のサスペンションチューニングをシミュレーションする`） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
+| toio-Racing-Lab（`AIドライバーを自分で育て、シミュレーターから実機へ。`） | [d30ikm157go1ne.cloudfront.net](https://d30ikm157go1ne.cloudfront.net/) | [uchi-stock/toio-Racing-Lab](https://github.com/uchi-stock/toio-Racing-Lab) |
+
+### 注記
+
+- **karuta**: 公開URLはCloudFrontのドメインで、旧URLのhttps://bamiyanapp.github.io/karuta/は新URLへの案内ページ。
 - **kingyo**: CloudFormationのスタック出力から動的に取得したドメイン。ログイン機構は無く全員共通ランキングを扱う仕様のため、一般公開の入り口として案内して問題ない。
+- **Camp-Stock**: cd.yml実行時にCloudFormation/SAMのスタック出力からCloudFrontドメインを動的に取得する構成である。そのため、コードの静的確認だけでは固定URLを特定できない。Google OAuthログインで保護されている（許可リスト等は無く、Googleアカウントを持つ人であれば誰でもログインしフルアクセスの利用者になれる点に留意）。
 - **opinion-map**: 参加者はログイン不要で投稿できる。管理画面（/admin）だけ、管理者の一覧に載ったGoogleアカウントでログインする。公開URLはCloudFrontのドメインで、deploy workflowで作成したスタックから得た。
-- **machiasobi**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/machiasobi/はここへ転送する。運営画面（スタッフのみ）はLINEログイン。
 - **suku2park**: 元のWordPressサイトはhttps://suku2park.jp/で、GitHub Pagesはそのコピー。
+- **machiasobi**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/machiasobi/はここへ転送する。運営画面（スタッフのみ）はLINEログイン。
+- **examination**: CloudFront配信で、現時点で確認できた実際のドメイン。スタックを削除・再作成しない限り変わらない想定だが、Google OAuthログインで保護された家族限定利用。
 - **toio-Racing-Lab**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。
 
 ハブページ（[bamiyanapp.github.io/dev-standards](https://bamiyanapp.github.io/dev-standards/)）からも同じ一覧・各アプリへのリダイレクト用ショートカット（`/go/<id>/`）にアクセスできる。

@@ -1,0 +1,88 @@
+{
+  "apps": {
+    "karuta": {
+      "description": "かるた読み上げアプリ",
+      "descriptionSource": "github",
+      "icon": "karuta.png",
+      "iconSource": "https://d2o6qgma31ysgl.cloudfront.net/favicon.png"
+    },
+    "camp-stock": {
+      "description": "キャンプ道具を管理する",
+      "descriptionSource": "github",
+      "icon": "camp-stock.png",
+      "iconSource": "https://d2mfi7ve53o8zl.cloudfront.net/apple-touch-icon.png"
+    },
+    "examination": {
+      "description": "小学校受験対策",
+      "descriptionSource": "github",
+      "icon": "examination.png",
+      "iconSource": "https://d3b80dryg4uis7.cloudfront.net/apple-touch-icon.png"
+    },
+    "uchi-stock": {
+      "description": "うちストック",
+      "descriptionSource": "github",
+      "icon": "uchi-stock.png",
+      "iconSource": "https://bamiyanapp.github.io/uchi-stock/apple-touch-icon.png"
+    },
+    "kingyo": {
+      "description": "金魚掬いアプリ",
+      "descriptionSource": "github",
+      "icon": "kingyo.png",
+      "iconSource": "https://dmuxvf1bg8ldn.cloudfront.net/apple-touch-icon.png"
+    },
+    "electric-chair-arena": {
+      "description": "電気イスゲームのルールを実装し、戦績データを蓄積しながらAIプレイヤーの育成・対戦・ランキング評価を行う研究プロジェクト。",
+      "descriptionSource": "github",
+      "icon": "electric-chair-arena.png",
+      "iconSource": "https://bamiyanapp.github.io/Electric-Chair-Arena/favicon.ico"
+    },
+    "hanko-master-kentei": {
+      "description": "その捺印、失礼です。",
+      "descriptionSource": "github",
+      "icon": "hanko-master-kentei.png",
+      "iconSource": "https://bamiyanapp.github.io/hanko-master-kentei/apple-touch-icon.png"
+    },
+    "shock-lab": {
+      "description": "自動車のサスペンションチューニングをシミュレーションする",
+      "descriptionSource": "github",
+      "icon": "shock-lab.png",
+      "iconSource": "https://bamiyanapp.github.io/shock-lab/apple-touch-icon.png"
+    },
+    "opinion-map": {
+      "description": "意見の違いを、対話のきっかけに。",
+      "descriptionSource": "github",
+      "icon": "opinion-map.png",
+      "iconSource": "https://dq63ds5qh9abj.cloudfront.net/apple-touch-icon.png"
+    },
+    "bird-finder": {
+      "description": "鳥の鳴き声・外見・行動・季節・場所から野鳥を識別するアプリ「とりのめ」",
+      "descriptionSource": "github",
+      "icon": "bird-finder.png",
+      "iconSource": "https://uchi-stock.github.io/bird-finder/apple-touch-icon.png"
+    },
+    "machiasobi": {
+      "description": "街を歩き、人と話し、地域とつながる参加型コミュニケーションゲームプラットフォーム",
+      "descriptionSource": "github",
+      "icon": "machiasobi.png",
+      "iconSource": "https://d5i46j27t5ydl.cloudfront.net/img/app/apple-touch-icon.png"
+    },
+    "suku2park": {
+      "description": "すくすくぱーくのサイト",
+      "descriptionSource": "github",
+      "icon": null,
+      "iconSource": null
+    },
+    "mass-controller-frontend": {
+      "description": null,
+      "descriptionSource": "manual",
+      "icon": "mass-controller-frontend.png",
+      "iconSource": "https://bamiyanapp.github.io/Mass_Controller_frontend/logo192.png"
+    },
+    "toio-racing-lab": {
+      "description": "AIドライバーを自分で育て、シミュレーターから実機へ。",
+      "descriptionSource": "github",
+      "icon": "toio-racing-lab.png",
+      "iconSource": "https://d30ikm157go1ne.cloudfront.net/icons/apple-touch-icon.png"
+    }
+  }
+}

@@ -1,17 +1,41 @@
 {
+  "categories": [
+    {
+      "id": "kids",
+      "name": "子供向け"
+    },
+    {
+      "id": "life",
+      "name": "暮らしの実用"
+    },
+    {
+      "id": "game",
+      "name": "ゲーム・遊び"
+    },
+    {
+      "id": "study",
+      "name": "学習"
+    },
+    {
+      "id": "tech",
+      "name": "技術・AI"
+    }
+  ],
   "apps": [
     {
       "id": "karuta",
       "name": "karuta",
+      "category": "kids",
       "description": "カルタ読み上げアプリ",
-      "url": "https://bamiyanapp.github.io/karuta/",
+      "url": "https://d2o6qgma31ysgl.cloudfront.net/",
       "repoUrl": "https://github.com/bamiyanapp/karuta",
       "loginRequired": false,
-      "note": null
+      "note": "公開URLはCloudFrontのドメインで、旧URLのhttps://bamiyanapp.github.io/karuta/は新URLへの案内ページ。"
     },
     {
       "id": "camp-stock",
       "name": "Camp-Stock",
+      "category": "life",
       "description": "キャンプ道具管理アプリ",
       "url": "https://d2mfi7ve53o8zl.cloudfront.net/",
       "repoUrl": "https://github.com/bamiyanapp/Camp-Stock",
@@ -21,6 +45,7 @@
     {
       "id": "examination",
       "name": "examination",
+      "category": "study",
       "description": "小学校の受験対策ナレッジベース",
       "url": "https://d3b80dryg4uis7.cloudfront.net/",
       "repoUrl": "https://github.com/bamiyanapp/examination",
@@ -30,6 +55,7 @@
     {
       "id": "uchi-stock",
       "name": "uchi-stock",
+      "category": "life",
       "description": "家庭用品の在庫管理アプリ",
       "url": "https://bamiyanapp.github.io/uchi-stock/",
       "repoUrl": "https://github.com/bamiyanapp/uchi-stock",
@@ -39,6 +65,7 @@
     {
       "id": "kingyo",
       "name": "kingyo",
+      "category": "kids",
       "description": "金魚すくい体験アプリ",
       "url": "https://dmuxvf1bg8ldn.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/kingyo",
@@ -48,6 +75,7 @@
     {
       "id": "electric-chair-arena",
       "name": "Electric-Chair-Arena",
+      "category": "game",
       "description": "電気イスゲームAI対戦",
       "url": "https://bamiyanapp.github.io/Electric-Chair-Arena/",
       "repoUrl": "https://github.com/bamiyanapp/Electric-Chair-Arena",
@@ -57,6 +85,7 @@
     {
       "id": "hanko-master-kentei",
       "name": "hanko-master-kentei",
+      "category": "game",
       "description": "ハンコ捺印の作法をテーマにした風刺Webアプリ",
       "url": "https://bamiyanapp.github.io/hanko-master-kentei/",
       "repoUrl": "https://github.com/bamiyanapp/hanko-master-kentei",
@@ -66,6 +95,7 @@
     {
       "id": "shock-lab",
       "name": "shock-lab",
+      "category": "tech",
       "description": "車両サスペンション物理シミュレータ",
       "url": "https://bamiyanapp.github.io/shock-lab/",
       "repoUrl": "https://github.com/bamiyanapp/shock-lab",
@@ -75,6 +105,7 @@
     {
       "id": "opinion-map",
       "name": "opinion-map",
+      "category": "life",
       "description": "イベントの意見を匿名で集め、AIで整理する地図",
       "url": "https://dq63ds5qh9abj.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/opinion-map",
@@ -84,6 +115,7 @@
     {
       "id": "bird-finder",
       "name": "bird-finder",
+      "category": "game",
       "description": "とりのめ",
       "url": "https://uchi-stock.github.io/bird-finder/",
       "repoUrl": "https://github.com/uchi-stock/bird-finder",
@@ -93,6 +125,7 @@
     {
       "id": "machiasobi",
       "name": "machiasobi",
+      "category": "game",
       "description": "仙川の歴史を歩いて解く没入型謎解きアプリ",
       "url": "https://d5i46j27t5ydl.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/machiasobi",
@@ -102,6 +135,7 @@
     {
       "id": "suku2park",
       "name": "suku2park",
+      "category": "life",
       "description": "すくすくぱーくのサイト",
       "url": "https://bamiyanapp.github.io/suku2park/",
       "repoUrl": "https://github.com/bamiyanapp/suku2park",
@@ -111,6 +145,7 @@
     {
       "id": "mass-controller-frontend",
       "name": "Mass_Controller_frontend",
+      "category": "life",
       "description": "混雑状況と人数予測の表示",
       "url": "https://bamiyanapp.github.io/Mass_Controller_frontend/",
       "repoUrl": "https://github.com/bamiyanapp/Mass_Controller_frontend",
@@ -120,6 +155,7 @@
     {
       "id": "toio-racing-lab",
       "name": "toio-Racing-Lab",
+      "category": "tech",
       "description": "toio自律走行AIの開発・学習・競技プラットフォーム",
       "url": "https://d30ikm157go1ne.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/toio-Racing-Lab",
