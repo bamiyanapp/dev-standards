@@ -150,8 +150,8 @@ flowchart TD
 | --- | --- |
 | 自動マージの判定（#1870）・テスト失敗の集約（#1919の案A） | 適用済み |
 | 認証・認可の変更で止める（#2180） | 適用済み。漏れは#2201で直す |
-| 許可リスト | `bamiyanapp`・`renovate[bot]`・`github-actions[bot]` |
-| 許可リストへの`claude[bot]`の追加（#2180） | **未適用**。それまで、自動着手のPRは、すべて人の確認が残る |
+| 許可リスト | `bamiyanapp`・`renovate[bot]`・`github-actions[bot]`・`claude[bot]` |
+| 許可リストへの`claude[bot]`の追加（#2180） | 適用済み。自動着手のPRは、CIが成功すると、自動でマージされる。`risk: high`・workflow・インフラ・認証の変更は、人の確認を残す |
 | 適用リスクの判定（summary・gating・auto_close） | すべて有効 |
 | コードオーナーの承認 | 必須。対象は[`.github/CODEOWNERS`](../.github/CODEOWNERS)のパス |
 | 承認の必須人数 | 0人 |
