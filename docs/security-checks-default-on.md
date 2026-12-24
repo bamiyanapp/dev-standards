@@ -34,6 +34,16 @@
 
 理由が空の場合は、無効として警告する。
 
+## workflowの構文の検査（`workflow-syntax-check`）
+
+zizmorは、YAMLとして読めないworkflowを、飛ばして、成功にする。
+文法の誤りがあるworkflowは、マージ後に、ジョブが1つも起動せず失敗し、ログも残らない（[#1930](https://github.com/bamiyanapp/dev-standards/issues/1930)）。
+例は、`run:`の`echo "テンプレート: OK"`のコロンである。
+このため、`reusable-ci.yml`に、別のjob`workflow-syntax-check`を足した。
+参照側の`.github/workflows/*.yml`と、composite action（`.github/actions/**/action.yml`）を、YAMLとして読む。
+読めないファイルがあれば、ファイルと行を示して、失敗にする。
+数秒で終わるため、既定で有効である。無効にするときは、`enable_workflow_syntax_check: false`を指定する。
+
 ## workflowの脆弱性検査の失敗モード
 
 `enable_workflow_security_check`は、既定では警告だけを出す。
