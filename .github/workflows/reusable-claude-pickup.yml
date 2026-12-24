@@ -49,6 +49,18 @@ on:
         description: "Claudeの作業のjobの時間の上限（分）"
         type: number
         default: 30
+      node_version:
+        description: "検査の前に用意するNode.jsのバージョン。空なら、用意しない"
+        type: string
+        default: ""
+      setup_command:
+        description: "検査の準備のコマンド（例: npm ci）。Claudeを動かす前に実行する。秘密情報は渡さない"
+        type: string
+        default: ""
+      check_tools:
+        description: "Claudeに許可する検査のコマンド（カンマ区切り。例: Bash(npx --no-install textlint:*),Bash(node --test:*)）。二重引用符は使わない"
+        type: string
+        default: ""
     secrets:
       ANTHROPIC_API_KEY:
         description: "Anthropic APIキー。CLAUDE_CODE_OAUTH_TOKENとどちらか1つ"
@@ -143,6 +155,18 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Node.jsを用意する
+        if: inputs.node_version != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: 検査の準備をする
+        if: inputs.setup_command != ''
+        env:
+          SETUP_COMMAND: ${{ inputs.setup_command }}
+        run: bash -ceu "$SETUP_COMMAND"
+
       - name: Claude Codeを実行
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         with:
@@ -152,9 +176,9 @@ jobs:
           # PRは、作れる（gh pr create）。承認・マージ・クローズは、許可せず、拒否のリストにも入れる（二重の歯止め）
           claude_args: >-
             --max-turns ${{ inputs.max_turns }}
-            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*)"
+            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
-            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。実行していない検査（textlintなど）を、実行したと書かない。実行できない検査は、CIで確認すると書く。応答は、日本語で行う。"
+            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
 
   finish:
     name: "後片付け"
