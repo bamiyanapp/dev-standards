@@ -8,6 +8,8 @@ const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 
 const GUIDE_URL = "https://github.com/bamiyanapp/dev-standards/blob/main/docs/bot-token-setup.md";
+// このworkflowを持つOrganization。別のOrganizationからの呼び出しには、secrets: inheritが効かない（issue #2169）
+const HOME_OWNER = "bamiyanapp";
 const REPAIRED = new Set(["created", "fixed"]);
 
 // 複数行の文面を、1つのアノテーションにする
@@ -16,9 +18,17 @@ function annotate(level, message) {
   console.log(`::${level}::${escaped}`);
 }
 
+// 呼び出し側が別のOrganizationのときだけ、secrets: inheritを原因の候補に挙げる。
+// GITHUB_REPOSITORY_OWNERは、再利用workflowの中でも、呼び出し側のリポジトリの持ち主になる
+function describeInheritCause(owner) {
+  if (!owner || owner === HOME_OWNER) return "";
+  return `原因の候補: 別のOrganization（${owner}）から呼び出しているため、ci.ymlの「secrets: inherit」では渡りません。「secrets:」の下に「BOT_TOKEN: \${{ secrets.BOT_TOKEN }}」と、名前を指定して渡してください。`;
+}
+
 function warnIfTokenMissing(env = process.env) {
   if (env.HAS_BOT_TOKEN !== "false") return;
-  annotate("warning", `BOT_TOKENが使えません。ドリフトの自動修復・自動マージ後の連鎖・拾い直しが、動きません。確かめ方と対処: ${GUIDE_URL}`);
+  const cause = describeInheritCause(env.GITHUB_REPOSITORY_OWNER);
+  annotate("warning", `BOT_TOKENが使えません。ドリフトの自動修復・自動マージ後の連鎖・拾い直しが、動きません。${cause}確かめ方と対処: ${GUIDE_URL}`);
 }
 
 // 後段のステップと同じ条件（git status --porcelain）で、作業ツリーの変更を調べる。
