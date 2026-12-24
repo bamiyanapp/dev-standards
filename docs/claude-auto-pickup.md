@@ -27,7 +27,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 | 依頼済み | `ready-for-auto` | 付けた瞬間に、着手の判定が走る |
 | 作業中 | `auto-running` | 着手時に付け、`ready-for-auto`を外す（二重着手を防ぐ） |
 | 完了 | なし | PRが作られた。`auto-running`を外す。PRの`Closes #N`で、マージ時にイシューが閉じる |
-| 要判断 | `needs-human` | PRが作られなかった。または、PRのCIが失敗したままである。`auto-running`を外し、理由をコメントする |
+| 要判断 | `needs-human` | PRが作られなかった。または、PRのCIの失敗が、自動で直らなかった。`auto-running`を外し、理由をコメントする |
 | 待機 | `ready-for-auto`のまま | 依存先が開いている、他に作業中、上限に達した、のどれかである。理由をコメントする |
 
 ラベルの意味は、リポジトリのLabelsのページで、説明文として読める。
@@ -51,7 +51,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 
 ## 守ること
 
-- Claudeに許可する`gh`のコマンドは、PRの作成・表示・コメントと、CIの実行の一覧・待機・表示だけである
+- Claudeに許可する`gh`のコマンドは、PRの作成・表示・コメントと、CIの実行の一覧・表示だけである
 - `gh pr merge`・`gh pr review`・`gh pr close`・`gh issue close`は、許可せず、拒否のリストにも入れている
 - 承認とマージは、既存の仕組み（CIの自動マージと、人の承認）に任せる
 - workflow・インフラ・認証の変更は、既存の仕組みで、人の承認が要る
@@ -92,27 +92,27 @@ jobs:
 | `label` | 着手の合図のラベル | `ready-for-auto` |
 | `daily_limit` | 1日（日本時間）に着手する件数の上限 | `100` |
 | `model` | Claudeのモデル。空なら、指定しない（Opusは、Sonnetより利用枠を多く使う） | `claude-opus-5-6` |
-| `max_turns` | 1件の作業で進めるターンの上限（CIの完了を見届けて直す分を含む）。[超えたとき](#ターンの上限を超えたとき)は、失敗にしない | `100`（[#2135](https://github.com/bamiyanapp/dev-standards/issues/2135)のパッチの適用後。それまでは`50`） |
-| `timeout_minutes` | 作業のjobの時間の上限（分。CIの完了を待つ時間を含む） | `45` |
+| `max_turns` | 1件の作業で進めるターンの上限（PRを作るまでの分）。[超えたとき](#ターンの上限を超えたとき)は、失敗にしない | `100`（[#2135](https://github.com/bamiyanapp/dev-standards/issues/2135)のパッチの適用後。それまでは`50`） |
+| `timeout_minutes` | 作業のjobの時間の上限（分。CIの完了は、待たない） | `45` |
 | `node_version` | 検査の前に用意するNode.jsのバージョン | 空（用意しない） |
 | `setup_command` | 検査の準備のコマンド。例: `npm ci` | 空（実行しない） |
 | `check_tools` | Claudeに許可する検査のコマンド（カンマ区切り） | 空（許可しない） |
 | `repick_workflow` | 着手が終わるたびに起動する、拾い直しのworkflow。空なら、起動しない | `claude-repick.yml` |
+| `watch_workflow` | CIの失敗を直す、見届けのworkflow。リポジトリに無ければ、失敗を`needs-human`に回す（[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)のパッチの適用後） | `claude-pr-watch.yml` |
 | `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする。**まだ使えない**（[#2093](https://github.com/bamiyanapp/dev-standards/issues/2093)のパッチの適用待ち） | `true`（適用後） |
 
-## CIの完了まで見届ける
+## CIの失敗は、別の作業で直す
 
-PRを作って終わりにしない。同じ実行の中で、そのブランチのCIの完了まで見届け、失敗したら直す（[#2077](https://github.com/bamiyanapp/dev-standards/issues/2077)）。
+着手の作業は、PRを作ると終わる。CIの完了は、待たない（[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)のパッチの適用後。それまでは、同じ作業の中で待つ）。
+CIが失敗すると、見届けのworkflow（[`claude-pr-watch.md`](claude-pr-watch.md)）が、新しい短い作業を起動して直す。
 
-1. PRを作ったら、`gh run list --branch`でCIの実行を探す
-2. `gh run watch --exit-status`で、完了まで待つ。1回10分までで、終わっていなければ繰り返す
-3. 失敗したら、`gh run view --log-failed`で原因を読み、直して、同じブランチへpushする
-4. 直すのは2回までである。直らないときは、`gh pr comment`で、失敗の内容と、直せなかった理由を書いて終わる
-5. テストのスキップ・無効化で、通してはならない
+1. CIの完了のイベントで、起動する
+2. 失敗があれば、Claudeが、ログを読んで直し、同じブランチへpushする。PR1本につき、2回までである
+3. 直らないときは、PRと元のイシューに、`needs-human`と理由を付けて止まる
 
-- 後片付けのジョブは、CIが失敗したままのPRを見つけると、`needs-human`を付けて、理由をコメントする
+- 着手と直しは、合わせて同時に1件である。直しも、1日の上限に数える
+- 見届けのworkflowが無いリポジトリでは、CIの失敗は、自動で直らない。[入れ方](claude-pr-watch.md#参照側への入れ方)に沿って、入れておく
 - 直したあとのCIが、承認待ちで止まることがある。対処は、[CIが承認待ちで止まったとき](claude-auto-pickup-setup.md#ciが承認待ちで止まったとき)を参照する
-- CIを待つ時間と、直すターンも、上限（`timeout_minutes`・`max_turns`）に含まれる
 - マージの後のCD（配信）の失敗は、範囲外である。[#2058](https://github.com/bamiyanapp/dev-standards/issues/2058)で扱う
 
 ## ターンの上限を超えたとき
@@ -217,4 +217,4 @@ jobs:
 - 一度に待機できる数に、上限はない
 - 日次の件数は、リポジトリのイベントを、本日の開始までさかのぼって数える（最大1000件）
 - Claudeのトークンは、workflowファイルをpushできない。差分をパッチで残す（[扱い方](claude-auto-pickup-workflow-issues.md)）
-- CIの失敗を直すのは、同じ実行の中で、2回までである。実行が終わったあとに落ちたPRは、人か別の依頼で直す
+- CIの失敗を自動で直すのは、PR1本につき2回までである。見届けのworkflowが無いリポジトリでは、直さない
