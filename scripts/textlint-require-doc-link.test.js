@@ -18,7 +18,7 @@ function run(children, filePath) {
     Syntax: { Document: "Document", Code: "Code", Link: "Link" },
     RuleError,
     report: (node, error) => reports.push(error.message),
-    getSource: (node) => `\`${node.value}\``,
+    getSource: (node) => node.raw ?? `\`${node.value}\``,
     getFilePath: () => filePath,
   };
   rule(context).Document({ type: "Document", children });
@@ -52,4 +52,13 @@ test("リンク済み・CLAUDE.md・README.md・実在しないパスは報告�
 
 test("ファイルパスが取れない場合は何も報告しない", () => {
   assert.deepEqual(run([code("target.md")], undefined), []);
+});
+
+test("二重バックティックのコード書式参照も報告する", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "require-doc-link-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "target.md"), "# target\n");
+  const reports = run([{ type: "Code", value: "target.md", raw: "``target.md``" }], path.join(dir, "source.md"));
+  assert.equal(reports.length, 1);
+  assert.match(reports[0], /"target\.md" は実在するドキュメント/);
 });

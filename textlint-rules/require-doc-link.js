@@ -53,7 +53,9 @@ module.exports = function (context) {
       function checkCode(n) {
         if (!n) return;
         if (n.type === Syntax.Code && !linkedCodeNodes.has(n)) {
-          const text = getSource(n).replace(/^`|`$/g, "");
+          // 二重バックティック（``docs/x.md``）でも検知できるよう、連続する
+          // バックティックと前後の空白を取り除く
+          const text = getSource(n).replace(/^`+|`+$/g, "").trim();
           const basename = path.basename(text);
           const looksLikeDocPath =
             /^[\w./-]+\.md$/.test(text) && !EXCLUDED_BASENAMES.has(basename);
