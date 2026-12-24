@@ -199,6 +199,7 @@ APIで読める設定と、読めない設定がある。権限に依存する�
 読める設定は、`consumer-ci-health`が定期的に確認し、不足を警告として出す（失敗にはしない）。
 対象は、次のとおりである（[#1658](https://github.com/bamiyanapp/dev-standards/issues/1658)）。
 Secret scanning・Push protection・非公開の脆弱性報告・Actionsの既定権限・Dependabot alerts・ルールセット・`SECURITY.md`の有無を見る。
+必須チェックに、報告されない名前が残っていないかも見る（[`consumer-repositories.md`](consumer-repositories.md)「必須チェック名の不一致の定期検知」）。
 Dependabot alertsを意図的に無効にする場合は、参照側の`.github/security-settings-opt-out.json`へ、理由を書く。
 
 ```json

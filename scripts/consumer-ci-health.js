@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { listConsumerRepositories } = require("./consumer-repositories");
+const { checkRequiredChecks, renderRequiredChecks } = require("./consumer-required-checks");
 
 // issue #1546。startup_failureは、壊れたworkflow自身では検知できない。
 // 1件も起動しないため、参照側へ監視を入れても導入漏れが起きる。
@@ -173,12 +174,16 @@ async function main() {
   for (const repo of repos) results.push(await checkRepo(repo, opts));
   const settings = [];
   for (const repo of repos) settings.push(await checkRepoSettings(repo, opts));
+  const requiredChecks = [];
+  for (const repo of repos) requiredChecks.push(await checkRequiredChecks(repo, opts));
   const rendered = render(results);
-  const hasSettingsFindings = settings.some((r) => r.findings.length > 0);
+  // 必須チェックの不一致も、ルールセットの設定の問題なので、設定の警告に含める（#2099）
+  const hasSettingsFindings = [...settings, ...requiredChecks].some((r) => r.findings.length > 0);
   const markdown =
     renderTrigger({ hasStartupFailure: rendered.hasFindings, hasSettingsFindings }) +
     rendered.markdown +
-    renderSettings(settings);
+    renderSettings(settings) +
+    renderRequiredChecks(requiredChecks);
   const hasFindings = rendered.hasFindings || hasSettingsFindings;
   console.log(markdown);
   if (process.env.GITHUB_OUTPUT) {
