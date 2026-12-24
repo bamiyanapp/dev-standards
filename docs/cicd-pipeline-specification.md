@@ -406,8 +406,8 @@ GitHub 上で以下を確認する。
 
 ## 5. 承認・マージについて
 
-Renovate が作成する submodule 更新 PR も、通常の PR と同様に人間による承認・マージが必要な運用とする（CI 自動マージ機構がある場合はそれに従う）。
-Claude Code がこの PR を承認・マージしてはならない。
+安全な更新は、CIの成功後に、Renovateが承認なしでマージする。メジャー更新は、人が承認する。Claude Codeは、どのPRも承認・マージしてはならない。
+対象の範囲・待ち日数・限界・止め方は、[`renovate-automerge.md`](renovate-automerge.md)を参照する。
 
 ## 6. reusable workflow参照のバージョン固定
 
