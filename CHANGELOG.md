@@ -1,3 +1,10 @@
+# [2.247.0](https://github.com/bamiyanapp/dev-standards/compare/v2.246.0...v2.247.0) (2026-12-24)
+
+
+### Features
+
+* **skills:** operation-modes の協業モードの質問を、フォームで聞く形にそろえる ([#2129](https://github.com/bamiyanapp/dev-standards/issues/2129)) ([55c6465](https://github.com/bamiyanapp/dev-standards/commit/55c646585978c8c22bc21405326dc13f04f26468))
+
 # [2.246.0](https://github.com/bamiyanapp/dev-standards/compare/v2.245.0...v2.246.0) (2026-12-24)
 
 
