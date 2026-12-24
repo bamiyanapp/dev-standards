@@ -1,0 +1,29 @@
+# 自動着手のPR（claude/issue-*）を、CIが正常になるまで見届け、失敗したら直す（#2154）。
+# 中身は、共通workflow（reusable-claude-pr-watch.yml）である。CIの完了のイベントで起動する。
+# 認証情報（CLAUDE_CODE_OAUTH_TOKEN）が未登録のときは、直さず、人の判断（needs-human）に回す。
+name: Claude PR Watch
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] 同じリポジトリのPRだけを対象にする（共通版が、フォークを除く）
+    workflows: ["CI (PR)", "Consumer Check", "CodeQL"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+  checks: read
+  id-token: write
+
+jobs:
+  watch:
+    uses: ./.github/workflows/reusable-claude-pr-watch.yml
+    with:
+      self_ref: ${{ github.sha }}
+      node_version: "26"
+      setup_command: npm ci
+      check_tools: Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
