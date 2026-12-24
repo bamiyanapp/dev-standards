@@ -1,3 +1,10 @@
+# [2.233.0](https://github.com/bamiyanapp/dev-standards/compare/v2.232.0...v2.233.0) (2026-12-24)
+
+
+### Features
+
+* **shared/ui:** ShareButton.jsxに型定義（ShareButton.d.ts）を置く ([#2029](https://github.com/bamiyanapp/dev-standards/issues/2029)) ([62b6d7e](https://github.com/bamiyanapp/dev-standards/commit/62b6d7edbd10761e2ecd770de8fc24d2fa88bfdc)), closes [#1927](https://github.com/bamiyanapp/dev-standards/issues/1927) [#1878](https://github.com/bamiyanapp/dev-standards/issues/1878)
+
 # [2.232.0](https://github.com/bamiyanapp/dev-standards/compare/v2.231.0...v2.232.0) (2026-12-24)
 
 
