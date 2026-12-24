@@ -208,6 +208,7 @@ with:
 | `integration_test_dynamodb_local_image` | DynamoDB Localのイメージ（公開ECRの固定タグ） | `"public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2"` |
 | `enable_secret_scan` | PR差分に誤ってコミットされた認証情報を検知する（`secret-scan` job） | `false` |
 | `enable_workflow_security_check` | workflow・composite actionの脆弱性をzizmorで検査する（`workflow-security-check` job。警告のみ。SHA固定の指摘は対象外） | `false` |
+| `enable_workflow_syntax_check` | workflowとcomposite actionが、YAMLとして読めるかを確かめる（`workflow-syntax-check` job。読めなければ失敗にする。文法の誤りがあるworkflowは、ジョブが1つも起動せず失敗する。zizmorは、読めないファイルを飛ばす） | `true` |
 | `enable_iac_check` | serverless.ymlのIaCをcheckovで検査する（`iac-check` job。`self_ref`も必要。IAMの過剰・S3の公開・HTTPS未強制に絞る） | `false` |
 | `iac_check_files` | 上記の検査対象（カンマ区切り） | `serverless.yml` |
 | `iac_check_mode` | `warn`は警告のみ、`fail`は指摘で失敗 | `warn` |

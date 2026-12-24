@@ -363,6 +363,16 @@ on:
           導入時は`warn`で始め、指摘を直してから`fail`へ切り替える。新たな指摘を、増やさないための設定である。
         type: string
         default: "warn"
+      enable_workflow_syntax_check:
+        description: >-
+          参照側の`.github/workflows/*.yml`と、composite action（`.github/actions/**/action.yml`）が、
+          YAMLとして読めるかを確かめる`workflow-syntax-check` jobを実行するかどうか
+          （bamiyanapp/dev-standards#1930）。読めないファイルがあれば、失敗にする。
+          文法の誤りがあるworkflowは、ジョブを1つも起動せず、ログも残らず失敗する。
+          zizmor（`enable_workflow_security_check`）は、読めないファイルを飛ばして、成功にしてしまう。
+          軽い検査（数秒）のため、既定で有効にする。不要なら、falseにする
+        type: boolean
+        default: true
       enable_iac_check:
         description: >-
           serverless.ymlのIaC（resources・provider.iam.role.statements）を、checkovで静的に検査する
@@ -2841,6 +2851,69 @@ jobs:
               sys.exit(1)
           PY
 
+  workflow-syntax-check:
+    name: "静的 workflowの構文"
+    needs: commitlint
+    if: |
+      always() &&
+      inputs.enable_workflow_syntax_check &&
+      github.event_name == 'pull_request' &&
+      (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: チェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      # js-yamlだけを、作業ツリーの外へ入れる（参照側のpackage.jsonには触れない）
+      - name: js-yamlをインストールする
+        run: npm install --no-save --prefix /tmp/yaml-tools js-yaml@4
+      # 文法の誤り（例: run:の`echo "テンプレート: OK"`のコロン）があるworkflowは、マージ後に、ジョブを1つも起動せず失敗する。
+      # dev-standards自身のリポジトリを置かなくても動くよう、検査は、このstepの中に書く
+      - name: workflowとcomposite actionが、YAMLとして読めるか確かめる
+        env:
+          NODE_PATH: /tmp/yaml-tools/node_modules
+        run: |
+          node - <<'JS'
+          const fs = require("fs");
+          const path = require("path");
+          const yaml = require("js-yaml");
+          const files = [];
+          const workflows = ".github/workflows";
+          if (fs.existsSync(workflows)) {
+            for (const name of fs.readdirSync(workflows)) {
+              if (/\.ya?ml$/.test(name)) files.push(path.join(workflows, name));
+            }
+          }
+          const walk = (dir) => {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const p = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(p);
+              else if (/^action\.ya?ml$/.test(entry.name)) files.push(p);
+            }
+          };
+          if (fs.existsSync(".github/actions")) walk(".github/actions");
+          let bad = 0;
+          for (const file of files) {
+            try {
+              yaml.load(fs.readFileSync(file, "utf8"));
+            } catch (error) {
+              bad += 1;
+              const mark = error.mark || {};
+              const reason = String(error.reason || error.message).split("\n")[0];
+              console.log("::error file=" + file + ",line=" + ((mark.line || 0) + 1) + ",col=" + ((mark.column || 0) + 1) + "::YAMLとして読めません（マージ後に、ジョブが1つも起動せず失敗します）: " + reason);
+            }
+          }
+          const summary = files.length + "件のファイルを確認しました。読めないファイル: " + bad + "件";
+          console.log(summary);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## workflowの構文の検査\n\n" + summary + "\n");
+          process.exit(bad === 0 ? 0 : 1);
+          JS
+
   iac-check:
     name: "静的 IaC"
     needs: commitlint
@@ -4806,7 +4879,7 @@ jobs:
     # dev-standards#1919: テストjob（frontend-test・backend-test・package-test・frontend-e2e-test）と
     # commitlintも含める。含めないと、テストが失敗しても、このチェックは緑のままで、
     # 自動マージのjobだけが、理由の表示なくskipされ、レビュー待ちに見えた
-    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test]
+    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test, workflow-syntax-check]
     if: always() && inputs.enable_auto_merge && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
