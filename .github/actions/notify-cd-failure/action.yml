@@ -4,12 +4,18 @@ description: >-
   固定タイトルの未解決issueがあれば、失敗したrunの情報をコメントし、無ければ起票する
   （実行毎に新規issueを積み重ねない）。LINEのチャンネルアクセストークンと通知先ユーザーIDが
   両方指定されていれば、LINEにも送る。片方でも欠ければ、LINE通知だけをスキップする（失敗させない）。
-  CDの最後に、`if: failure()`と`needs`（CDの全ジョブ）を指定したjobで呼ぶ。`issues: write`が要る
+  CDの最後に、`if: failure()`と`needs`（CDの全ジョブ）を指定したjobで呼ぶ。`issues: write`が要る。
+  失敗した工程の名前と、直前に成功したrunのリンクを本文に書くには、`actions: read`も要る（無くても、通知は止めない）。
+  `status: success`で、`if: success()`のjobから呼ぶと、未解決のissueへ、成功に戻ったことをコメントする（起票も、自動のクローズも、しない。issue #2058）
 
 inputs:
   github-token:
     description: "issues: writeを持つGitHub token。"
     required: true
+  status:
+    description: "`failure`（既定）: 失敗を通知する。`success`: 未解決のissueがあれば、成功に戻ったことをコメントする（起票しない）。"
+    required: false
+    default: "failure"
   title:
     description: "通知issueのタイトル。同名のopen issueがあればコメントを追加し、無ければ起票する。"
     required: false
@@ -17,7 +23,7 @@ inputs:
   labels:
     description: "issue起票時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い、型・重要度ラベルを付ける。"
     required: false
-    default: '["bug", "priority: high"]'
+    default: '["bug", "priority: high", "cd-failure"]'
   line-channel-access-token:
     description: "運用監視専用LINE Botのチャンネルアクセストークン（任意）。"
     required: false
@@ -42,6 +48,7 @@ runs:
       env:
         INPUT_TITLE: ${{ inputs.title }}
         INPUT_LABELS: ${{ inputs.labels }}
+        INPUT_STATUS: ${{ inputs.status }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
@@ -52,9 +59,10 @@ runs:
             core,
             title: process.env.INPUT_TITLE,
             labels: JSON.parse(process.env.INPUT_LABELS),
+            status: process.env.INPUT_STATUS,
           });
     - name: LINEへ通知する
-      if: inputs.line-channel-access-token != '' && inputs.line-user-id != ''
+      if: inputs.status == 'failure' && inputs.line-channel-access-token != '' && inputs.line-user-id != ''
       shell: bash
       env:
         LINE_TOKEN: ${{ inputs.line-channel-access-token }}

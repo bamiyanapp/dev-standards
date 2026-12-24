@@ -598,24 +598,36 @@ backend/frontendのバージョンが不一致の場合（デプロイの部分�
 
 CDの失敗を、スマートフォンで気づける形で通知する（issue #1452）。固定タイトルの未解決issueがあればコメントし、無ければ起票する。実行のたびに新規issueを積み重ねない。同名のPRは、issueとして扱わない。
 
-CDの最後に、`if: failure()`のjobで呼ぶ。`needs`には、CDの全jobを指定する。`issues: write`が要る。
+CDの最後に、`if: failure()`のjobで呼ぶ。`needs`には、CDの全jobを指定する。`issues: write`が要る。失敗した工程の名前と、直前に成功したrunのリンクを本文に書くには、`actions: read`も要る（無くても、通知は止まらず、その2点だけが載らない）。成功に戻ったことも記録するときは、2つ目の例のjobを足す（[#2058](https://github.com/bamiyanapp/dev-standards/issues/2058)）。未解決のissueがあれば、そこへコメントする。起票はしない。issueを閉じるかは、人が決める。
 
 ```yaml
 notify-failure:
   if: failure()
   needs: [deploy-backend, deploy-frontend, smoke-test]
   runs-on: ubuntu-latest
-  permissions: { issues: write }
+  permissions: { issues: write, actions: read }
   steps:
     - uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@vX.Y.Z
       with: { github-token: "${{ secrets.GITHUB_TOKEN }}" }
 ```
 
+```yaml
+notify-recovered:
+  if: success()
+  needs: [deploy-backend, deploy-frontend, smoke-test]
+  runs-on: ubuntu-latest
+  permissions: { issues: write }
+  steps:
+    - uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@vX.Y.Z
+      with: { github-token: "${{ secrets.GITHUB_TOKEN }}", status: success }
+```
+
 | 入力 | 説明 | デフォルト |
 |---|---|---|
 | `github-token` | `issues: write`を持つGitHub token | （必須） |
+| `status` | `failure`（失敗を通知する）か、`success`（成功に戻ったことを、未解決のissueへコメントする） | `failure` |
 | `title` | 通知issueのタイトル。同名のopen issueがあればコメントを追加し、無ければ起票する | `CD失敗` |
-| `labels` | 起票時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い、型・重要度ラベルを付ける | `["bug", "priority: high"]` |
+| `labels` | 起票時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い、型・重要度ラベルを付ける | `["bug", "priority: high", "cd-failure"]` |
 | `line-channel-access-token` | 運用監視専用LINE Botのチャンネルアクセストークン（任意） | （空） |
 | `line-user-id` | LINEの通知先ユーザーID（任意） | （空） |
 
