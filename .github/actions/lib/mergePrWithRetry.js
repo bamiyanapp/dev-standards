@@ -82,7 +82,7 @@ async function mergePrWithRetry({
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
   const kind = tokenKind === "BOT_TOKEN" || tokenKind === "GITHUB_TOKEN" ? tokenKind : "不明";
-  console.log(`PR #${pullNumber} の自動マージに使うトークン: ${kind}${kind === "GITHUB_TOKEN" ? "（BOT_TOKENへのフォールバックではなく、GITHUB_TOKENです。マージ後のon: pushは起動しません）" : ""}`);
+  console.log(`PR #${pullNumber} の自動マージに使うトークン: ${kind}${kind === "GITHUB_TOKEN" ? "（BOT_TOKENが空のため、切り替えました。マージ後のon: pushは起動しません）" : ""}`);
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const { data } = await github.rest.pulls.merge({

@@ -1,3 +1,10 @@
+## [2.251.2](https://github.com/bamiyanapp/dev-standards/compare/v2.251.1...v2.251.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 自動マージのトークン切り替えのログ文言を直し、表示をテストで守る ([#2192](https://github.com/bamiyanapp/dev-standards/issues/2192)) ([4ffdc85](https://github.com/bamiyanapp/dev-standards/commit/4ffdc8584166fd3348441ad9f6a94308cd76aeed)), closes [#1698](https://github.com/bamiyanapp/dev-standards/issues/1698)
+
 ## [2.251.1](https://github.com/bamiyanapp/dev-standards/compare/v2.251.0...v2.251.1) (2026-12-24)
 
 
