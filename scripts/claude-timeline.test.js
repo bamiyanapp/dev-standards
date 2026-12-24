@@ -100,5 +100,6 @@ test("PRが無いとき、自動着手のブランチでないときは、何も
 test("コメントは、イシューの番号で、PRは、ブランチで探す", () => {
   const { reads } = run();
   assert.ok(reads.some((path) => path.startsWith("repos/o/r/issues/12/comments?")));
-  assert.ok(reads.some((path) => path.includes(`head=${encodeURIComponent(`o:${BRANCH}`)}`)));
+  const head = encodeURIComponent(`o:${BRANCH}`);
+  assert.ok(reads.some((path) => path.includes(`head=${head}`)));
 });
