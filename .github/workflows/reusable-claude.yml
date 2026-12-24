@@ -109,10 +109,13 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           trigger_phrase: ${{ inputs.trigger_phrase }}
-          # 費用の上限の目安と、守るルール（PRの承認・マージをしない）。リポジトリのCLAUDE.mdも、actionが読む
+          # 費用の上限の目安と、守るルール。リポジトリのCLAUDE.mdも、actionが読む。
+          # PRは、作れる（gh pr create）。承認・マージ・クローズは、許可せず、拒否のリストにも入れる（二重の歯止め）
           claude_args: >-
             --max-turns ${{ inputs.max_turns }}
-            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。PRの承認とマージは、しない。応答は、日本語で行う。"
+            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*)"
+            --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*)"
+            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。実装を頼まれたら、作業用ブランチに変更を積み、gh pr create でPRを作る。PRの承認とマージは、しない。応答は、日本語で行う。"
 
       # Claudeの実行が失敗したとき、原因（認証・利用上限・プランなど）を、Job Summaryに出す。
       # actionは、セキュリティのため、エラーの文面を隠す（「Claude encountered an error after 2s」だけが残る）。

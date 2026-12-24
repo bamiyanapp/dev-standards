@@ -96,6 +96,8 @@ jobs:
 - 権限は、呼び出し側のjobが与えたものだけである。上の例が、最小の組み合わせである
 - Claudeが作ったPRも、通常のCIと自動マージの判定を通る。手動確認のカテゴリ（workflow・インフラ・認証等）は、従来どおり手動に残る
 - Claudeは、PRの承認とマージをしない。共通版の指示に入れている（[`claude-workflow-philosophy.md`](claude-workflow-philosophy.md)）
+- Claudeに許可するコマンドは、`gh pr create`と`gh pr view`だけである。`gh pr merge`・`gh pr review`・`gh pr close`は、許可せず、拒否のリストにも入れている
+- 実装を頼むと、Claudeは、作業用ブランチへ変更を積み、PRを作る。承認とマージは、既存の仕組み（CIの自動マージと、人の承認）に任せる
 - コメント・PR本文・コードに、悪意のある指示が混ざる可能性がある。信頼できない人のPRで、`@claude`と書かない
 - 同じIssue・PRへの起動は、順に処理する。同時に走って、同じブランチを壊さない
 
