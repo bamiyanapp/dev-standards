@@ -143,7 +143,8 @@ PRを作って終わりにしない。同じ実行の中で、そのブランチ
 
 - Claudeは、コミットの前に、許可された検査を動かし、通ってからpushする
 - 許可するのは、`check_tools`に書いた決まったコマンドだけである。任意のシェルは、許可しない
-- `check_tools`の書き方の例: `Bash(npx --no-install textlint:*),Bash(node --test:*)`。二重引用符は使わない
+- `check_tools`の書き方の例: `Bash(npm run lint:text:*),Bash(node --test:*)`。二重引用符は使わない
+- 設定が要る検査は、設定を含めた`npm run`のコマンドで許可する（[書き方](claude-auto-pickup-setup.md#4-呼び出しworkflowを置く)）
 - `Skill`は、常に許可する。`verifier`・`code-review`などのSkillに従える
 - 準備のコマンドには、認証情報を渡さない。Claudeを動かす前に、同じjobで実行する
 - 許可がない検査は、実行できない。そのときは、PRの本文に、CIで確認すると書かせる
