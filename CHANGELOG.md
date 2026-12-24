@@ -1,3 +1,10 @@
+## [2.250.1](https://github.com/bamiyanapp/dev-standards/compare/v2.250.0...v2.250.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** concurrencyのqueueの誤検知を除き、E2Eの同時実行を全体で抑えるパッチと説明を追加 ([#2161](https://github.com/bamiyanapp/dev-standards/issues/2161)) ([f150a94](https://github.com/bamiyanapp/dev-standards/commit/f150a9454f5457885b72b04ee9554e019aefb61d)), closes [#2112](https://github.com/bamiyanapp/dev-standards/issues/2112)
+
 # [2.250.0](https://github.com/bamiyanapp/dev-standards/compare/v2.249.0...v2.250.0) (2026-12-24)
 
 
