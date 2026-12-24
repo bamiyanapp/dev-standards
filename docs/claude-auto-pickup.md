@@ -2,6 +2,7 @@
 
 ラベル`ready-for-auto`を付けると、Claudeが自動で着手し、PRの作成まで進める（[#2005](https://github.com/bamiyanapp/dev-standards/issues/2005)）。
 スマホでラベルを付けるだけで、始まる。
+構成・ラベルの状態・1件の流れは、[図](claude-auto-pickup-architecture.md)にまとめてある。
 
 共通workflowは、`reusable-claude-pickup.yml`である。
 `@claude`のコメントで頼む方法は、[`claude-code-github-actions.md`](claude-code-github-actions.md)を参照する。

@@ -1,0 +1,116 @@
+# イシュー自動消化の構成と流れ（図）
+
+[`claude-auto-pickup.md`](claude-auto-pickup.md)の仕組みを、図にまとめる。文章での説明は、そちらを参照する。
+導入の手順は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md)にある。カリキュラム上の位置づけは、[`ai-driven-app-phase6-auto-pickup.md`](ai-driven-app-phase6-auto-pickup.md)にある。
+
+## 構成
+
+参照側のリポジトリには、薄い入口のworkflowを3つ置く。中身は、dev-standardsの共通workflowである。
+GitHub Actionsは、リポジトリ自身のgitの中のworkflowだけを読む。このため、入口のファイルは、参照側ごとに置く。
+
+<!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
+
+```mermaid
+flowchart TD
+    subgraph U["利用者（スマホのブラウザ）"]
+        L["イシューにラベルを付ける<br/>（ready-for-auto）"]
+        M["PRの承認・マージ<br/>（workflowを変えるPRだけ）"]
+    end
+    subgraph P["参照側リポジトリ"]
+        C1["claude-pickup.yml<br/>ラベルで起動<br/>Secret: CLAUDE_CODE_OAUTH_TOKEN"]
+        C2["claude-repick.yml<br/>毎時17分に起動<br/>Secret: BOT_TOKEN"]
+        C3["claude.yml<br/>@claude で起動"]
+    end
+    subgraph D["dev-standards（共通）"]
+        R1["reusable-claude-pickup.yml<br/>判定・実行・後始末"]
+        R2["reusable-claude-repick.yml<br/>待機分を付け直す"]
+        R3["reusable-claude.yml<br/>@claude に応答する"]
+    end
+    A["claude-code-action<br/>Claudeが実装し、PRを作る"]
+    CI["CI → 自動マージ"]
+    L --> C1
+    C1 -->|uses| R1
+    C2 -->|uses| R2
+    C3 -->|uses| R3
+    R1 --> A
+    R3 --> A
+    R2 -->|"BOT_TOKENで付け直す"| L
+    A --> CI
+    CI -.-> M
+```
+
+</details>
+<!-- jscpd:ignore-end -->
+
+![構成図 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-1.png)
+
+- 利用者の作業は、ラベルを付けることと、workflowを変えるPRの承認・マージである
+- Secretsは、参照側に登録する。`CLAUDE_CODE_OAUTH_TOKEN`は着手に、`BOT_TOKEN`は拾い直しに使う
+- 通常のPRは、CIが通れば、自動でマージされる。workflowを変えるPRは、人の承認とマージが要る
+
+## ラベルの状態
+
+イシューの状態は、ラベルで表す。着手すると、`ready-for-auto`が`auto-running`に変わる。
+
+<!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
+
+```mermaid
+stateDiagram-v2
+    state "待機<br/>ready-for-auto" as W
+    state "作業中<br/>auto-running" as A
+    state "PR作成" as P
+    state "要判断<br/>needs-human" as H
+    [*] --> W: ラベルを付ける
+    W --> A: 条件を満たす
+    W --> W: 他が作業中・上限<br/>毎時、拾い直す
+    A --> P: Claudeが実装してPRを作る
+    A --> H: 90分以内にPRが無い
+    P --> [*]: CIが通り、マージされ、イシューが閉じる
+    H --> W: 答えて、ラベルを付け直す
+```
+
+</details>
+<!-- jscpd:ignore-end -->
+
+![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png)
+
+- 待機のまま残るのは、他のイシューを作業中のときと、1日の上限に達したときである。毎時、重要度の高い順に、1件ずつ拾い直す
+- 要判断（`needs-human`）は、PRが作られなかったときに付く。コメントの質問に答えて、ラベルを付け直す
+
+## 1件の流れ
+
+ラベルを付けてから、イシューが閉じるまでの流れである。
+
+<!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
+
+```mermaid
+sequenceDiagram
+    participant U as 利用者
+    participant I as イシュー
+    participant G as 着手の判定
+    participant C as Claude
+    participant P as PR・CI
+    U->>I: ラベル ready-for-auto を付ける
+    I->>G: labeledイベント
+    G->>G: 管理者・投稿者・上限などを確かめる
+    G->>I: auto-running に付け替え、着手のコメント
+    G->>C: 着手を指示
+    C->>C: 検査を動かして、実装する
+    C->>P: PRを作る（本文に Closes を書く）
+    P->>P: CIが通ると、自動でマージする
+    P->>I: イシューが閉じる
+    Note over G,C: 終了後、auto-running を外す。PRが無ければ needs-human を付ける
+```
+
+</details>
+<!-- jscpd:ignore-end -->
+
+![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png)
+
+着手してよい条件は、[着手してよい条件](claude-auto-pickup.md#着手してよい条件)にある。
