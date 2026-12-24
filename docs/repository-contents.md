@@ -68,6 +68,7 @@
 - 定期スキャン系のreusable workflowは以下である。`reusable-dependency-full-scan.yml` / `reusable-dependency-deprecation-scan.yml`である。加えて`reusable-runtime-version-scan.yml`もそうである。`reusable-lambda-runtime-eol-scan.yml`もそうである。`reusable-secret-full-scan.yml`もそうである。詳細は[`dependency-risk-judgment-periodic-scans.md`](dependency-risk-judgment-periodic-scans.md)を参照する
 - ブルーグリーン運用系のreusable workflowは以下である。`reusable-canary-status.yml` / `reusable-promote-canary.yml` / `reusable-rollback-to-stable.yml`である。詳細は[`blue-green-stage-pattern.md`](blue-green-stage-pattern.md)を参照する
 - `.github/workflows/reusable-backup-dynamodb.yml`: DynamoDBテーブルのオンデマンドバックアップを取得する reusable workflowである
+- `.github/workflows/reusable-claude.yml`: `@claude`のメンションに、Claude Codeが応答する reusable workflowである。詳細は[`claude-code-github-actions.md`](claude-code-github-actions.md)を参照する。`claude.yml`は、dev-standards自身の呼び出しである
 - `.github/workflows/reusable-cleanup-branches.yml`: 不要ブランチを一覧にし、削除する reusable workflowである。詳細は[`cleanup-branches-pattern.md`](cleanup-branches-pattern.md)を参照する
 - `.github/workflows/reusable-consumer-check.yml`: reusable workflowである。共有物の変更を、代表の参照側のlint・test・buildで検証する
 - `.github/actions/lib/`: 複合action同士で共有するライブラリである
