@@ -52,6 +52,20 @@ test("概要は GitHubの説明 → README → 手書き の順に選び、引�
   assert.deepEqual([manual.record.description, manual.record.descriptionSource], [null, "manual"]);
 });
 
+test("apps.jsonに手書きの説明がある場合は引用せず、GitHub APIも読みに行かない", async () => {
+  const { fetchImpl, calls } = fakeFetch({
+    [PAGE]: "<html></html>",
+    [REPO_API]: { private: false, description: "Aboutの説明" },
+  });
+  const manualApp = { ...app, description: "手書きの説明" };
+  const result = await fetchAll([manualApp], {}, { fetchImpl });
+  assert.deepEqual(
+    [result.records.a.description, result.records.a.descriptionSource],
+    [null, "manual"],
+  );
+  assert.ok(!calls.some(({ url }) => url.startsWith("https://api.github.com/")));
+});
+
 test("雛形のままのREADMEは引用しない", async () => {
   const { record } = await fetchOne({
     [REPO_API]: { private: false, description: null },

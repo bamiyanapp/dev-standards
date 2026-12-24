@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 
-// 各アプリの概要（GitHubの説明・README）とアイコンを引用し、site/fetched.json と
-// site/icons/ へ保存する（issue #2045）。手動で動かし、結果はコミットする。
+// 各アプリの概要とアイコンを site/fetched.json と site/icons/ へ保存する（issue #2045）。
+// 手動で動かし、結果はコミットする。概要は apps.json の手書きを優先し、無い場合だけ
+// GitHubの説明・READMEから引用する。
 //
 // 画面の生成（generate.js）をネットワーク非依存に保つため、取得はこのスクリプトだけが行う。
 // 非公開リポジトリの説明文言は公開ページへ載せないため、公開と確認できたリポジトリからだけ引用する。
@@ -111,6 +112,9 @@ async function request(url, { fetchImpl, headers, missing = [404, 410] }) {
 
 async function fetchDescription(app, { fetchImpl, token }) {
   const manual = { description: null, descriptionSource: "manual" };
+  // apps.jsonに手書きの説明があるアプリは、それを正本として引用しない。
+  // 生成側（generate.js）が apps.json の description をそのまま表示する
+  if (app.description?.trim()) return manual;
   const repoPath = new URL(app.repoUrl).pathname.replace(/^\/|\/$/g, "");
   const apiUrl = `https://api.github.com/repos/${repoPath}`;
   const authorization = token ? { Authorization: `Bearer ${token}` } : {};
