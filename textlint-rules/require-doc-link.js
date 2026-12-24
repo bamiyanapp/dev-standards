@@ -28,6 +28,16 @@ function resolveCandidate(filePath, text) {
   return candidates.find((candidate) => fs.existsSync(candidate));
 }
 
+// 前後に連なるバックティックを取り除く。正規表現(/^`+|`+$/g)は、バックトラックで
+// 実行時間が伸びる(sonarjs/super-linear-regex)ため、使わない
+function stripBackticks(text) {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === "`") start += 1;
+  while (end > start && text[end - 1] === "`") end -= 1;
+  return text.slice(start, end);
+}
+
 module.exports = function (context) {
   const { Syntax, RuleError, report, getSource, getFilePath } = context;
 
@@ -55,7 +65,7 @@ module.exports = function (context) {
         if (n.type === Syntax.Code && !linkedCodeNodes.has(n)) {
           // 二重バックティック（``docs/x.md``）でも検知できるよう、連続する
           // バックティックと前後の空白を取り除く
-          const text = getSource(n).replace(/^`+|`+$/g, "").trim();
+          const text = stripBackticks(getSource(n)).trim();
           const basename = path.basename(text);
           const looksLikeDocPath =
             /^[\w./-]+\.md$/.test(text) && !EXCLUDED_BASENAMES.has(basename);

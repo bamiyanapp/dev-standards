@@ -62,3 +62,14 @@ test("二重バックティックのコード書式参照も報告する", (t) =
   assert.equal(reports.length, 1);
   assert.match(reports[0], /"target\.md" は実在するドキュメント/);
 });
+
+test("三重以上のバッククォートでも、前後を取り除いて同じ判定をする。バッククォートだけのコードは報告しない", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "require-doc-link-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "target.md"), "# target\n");
+  const source = path.join(dir, "source.md");
+  const triple = run([{ type: "Code", value: "target.md", raw: "```target.md```" }], source);
+  assert.equal(triple.length, 1);
+  const onlyTicks = run([{ type: "Code", value: "", raw: "``````" }], source);
+  assert.equal(onlyTicks.length, 0);
+});
