@@ -1,4 +1,13 @@
 {
+  "reusable-actions-log-scan.yml": {
+    "permissions": {
+      "actions": "read"
+    },
+    "requiredInputs": [
+      "self_ref"
+    ],
+    "requiredSecrets": []
+  },
   "reusable-backup-dynamodb.yml": {
     "permissions": {},
     "requiredInputs": [
