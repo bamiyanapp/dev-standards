@@ -65,6 +65,13 @@ test("別のコミットの目印では、skipにならない", () => {
   assert.equal(r.state, "success");
 });
 
+test("再実行の目印は、判定を変えず、rerunで返す（再実行のあとの失敗も、直せる）", () => {
+  const checkRuns = [done("a", "failure")];
+  const r = judge({ ...base, comments: [marker("rerun", SHA)], checkRuns });
+  assert.deepEqual([r.state, r.attempts, r.rerun], ["fix", 0, true]);
+  assert.equal(judge({ ...base, comments: [marker("rerun", "ffffffff")], checkRuns }).rerun, false);
+});
+
 test("main: ファイルから読み、GITHUB_OUTPUTへ書く", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prwatch-"));
   const f = (name, v) => {

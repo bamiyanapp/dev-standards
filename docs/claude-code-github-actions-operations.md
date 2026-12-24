@@ -55,6 +55,7 @@ claude_args: '--model sonnet'
 | workflow | 指定の方法 | 指定しないとき |
 | --- | --- | --- |
 | `reusable-claude-pickup.yml`（自動着手） | 入力`model` | `claude-opus-5-6` |
+| `reusable-claude-pr-watch.yml`（CIの失敗の直し） | 入力`model` | `claude-opus-5-6` |
 | `reusable-claude.yml`（`@claude`への応答） | 入力`model` | Claude Codeの既定 |
 
 Claude Codeの既定は、認証の方式で違う。
@@ -115,6 +116,7 @@ Claudeの利用料とは別に、GitHub Actionsの実行時間を使う。
 1件が45分かかると、約44件で、Freeの月の枠を使い切る。
 Privateのリポジトリでは、`daily_limit`と`timeout_minutes`を下げる。
 `daily_limit`は、`claude-pickup.yml`と`claude-repick.yml`で、同じ値にする。
+[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)のパッチの適用後は、`claude-pr-watch.yml`も、同じ値にする。
 
 ## 停止と撤去
 
@@ -126,11 +128,11 @@ Privateのリポジトリでは、`daily_limit`と`timeout_minutes`を下げる�
 2. メニュー（︙）から、Disable workflowを押す
 3. 再開するときは、同じworkflowを選び、Enable workflowを押す
 
-自動着手も止めるときは、`claude-pickup.yml`と`claude-repick.yml`のworkflowにも、同じ操作をする。
+自動着手も止めるときは、`claude-pickup.yml`・`claude-repick.yml`・`claude-pr-watch.yml`のworkflowにも、同じ操作をする。
 
 ### 撤去する
 
-1. `.github/workflows/`の`claude.yml`・`claude-pickup.yml`・`claude-repick.yml`を開く
+1. `.github/workflows/`の`claude.yml`・`claude-pickup.yml`・`claude-repick.yml`・`claude-pr-watch.yml`を開く
 2. 右上のメニューからDelete fileを選び、PRにしてマージする
 3. Settings → Secrets and variables → Actions で、`ANTHROPIC_API_KEY`と`CLAUDE_CODE_OAUTH_TOKEN`を消す
 4. APIキーは、Claude Consoleでも消す。Secretsから消しただけでは、キーは有効なままである
