@@ -40,6 +40,7 @@
 - [`external-skills.md`](docs/external-skills.md): 外部のスキル集（superpowers等）から、共通スキルを取り込む方針・取り込み済みの一覧・除外の理由・更新の手順。プラグインの有効化を共通設定へ入れない理由もまとめる
 - [`cleanup-branches-pattern.md`](docs/cleanup-branches-pattern.md): 不要なブランチを一覧にして、まとめて削除する再利用workflowの使い方
 - [`claude-code-github-actions.md`](docs/claude-code-github-actions.md): IssueやPRのコメントで`@claude`と書くと、Claude Codeが応答・実装する構成と、参照側への展開手順
+- [`claude-code-github-actions-operations.md`](docs/claude-code-github-actions-operations.md): `@claude`応答の導入後の運用（モデル・トークンの期限・費用・停止と撤去）
 - [`claude-auto-pickup.md`](docs/claude-auto-pickup.md): ラベル`ready-for-auto`を付けると、Claude Codeが自動で着手し、PRまで作る仕組みと、状態ラベル・上限・待機分の拾い直し
 - [`claude-auto-pickup-setup.md`](docs/claude-auto-pickup-setup.md): 自動着手と`@claude`応答を、参照側へ入れる手順（スマホで完結）と、日々の運用・困ったときの対処
 - [`claude-pr-watch.md`](docs/claude-pr-watch.md): 自動着手のPRを、CIが正常になるまでセッションの外で見届け、失敗したらClaudeが直し、直せなければ`needs-human`に回す仕組み。判定の表と、参照側への入れ方

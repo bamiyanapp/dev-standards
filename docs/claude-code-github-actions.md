@@ -110,6 +110,10 @@ jobs:
 - `timeout_minutes`（既定30）で、1回の時間を抑える
 - Anthropic Consoleで、APIキーの月の上限を決める（これが、最終の歯止めである）
 
+これとは別に、GitHub Actionsの実行時間を使う。Publicは無料、Privateは月の無料枠から引かれる。
+Privateで自動着手を使うと、枠を使い切るおそれがある。
+目安は、[GitHub Actionsの実行時間](claude-code-github-actions-operations.md#github-actionsの実行時間費用)を参照する。
+
 ## PRレビュー用のworkflowについて
 
 今回は、メンション応答だけを構成した。レビュー用のworkflowは、追加していない。
@@ -165,6 +169,7 @@ Actionsタブで、該当のrunを開き、Job Summaryを読む。
 
 ## 関連
 
+- [`claude-code-github-actions-operations.md`](claude-code-github-actions-operations.md): 導入後の運用（モデル・トークンの期限・費用・停止と撤去）
 - [`reusable-workflows-reference.md`](reusable-workflows-reference.md): 再利用workflowの一覧
 - [`claude-auto-pickup.md`](claude-auto-pickup.md): ラベルを付けると、イシューへ自動で着手し、PRまで作る
 - [`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md): 導入の手順（スマホで完結）と、日々の運用・困ったときの対処
