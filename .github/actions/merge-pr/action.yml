@@ -16,6 +16,18 @@ inputs:
       ではなく`secrets.BOT_TOKEN`を渡すことを推奨する
       （`GITHUB_TOKEN`によるpushは新たなworkflow実行を作らないため）。
     required: true
+  allowed-authors:
+    description: >-
+      自動マージを許すPR作成者のログイン名（カンマ区切り）。空（既定）の場合は、作成者を制限しない。
+      reusable-ci.ymlの`auto_merge_allowed_authors`と同じ（dev-standards#1870）
+    required: false
+    default: ""
+  manual-review-paths:
+    description: >-
+      人の確認を残す変更パスの正規表現（1行に1つ）。workflow・インフラ/IAM・CSP・DB移行等は、
+      指定しなくても対象になる。reusable-ci.ymlの`auto_merge_manual_review_paths`と同じ（dev-standards#1870）
+    required: false
+    default: ""
   token-kind:
     description: >-
       github-tokenへ渡したトークンの種別（BOT_TOKEN・GITHUB_TOKENのどちらか）。
@@ -31,6 +43,8 @@ runs:
       id: merge-pr
       uses: actions/github-script@v9
       env:
+        INPUTS_ALLOWED_AUTHORS: ${{ inputs.allowed-authors }}
+        INPUTS_MANUAL_REVIEW_PATHS: ${{ inputs.manual-review-paths }}
         INPUTS_TOKEN_KIND: ${{ inputs.token-kind }}
       with:
         github-token: ${{ inputs.github-token }}
@@ -38,6 +52,7 @@ runs:
           const { mergePrWithRetry, deleteBranchIgnoringNotFound } = require(
             "${{ github.action_path }}/../lib/mergePrWithRetry.js"
           );
+          const { checkAutoMergePolicy, reportManualReview } = require("${{ github.action_path }}/../lib/autoMergePolicy.js");
           const { checkCodeScanning } = require("${{ github.action_path }}/../lib/codeScanningGate.js");
 
           const prNumber = context.payload.pull_request.number;
@@ -73,6 +88,20 @@ runs:
           }
           if (gate.state === "unavailable" || gate.state === "result-missing") {
             core.warning(gate.message);
+          }
+
+          // issue #1870。自動マージ方針。`risk: high`・workflowやインフラ等の変更・許可リストに無い
+          // 作成者のPRは、失敗にせず、人の確認を残して終える。詳細は lib/autoMergePolicy.js
+          const policy = await checkAutoMergePolicy({
+            github,
+            context,
+            pr: currentPr,
+            allowedAuthors: process.env.INPUTS_ALLOWED_AUTHORS,
+            extraPatterns: process.env.INPUTS_MANUAL_REVIEW_PATHS
+          });
+          if (policy.manualReview) {
+            await reportManualReview({ github, context, core, prNumber, reasons: policy.reasons });
+            return;
           }
 
           console.log(`Attempting to merge PR #${prNumber}`);
