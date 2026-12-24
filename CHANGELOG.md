@@ -1,3 +1,10 @@
+## [2.226.1](https://github.com/bamiyanapp/dev-standards/compare/v2.226.0...v2.226.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **workflows:** [@claude](https://github.com/claude)の起動を、コメントの先頭に合言葉があるときだけにする ([#1988](https://github.com/bamiyanapp/dev-standards/issues/1988)) ([fd3c92d](https://github.com/bamiyanapp/dev-standards/commit/fd3c92d13d167d6f1d77398b0e21a2be30b23e01)), closes [#1978](https://github.com/bamiyanapp/dev-standards/issues/1978)
+
 # [2.226.0](https://github.com/bamiyanapp/dev-standards/compare/v2.225.1...v2.226.0) (2026-12-24)
 
 
