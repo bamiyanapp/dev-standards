@@ -40,7 +40,7 @@ on:
       daily_limit:
         description: "1日（日本時間）に着手する件数の上限。超えた分は、待機する。reusable-claude-repick.yml の daily_limit と同じ値にする"
         type: string
-        default: "10"
+        default: "100"
       model:
         description: "Claudeのモデル。空なら、指定しない（actionの既定）。Opusは、Sonnetより、利用枠を多く使う"
         type: string
