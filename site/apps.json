@@ -89,6 +89,42 @@
       "repoUrl": "https://github.com/uchi-stock/bird-finder",
       "loginRequired": false,
       "note": null
+    },
+    {
+      "id": "machiasobi",
+      "name": "machiasobi",
+      "description": "仙川の歴史を歩いて解く没入型謎解きアプリ",
+      "url": "https://d5i46j27t5ydl.cloudfront.net/",
+      "repoUrl": "https://github.com/uchi-stock/machiasobi",
+      "loginRequired": false,
+      "note": "公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/machiasobi/はここへ転送する。運営画面（スタッフのみ）はLINEログイン。"
+    },
+    {
+      "id": "suku2park",
+      "name": "suku2park",
+      "description": "すくすくぱーくのサイト",
+      "url": "https://bamiyanapp.github.io/suku2park/",
+      "repoUrl": "https://github.com/bamiyanapp/suku2park",
+      "loginRequired": false,
+      "note": "元のWordPressサイトはhttps://suku2park.jp/で、GitHub Pagesはそのコピー。"
+    },
+    {
+      "id": "mass-controller-frontend",
+      "name": "Mass_Controller_frontend",
+      "description": "混雑状況と人数予測の表示",
+      "url": "https://bamiyanapp.github.io/Mass_Controller_frontend/",
+      "repoUrl": "https://github.com/bamiyanapp/Mass_Controller_frontend",
+      "loginRequired": false,
+      "note": null
+    },
+    {
+      "id": "toio-racing-lab",
+      "name": "toio-Racing-Lab",
+      "description": "toio自律走行AIの開発・学習・競技プラットフォーム",
+      "url": "https://d30ikm157go1ne.cloudfront.net/",
+      "repoUrl": "https://github.com/uchi-stock/toio-Racing-Lab",
+      "loginRequired": false,
+      "note": "公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。"
     }
   ]
 }
