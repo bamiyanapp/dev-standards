@@ -135,7 +135,7 @@ PRコメントのサマリーは、既定では起動成否・ヘルスチェッ
   - `merge`（`enable_auto_merge: true`（デフォルト）の場合のみ）: PR の場合、テスト成功後に自動マージする。マージ方式は`base_branch` へのSquash mergeで、作業ブランチも削除する。バージョン計算・タグ付け・GitHub Release作成は行わない（`reusable-cd.yml` 側に移動、後述）（マージの前に、コードスキャンの結果も確かめる。[詳細](auto-merge-code-scanning-gate.md)）。マージの後に、配信などのworkflowを起動できる（`post_merge_workflows`。[詳細](post-merge-workflows-pattern.md)）
   - このジョブは **`merge-queue-<repository>` という固定名の `concurrency` グループで直列化**されている。複数 PR が同時にマージされても順番に処理される（キャンセルはされない）
   - `enable_auto_merge: false` を指定すると `merge` job がスキップされ、CI チェックのみを行う。マージは人手で行う必要がある
-  - 下書き（draft）のPRは、CIが成功しても自動マージしない（[#1532](https://github.com/bamiyanapp/dev-standards/issues/1532)）。`risk: high`・workflowやインフラ等の変更・許可リストに無い作成者のPRは、自動マージせず、人の確認を残す（[自動マージ方針](repository-security-settings.md#自動マージ方針)）
+  - 下書き（draft）のPRは、CIが成功しても自動マージしない（[#1532](https://github.com/bamiyanapp/dev-standards/issues/1532)）。`risk: high`・workflowやインフラ等の変更・許可リストに無い作成者のPRは、自動マージせず、人の確認を残す（[自動マージ方針](repository-security-settings.md#自動マージ方針)）。許可リスト（`auto_merge_allowed_authors`）の例は、`"bamiyanapp,renovate[bot],github-actions[bot],claude[bot]"`である。自動着手を使う参照側は、`claude[bot]`を足す（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）
   - 下書きを通常のPRにした時にCIを再実行するには、呼び出し側の`ci.yml`で`on.pull_request.types`へ`ready_for_review`を足す
   - 足していない参照側では、通常のPRにした後、次のpushまでマージされない
 
