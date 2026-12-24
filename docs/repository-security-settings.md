@@ -137,7 +137,7 @@ Renovateなどのbotが作るPRは、管理者が承認できるため、問題�
 | 区分 | 例 | 扱い |
 | --- | --- | --- |
 | 通常 | テスト・docs・通常の機能や修正・依存のパッチやマイナー更新 | CIの成功後に自動マージ |
-| 人の確認を残す | `risk: high`ラベル、AI設定・CI/CD・依存更新の経路（上の「保護の対象」）、インフラ・IAM、CSP、DB移行、許可リストに無い作成者 | 承認または手動でマージ |
+| 人の確認を残す | `risk: high`ラベル、AI設定・CI/CD・依存更新の経路（上の「保護の対象」）、インフラ・IAM、認証・認可、CSP、DB移行、許可リストに無い作成者 | 承認または手動でマージ |
 
 判定は、`reusable-ci.yml`の`merge` jobと、複合action `merge-pr`が行う（`.github/actions/lib/autoMergePolicy.js`）。
 当たるPRは、失敗にせず、警告・Job Summary・PRコメント（`<!-- auto-merge-manual-review -->`）を残して正常終了する。
@@ -145,7 +145,7 @@ Renovateなどのbotが作るPRは、管理者が承認できるため、問題�
 
 - **作成者を絞る**: `auto_merge_allowed_authors`に、ログイン名を書く。空のときは、作成者では止めない。例は、`"bamiyanapp,renovate[bot],github-actions[bot],claude[bot]"`である
 - **自動着手を使う参照側**: リストを書くときは、`claude[bot]`も足す。無いと、自動着手のPRは、CIが成功しても自動マージされない（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）。足しても、上の表の`risk: high`やCI/CDなどの変更は、人の確認が残る
-- **パスを足す**: 認証・認可の実装は、場所がリポジトリごとに異なる。`auto_merge_manual_review_paths`へ、正規表現で足す
+- **認証・認可**: ファイル名に`auth`・`login`・`cognito`を含むものは、既定で人の確認を残す（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）。それ以外の場所にある認証・認可の実装は、`auto_merge_manual_review_paths`へ正規表現で足す
 - **`self_ref`が要る**: 空のときは、判定できないため、自動マージしない
 - **メジャーの依存更新**: 依存リスク判定で止める。`enable_dependency_risk_summary`・`_gating`・`_auto_close`を、そろえて有効にする
 - **Renovate自身のマージには効かない**: 対象は、上の2つの経路だけである（[`renovate-automerge.md`](renovate-automerge.md)）

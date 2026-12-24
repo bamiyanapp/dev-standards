@@ -44,7 +44,7 @@ test("workflow・インフラ・CSP・DB移行・AI設定・依存更新の経�
 });
 
 test("対象のパスに似ているだけのファイルでは、止めない", () => {
-  for (const file of ["docs/infra/guide.md", "docs/CLAUDE.md", "src/cspell.json", "src/template.html", "dev-standards-notes.md", "docs/migration.md"]) {
+  for (const file of ["docs/infra/guide.md", "docs/CLAUDE.md", "src/cspell.json", "src/template.html", "dev-standards-notes.md", "docs/migration.md", "src/authorProfile.js", "shared/hooks/useSessionStorageState.js"]) {
     assert.equal(evaluate({ files: [file] }).manualReview, false, file);
   }
 });
@@ -78,7 +78,9 @@ test("claude[bot]が許可リストにあっても、risk: high・workflow・イ
     [{ files: [".github/workflows/ci.yml"] }, /CI\/CD/],
     [{ files: ["infra/main.tf"] }, /インフラ/],
     [{ files: [".github/CODEOWNERS"] }, /CODEOWNERS/],
-    [{ files: ["backend/src/authService.js"], extraPatterns: "(^|/)auth[^/]*\\.js$" }, /参照側が指定したパス/],
+    [{ files: ["shared/lambda/googleSessionAuth.js"] }, /認証\/認可/],
+    [{ files: ["shared/lambda/loginFlow.js"] }, /認証\/認可/],
+    [{ files: ["shared/lambda/cognitoTokens.js"] }, /認証\/認可/],
   ]) {
     const { manualReview, reasons } = evaluate({ ...base, ...over });
     assert.equal(manualReview, true, JSON.stringify(over));

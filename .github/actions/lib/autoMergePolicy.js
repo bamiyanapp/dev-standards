@@ -3,7 +3,7 @@
 // dev-standards#1870: 自動マージ方針の判定（reusable-ci.ymlのmerge jobと、merge-pr actionで共通）。
 // 次のどれかに当たるPRは、CIが成功しても自動マージせず、人の確認を残す。
 // - `risk: high`ラベルが付いている
-// - workflow・インフラ/IAM・CSP・DB移行・AI設定・依存更新の経路を変更している
+// - workflow・インフラ/IAM・認証/認可・CSP・DB移行・AI設定・依存更新の経路を変更している
 // - 許可リスト（空なら制限しない）に無いアカウントが作成している
 // CODEOWNERSとルールセットでも同じパスを守れるが、設定はリポジトリごとに人が行う。
 // 設定が漏れていても止まるように、自動マージの側でも判定する。
@@ -17,6 +17,9 @@ const MANUAL_REVIEW_PATTERNS = [
   { label: "AIツールの設定・指示書", pattern: /^(\.claude|\.cursor|\.gemini|\.vscode)\/|^\.mcp\.json$|^(CLAUDE|AGENTS|GEMINI)\.md$/ },
   { label: "依存更新の経路", pattern: /^(renovate\.json|default\.json|dev-standards)$/ },
   { label: "インフラ/IAM", pattern: /^infra\/|(^|\/)serverless[^/]*\.ya?ml$|(^|\/)template\.ya?ml$/ },
+  // 認証/認可（issue #2180: claude[bot]を許可リストへ足しても、認証の共有コードは人の確認を残す）。
+  // ファイル名にauth・login・cognitoを含むもの。authorのような語では止めない
+  { label: "認証/認可", pattern: /(^|[^a-z])(auth(?!or)|login|cognito)|[a-z](Auth(?!or)|Login|Cognito)/ },
   { label: "CSP・セキュリティヘッダー", pattern: /(^|\/)csp\.[^/]+$/i },
   { label: "DB移行", pattern: /(^|\/)(migrations?|db\/migrate)\// },
 ];
