@@ -1,3 +1,10 @@
+# [2.239.0](https://github.com/bamiyanapp/dev-standards/compare/v2.238.1...v2.239.0) (2026-12-24)
+
+
+### Features
+
+* **notify-cd-failure:** 失敗した工程・直前の成功run・成功に戻った記録・cd-failureラベルを足す ([#2088](https://github.com/bamiyanapp/dev-standards/issues/2088)) ([2dee7e1](https://github.com/bamiyanapp/dev-standards/commit/2dee7e1c693cc5c4825344153ac774bd808ac94b)), closes [#2058](https://github.com/bamiyanapp/dev-standards/issues/2058) [#2058](https://github.com/bamiyanapp/dev-standards/issues/2058)
+
 ## [2.238.1](https://github.com/bamiyanapp/dev-standards/compare/v2.238.0...v2.238.1) (2026-12-24)
 
 
