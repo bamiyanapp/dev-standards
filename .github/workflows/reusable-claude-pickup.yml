@@ -133,6 +133,17 @@ jobs:
           case "$NAMES" in *",needs-human,"*) deny "needs-human が付いています（人の判断が先です）" ;; esac
           case "$NAMES" in *",auto-running,"*) deny "すでに作業中です（auto-running）" ;; esac
 
+          # 本文の「依存: #N」の N が、開いている間は、着手しない（拾い直し reusable-claude-repick.yml と、同じ判定）。
+          # ラベルは、残す。N が閉じたあと、拾い直しが、付け直して着手させる
+          BODY=$(jq -r '.body // ""' <<<"$ISSUE")
+          for DEP in $(grep -E '^依存:' <<<"$BODY" | grep -oE '#[0-9]+' | tr -d '#' || true); do
+            DEP_STATE=$(gh api "repos/$REPO/issues/$DEP" --jq .state 2>/dev/null || echo closed)
+            if [ "$DEP_STATE" = "open" ]; then
+              comment "依存先の #$DEP が、まだ開いているため、待機します。#$DEP が閉じたあと、拾い直しの仕組みが、自動で着手します（ラベル \`$LABEL\` は、残しています）。"
+              deny "依存先の #$DEP が、開いています"
+            fi
+          done
+
           BUSY=$(gh api "repos/$REPO/issues?state=open&labels=auto-running&per_page=10" --jq 'length')
           if [ "$BUSY" -gt 0 ]; then
             comment "他のイシューを自動で作業中のため、待機します（同時に動かすのは1件です）。作業が終わったら、ラベル \`$LABEL\` を一度外して、付け直してください。"
