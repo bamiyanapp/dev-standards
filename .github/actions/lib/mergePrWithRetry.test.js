@@ -237,7 +237,20 @@ test("mergePrWithRetry: トークンの種別だけをログへ出し、値ら�
   } finally {
     console.log = original;
   }
-  assert.match(logs.join("\n"), /PR #7 の自動マージに使うトークン: GITHUB_TOKEN/);
+  assert.match(logs.join("\n"), /PR #7 の自動マージに使うトークン: GITHUB_TOKEN（BOT_TOKENが空のため、切り替えました/);
   assert.match(logs.join("\n"), /PR #8 の自動マージに使うトークン: 不明/);
   assert.doesNotMatch(logs.join("\n"), /ghp_secretvalue/);
+});
+
+test("mergePrWithRetry: BOT_TOKENのときは、切り替えの説明を出さない（#1698）", async () => {
+  const logs = [];
+  const original = console.log;
+  console.log = (...args) => logs.push(args.join(" "));
+  try {
+    const github = { rest: { pulls: { merge: async () => ({ data: { sha: "abc123" } }) } } };
+    await mergePrWithRetry({ github, context, pullNumber: 9, tokenKind: "BOT_TOKEN" });
+  } finally {
+    console.log = original;
+  }
+  assert.ok(logs.includes("PR #9 の自動マージに使うトークン: BOT_TOKEN"));
 });
