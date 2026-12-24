@@ -1,3 +1,10 @@
+# [2.251.0](https://github.com/bamiyanapp/dev-standards/compare/v2.250.1...v2.251.0) (2026-12-24)
+
+
+### Features
+
+* **scripts:** 参照側の必須チェック名と、報告されたチェック名の不一致を警告する ([#2170](https://github.com/bamiyanapp/dev-standards/issues/2170)) ([60f8b4b](https://github.com/bamiyanapp/dev-standards/commit/60f8b4bb0efb66734b955a8adfb119efeb4f5ba7)), closes [#2099](https://github.com/bamiyanapp/dev-standards/issues/2099)
+
 ## [2.250.1](https://github.com/bamiyanapp/dev-standards/compare/v2.250.0...v2.250.1) (2026-12-24)
 
 
