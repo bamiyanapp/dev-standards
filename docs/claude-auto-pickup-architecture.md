@@ -105,8 +105,7 @@ sequenceDiagram
     A->>C: 作業ジョブで、準備のコマンドを動かし、起動
     C->>C: 完了条件に沿って実装する
     C->>C: 実行環境の中で検査する（テスト・lint・ビルド。通るまで直す）
-    C->>A: gh pr create を実行する
-    A->>P: PRを作る（本文に Closes を書く）
+    A->>P: PRを作る（gh pr create。本文に Closes を書く）
     A->>I: 後片付けジョブ（auto-running を外す。PRが無ければ needs-human）
     P->>P: CIが通ると、自動でマージする
     P->>I: イシューが閉じる
