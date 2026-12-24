@@ -38,7 +38,7 @@ function evaluate(workflows, optOut, facts = {}) {
   const findings = [];
   const scheduled = workflows
     .map(({ file, text }) => ({ file, body: stripComments(text) }))
-    .filter(({ body }) => /^\s*schedule:\s*$/m.test(body));
+    .filter(({ body }) => body.split("\n").some((line) => line.trim() === "schedule:"));
   for (const scan of SCANS) {
     if (scan.requires === "lambda" && !facts.hasLambda) continue;
     const reason = optOut[scan.name];

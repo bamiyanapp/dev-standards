@@ -33,7 +33,7 @@ export function watchPageErrors(page, { allow = [], consoleError = true } = {}) 
 /** エラー一覧を、テストの失敗メッセージ用の文字列にする。無ければ空文字 */
 export function formatPageErrors(errors) {
   if (errors.length === 0) return '';
-  return `ページでエラーが${errors.length}件発生しました。\n${errors.map((e) => `- ${e}`).join('\n')}`;
+  return [`ページでエラーが${errors.length}件発生しました。`, ...errors.map((e) => `- ${e}`)].join('\n');
 }
 
 export function assertNoPageErrors(errors) {

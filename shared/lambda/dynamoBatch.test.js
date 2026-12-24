@@ -77,9 +77,8 @@ test("batchGetAllは重複を除き100件ずつに分割して結果を連結す
 test("UnprocessedKeysを再試行し、上限超過は例外", async () => {
   let n = 0;
   const ddb = {
-    send: async (c) => {
+    send: async () => {
       n++;
-      const keys = c.input.RequestItems.t.Keys;
       return n === 1 ? { Responses: { t: [{ id: 1 }] }, UnprocessedKeys: { t: { Keys: [{ id: 2 }] } } } : { Responses: { t: [{ id: 2 }] } };
     },
   };

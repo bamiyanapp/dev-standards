@@ -1,4 +1,4 @@
 {
   "enable_email_scan": "dev-standardsは個人情報を扱うプロダクトではなく、ドキュメントにメールアドレス形式の例を含むため",
-  "enable_eslint_rules_check": "dev-standardsはESLintを使うアプリコードを持たないため"
+  "enable_eslint_rules_check": "この検査は、src/を持つパッケージを対象にするため。dev-standards自身は、npm run lint:jsとscripts/lint-js.test.jsで、同じ必須ルールを検査する（#2106）"
 }

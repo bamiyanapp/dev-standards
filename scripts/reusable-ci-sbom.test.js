@@ -35,5 +35,5 @@ test("gate: lockfileがちょうど1つのときだけ、そのディレクト�
 });
 
 test("PRコメント: SBOMが作られたときは、スキップと書かない", () => {
-  assert.match(workflow, /fs\.existsSync\('\/tmp\/sbom-section\.md'\)\s*\n\s*\? '\\nブラスト半径は/);
+  assert.match(workflow, /fs\.existsSync\('\/tmp\/sbom-section\.md'\)\s+\? '\\nブラスト半径は/);
 });

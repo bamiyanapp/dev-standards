@@ -26,14 +26,31 @@ const path = require("node:path");
 
 // serverless printの出力からANSIエスケープと前後のノイズを取り除き、JSONを取り出す
 function parseServerlessPrintOutput(output) {
-  const clean = String(output).replace(/[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g, "");
-  const match = clean.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("serverless printの出力にJSONが見つかりません");
-  return JSON.parse(match[0]);
+  // eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- ANSIエスケープは、制御文字（ESC・CSI）で始まるため
+  const clean = String(output).replace(/[\u001b\u009b][[()#;?]*(?:\d{1,4}(?:;\d{0,4})*)?[0-9A-ORZcf-nqry=><]/g, "");
+  const start = clean.indexOf("{");
+  const end = clean.lastIndexOf("}");
+  if (start === -1 || end < start) throw new Error("serverless printの出力にJSONが見つかりません");
+  return JSON.parse(clean.slice(start, end + 1));
 }
 
 function sameJson(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// 同じ論理IDのDynamoDBテーブル同士を比べ、置き換えになる変更の一覧を返す
+function findTableChanges(logicalId, prevProps = {}, currProps = {}) {
+  const warnings = [];
+  if (prevProps.TableName !== currProps.TableName) {
+    warnings.push(`DynamoDBテーブル "${logicalId}" のTableNameが "${prevProps.TableName}" から "${currProps.TableName}" へ変わっています`);
+  }
+  if (!sameJson(prevProps.KeySchema, currProps.KeySchema)) {
+    warnings.push(`DynamoDBテーブル "${logicalId}" のKeySchemaが変わっています`);
+  }
+  if (!sameJson(prevProps.AttributeDefinitions, currProps.AttributeDefinitions)) {
+    warnings.push(`DynamoDBテーブル "${logicalId}" のAttributeDefinitionsが変わっています`);
+  }
+  return warnings;
 }
 
 // 解決済み設定同士を比べ、データ消失につながりうる変更の一覧を返す（空なら問題なし）。
@@ -54,17 +71,8 @@ function findDestructiveChanges(previousConfig, currentConfig) {
       warnings.push(`リソース "${logicalId}" のTypeが ${prev.Type} から ${curr.Type} へ変わっています（置き換え）`);
       continue;
     }
-    if (prev.Type !== "AWS::DynamoDB::Table") continue;
-    const prevProps = prev.Properties || {};
-    const currProps = curr.Properties || {};
-    if (prevProps.TableName !== currProps.TableName) {
-      warnings.push(`DynamoDBテーブル "${logicalId}" のTableNameが "${prevProps.TableName}" から "${currProps.TableName}" へ変わっています`);
-    }
-    if (!sameJson(prevProps.KeySchema, currProps.KeySchema)) {
-      warnings.push(`DynamoDBテーブル "${logicalId}" のKeySchemaが変わっています`);
-    }
-    if (!sameJson(prevProps.AttributeDefinitions, currProps.AttributeDefinitions)) {
-      warnings.push(`DynamoDBテーブル "${logicalId}" のAttributeDefinitionsが変わっています`);
+    if (prev.Type === "AWS::DynamoDB::Table") {
+      warnings.push(...findTableChanges(logicalId, prev.Properties || {}, curr.Properties || {}));
     }
   }
   return warnings;

@@ -19,6 +19,7 @@
 
 const fs = require("node:fs");
 
+// eslint-disable-next-line no-control-regex -- ANSIエスケープは、制御文字（ESC）で始まるため
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 const MAX_FAILURES = 20;
 const MAX_MESSAGE_CHARS = 1500;
@@ -48,14 +49,20 @@ function errorOf(test, { firstFailed = false } = {}) {
   return err.message || err.stack || "(エラーメッセージが無い)";
 }
 
+// 失敗した場所（ファイル:行）を、見出しへ付ける形にする。ファイルが分からなければ、空
+function formatWhere({ file, line }) {
+  if (!file) return "";
+  const position = line ? `${file}:${line}` : file;
+  return ` — \`${position}\``;
+}
+
 function section(heading, items, { secrets, firstFailed, note = "" }) {
   let markdown = `${heading}\n\n${note}`;
   for (const { spec, test, path } of items.slice(0, MAX_FAILURES)) {
     const message = maskSecrets(errorOf(test, { firstFailed }).replace(ANSI, ""), secrets).trim();
     const clipped = message.length > MAX_MESSAGE_CHARS ? `${message.slice(0, MAX_MESSAGE_CHARS)}\n…（以降は省略）` : message;
-    const where = spec.file ? `${spec.file}${spec.line ? `:${spec.line}` : ""}` : "";
     const project = test.projectName ? ` [${test.projectName}]` : "";
-    const entry = `**${path.join(" › ")}**${project}${where ? ` — \`${where}\`` : ""}\n\n\`\`\`\n${clipped}\n\`\`\`\n\n`;
+    const entry = `**${path.join(" › ")}**${project}${formatWhere(spec)}\n\n\`\`\`\n${clipped}\n\`\`\`\n\n`;
     if (markdown.length + entry.length > MAX_TOTAL_CHARS) {
       markdown += "…（文字数の上限のため、以降は省略）\n\n";
       break;

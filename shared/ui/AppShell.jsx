@@ -44,12 +44,12 @@ export default function AppShell({
   } = parts;
   return (
     <>
-      {ServiceWorkerRegistration && <ServiceWorkerRegistration {...(swUrl ? { swUrl } : {})} />}
+      {ServiceWorkerRegistration && <ServiceWorkerRegistration {...definedProps({ swUrl })} />}
       {BackendCacheWarmer && backendEndpoints?.length > 0 && (
         <BackendCacheWarmer
           endpoints={backendEndpoints}
           getAuthToken={getBackendAuthToken}
-          {...(warmedFlagKey ? { warmedFlagKey } : {})}
+          {...definedProps({ warmedFlagKey })}
         />
       )}
       {UpdateNotifier && <UpdateNotifier />}
@@ -60,4 +60,9 @@ export default function AppShell({
       {page}
     </>
   );
+}
+
+// 値が渡されたpropsだけを残す。渡さなかった値に、部品側の既定値を効かせるため
+function definedProps(props) {
+  return Object.fromEntries(Object.entries(props).filter(([, value]) => value));
 }

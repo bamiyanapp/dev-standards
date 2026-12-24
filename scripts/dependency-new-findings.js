@@ -59,11 +59,18 @@ function needsHighPriority(findings, kevCveIds = new Set()) {
 
 const LEVEL_LABEL = { kev: "KEV（悪用が確認済み）", critical: "Critical", high: "High", other: "" };
 
+// 直接依存か、間接依存か。スキャンの結果に区別が無いときは、書かない
+function dependencyKind(direct) {
+  if (direct === undefined) return "";
+  return direct ? "（直接）" : "（間接）";
+}
+
 function describeFinding(f, kevCveIds = new Set()) {
   const ids = (f.vulnerabilities || []).map((v) => v.id).filter(Boolean).join(", ");
-  const kind = f.direct === undefined ? "" : f.direct ? "直接" : "間接";
-  const level = LEVEL_LABEL[classifyFinding(f, kevCveIds)];
-  return `- ${level ? `**[${level}]** ` : ""}${f.name}@${f.version}${kind ? `（${kind}）` : ""}${ids ? `: ${ids}` : ""}`;
+  const label = LEVEL_LABEL[classifyFinding(f, kevCveIds)];
+  const level = label ? `**[${label}]** ` : "";
+  const suffix = ids ? `: ${ids}` : "";
+  return `- ${level}${f.name}@${f.version}${dependencyKind(f.direct)}${suffix}`;
 }
 
 function buildNewFindingsComment(findings, runUrl, kevCveIds = new Set()) {

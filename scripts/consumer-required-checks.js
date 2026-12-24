@@ -81,7 +81,8 @@ async function checkRequiredChecks(repo, opts) {
     }
 
     const addFinding = (where, names) => {
-      if (names.length > 0) result.findings.push(`${where}で報告されていない: ${names.map((n) => `\`${n}\``).join("・")}`);
+      const list = names.map((n) => `\`${n}\``).join("・");
+      if (names.length > 0) result.findings.push(`${where}で報告されていない: ${list}`);
     };
     addFinding(`直近の${branch}のCI`, required.filter((name) => !reported.has(name)));
     // mainでも報告されていない名前は、上で示した。PRごとに繰り返さない

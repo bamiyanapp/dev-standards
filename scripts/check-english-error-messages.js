@@ -29,23 +29,23 @@ function isTarget(file) {
   return !/\.(?:test|spec)\.[^.]+$/.test(path.basename(file));
 }
 
+// 壊れたsymlink（submodule未取得）や、ディレクトリへのsymlinkは読まない
+function isReadableFile(file) {
+  return fs.existsSync(file) && fs.statSync(file).isFile();
+}
+
 function* walk(target) {
   if (!fs.existsSync(target)) return;
-  const stat = fs.lstatSync(target);
-  if (stat.isSymbolicLink()) {
-    // 壊れたsymlink（submodule未取得）や、ディレクトリへのsymlinkは読まない
-    if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return;
-  }
-  if (stat.isFile() || stat.isSymbolicLink()) {
+  if (isReadableFile(target)) {
     if (isTarget(target)) yield target;
     return;
   }
+  if (fs.lstatSync(target).isSymbolicLink()) return;
   for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
     if (entry.isDirectory()) {
       if (!SKIP_DIRS.has(entry.name)) yield* walk(path.join(target, entry.name));
-    } else if (isTarget(entry.name)) {
-      const file = path.join(target, entry.name);
-      if (fs.existsSync(file) && fs.statSync(file).isFile()) yield file;
+    } else if (isTarget(entry.name) && isReadableFile(path.join(target, entry.name))) {
+      yield path.join(target, entry.name);
     }
   }
 }

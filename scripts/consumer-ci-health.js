@@ -44,6 +44,31 @@ async function checkRepo(repo, { fetchImpl, token, now }) {
   }
 }
 
+// Dependabot alertsのopt-outがあるか。理由が書かれているときだけ有効。理由が空・JSONでない場合は警告する
+function hasDependabotOptOut(optOut, { findings, unreadable }) {
+  if (optOut.unreadable) {
+    if (optOut.status !== 404) unreadable.push(`opt-out: ${optOut.unreadable}`);
+    return false;
+  }
+  try {
+    const text = Buffer.from(optOut.data.content ?? "", "base64").toString("utf-8");
+    const reason = JSON.parse(text).dependabotAlerts;
+    if (typeof reason === "string" && reason.trim() !== "") return true;
+    findings.push(`${OPT_OUT_FILE}のdependabotAlertsの理由が空`);
+  } catch {
+    findings.push(`${OPT_OUT_FILE}がJSONとして読めない`);
+  }
+  return false;
+}
+
+// どれか1つでも読めれば有り。全て404なら無い。404以外で読めない場合は断定しない
+function checkSecurityMd(securityMd, { findings, unreadable }) {
+  if (securityMd.some((r) => !r.unreadable)) return;
+  const failed = securityMd.find((r) => r.status !== 404);
+  if (failed) unreadable.push(`SECURITY.md: ${failed.unreadable}`);
+  else findings.push("SECURITY.mdが無い");
+}
+
 // issue #1658。BOT_TOKENなら参照側リポジトリの設定がAPIで読める。
 // 読めない項目は失敗させず「読めなかった」として返す
 async function checkRepoSettings(repo, { fetchImpl, token }) {
@@ -90,20 +115,7 @@ async function checkRepoSettings(repo, { fetchImpl, token }) {
     if (privateVuln.unreadable) unreadable.push(`非公開の脆弱性報告: ${privateVuln.unreadable}`);
     else if (privateVuln.data.enabled === false) findings.push("非公開の脆弱性報告が無効");
     else if (privateVuln.data.enabled !== true) unreadable.push("非公開の脆弱性報告: enabledが返らなかった");
-    // opt-outは、理由が書かれているときだけ有効。理由が空・JSONでない場合は警告する
-    let dependabotOptOut = false;
-    if (!optOut.unreadable) {
-      try {
-        const text = Buffer.from(optOut.data.content ?? "", "base64").toString("utf-8");
-        const reason = JSON.parse(text).dependabotAlerts;
-        if (typeof reason === "string" && reason.trim() !== "") dependabotOptOut = true;
-        else findings.push(`${OPT_OUT_FILE}のdependabotAlertsの理由が空`);
-      } catch {
-        findings.push(`${OPT_OUT_FILE}がJSONとして読めない`);
-      }
-    } else if (optOut.status !== 404) {
-      unreadable.push(`opt-out: ${optOut.unreadable}`);
-    }
+    const dependabotOptOut = hasDependabotOptOut(optOut, { findings, unreadable });
     // vulnerability-alertsは、有効なら204、無効なら404
     if (dependabot.unreadable === "HTTP 404") {
       if (!dependabotOptOut) findings.push("Dependabot alertsが無効");
@@ -111,27 +123,27 @@ async function checkRepoSettings(repo, { fetchImpl, token }) {
     note("ruleset", rulesets, (data) => {
       if (Array.isArray(data) && data.length === 0) findings.push("rulesetが無い");
     });
-    // どれか1つでも読めれば有り。全て404なら無い。404以外で読めない場合は断定しない
-    if (!securityMd.some((r) => !r.unreadable)) {
-      if (securityMd.every((r) => r.status === 404)) findings.push("SECURITY.mdが無い");
-      else unreadable.push(`SECURITY.md: ${securityMd.find((r) => r.status !== 404).unreadable}`);
-    }
+    checkSecurityMd(securityMd, { findings, unreadable });
     return { repo, findings, unreadable };
   } catch (e) {
     return { repo, findings: [], unreadable: [String(e.message ?? e)] };
   }
 }
 
+function settingsState(r) {
+  if (r.findings.length > 0) return `⚠️ ${r.findings.join("、")}`;
+  if (r.unreadable.length > 0) return `読めなかった（${r.unreadable.join("、")}）`;
+  return "✅ 問題なし";
+}
+
+function startupState(r) {
+  if (r.unreadable) return `⚠️ 読めなかった（${r.unreadable}）`;
+  return r.runs.length > 0 ? `❌ ${r.runs.length}件` : "✅ なし";
+}
+
 function renderSettings(results) {
   const lines = ["", "## 参照側のリポジトリ設定", "", "| リポジトリ | 状態 |", "|---|---|"];
-  for (const r of results) {
-    const state = r.findings.length > 0
-      ? `⚠️ ${r.findings.join("、")}`
-      : r.unreadable.length > 0
-        ? `読めなかった（${r.unreadable.join("、")}）`
-        : "✅ 問題なし";
-    lines.push(`| ${r.repo} | ${state} |`);
-  }
+  for (const r of results) lines.push(`| ${r.repo} | ${settingsState(r)} |`);
   return lines.join("\n") + "\n";
 }
 
@@ -140,14 +152,7 @@ function render(results) {
   const unreadable = results.filter((r) => r.unreadable);
   const lines = [`## 参照側のstartup_failure（直近${WINDOW_DAYS}日）`, ""];
   lines.push("| リポジトリ | 状態 |", "|---|---|");
-  for (const r of results) {
-    const state = r.unreadable
-      ? `⚠️ 読めなかった（${r.unreadable}）`
-      : r.runs.length > 0
-        ? `❌ ${r.runs.length}件`
-        : "✅ なし";
-    lines.push(`| ${r.repo} | ${state} |`);
-  }
+  for (const r of results) lines.push(`| ${r.repo} | ${startupState(r)} |`);
   for (const r of failing) {
     lines.push("", `### ${r.repo}`, "");
     for (const run of r.runs) lines.push(`- ${run.name}: ${run.url}（${run.createdAt}）`);

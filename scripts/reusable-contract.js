@@ -34,9 +34,16 @@ function mergePermissions(target, permissions) {
     return;
   }
   for (const [name, level] of Object.entries(permissions)) {
-    if ((LEVEL_RANK[level] ?? 0) > LEVEL_RANK[target[name] || "none"]) target[name] = level;
-    else if (!(name in target)) target[name] = level;
+    if (!(name in target) || (LEVEL_RANK[level] ?? 0) > LEVEL_RANK[target[name] || "none"]) target[name] = level;
   }
+}
+
+// required: trueの項目の名前を返す。defaultのある入力は、呼び出し側が渡さなくてよいため、含めない
+function requiredNames(specs) {
+  return Object.entries(specs || {})
+    .filter(([, spec]) => spec?.required === true && spec.default === undefined)
+    .map(([name]) => name)
+    .sort();
 }
 
 function extractWorkflowContract(text) {
@@ -45,18 +52,8 @@ function extractWorkflowContract(text) {
   const permissions = {};
   mergePermissions(permissions, doc.permissions);
   for (const job of Object.values(doc.jobs || {})) mergePermissions(permissions, job && job.permissions);
-  const requiredInputs = [];
-  const requiredSecrets = [];
-  if (call && typeof call === "object") {
-    for (const [name, spec] of Object.entries(call.inputs || {})) {
-      if (spec && spec.required === true && spec.default === undefined) requiredInputs.push(name);
-    }
-    for (const [name, spec] of Object.entries(call.secrets || {})) {
-      if (spec && spec.required === true) requiredSecrets.push(name);
-    }
-  }
   const sortedPermissions = Object.fromEntries(Object.entries(permissions).sort(([a], [b]) => a.localeCompare(b)));
-  return { permissions: sortedPermissions, requiredInputs: requiredInputs.sort(), requiredSecrets: requiredSecrets.sort() };
+  return { permissions: sortedPermissions, requiredInputs: requiredNames(call?.inputs), requiredSecrets: requiredNames(call?.secrets) };
 }
 
 function extractContract(workflowsDir) {
@@ -66,6 +63,10 @@ function extractContract(workflowsDir) {
   return contract;
 }
 
+function findRaisedPermissions(prev, next) {
+  return Object.entries(next).filter(([name, level]) => (LEVEL_RANK[level] ?? 0) > (LEVEL_RANK[prev[name] || "none"] ?? 0));
+}
+
 // baseに無い、または強くなった要求を返す。参照側へ新しい要求が増えた変更を、見つけるために使う
 function findAddedRequirements(base, head) {
   const added = [];
@@ -73,9 +74,7 @@ function findAddedRequirements(base, head) {
     // base に無い（新しい）workflow は、まだ誰も呼んでいない。既存の参照側は、壊れない（#2148）
     if (!base[file]) continue;
     const prev = base[file];
-    for (const [name, level] of Object.entries(next.permissions)) {
-      if ((LEVEL_RANK[level] ?? 0) > (LEVEL_RANK[prev.permissions[name] || "none"] ?? 0)) added.push(`${file}: permissions ${name}: ${level}`);
-    }
+    for (const [name, level] of findRaisedPermissions(prev.permissions, next.permissions)) added.push(`${file}: permissions ${name}: ${level}`);
     for (const input of next.requiredInputs) if (!prev.requiredInputs.includes(input)) added.push(`${file}: 必須入力 ${input}`);
     for (const secret of next.requiredSecrets) if (!prev.requiredSecrets.includes(secret)) added.push(`${file}: 必須secret ${secret}`);
   }

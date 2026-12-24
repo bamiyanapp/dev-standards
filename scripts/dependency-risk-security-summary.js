@@ -24,25 +24,24 @@ const { fromVector } = require("ae-cvss-calculator");
 // false/0ではなくnullで「不明」を表す）
 function buildSecurityRows(vulnerabilityInfo, exploitInfo) {
   const exploitByCve = new Map(exploitInfo.map((e) => [e.cveId, e]));
-  const rows = [];
-  for (const pkg of vulnerabilityInfo) {
-    for (const vuln of pkg.vulnerabilities) {
+  const toRow = (pkg, vuln, cveId) => {
+    const exploit = cveId ? exploitByCve.get(cveId) : undefined;
+    return {
+      package: pkg.name,
+      id: vuln.id,
+      cveId,
+      severityRating: vuln.severityRating,
+      cvssVectors: vuln.cvssVectors ?? [],
+      kev: exploit ? exploit.kev : null,
+      epssScore: exploit ? exploit.epssScore : null,
+    };
+  };
+  return vulnerabilityInfo.flatMap((pkg) =>
+    pkg.vulnerabilities.flatMap((vuln) => {
       const cveIds = vuln.cveIds.length > 0 ? vuln.cveIds : [null];
-      for (const cveId of cveIds) {
-        const exploit = cveId ? exploitByCve.get(cveId) : undefined;
-        rows.push({
-          package: pkg.name,
-          id: vuln.id,
-          cveId,
-          severityRating: vuln.severityRating,
-          cvssVectors: vuln.cvssVectors ?? [],
-          kev: exploit ? exploit.kev : null,
-          epssScore: exploit ? exploit.epssScore : null,
-        });
-      }
-    }
-  }
-  return rows;
+      return cveIds.map((cveId) => toRow(pkg, vuln, cveId));
+    }),
+  );
 }
 
 // issue #1328: 「上位◯%ile相当」の注記は冗長なため、単純なパーセント表記に簡素化する

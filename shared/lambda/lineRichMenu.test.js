@@ -41,6 +41,11 @@ test("staleRichMenuIds: 同名だけを返し、新しいメニュー自身は�
   assert.deepEqual(staleRichMenuIds(undefined, "main", "new"), []);
 });
 
+function fakePayload(url) {
+  if (url.endsWith("/richmenu/list")) return { richmenus: [{ name: "main", richMenuId: "old-1" }, { name: "other", richMenuId: "keep" }] };
+  return url.endsWith("/richmenu") ? { richMenuId: "new" } : {};
+}
+
 function fakeFetch(calls, { failAt } = {}) {
   return async (url, options = {}) => {
     const method = options.method || "GET";
@@ -49,12 +54,7 @@ function fakeFetch(calls, { failAt } = {}) {
     if (failAt && step.includes(failAt)) {
       return { ok: false, status: 400, text: async () => "bad request" };
     }
-    const payload = url.endsWith("/richmenu/list")
-      ? { richmenus: [{ name: "main", richMenuId: "old-1" }, { name: "other", richMenuId: "keep" }] }
-      : url.endsWith("/richmenu")
-        ? { richMenuId: "new" }
-        : {};
-    return { ok: true, status: 200, text: async () => JSON.stringify(payload) };
+    return { ok: true, status: 200, text: async () => JSON.stringify(fakePayload(url)) };
   };
 }
 

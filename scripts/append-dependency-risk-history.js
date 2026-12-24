@@ -50,7 +50,10 @@ function main() {
     return; // exit 0のまま（リリースを止めない）
   }
 
+  // /tmpは、同じCIジョブの前段のステップが書いたファイルの受け渡しに使う。ジョブごとに使い捨ての環境で、他の利用者はいない
+  // eslint-disable-next-line sonarjs/publicly-writable-directories -- 上の理由による
   const riskResult = readJsonFileIfExists("/tmp/risk-classification.json");
+  // eslint-disable-next-line sonarjs/publicly-writable-directories -- 上の理由による
   const staleRiskResult = readJsonFileIfExists("/tmp/stale-risk-classification.json");
   if (!riskResult && !staleRiskResult) {
     console.log("Risk判定データが無いため（初回リリース・前段ステップの失敗等）、履歴への追記をスキップする");
