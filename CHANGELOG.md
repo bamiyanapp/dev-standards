@@ -1,3 +1,10 @@
+## [2.251.1](https://github.com/bamiyanapp/dev-standards/compare/v2.251.0...v2.251.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 別Organizationからのsecrets: inheritでBOT_TOKENが渡らないことを、警告と手順に書く ([#2186](https://github.com/bamiyanapp/dev-standards/issues/2186)) ([39a60de](https://github.com/bamiyanapp/dev-standards/commit/39a60ded6bbf81a9bb01e9dc399830c4bb0c4781)), closes [#2169](https://github.com/bamiyanapp/dev-standards/issues/2169)
+
 # [2.251.0](https://github.com/bamiyanapp/dev-standards/compare/v2.250.1...v2.251.0) (2026-12-24)
 
 
