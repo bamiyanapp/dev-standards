@@ -23,7 +23,7 @@ jobs:
       self_ref: ${{ github.sha }}
       node_version: "26"
       setup_command: npm ci
-      check_tools: Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)
+      check_tools: Bash(npm run lint:text:*),Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
