@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { warnIfTokenMissing, reportResults } = require("./bootstrap-ci-report.js");
 
 const STATUS = {
   OK: "ok",
@@ -382,6 +383,9 @@ function main() {
   const checkOnly = args.includes("--check");
   const { repoRoot, devStandardsDir } = resolveDevStandardsDir(args);
 
+  // CIでは、適用モードのあとに--checkも動く。同じ警告を繰り返さないよう、適用モードだけで出す
+  if (!checkOnly) warnIfTokenMissing();
+
   if (!fs.existsSync(devStandardsDir)) {
     console.error(`dev-standards submoduleが見つかりません: ${devStandardsDir}`);
     console.error("リポジトリルートで実行しているか、--submodule-dir=<path> を指定してください。");
@@ -398,6 +402,7 @@ function main() {
 
   const results = applyPlan(repoRoot, plan);
   printReport(results);
+  reportResults(results, repoRoot);
   process.exit(hasUnresolvedIssues(results) ? 1 : 0);
 }
 
