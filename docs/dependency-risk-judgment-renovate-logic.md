@@ -285,7 +285,7 @@ flowchart TD
 ![merge gate判定フロー (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-4.png?beb71737bdbeb49528789ad5abe978120c826f13)
 
 - `vulnerability_only_high`による救済は、放置（維持リスクHigh）の方が危険な場合に限る（[#690](https://github.com/bamiyanapp/dev-standards/issues/690)）。新旧どちらを選ぶかという比較が成り立たないmajor update・CI失敗・supply chain異常が理由のHighは対象外（[#700](https://github.com/bamiyanapp/dev-standards/issues/700)）。ブラスト半径はMedium止まりのためHighの理由にはならない（[#1040](https://github.com/bamiyanapp/dev-standards/issues/1040)）
-- 上の救済に当たるPRにも、`risk: high`ラベルは付く。そのため、[自動マージ方針](repository-security-settings.md#自動マージ方針)が、`merge` jobの自動マージを止め、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）
+- 上の救済に当たるPRにも、`risk: high`ラベルは付く。そのため、[自動マージ方針](auto-merge-decision.md#条件ごとの扱い)が、`merge` jobの自動マージを止め、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）
 - `enable_dependency_risk_summary`が`false`の場合はrisk_level・stale_risk_level自体が生成されないため、常に従来どおりの動作になる
 
 ## 適用リスクHigh・維持リスクLowのPRの自動クローズ（`enable_dependency_risk_auto_close`）

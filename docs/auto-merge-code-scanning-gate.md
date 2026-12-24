@@ -2,6 +2,7 @@
 
 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる仕組みである（[#1961](https://github.com/bamiyanapp/dev-standards/issues/1961)）。
 重大度の高い新しい指摘が残っている間は、自動マージしない。
+自動マージの判定の全体は、[`auto-merge-decision.md`](auto-merge-decision.md)にある。
 
 ## 背景
 

@@ -1,6 +1,7 @@
 # Renovateの自動マージ
 
 共有プリセット（`default.json`）が定める、Renovateの更新PRの取り込み方をまとめる。
+CIの`merge` jobを含む、自動マージの判定の全体は、[`auto-merge-decision.md`](auto-merge-decision.md)にある。
 
 ## 対象の範囲と待ち日数
 
@@ -16,7 +17,7 @@ Claude Codeは、どのPRも承認・マージしてはならない。
 | lockfileの定期更新・パッケージの置き換え | 人が承認する | - |
 
 「人が承認する」は、Renovateがマージしないという意味である。
-`enable_auto_merge`が有効な参照側では、`merge` jobが、[自動マージ方針](repository-security-settings.md#自動マージ方針)に従ってマージすることがある。
+`enable_auto_merge`が有効な参照側では、`merge` jobが、[自動マージの判定](auto-merge-decision.md#条件ごとの扱い)に従ってマージすることがある。
 逆に、`merge` jobが「人の確認が必要」とコメントしたPRを、Renovateがマージすることもある。両者の判定は、独立している。
 
 - **CIの待ち方**: Renovateが、全チェックの成功（またはskip）を確かめてからマージする。チェックが1つも無いPRは、マージしない
