@@ -1,3 +1,10 @@
+# [2.248.0](https://github.com/bamiyanapp/dev-standards/compare/v2.247.0...v2.248.0) (2026-12-24)
+
+
+### Features
+
+* **site:** アプリ紹介の説明をapps.jsonの手書き文にし、疑問符を除く ([#2141](https://github.com/bamiyanapp/dev-standards/issues/2141)) ([57fac5f](https://github.com/bamiyanapp/dev-standards/commit/57fac5fed7a9535b64c584f1ad146b5c03a6533b)), closes [#2117](https://github.com/bamiyanapp/dev-standards/issues/2117) [#2134](https://github.com/bamiyanapp/dev-standards/issues/2134)
+
 # [2.247.0](https://github.com/bamiyanapp/dev-standards/compare/v2.246.0...v2.247.0) (2026-12-24)
 
 
