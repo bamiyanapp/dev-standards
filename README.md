@@ -139,40 +139,40 @@
 
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
-| karuta（`かるた読み上げアプリ`） | [d2o6qgma31ysgl.cloudfront.net](https://d2o6qgma31ysgl.cloudfront.net/) | [bamiyanapp/karuta](https://github.com/bamiyanapp/karuta) |
-| kingyo（`金魚掬いアプリ`） | [dmuxvf1bg8ldn.cloudfront.net](https://dmuxvf1bg8ldn.cloudfront.net/) | [uchi-stock/kingyo](https://github.com/uchi-stock/kingyo) |
+| karuta（読み手がいなくても、全員で札を取れる。声で遊ぶ、かるた。） | [d2o6qgma31ysgl.cloudfront.net](https://d2o6qgma31ysgl.cloudfront.net/) | [bamiyanapp/karuta](https://github.com/bamiyanapp/karuta) |
+| kingyo（スマホをふって、金魚をすくう。目の前の空間に、金魚が泳ぐ。） | [dmuxvf1bg8ldn.cloudfront.net](https://dmuxvf1bg8ldn.cloudfront.net/) | [uchi-stock/kingyo](https://github.com/uchi-stock/kingyo) |
 
 ### 暮らしの実用
 
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
-| Camp-Stock（`キャンプ道具を管理する`） | 🔒 [d2mfi7ve53o8zl.cloudfront.net](https://d2mfi7ve53o8zl.cloudfront.net/) | [bamiyanapp/Camp-Stock](https://github.com/bamiyanapp/Camp-Stock) |
-| uchi-stock（`うちストック`） | [bamiyanapp.github.io/uchi-stock/](https://bamiyanapp.github.io/uchi-stock/) | [bamiyanapp/uchi-stock](https://github.com/bamiyanapp/uchi-stock) |
-| opinion-map（`意見の違いを、対話のきっかけに。`） | [dq63ds5qh9abj.cloudfront.net](https://dq63ds5qh9abj.cloudfront.net/) | [uchi-stock/opinion-map](https://github.com/uchi-stock/opinion-map) |
-| suku2park（`すくすくぱーくのサイト`） | [bamiyanapp.github.io/suku2park/](https://bamiyanapp.github.io/suku2park/) | [bamiyanapp/suku2park](https://github.com/bamiyanapp/suku2park) |
-| Mass_Controller_frontend（混雑状況と人数予測の表示） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
+| Camp-Stock（積み忘れゼロのキャンプへ。「使う」「積んだ」を持ち物ごとにチェック。） | 🔒 [d2mfi7ve53o8zl.cloudfront.net](https://d2mfi7ve53o8zl.cloudfront.net/) | [bamiyanapp/Camp-Stock](https://github.com/bamiyanapp/Camp-Stock) |
+| uchi-stock（うちの「あと何個？」が、ひと目でわかる在庫帳。うちストック） | [bamiyanapp.github.io/uchi-stock/](https://bamiyanapp.github.io/uchi-stock/) | [bamiyanapp/uchi-stock](https://github.com/bamiyanapp/uchi-stock) |
+| opinion-map（意見の違いを、対話のきっかけに。匿名で集めて、AI で整理する。） | [dq63ds5qh9abj.cloudfront.net](https://dq63ds5qh9abj.cloudfront.net/) | [uchi-stock/opinion-map](https://github.com/uchi-stock/opinion-map) |
+| suku2park（すくすくぱーくのサイト） | [bamiyanapp.github.io/suku2park/](https://bamiyanapp.github.io/suku2park/) | [bamiyanapp/suku2park](https://github.com/bamiyanapp/suku2park) |
+| Mass_Controller_frontend（いま混んでる？をひと目で。混雑状況と、人数の予測。） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
 
 ### ゲーム・遊び
 
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
-| Electric-Chair-Arena（`電気イスゲームのルールを実装し、戦績データを蓄積しながらAIプレイヤーの育成・対戦・ランキング評価を行う研究プロジェクト。`） | [bamiyanapp.github.io/Electric-Chair-Arena/](https://bamiyanapp.github.io/Electric-Chair-Arena/) | [bamiyanapp/Electric-Chair-Arena](https://github.com/bamiyanapp/Electric-Chair-Arena) |
-| hanko-master-kentei（`その捺印、失礼です。`） | [bamiyanapp.github.io/hanko-master-kentei/](https://bamiyanapp.github.io/hanko-master-kentei/) | [bamiyanapp/hanko-master-kentei](https://github.com/bamiyanapp/hanko-master-kentei) |
-| bird-finder（`鳥の鳴き声・外見・行動・季節・場所から野鳥を識別するアプリ「とりのめ」`） | [uchi-stock.github.io/bird-finder/](https://uchi-stock.github.io/bird-finder/) | [uchi-stock/bird-finder](https://github.com/uchi-stock/bird-finder) |
-| machiasobi（`街を歩き、人と話し、地域とつながる参加型コミュニケーションゲームプラットフォーム`） | [d5i46j27t5ydl.cloudfront.net](https://d5i46j27t5ydl.cloudfront.net/) | [uchi-stock/machiasobi](https://github.com/uchi-stock/machiasobi) |
+| Electric-Chair-Arena（あの電気イスゲームを、AI 相手に。駆け引きと心理戦を勝ち抜け。） | [bamiyanapp.github.io/Electric-Chair-Arena/](https://bamiyanapp.github.io/Electric-Chair-Arena/) | [bamiyanapp/Electric-Chair-Arena](https://github.com/bamiyanapp/Electric-Chair-Arena) |
+| hanko-master-kentei（その捺印、失礼です。ハンコの作法を、風刺で学ぶ検定。） | [bamiyanapp.github.io/hanko-master-kentei/](https://bamiyanapp.github.io/hanko-master-kentei/) | [bamiyanapp/hanko-master-kentei](https://github.com/bamiyanapp/hanko-master-kentei) |
+| bird-finder（鳴き声、見た目、場所。手がかりから、野鳥を言い当てる「とりのめ」。） | [uchi-stock.github.io/bird-finder/](https://uchi-stock.github.io/bird-finder/) | [uchi-stock/bird-finder](https://github.com/uchi-stock/bird-finder) |
+| machiasobi（歩いて、話して、謎を解く。仙川の歴史をめぐる、まち歩き謎解き。） | [d5i46j27t5ydl.cloudfront.net](https://d5i46j27t5ydl.cloudfront.net/) | [uchi-stock/machiasobi](https://github.com/uchi-stock/machiasobi) |
 
 ### 学習
 
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
-| examination（`小学校受験対策`） | 🔒 [d3b80dryg4uis7.cloudfront.net](https://d3b80dryg4uis7.cloudfront.net/) | [bamiyanapp/examination](https://github.com/bamiyanapp/examination) |
+| examination（家族で育てる、受験対策ノート。読んで、声でも学べる。） | 🔒 [d3b80dryg4uis7.cloudfront.net](https://d3b80dryg4uis7.cloudfront.net/) | [bamiyanapp/examination](https://github.com/bamiyanapp/examination) |
 
 ### 技術・AI
 
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
-| shock-lab（`自動車のサスペンションチューニングをシミュレーションする`） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
-| toio-Racing-Lab（`AIドライバーを自分で育て、シミュレーターから実機へ。`） | [d30ikm157go1ne.cloudfront.net](https://d30ikm157go1ne.cloudfront.net/) | [uchi-stock/toio-Racing-Lab](https://github.com/uchi-stock/toio-Racing-Lab) |
+| shock-lab（巨大スピードバンプに、愛車は耐えられるか。サスペンションを、物理シミュで試す。） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
+| toio-Racing-Lab（AI ドライバーを育てて、toio の実機で競う。シミュレーターから、本番へ。） | [d30ikm157go1ne.cloudfront.net](https://d30ikm157go1ne.cloudfront.net/) | [uchi-stock/toio-Racing-Lab](https://github.com/uchi-stock/toio-Racing-Lab) |
 
 ### 注記
 
