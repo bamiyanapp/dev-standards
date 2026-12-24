@@ -18,10 +18,11 @@ IssueやPRのコメントで`@claude`と書くと、Claude Codeが応答し、�
 
 次の条件が、すべて揃ったときだけ動く。
 
-- コメント・レビューに、合言葉（既定は`@claude`）が含まれている
+- コメント・レビューの**先頭**が、合言葉（既定は`@claude`）である。本文の途中の合言葉では、起動しない
 - 投稿者の関係が、`OWNER`・`MEMBER`・`COLLABORATOR`のいずれかである
 
 外部の人のメンションでは、起動しない。
+説明や報告のコメントが、合言葉を含んでいても、先頭でなければ、起動しない（意図しない実行を避けるため）。
 フォークからのPRでは、GitHubがsecretsを渡さない。
 渡る場合も、投稿者の書き込み権限を、actionが確認する。
 
@@ -127,6 +128,17 @@ PRごとの自動レビューが要る参照側は、`prompt`を指定したwork
 4. Issueに、Claudeの応答が付くことを確認する
 
 実装を頼んだときは、ブランチとPRが作られ、通常のCIが回ることも確認する。
+
+## 登録したのに、動かないとき
+
+Job Summaryに「認証情報がありません」と出るときは、secretがworkflowから見えていない。次を、順に確かめる。
+
+- 登録した場所が、**Actions**のタブである（CodespacesやDependabotのタブに登録すると、workflowからは見えない）
+- 登録したリポジトリが、メンションしたリポジトリと同じである
+- 名前が、`ANTHROPIC_API_KEY`か`CLAUDE_CODE_OAUTH_TOKEN`と、一字も違わない（大文字小文字も含む）
+- Repository secretsに登録している（Environment secretsでは、見えない）
+
+直したあとは、Actionsタブで、該当のrunを開き、Re-run all jobsを押す。コメントを書き直さなくてよい。
 
 ## 関連
 
