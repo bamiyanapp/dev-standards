@@ -1,3 +1,10 @@
+## [2.227.1](https://github.com/bamiyanapp/dev-standards/compare/v2.227.0...v2.227.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **workflows:** 失敗の原因を、注釈とログにも出す ([#1992](https://github.com/bamiyanapp/dev-standards/issues/1992)) ([dcb2d19](https://github.com/bamiyanapp/dev-standards/commit/dcb2d196734a64bbec1b1f100ff3b70c7c861c32)), closes [#1990](https://github.com/bamiyanapp/dev-standards/issues/1990) [#1978](https://github.com/bamiyanapp/dev-standards/issues/1978)
+
 # [2.227.0](https://github.com/bamiyanapp/dev-standards/compare/v2.226.1...v2.227.0) (2026-12-24)
 
 
