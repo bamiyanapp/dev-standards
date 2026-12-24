@@ -65,6 +65,8 @@ Issues → Labels → New label で、次の3つを作る。
 | `claude-pr-watch.yml` | 作られたPRのCIが失敗したら、直す（2回まで）。無いと、CIの失敗は、自動で直らない |
 
 `@vX.Y.Z`は、dev-standardsのリリースのタグである。Renovateが、更新のPRを出す。
+導入PRのマージの前に、mainを取り込み、`uses:`と`self_ref:`の版を、既存のworkflowと同じにする。
+`node dev-standards/scripts/check-dev-standards-refs.js`で確認できる。理由と手順は、[版を揃える手順](renovate-automerge.md#新しいworkflowを足すprはマージの前に版を揃える)を参照する。
 [イシューのテンプレート](../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)を参照する。
 Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、次の入力を足す。
 
@@ -196,4 +198,5 @@ PRを作った時点のCIは、Claudeのアプリの操作で起動するため�
 | 共通のルールやスキルが、効いていない | サブモジュールを取得していない | 「サブモジュールを使う参照側」を見る |
 | Actionsに、スキップの実行が並ぶ | 正常である。Claude自身のコメントでも起動し、判定で除外される | 対応は要らない |
 | PRが作られず、`needs-human`が付く | 完了条件が曖昧。または、判断が要る | コメントの質問に答える。ラベルを付け直す |
+| 導入後に、mainの`standards-check`が、版の不一致で失敗する | 導入PRを開いている間に、Renovateが既存のworkflowの版を上げた | 新しいファイルの`uses:`と`self_ref:`を、既存のworkflowと同じ版にするPRを出す（Claudeに頼む） |
 | PRが英語になる。検査が動かない | 古い版を使っている | リリースv2.229.0以降へ、更新する |
