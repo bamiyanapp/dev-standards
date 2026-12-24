@@ -77,7 +77,8 @@ test("着手のコメントに、日本時間の着手の日時が付く。そ�
   };
   updateTimeline({ REPO: "o/r", HEAD_BRANCH: "claude/issue-12-20261224-1656", BRANCH_PREFIX: "claude/issue-" }, gh);
   // 見出しと着手の行の書式は、着手側と同じである。行を1つ足すだけになる
-  assert.equal(updated, `${body.replace(/着手: .+$/, `着手: ${formatJst(startedAt)}`)}\n- PR作成: ${formatJst(createdAt)}（#34）`);
+  const startedLine = `着手: ${formatJst(startedAt)}`;
+  assert.equal(updated, `${body.replace(/着手: .+$/, startedLine)}\n- PR作成: ${formatJst(createdAt)}（#34）`);
 });
 
 test("日時の記録は、自動着手のブランチだけで動き、失敗しても、見届けを失敗にしない", () => {
