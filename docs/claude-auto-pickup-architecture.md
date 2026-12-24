@@ -114,6 +114,6 @@ sequenceDiagram
 </details>
 <!-- jscpd:ignore-end -->
 
-![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png?c4380ba1cf10b07c57d489e14bd69aec8f178d1d)
+![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png?30038a7c45abb5e76ba2e1c0c822755a3712a24d)
 
 着手してよい条件は、[着手してよい条件](claude-auto-pickup.md#着手してよい条件)にある。
