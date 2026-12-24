@@ -39,6 +39,11 @@ CLAUDE.mdは、Claudeによる承認とマージを禁じる。人間がマー�
 - 承認の必須人数は、リポジトリの運用に合わせる。自動マージを使う場合は、0にする
 - 最後のpush後の承認必須（Require approval of the most recent reviewable push）は、無効にする。有効だと、通常のPRも承認待ちで止まる
 
+dev-standardsの版を上げる前に、必須のチェックが`チェックの集約`だけかを確かめる。
+版上げでジョブ名が変わると、旧名のチェックは報告されなくなる。
+旧名が必須のまま残ると、版上げのPRは「報告なし」で止まり、承認してもマージできない（[#2097](https://github.com/bamiyanapp/dev-standards/issues/2097)）。
+スマホでの入れ替え手順は、[`dev-standards-adoption`](../.claude/skills/dev-standards-adoption/SKILL.md) Skillの手順5にある。
+
 ## AI設定ファイルの保護
 
 AIコーディングツールは、リポジトリ内の設定ファイルを読み込んで動く。
