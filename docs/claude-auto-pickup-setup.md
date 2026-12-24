@@ -11,7 +11,7 @@
 | 1 | Claudeのアプリを、リポジトリへ入れる | 利用者 |
 | 2 | 認証情報（トークン）を、Secretsへ登録する | 利用者 |
 | 3 | 状態を表すラベルを、3つ作る | 利用者 |
-| 4 | 呼び出しworkflowを、3つ置く | Claude（PRで出す） |
+| 4 | 呼び出しworkflowを、4つ置く | Claude（PRで出す） |
 | 5 | 動作確認をする | 利用者・Claude |
 | 6 | 完了条件を書いたイシューに、ラベルを付けて運用する | 利用者 |
 
@@ -51,17 +51,18 @@ Issues → Labels → New label で、次の3つを作る。
 | --- | --- |
 | `ready-for-auto` | 準備が終わり、自動で着手してよい |
 | `auto-running` | 作業中。着手時に、自動で付き、終わると外れる |
-| `needs-human` | 人の判断が要る。PRが作られなかったときに付く |
+| `needs-human` | 人の判断が要る。PRが作られなかったときと、CIの失敗が自動で直らなかったときに付く |
 
 ## 4. 呼び出しworkflowを置く
 
-次の3つを、`.github/workflows/`へ置く。ひな形は、[`claude-auto-pickup.md`](claude-auto-pickup.md)と[`claude-code-github-actions.md`](claude-code-github-actions.md)にある。
+次の4つを、`.github/workflows/`へ置く。ひな形は、[`claude-auto-pickup.md`](claude-auto-pickup.md)・[`claude-pr-watch.md`](claude-pr-watch.md)・[`claude-code-github-actions.md`](claude-code-github-actions.md)にある。
 
 | ファイル | 役割 |
 | --- | --- |
 | `claude.yml` | コメントの先頭の`@claude`に、応答・実装する |
 | `claude-pickup.yml` | ラベル`ready-for-auto`を付けると、着手してPRを作る |
 | `claude-repick.yml` | 待機したイシューを、毎時、拾い直す |
+| `claude-pr-watch.yml` | 作られたPRのCIが失敗したら、直す（2回まで）。無いと、CIの失敗は、自動で直らない |
 
 `@vX.Y.Z`は、dev-standardsのリリースのタグである。Renovateが、更新のPRを出す。
 [イシューのテンプレート](../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)を参照する。
@@ -123,7 +124,7 @@ dev-standardsをサブモジュールで持つ参照側では、取得の工程�
 - 上限は、リポジトリごとに、1日100件・同時に1件である。超えた分は、待機する
 - 1件が終わると、次の待機分が、自動で拾われる（連鎖）。呼び出し側の権限に`actions: write`を足し、`ci.yml`の`post_merge_workflows`に`claude-repick.yml`を書く。詳しくは、[`claude-auto-pickup.md`](claude-auto-pickup.md)の「次のイシューへ進む」を参照する
 - 待機した分は、重要度の高い順に、毎時、1件ずつ拾い直される
-- 作られたPRは、CIを通る。承認とマージは、Claudeがしない
+- 作られたPRは、CIを通る。失敗したら、別の作業が、2回まで直す（[仕組み](claude-pr-watch.md)）。承認とマージは、Claudeがしない
 - `needs-human`が付いたら、イシューのコメントを読む。答えたら、`needs-human`を外し、`ready-for-auto`を付け直す
 - 直す箇所が無かったときも、`needs-human`が付く。実績を確かめて、イシューを閉じる（[読み方](claude-auto-pickup.md#直す箇所が無かったとき)）
 

@@ -29,16 +29,16 @@ function judge({ checkRuns, comments, headSha, maxAttempts }) {
 
   const runs = checkRuns || [];
   const failed = runs.filter((r) => r.status === "completed" && FAILED.has(r.conclusion)).map((r) => r.name);
+  // rerun: インフラ起因の失敗で、このコミットのCIを、すでに再実行したか（#2137）
+  const as = (state) => ({ state, failed, attempts, rerun: has("rerun", headSha) });
 
-  if (["attempt", "success", "giveup"].some((kind) => has(kind, headSha))) {
-    return { state: "skip", failed, attempts };
-  }
+  if (["attempt", "success", "giveup"].some((kind) => has(kind, headSha))) return as("skip");
   // 実行中のものが残るあいだは、失敗があっても待つ（全部そろってから、まとめて直す）
-  if (runs.length === 0 || runs.some((r) => r.status !== "completed")) return { state: "pending", failed, attempts };
-  if (failed.length > 0) return { state: attempts >= maxAttempts ? "giveup" : "fix", failed, attempts };
-  if (runs.some((r) => HELD.has(r.conclusion))) return { state: "hold", failed, attempts };
-  if (runs.every((r) => OK.has(r.conclusion))) return { state: "success", failed, attempts };
-  return { state: "hold", failed, attempts };
+  if (runs.length === 0 || runs.some((r) => r.status !== "completed")) return as("pending");
+  if (failed.length > 0) return as(attempts >= maxAttempts ? "giveup" : "fix");
+  if (runs.some((r) => HELD.has(r.conclusion))) return as("hold");
+  if (runs.every((r) => OK.has(r.conclusion))) return as("success");
+  return as("hold");
 }
 
 function main(env = process.env) {
@@ -47,7 +47,7 @@ function main(env = process.env) {
     checkRuns: read(env.CHECK_RUNS_FILE),
     comments: read(env.COMMENTS_FILE),
     headSha: env.HEAD_SHA,
-    maxAttempts: Number(env.MAX_ATTEMPTS || 3),
+    maxAttempts: Number(env.MAX_ATTEMPTS || 2),
   });
   const lines = [`state=${result.state}`, `attempts=${result.attempts}`, `failed=${result.failed.join(", ")}`];
   if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
@@ -57,4 +57,4 @@ function main(env = process.env) {
 
 if (require.main === module) main();
 
-module.exports = { judge, marker, main };
+module.exports = { FAILED, judge, marker, main };
