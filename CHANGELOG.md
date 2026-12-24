@@ -1,3 +1,10 @@
+# [2.229.0](https://github.com/bamiyanapp/dev-standards/compare/v2.228.0...v2.229.0) (2026-12-24)
+
+
+### Features
+
+* **workflows:** [@claude](https://github.com/claude) の実装の依頼で、PRの作成まで行えるようにする ([#2002](https://github.com/bamiyanapp/dev-standards/issues/2002)) ([126bfce](https://github.com/bamiyanapp/dev-standards/commit/126bfce2a97543cf43e80b5d051a30abce495313)), closes [#2001](https://github.com/bamiyanapp/dev-standards/issues/2001)
+
 # [2.228.0](https://github.com/bamiyanapp/dev-standards/compare/v2.227.2...v2.228.0) (2026-12-24)
 
 
