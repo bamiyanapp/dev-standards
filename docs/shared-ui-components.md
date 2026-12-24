@@ -13,6 +13,7 @@
 | [`theme-init.js`](#shareduitheme-initjs) | 描画前にテーマを`<html>`へ反映する初期化スクリプト |
 | [`NavigationOverlay.jsx`](#shareduinavigationoverlayjsx) | 全ページ遷移時の読み込み中オーバーレイ |
 | [`BackToTop.jsx`](#shareduibacktotopjsx) | 他ページへ戻るリンク |
+| [`OtherApps.jsx`](#shareduiotherappsjsx) | 「他のアプリもどうぞ」の共通表示・ハブページへのリンク |
 | [`SpeculationRules.jsx`](#shareduispeculationrulesjsx) | Speculation Rules APIによる他ページのprefetch |
 | [`BackendCacheWarmer.jsx`](#sharedpwabackendcachewarmerjsx) | 初回訪問時のバックエンドAPIキャッシュ温め |
 | [`resizeTextareaToFitContent.js`](#shareduiresizetextareatofitcontentjs) | textareaを入力内容に応じて高さ可変にする |
@@ -94,6 +95,15 @@ SPAクライアントサイドルーティングを導入しない全ページ�
 
 ```jsx
 <BackToTop href="/" label="← トップに戻る" />
+```
+
+### `shared/ui/OtherApps.jsx`
+
+「他のアプリもどうぞ」の共通表示（#1977）。アプリ一覧の単一ソースは`site/apps.json`で、ハブページ（<https://bamiyanapp.github.io/dev-standards/>）に公開されている。symlink共有では兄弟ファイルを相対importできないため、一覧は`apps` props（`site/apps.json`と同じ形）で受け取る。`currentAppId`で自分自身を除外する。`apps`を渡さない場合は、ハブページへのリンクだけを出す。各アプリは、トップページやフッター等にこの部品を置き、ハブページへ辿れるようにする。
+
+```jsx
+import OtherApps from "./OtherApps.jsx"; // symlink
+<OtherApps apps={apps} currentAppId="karuta" />
 ```
 
 ### `shared/ui/SpeculationRules.jsx`
