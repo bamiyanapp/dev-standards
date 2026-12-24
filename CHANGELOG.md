@@ -1,3 +1,10 @@
+## [2.251.4](https://github.com/bamiyanapp/dev-standards/compare/v2.251.3...v2.251.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **iac-check:** CloudFrontの標準の証明書の配信を、CKV_AWS_174の対象から除く ([f71c449](https://github.com/bamiyanapp/dev-standards/commit/f71c4491ec0b91d970543143bddfcae4211aef7c)), closes [#1882](https://github.com/bamiyanapp/dev-standards/issues/1882)
+
 ## [2.251.3](https://github.com/bamiyanapp/dev-standards/compare/v2.251.2...v2.251.3) (2026-12-24)
 
 
