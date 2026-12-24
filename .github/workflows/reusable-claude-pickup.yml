@@ -46,13 +46,13 @@ on:
         type: string
         default: "claude-opus-5-6"
       max_turns:
-        description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）"
+        description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）。PRのCIの完了を見届けて、失敗を直す分を含む"
         type: string
-        default: "30"
+        default: "50"
       timeout_minutes:
-        description: "Claudeの作業のjobの時間の上限（分）"
+        description: "Claudeの作業のjobの時間の上限（分）。PRのCIの完了を待つ時間を含む"
         type: number
-        default: 30
+        default: 45
       node_version:
         description: "検査の前に用意するNode.jsのバージョン。空なら、用意しない"
         type: string
@@ -199,9 +199,9 @@ jobs:
           claude_args: >-
             --max-turns ${{ inputs.max_turns }}
             ${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}
-            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
+            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh run list:*),Bash(gh run watch:*),Bash(gh run view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
-            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
+            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら、終わりにせず、そのブランチのCIの完了まで見届ける。gh run list --branch で実行を探し、gh run watch --exit-status で待つ（1回10分まで。終わっていなければ繰り返す）。失敗したら、gh run view --log-failed で原因を読み、直して、同じブランチへ push する。直すのは2回まで。2回直しても失敗するときは、gh pr comment で、失敗の内容と、直せなかった理由を書いて終わる。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
 
   finish:
     name: "後片付け"
@@ -226,6 +226,17 @@ jobs:
             --jq "[.[] | select((.head.ref | startswith(\"claude/issue-${NUMBER}-\")) and .created_at >= \"$SINCE\")] | length")
           if [ "$PRS" -gt 0 ]; then
             echo "PRが作られました（claude/issue-${NUMBER}-）。結果: $RESULT" >> "$GITHUB_STEP_SUMMARY"
+            # CIが赤いまま終わったPRは、人の判断に回す（直す回数を使い切った、または時間・ターンが尽きた）
+            BR=$(gh api "repos/$REPO/pulls?state=open&per_page=50&sort=created&direction=desc" --jq "[.[] | select(.head.ref | startswith(\"claude/issue-${NUMBER}-\"))][0].head.sha // empty")
+            if [ -n "$BR" ]; then
+              RED=$(gh api "repos/$REPO/actions/runs?head_sha=$BR&per_page=30" --jq '[.workflow_runs[] | select(.conclusion=="failure")] | length')
+              if [ "$RED" -gt 0 ]; then
+                gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
+                gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
+                  -f body="PRは作られましたが、CIが失敗したままです（失敗した実行: ${RED}件）。自動の修正で直らなかったか、時間・ターンが尽きました。PRの画面で、失敗の内容を確認してください。実行: $RUN_URL"
+                echo "CIが失敗したままのため、needs-human を付けました（失敗 ${RED}件）" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
             exit 0
           fi
           gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
