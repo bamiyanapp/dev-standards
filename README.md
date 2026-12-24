@@ -82,6 +82,7 @@
 - [`llm-dual-format-response-pattern.md`](docs/llm-dual-format-response-pattern.md): LLM APIのdual-format JSON応答・パース救済
 - [`deterministic-seed-id-pattern.md`](docs/deterministic-seed-id-pattern.md): 静的コンテンツのDynamoDB冪等同期（決定的ID・seed同期モードの分類）
 - [`dynamodb-safe-backfill-pattern.md`](docs/dynamodb-safe-backfill-pattern.md): DynamoDBの安全なバックフィル・移行スクリプトパターン
+- [`dynamodb-key-retention-check.md`](docs/dynamodb-key-retention-check.md): DynamoDBのキー接頭辞と、保持期間の一覧（`docs/retention.json`）の突き合わせ検査
 - [`shared-api-client.md`](docs/shared-api-client.md): フロントエンド共通のAPIクライアント（`ApiError`・リトライ方針・クエリ組み立て）
 - [`serverless-api-hardening-checklist.md`](docs/serverless-api-hardening-checklist.md): サーバーレスAPIの堅牢化チェックリスト（データ保護・ページネーション・公開APIの防御・監視等）
 - [`anonymous-write-api-pattern.md`](docs/anonymous-write-api-pattern.md): ログイン無しの公開書き込みAPIの不正データ対策（妥当性範囲チェック・回数上限・CORS・署名しない理由）
