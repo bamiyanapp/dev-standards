@@ -1,3 +1,10 @@
+## [2.243.1](https://github.com/bamiyanapp/dev-standards/compare/v2.243.0...v2.243.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **textlint:** strip backticks without a backtracking regex in require-doc-link ([#2108](https://github.com/bamiyanapp/dev-standards/issues/2108)) ([e804445](https://github.com/bamiyanapp/dev-standards/commit/e804445ffd2ca9bc3b45fea185463529f6284799))
+
 # [2.243.0](https://github.com/bamiyanapp/dev-standards/compare/v2.242.0...v2.243.0) (2026-12-24)
 
 
