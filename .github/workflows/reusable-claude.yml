@@ -130,16 +130,23 @@ jobs:
           if [ -z "$BIN" ]; then
             MSG="claudeコマンドが見つかりません"
           else
-            RAW=$(timeout 60 "$BIN" -p "ping" --max-turns 1 --output-format json 2>&1 | head -c 4000)
-            MSG=$(RAW="$RAW" python3 - <<'PY'
+            ERR_FILE=$(mktemp)
+            RAW=$(timeout 60 "$BIN" -p "ping" --max-turns 1 --output-format json 2>"$ERR_FILE" | head -c 20000)
+            ERR=$(head -c 1000 "$ERR_FILE")
+            MSG=$(RAW="$RAW" ERR="$ERR" python3 - <<'PY'
           import json, os
           t = os.environ.get("RAW", "")
+          e = os.environ.get("ERR", "").strip()
           try:
               d = json.loads(t)
               d = d[-1] if isinstance(d, list) else d
-              print(str(d.get("result") or d)[:400])
+              body = "result: %s / subtype: %s / is_error: %s" % (d.get("result"), d.get("subtype"), d.get("is_error"))
           except Exception:
-              print(t[:400])
+              body = t
+          out = body[:400]
+          if e:
+              out += "\n[stderr] " + e[:300]
+          print(out)
           PY
           )
           fi
