@@ -1,3 +1,10 @@
+# [2.234.0](https://github.com/bamiyanapp/dev-standards/compare/v2.233.0...v2.234.0) (2026-12-24)
+
+
+### Features
+
+* **modernize:** 観点「Claudeの自動着手」を足し、監査で未達をIssue化できるようにする ([#2035](https://github.com/bamiyanapp/dev-standards/issues/2035)) ([9dbc80d](https://github.com/bamiyanapp/dev-standards/commit/9dbc80d734b03ec0c4d553db4486464ad8a44b96)), closes [#2034](https://github.com/bamiyanapp/dev-standards/issues/2034)
+
 # [2.233.0](https://github.com/bamiyanapp/dev-standards/compare/v2.232.0...v2.233.0) (2026-12-24)
 
 
