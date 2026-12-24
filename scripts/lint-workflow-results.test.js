@@ -30,6 +30,30 @@ test("vars以外の、本当の間違いは、取り除かない", async () => {
   assert.match(results[0].message, /undefined variable "nosuchcontext"/);
 });
 
+const concurrencyWorkflow = (key) => `name: t
+on: workflow_dispatch
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: g
+      ${key}: max
+    steps:
+      - run: echo ok
+`;
+
+test("concurrencyのqueue（待ち行列）は、誤検知として取り除く（#2112）", async () => {
+  const lint = await createLinter();
+  assert.deepEqual(filterKnownFalsePositives(lint(concurrencyWorkflow("queue"), "t.yml")), []);
+});
+
+test("concurrencyの、queue以外の知らないキーは、取り除かない", async () => {
+  const lint = await createLinter();
+  const results = filterKnownFalsePositives(lint(concurrencyWorkflow("queues"), "t.yml"));
+  assert.equal(results.length, 1);
+  assert.match(results[0].message, /unexpected key "queues"/);
+});
+
 test("filterKnownFalsePositives: varsの誤検知だけを取り除く", () => {
   const results = [
     { kind: "expression", message: 'undefined variable "vars". available variables are "env"' },
