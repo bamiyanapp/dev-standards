@@ -94,15 +94,17 @@ sequenceDiagram
     participant U as 利用者
     participant I as イシュー
     participant A as GitHub Actions
+    participant C as Claude
     participant P as PR・CI
     U->>I: ラベル ready-for-auto を付ける
     I->>A: labeledイベントで、pickupを起動
     A->>A: 判定ジョブ（管理者・投稿者・上限などを確かめる）
     A->>I: auto-running に付け替え、着手のコメント
-    A->>A: 作業ジョブ（準備のコマンドを動かし、Claudeを起動）
-    A->>A: Claudeが、完了条件に沿って実装する
-    A->>A: ローカルで検査する（テスト・lint・ビルド。通るまで直す）
-    A->>P: Claudeが gh pr create でPRを作る（本文に Closes を書く）
+    A->>C: 作業ジョブで、準備のコマンドを動かし、起動
+    C->>C: 完了条件に沿って実装する
+    C->>C: ローカルで検査する（テスト・lint・ビルド。通るまで直す）
+    C->>A: 実行環境の中で、gh pr create を実行する
+    A->>P: PRを作る（本文に Closes を書く）
     A->>I: 後片付けジョブ（auto-running を外す。PRが無ければ needs-human）
     P->>P: CIが通ると、自動でマージする
     P->>I: イシューが閉じる
