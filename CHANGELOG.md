@@ -1,3 +1,10 @@
+# [2.249.0](https://github.com/bamiyanapp/dev-standards/compare/v2.248.3...v2.249.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** watch auto-pickup PRs until CI is healthy and fix failures ([#2156](https://github.com/bamiyanapp/dev-standards/issues/2156)) ([8cf1fdd](https://github.com/bamiyanapp/dev-standards/commit/8cf1fdda8bcb25ab23f595b29d1dc55a688db9e1))
+
 ## [2.248.3](https://github.com/bamiyanapp/dev-standards/compare/v2.248.2...v2.248.3) (2026-12-24)
 
 
