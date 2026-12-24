@@ -70,10 +70,20 @@ Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、�
     with:
       node_version: "26"
       setup_command: npm ci
-      check_tools: Bash(npx --no-install textlint:*),Bash(node --test:*)
+      check_tools: Bash(npm run lint:text:*),Bash(node --test:*)
 ```
 
 `check_tools`は、許可する検査のコマンドである。任意のシェルは、許可しない。
+
+設定の指定が要る検査は、設定を含めたコマンドを`package.json`の`scripts`に書き、その名前で許可する。
+`npx --no-install textlint`だけを許可すると、Claudeが設定を付け忘れて、失敗することがある（[#2031](https://github.com/bamiyanapp/dev-standards/issues/2031)）。
+textlintの例は、次のとおりである。対象のファイルは、`ci.yml`の`text_lint_paths`とそろえる。
+
+```json
+"lint:text": "textlint --rulesdir textlint-rules --config textlint.config.cjs \"docs/*.md\" README.md"
+```
+
+この例では、`textlint`と`textlint-rule-preset-ja-technical-writing`を、`devDependencies`に入れておく。無いと、`npm ci`のあとも動かない。
 
 ### サブモジュールを使う参照側
 
