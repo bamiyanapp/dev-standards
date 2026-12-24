@@ -41,6 +41,10 @@ on:
         description: "1日（日本時間）に着手する件数の上限。超えた分は、待機する。reusable-claude-repick.yml の daily_limit と同じ値にする"
         type: string
         default: "10"
+      model:
+        description: "Claudeのモデル。空なら、指定しない（actionの既定）。Opusは、Sonnetより、利用枠を多く使う"
+        type: string
+        default: "claude-opus-5-6"
       max_turns:
         description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）"
         type: string
@@ -190,6 +194,7 @@ jobs:
           # PRは、作れる（gh pr create）。承認・マージ・クローズは、許可せず、拒否のリストにも入れる（二重の歯止め）
           claude_args: >-
             --max-turns ${{ inputs.max_turns }}
+            ${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}
             --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
             --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"

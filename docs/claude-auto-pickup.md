@@ -87,6 +87,7 @@ jobs:
 | --- | --- | --- |
 | `label` | 着手の合図のラベル | `ready-for-auto` |
 | `daily_limit` | 1日（日本時間）に着手する件数の上限 | `10` |
+| `model` | Claudeのモデル。空なら、指定しない（Opusは、Sonnetより利用枠を多く使う） | `claude-opus-5-6` |
 | `max_turns` | 1件の作業で進めるターンの上限 | `30` |
 | `timeout_minutes` | 作業のjobの時間の上限（分） | `30` |
 | `node_version` | 検査の前に用意するNode.jsのバージョン | 空（用意しない） |
