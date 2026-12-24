@@ -34,6 +34,26 @@
 
 理由が空の場合は、無効として警告する。
 
+## IaCの静的検査の対象外と除外（`iac-check`）
+
+CloudFrontの標準の証明書（`*.cloudfront.net`）を使う配信は、TLSの最小バージョンの検査（`CKV_AWS_174`）から、自動で除く。
+AWSが最小バージョンを固定し、参照側の設定では直せないためである（[#1882](https://github.com/bamiyanapp/dev-standards/issues/1882)）。
+
+- 除く配信: `ViewerCertificate`が無い、または`CloudFrontDefaultCertificate: true`である
+- 検査に残す配信: 独自ドメインの証明書を使う。`${...}`の変数や`!If`で、証明書を判定できない配信も残す
+
+ほかの指摘を除外したいときは、リソースの`Metadata`に、検査IDと理由を書く。checkovの標準の書き方である。
+
+```yaml
+Metadata:
+  checkov:
+    skip:
+      - id: CKV_AWS_34
+        comment: 除外する理由
+```
+
+`provider.iam.role.statements`への指摘は、リソースの定義が無いため、この方法では除外できない。
+
 ## workflowの構文の検査（`workflow-syntax-check`）
 
 zizmorは、YAMLとして読めないworkflowを、飛ばして、成功にする。
