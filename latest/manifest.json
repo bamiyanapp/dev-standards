@@ -138,5 +138,20 @@
     "sourceFile": ".claude/skills/git-workflow/SKILL.md",
     "index": 1,
     "fileName": "SKILL.png"
+  },
+  {
+    "sourceFile": "docs/claude-auto-pickup-architecture.md",
+    "index": 1,
+    "fileName": "claude-auto-pickup-architecture-1.png"
+  },
+  {
+    "sourceFile": "docs/claude-auto-pickup-architecture.md",
+    "index": 2,
+    "fileName": "claude-auto-pickup-architecture-2.png"
+  },
+  {
+    "sourceFile": "docs/claude-auto-pickup-architecture.md",
+    "index": 3,
+    "fileName": "claude-auto-pickup-architecture-3.png"
   }
 ]
