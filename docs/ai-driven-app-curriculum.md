@@ -1,4 +1,4 @@
-# AI駆動アプリ開発カリキュラム（アイデア→アプリ化→構成リファクタリング→モダナイズ→品質改善）
+# AI駆動アプリ開発カリキュラム（アイデア→アプリ化→構成リファクタリング→モダナイズ→品質改善→イシューの自動消化）
 
 何を作るか決まっていないアイデアを固め、Claude Codeとの対話でアプリとして動かし、ある程度形になった段階で構成を見直す。その後、CI/CD・テスト・lint等の技術的な品質基準を適用して育てる。最後に、機械的な基準では検知できないプロダクト固有の品質課題を棚卸しして改善する。この5段階の進め方をまとめる。karuta等の実プロダクトが実際にこの順番で育った。構成の見直し（設計判断）とモダナイズ（品質基準の適用）は性質が異なるため、別フェーズとして扱う。
 
@@ -24,6 +24,7 @@ dev-standards全体が提供する内容の一覧は[`README.md`](../README.md)�
 | フェーズ3 | [構成のリファクタリング](ai-driven-app-phase3-refactoring.md) | [プロンプト](#フェーズ3のプロンプト) |
 | フェーズ4 | [モダナイズ](ai-driven-app-phase4-modernize.md) | [プロンプト](#フェーズ4のプロンプト) |
 | フェーズ5 | [品質課題の棚卸しとリファクタリング](ai-driven-app-inventory-phase.md) | [プロンプト](#フェーズ5のプロンプト) |
+| フェーズ6 | [イシューの自動消化](ai-driven-app-phase6-auto-pickup.md) | [プロンプト](#フェーズ6のプロンプト) |
 
 ## プロンプト集
 
@@ -139,11 +140,31 @@ dev-standards全体が提供する内容の一覧は[`README.md`](../README.md)�
 
 このプロンプトの要点は、設計判断を要するissueに「設計（確定事項）」の節を書かせることである。判断の内容だけでなく理由も書かせる。理由が無いと、安価なモデルが実装中に「より良さそうな別案」へ勝手に変えてしまうためである。複数issueの着手順序の依存も明記させる。
 
+### フェーズ6のプロンプト
+
+使う場面: [フェーズ6](ai-driven-app-phase6-auto-pickup.md)で、イシューを、自動で着手できる形へ整えるときに使う。
+
+```
+次のイシューを、自動で着手できる形に整えて。整ったら、ラベル ready-for-auto を付けて
+
+#<番号>
+
+整える内容は、次のとおり。
+- 完了条件を、確かめられるチェックリストで書く。CIで確かめられるものにする
+- 設計の確定事項を書く。決まっていないことがあれば、ラベルを付けずに、選択肢を書いて質問する
+- 範囲が1つのPRに収まらなければ、分ける。順番は、本文に「依存: #N」と書く
+- workflow・インフラ・認証の変更、実機・本番でしか確かめられないこと、費用が掛かる操作を含むときは、ラベルを付けずに、理由を書く
+```
+
+このプロンプトの要点は、自動に渡せないイシューを、ラベルを付けずに止めることである。付けた瞬間に着手が始まるため、付ける前の見極めが、品質を決める。
+
 ## 関連ドキュメント
 
 - [`standard-tech-stack.md`](standard-tech-stack.md): 技術構成の索引・新規プロジェクトの立ち上げ手順
 - [`cicd-pipeline-specification.md`](cicd-pipeline-specification.md): CI/CDパイプラインの詳細仕様
 - [`code-quality-conventions.md`](code-quality-conventions.md): lintルールの推奨値
 - [`ai-driven-app-inventory-phase.md`](ai-driven-app-inventory-phase.md): フェーズ5（品質課題の棚卸し）の詳細
+- [`ai-driven-app-phase6-auto-pickup.md`](ai-driven-app-phase6-auto-pickup.md): フェーズ6（イシューの自動消化）の詳細
+- [`claude-auto-pickup.md`](claude-auto-pickup.md)・[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md): 自動消化の仕組みと、導入の手順
 - [`serverless-api-hardening-checklist.md`](serverless-api-hardening-checklist.md): サーバーレスAPIの堅牢化チェックリスト（フェーズ5の棚卸しの観点）
 - [`serverless-api-integrity-checklist.md`](serverless-api-integrity-checklist.md): サーバーレスAPIのデータ整合性・運用チェックリスト（フェーズ5の棚卸しの観点）
