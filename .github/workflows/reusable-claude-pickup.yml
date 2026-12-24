@@ -192,6 +192,9 @@ jobs:
       - name: チェックアウト
         uses: actions/checkout@v7
         with:
+          # GITHUB_TOKENを残すと、Claudeのpushがgithub-actionsの操作になり、PRのCIが承認待ちで止まる。
+          # 残さなければ、claude-code-actionのトークン（claude[bot]）でpushされる（#2136）
+          persist-credentials: false
           fetch-depth: 1
           # dev-standardsをサブモジュールで持つ参照側で、共通のCLAUDE.mdとスキルを、Claudeが読めるようにする（#2093）
           submodules: ${{ inputs.submodules }}
@@ -277,6 +280,13 @@ jobs:
             # CIが赤いまま終わったPRは、人の判断に回す（直す回数を使い切った、または時間・ターンが尽きた）
             BR=$(gh api "repos/$REPO/pulls?state=open&per_page=50&sort=created&direction=desc" --jq "[.[] | select(.head.ref | startswith(\"claude/issue-${NUMBER}-\"))][0].head.sha // empty")
             if [ -n "$BR" ]; then
+              # 承認待ち（action_required）の実行は、人が承認するまで動かない。気づけるように、リンクを書く（#2136）
+              WAITING=$(gh api "repos/$REPO/actions/runs?head_sha=$BR&per_page=30" --jq '.workflow_runs[] | select(.conclusion=="action_required") | "- [\(.name)](\(.html_url))"')
+              if [ -n "$WAITING" ]; then
+                gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
+                  -f body="PRは作られましたが、CIが承認待ちのため、動いていません。PRの画面の下のほうにある「Approve workflows to run」を押すと、動き始めます（スマホのブラウザでできます）。承認待ちの実行:"$'\n\n'"$WAITING"
+                echo "CIが承認待ちのため、イシューにコメントしました" >> "$GITHUB_STEP_SUMMARY"
+              fi
               RED=$(gh api "repos/$REPO/actions/runs?head_sha=$BR&per_page=30" --jq '[.workflow_runs[] | select(.conclusion=="failure")] | length')
               if [ "$RED" -gt 0 ]; then
                 gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
