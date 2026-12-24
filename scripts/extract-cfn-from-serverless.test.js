@@ -2,7 +2,27 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const yaml = require("js-yaml");
+const { buildSchema } = require("./check-dynamodb-protection.js");
 const { extract, normalize } = require("./extract-cfn-from-serverless.js");
+
+// CloudFrontの配信を1つ持つserverless.ymlを読み、取り出したリソースを返す
+function extractDistribution(viewerCertificateLines, metadataLines = []) {
+  const text = [
+    "resources:",
+    "  Resources:",
+    "    Site:",
+    "      Type: AWS::CloudFront::Distribution",
+    ...metadataLines.map((line) => `      ${line}`),
+    "      Properties:",
+    "        DistributionConfig:",
+    "          Enabled: true",
+    ...viewerCertificateLines.map((line) => `          ${line}`),
+  ].join("\n");
+  return extract(yaml.load(text, { schema: buildSchema(yaml) })).Site;
+}
+
+const skippedIds = (resource) => (resource.Metadata?.checkov?.skip ?? []).map((s) => s.id);
 
 test("!Ref・!GetAtt等のタグを、CloudFormationの関数の形に直す", () => {
   assert.deepEqual(normalize({ "!Ref": "A" }), { Ref: "A" });
@@ -24,4 +44,40 @@ test("resources.Resourcesとprovider.iam.role.statementsを、1つのテンプ�
 test("statementsが無ければ、ロールを作らない。複数ファイルは、接頭辞で衝突を避ける", () => {
   assert.deepEqual(extract({}), {});
   assert.deepEqual(Object.keys(extract({ resources: { Resources: { A: {} } } }, "F0")), ["F0A"]);
+});
+
+test("CloudFrontの標準の証明書を使う配信は、理由つきでCKV_AWS_174の対象から除く", () => {
+  const cases = [
+    [],
+    ["ViewerCertificate:"],
+    ["ViewerCertificate:", "  CloudFrontDefaultCertificate: true"],
+    ["ViewerCertificate:", '  CloudFrontDefaultCertificate: "true"'],
+    ["ViewerCertificate:", "  CloudFrontDefaultCertificate: true", "  MinimumProtocolVersion: TLSv1"],
+  ];
+  for (const lines of cases) {
+    const site = extractDistribution(lines);
+    assert.deepEqual(skippedIds(site), ["CKV_AWS_174"], lines.join(" "));
+    assert.ok(site.Metadata.checkov.skip[0].comment);
+  }
+});
+
+test("独自ドメインの配信と、証明書を判定できない配信は、CKV_AWS_174の対象に残す", () => {
+  const cases = [
+    ["ViewerCertificate:", "  AcmCertificateArn: !Ref Cert", "  MinimumProtocolVersion: TLSv1"],
+    ["ViewerCertificate:", "  AcmCertificateArn: !Ref Cert"],
+    ["ViewerCertificate:", "  CloudFrontDefaultCertificate: false", "  AcmCertificateArn: !Ref Cert"],
+    ["ViewerCertificate: ${self:custom.viewerCertificate}"],
+    ["ViewerCertificate: !If [HasDomain, { AcmCertificateArn: x }, { CloudFrontDefaultCertificate: true }]"],
+  ];
+  for (const lines of cases) assert.equal(extractDistribution(lines).Metadata, undefined, lines.join(" "));
+  assert.equal(extract({ resources: { Resources: { B: { Type: "AWS::S3::Bucket" } } } }).B.Metadata, undefined);
+  assert.equal(extract({ resources: { Resources: { D: { Type: "AWS::CloudFront::Distribution" } } } }).D.Metadata, undefined);
+});
+
+test("参照側が書いたMetadataと除外は、残す", () => {
+  const own = ["Metadata:", "  Note: x", "  checkov:", "    skip:", "      - id: CKV_AWS_34", "        comment: 理由"];
+  const site = extractDistribution([], own);
+  assert.equal(site.Metadata.Note, "x");
+  assert.deepEqual(skippedIds(site), ["CKV_AWS_34", "CKV_AWS_174"]);
+  assert.equal(site.Metadata.checkov.skip[0].comment, "理由");
 });
