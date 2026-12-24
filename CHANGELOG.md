@@ -1,3 +1,10 @@
+# [2.227.0](https://github.com/bamiyanapp/dev-standards/compare/v2.226.1...v2.227.0) (2026-12-24)
+
+
+### Features
+
+* **workflows:** Claudeの実行が失敗したとき、原因をJob Summaryに出す ([#1990](https://github.com/bamiyanapp/dev-standards/issues/1990)) ([73fc170](https://github.com/bamiyanapp/dev-standards/commit/73fc1708bc85abcb22e6c595df955b5846127713)), closes [#1978](https://github.com/bamiyanapp/dev-standards/issues/1978)
+
 ## [2.226.1](https://github.com/bamiyanapp/dev-standards/compare/v2.226.0...v2.226.1) (2026-12-24)
 
 
