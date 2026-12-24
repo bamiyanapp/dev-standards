@@ -55,7 +55,7 @@ claude_args: '--model sonnet'
 | workflow | 指定の方法 | 指定しないとき |
 | --- | --- | --- |
 | `reusable-claude-pickup.yml`（自動着手） | 入力`model` | `claude-opus-5-6` |
-| `reusable-claude.yml`（`@claude`への応答） | 入力が無い | Claude Codeの既定 |
+| `reusable-claude.yml`（`@claude`への応答） | 入力`model` | Claude Codeの既定 |
 
 Claude Codeの既定は、認証の方式で違う。
 
