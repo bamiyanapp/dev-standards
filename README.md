@@ -46,6 +46,7 @@
 - [`claude-auto-pickup-missing-credentials.md`](docs/claude-auto-pickup-missing-credentials.md): 自動着手が「認証情報がありません」で止まったときの確認手順。登録先と受け渡しの見方、値を出さずに有無だけを確かめる一時workflow、ラベルの付け直し（スマホで完結）
 - [`claude-auto-pickup-issue-writing.md`](docs/claude-auto-pickup-issue-writing.md): 自動着手向けのイシューの書き方の型。見出しごとに書くこと、完了条件の書き方、決めて進めることと止まって聞くことの分け方（テンプレートつき）
 - [`claude-pr-watch.md`](docs/claude-pr-watch.md): 自動着手のPRを、CIが正常になるまでセッションの外で見届け、失敗したらClaudeが直し、直せなければ`needs-human`に回す仕組み。判定の表と、参照側への入れ方
+- [`claude-timeline.md`](docs/claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
 - [`claude-auto-pickup-architecture.md`](docs/claude-auto-pickup-architecture.md): イシュー自動消化の構成・ラベルの状態遷移・1件の着手の流れを、mermaid図で示す（構成図・状態遷移図・シーケンス図）
 - [`claude-auto-pickup-workflow-issues.md`](docs/claude-auto-pickup-workflow-issues.md): workflowの変更を含むイシューを、自動着手へ渡すときの分担。差分をパッチで残し、あとから適用する流れと、順番の付け方
 - [`auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md): 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる仕組み。高以上の新しい指摘が残る間は、マージしない（#1961）
