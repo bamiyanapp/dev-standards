@@ -16,6 +16,7 @@
 - `commitlint.config.cjs`: commitlint共通設定
 - `release-config.cjs`: semantic-releaseの共通設定を組み立てる`buildReleaseConfig()`関数。参照側の`.releaserc.cjs`から`require`して使う。テストは`release-config.test.js`である。詳細は`enable_shared_release_config`入力を参照（[`reusable-workflows-reference.md`](reusable-workflows-reference.md)）
 - `sync-manifest.json` / `scripts/bootstrap.js`: 参照側リポジトリのセットアップ（symlink作成・`.gitignore`コピー）を自動化するスクリプトである。対象一覧を定義するマニフェストと合わせて使う（[`reusable-workflows-reference.md`](reusable-workflows-reference.md)「参照側リポジトリでの導入」参照）
+- `scripts/bootstrap-ci-report.js`: `scripts/bootstrap.js`の結果を、CIの警告・失敗の文面・Job Summaryに出す。`BOT_TOKEN`が使えないときの警告も出す（[`bot-token-setup.md`](bot-token-setup.md)参照）
 - `.clineignore`: Cline向け共通ignore設定
 - `.gitignore`: Node.jsプロジェクトに共通するignoreパターン（依存物・ビルド出力・IDE/OSファイル・環境変数ファイルなど）
 - `.claude/settings.json`: Claude Codeの共通permissions設定（機密ファイルへのReadEdit禁止、危険コマンド禁止、基本的な許可コマンドなど）

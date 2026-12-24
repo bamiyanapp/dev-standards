@@ -48,6 +48,7 @@
 - [`auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md): 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる仕組み。高以上の新しい指摘が残る間は、マージしない（#1961）
 - [`merge-on-approval-pattern.md`](docs/merge-on-approval-pattern.md): 承認（コードオーナーのレビュー）をきっかけに、CIが通ったPRを自動でマージする再利用workflowの使い方
 - [`post-merge-workflows-pattern.md`](docs/post-merge-workflows-pattern.md): 自動マージの後に、配信などのworkflowを起動する設定。`BOT_TOKEN`が無いときに必要な権限（#1748）
+- [`bot-token-setup.md`](docs/bot-token-setup.md): `BOT_TOKEN`が無いと動かない機能の一覧と、有無の確かめ方・登録・リンクを手で足す手順（#2107）
 - [`repository-contents.md`](docs/repository-contents.md): このリポジトリに含まれるファイル・ディレクトリの一覧
 - [`documentation-format-conventions.md`](docs/documentation-format-conventions.md): ドキュメントの表現形式（文章・表・mermaid図）の選び方
 - [`product-readme-structure-guideline.md`](docs/product-readme-structure-guideline.md): 参照側リポジトリ（アプリ本体）のトップレベルREADME.mdが備えるべき記載観点（必須項目・該当時のみ記載する項目）
