@@ -87,10 +87,16 @@ jobs:
           USED=$(count_started)
           [ "$USED" -lt "$DAILY_LIMIT" ] || skip "本日の上限（${DAILY_LIMIT}件）に達しています（着手済み ${USED}件）"
 
-          # 重要度の高い順、次に番号の小さい順。PR、要判断（needs-human）、作業中（auto-running）は除く
-          LIST=$(gh api -X GET "repos/$REPO/issues" -f state=open -f labels="$LABEL" -f per_page=100 --jq '
+          # 付け直すのは、BOT_TOKEN の持ち主である。gate は、投稿者とラベルを付けた人が同じイシューにだけ着手する。
+          # このため、候補は、BOT_TOKEN の持ち主が投稿したイシューに絞る
+          ME=$(GH_TOKEN="$BOT_TOKEN" gh api user --jq .login 2>/dev/null || true)
+          [ -n "$ME" ] || skip "BOT_TOKEN の持ち主を、取得できませんでした（トークンの期限切れの可能性があります）"
+
+          # 重要度の高い順、次に番号の小さい順。PR、要判断（needs-human）、作業中（auto-running）、他人が投稿したものは除く
+          LIST=$(gh api -X GET "repos/$REPO/issues" -f state=open -f labels="$LABEL" -f per_page=100 | jq -r --arg me "$ME" '
             [ .[]
               | select(.pull_request | not)
+              | select(.user.login == $me)
               | (.labels | map(.name)) as $l
               | select(($l | any(. == "needs-human") | not) and ($l | any(. == "auto-running") | not))
               | { n: .number,
@@ -99,7 +105,7 @@ jobs:
                       elif ($l | any(. == "priority: low")) then 2
                       else 3 end) } ]
             | sort_by(.p, .n) | .[].n')
-          [ -n "$LIST" ] || skip "待機中のイシューは、ありません"
+          [ -n "$LIST" ] || skip "待機中のイシューは、ありません（$ME が投稿したものだけが対象です）"
 
           # 本文の「依存: #N」の N が、開いている間は、拾わない
           deps_ok() {

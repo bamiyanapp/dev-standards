@@ -118,6 +118,10 @@ jobs:
 
           ISSUE=$(gh api "repos/$REPO/issues/$NUMBER")
           [ "$(jq -r .state <<<"$ISSUE")" = "open" ] || deny "イシューが、閉じています"
+          # 他人が投稿したイシューの本文は、Claudeへの指示になる。自分が投稿したイシューだけを、対象にする。
+          # 他人のイシューを荒らさないよう、コメントは付けない
+          AUTHOR=$(jq -r '.user.login // ""' <<<"$ISSUE")
+          [ "$AUTHOR" = "$SENDER" ] || deny "イシューを投稿した人（${AUTHOR:-不明}）と、ラベルを付けた人（$SENDER）が違います。自分が投稿したイシューだけが対象です"
           NAMES=",$(jq -r '[.labels[].name] | join(",")' <<<"$ISSUE"),"
           case "$NAMES" in *",$LABEL,"*) ;; *) deny "ラベル $LABEL が、すでに外れています" ;; esac
           case "$NAMES" in *",needs-human,"*) deny "needs-human が付いています（人の判断が先です）" ;; esac
