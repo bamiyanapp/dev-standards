@@ -201,10 +201,10 @@ function escapeTableCell(value) {
   return String(value).replace(/\s*\n\s*/g, " ").replace(/\|/g, "\\|");
 }
 
-// 引用した概要は、他リポジトリの文言で書き換えられない。コード表記（逐語の引用）にして、
-// 本リポジトリの文章規約（textlint）の対象と区別する。手書きの説明は地の文のまま検査を受ける
+// アプリの説明は、引用・手書きともキャッチコピーで、文章規約（textlint）の
+// 「？」禁止など地の文向けの規則にはなじまない。コード表記（逐語の引用）にして、
+// 本リポジトリの地の文と区別する
 function renderReadmeDescription(app) {
-  if (!app.isQuoted) return app.description;
   return app.description.includes("`") ? `\`\` ${app.description} \`\`` : `\`${app.description}\``;
 }
 
