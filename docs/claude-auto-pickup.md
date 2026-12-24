@@ -111,6 +111,7 @@ PRを作って終わりにしない。同じ実行の中で、そのブランチ
 5. テストのスキップ・無効化で、通してはならない
 
 - 後片付けのジョブは、CIが失敗したままのPRを見つけると、`needs-human`を付けて、理由をコメントする
+- 直したあとのCIが、承認待ちで止まることがある。対処は、[CIが承認待ちで止まったとき](claude-auto-pickup-setup.md#ciが承認待ちで止まったとき)を参照する
 - CIを待つ時間と、直すターンも、上限（`timeout_minutes`・`max_turns`）に含まれる
 - マージの後のCD（配信）の失敗は、範囲外である。[#2058](https://github.com/bamiyanapp/dev-standards/issues/2058)で扱う
 
