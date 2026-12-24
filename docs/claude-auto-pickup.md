@@ -94,6 +94,7 @@ jobs:
 | `setup_command` | 検査の準備のコマンド。例: `npm ci` | 空（実行しない） |
 | `check_tools` | Claudeに許可する検査のコマンド（カンマ区切り） | 空（許可しない） |
 | `repick_workflow` | 着手が終わるたびに起動する、拾い直しのworkflow。空なら、起動しない | `claude-repick.yml` |
+| `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする | `true` |
 
 ## CIの完了まで見届ける
 

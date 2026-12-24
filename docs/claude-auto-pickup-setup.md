@@ -74,6 +74,7 @@ Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、�
 ```
 
 `check_tools`は、許可する検査のコマンドである。任意のシェルは、許可しない。
+dev-standardsをサブモジュールで持つ参照側では、共通の`CLAUDE.md`とスキルを読むため、サブモジュールも自動で取得する（入力`submodules`の既定が`true`）。`setup_command`に、取得のコマンドを書かなくてよい。
 
 ## 5. 動作確認
 
