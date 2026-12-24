@@ -44,6 +44,7 @@ jobs:
 | `post_merge_workflows` | マージ後に`workflow_dispatch`で起動するworkflow（カンマ区切り） | 空 |
 
 `BOT_TOKEN`は、設定を推奨する。`GITHUB_TOKEN`によるマージでは、配信workflow（CD）が起動しないためである。
+`BOT_TOKEN`を使わないときは、`post_merge_workflows`に配信のworkflowを書き、上の`permissions`に`actions: write`を足す（[詳細](post-merge-workflows-pattern.md)）。
 
 ## マージする条件
 

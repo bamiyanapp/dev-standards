@@ -35,6 +35,13 @@ inputs:
       例: secrets.BOT_TOKENが空でないときはBOT_TOKEN、空のときはGITHUB_TOKEN
     required: false
     default: ""
+  post-merge-workflows:
+    description: >-
+      マージ後にworkflow_dispatchで起動するworkflowのファイル名（カンマ区切り、省略可）。
+      reusable-ci.ymlの`post_merge_workflows`と同じ（dev-standards#1748）。
+      github-tokenには`actions: write`の権限が要る。起動に失敗しても、マージは成功のままで、警告だけを出す
+    required: false
+    default: ""
 
 runs:
   using: "composite"
@@ -46,6 +53,7 @@ runs:
         INPUTS_ALLOWED_AUTHORS: ${{ inputs.allowed-authors }}
         INPUTS_MANUAL_REVIEW_PATHS: ${{ inputs.manual-review-paths }}
         INPUTS_TOKEN_KIND: ${{ inputs.token-kind }}
+        INPUTS_POST_MERGE_WORKFLOWS: ${{ inputs.post-merge-workflows }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
@@ -54,6 +62,7 @@ runs:
           );
           const { checkAutoMergePolicy, reportManualReview } = require("${{ github.action_path }}/../lib/autoMergePolicy.js");
           const { checkCodeScanning } = require("${{ github.action_path }}/../lib/codeScanningGate.js");
+          const { parseWorkflowList, startPostMergeWorkflows } = require("${{ github.action_path }}/../lib/postMergeWorkflows.js");
 
           const prNumber = context.payload.pull_request.number;
           const branchName = context.payload.pull_request.head.ref;
@@ -117,6 +126,15 @@ runs:
 
           console.log(`Attempting to delete branch: ${branchName}`);
           await deleteBranchIgnoringNotFound({ github, context, branchName });
+
+          await startPostMergeWorkflows({
+            github,
+            context,
+            core,
+            workflows: parseWorkflowList(process.env.INPUTS_POST_MERGE_WORKFLOWS),
+            ref: context.payload.pull_request.base.ref,
+            tokenKind: process.env.INPUTS_TOKEN_KIND
+          });
 
 outputs:
   merge-sha:
