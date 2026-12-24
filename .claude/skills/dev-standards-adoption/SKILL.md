@@ -38,7 +38,7 @@ dev-standardsの修正には、参照側プロダクトで設定の修正が要�
 |---|---|---|
 | 破壊的変更 | 必須入力の追加、既定値の変更 | 必ずIssue化する |
 | 設定修正が要る修正 | `managerFilePatterns`の書式の誤り | プロダクトが同じ誤りを持つか確認する |
-| 任意の新機能 | `enable_cdn_fonts_check`等 | 導入の価値があればIssue化する |
+| 任意の新機能 | `enable_cdn_fonts_check`、Claudeの自動着手（`claude-pickup.yml`）等 | 導入の価値があればIssue化する |
 | 対応不要 | 参照側に影響しない修正 | 報告にだけ含める |
 
 ### 4. プロダクトの現状と照らす
@@ -49,6 +49,7 @@ dev-standardsの修正には、参照側プロダクトで設定の修正が要�
 - `renovate.json`の`customManagers`がある場合は、`managerFilePatterns`が`/.../`形式かを確認する。`/`で囲まない正規表現はglobとして扱われ、`self_ref`が検知されない（dev-standards#1675）。導入済みなら、Dependency Dashboardの「Detected Dependencies」にregexマネージャーの欄があるかも確認する
 - 項目が指す問題（誤った書式、古い入力等）が、実際に残っているか
 - 新機能なら、プロダクトで有効にする価値があるか（例: Google Fontsを使っているか）
+- モダナイズ観点にある機能は、`node dev-standards/scripts/modernization-audit.js`の結果（未達・要確認）を、根拠にする。Claudeの自動着手も、観点の1つである
 
 調べずに「該当しそう」と書かない。ファイルを見て、根拠（ファイル名・行）を添える。
 
@@ -58,6 +59,7 @@ dev-standardsの修正には、参照側プロダクトで設定の修正が要�
 - 種別ラベルと、重要度ラベル（`priority:`）を付ける（CLAUDE.mdの「Issue駆動の原則」）
 - 本文に、気づいた経緯（dev-standardsのどの更新か）と、対応の項目を書く
 - 同じ内容のIssueが既にないか、起票前に検索する
+- 導入が、利用量・費用・見た目・既存の挙動に関わる場合は、要件判断である。協業モードでは、選択肢のフォームで聞く。自動運行モードでは、選択肢をIssueへ残して、返答を待つ（CLAUDE.mdの「ユーザーへの確認方針」）
 
 ### 6. 報告する
 

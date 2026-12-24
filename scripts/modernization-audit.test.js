@@ -38,6 +38,8 @@ const FULL_REPO = {
   ].join("\n"),
   ".github/workflows/cd.yml": "jobs:\n  release:\n    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.0.0\n",
   ".github/workflows/codeql.yml": "jobs:\n  c:\n    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.0.0\n    permissions:\n      security-events: write\n",
+  ".github/workflows/claude-pickup.yml": "jobs:\n  pickup:\n    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.0.0\n",
+  ".github/workflows/claude-repick.yml": "jobs:\n  repick:\n    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.0.0\n",
   "renovate.json": JSON.stringify({ "git-submodules": { enabled: true }, customManagers: [{}], packageRules: [{}] }),
   "frontend/eslint.config.js": "export default [{ rules: { complexity: 15, 'sonarjs/x': 1, 'jsx-a11y/alt-text': 'error' } }]",
   "frontend/vite.config.ts": "export default { test: { coverage: { include: ['src/**'] } } }",
@@ -53,7 +55,7 @@ test("条件を満たすリポジトリは、機械判定できる観点がす�
     for (const perspective of [
       "CD有効化", "カバレッジの計測対象", "E2Eテスト", "コード重複検知", "ドキュメント運用", "依存更新の運用・SBOM",
       "lintルール整備", "アクセシビリティ", "セキュリティスキャン（CodeQL）", "依存更新の自動化（Renovate）",
-      "UI規約", "オフライン動作", "プロダクトのドキュメント",
+      "UI規約", "オフライン動作", "プロダクトのドキュメント", "Claudeの自動着手",
     ]) {
       assert.equal(find(results, perspective).status, STATUS.ACHIEVED, perspective);
     }
@@ -70,6 +72,23 @@ test("空のリポジトリでは、機械判定できる観点が未達にな�
     assert.equal(find(results, "セキュリティスキャン（CodeQL）").status, STATUS.MISSING);
     assert.equal(find(results, "依存更新の自動化（Renovate）").status, STATUS.MISSING);
     assert.equal(find(results, "lintルール整備").status, STATUS.MISSING);
+    assert.equal(find(results, "Claudeの自動着手").status, STATUS.MISSING);
+  });
+});
+
+test("Claudeの自動着手: claude-repick.yml が無ければ、要確認（待機した分が再開されない）", () => {
+  const files = { ...FULL_REPO };
+  delete files[".github/workflows/claude-repick.yml"];
+  withRepo(files, (root) => {
+    const r = find(audit(root), "Claudeの自動着手");
+    assert.equal(r.status, STATUS.CHECK);
+    assert.match(r.evidence, /claude-repick\.yml/);
+  });
+});
+
+test("Claudeの自動着手: claude-pickup.yml が共通のworkflowを呼んでいなければ、未達", () => {
+  withRepo({ ...FULL_REPO, ".github/workflows/claude-pickup.yml": "jobs:\n  pickup:\n    runs-on: ubuntu-latest\n" }, (root) => {
+    assert.equal(find(audit(root), "Claudeの自動着手").status, STATUS.MISSING);
   });
 });
 

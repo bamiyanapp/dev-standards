@@ -248,6 +248,21 @@ function audit(root) {
       : result("プロダクトのドキュメント", STATUS.MISSING, `docs/ に ${[hasSpec ? null : "仕様", hasArchitecture ? null : "構成（architecture）"].filter(Boolean).join("・")} の文書が見つからない`)
   );
 
+  // Claudeの自動着手（ラベルを付けたIssueへ、Claudeが着手してPRまで作る。利用量を使うため、採用する場合）
+  const pickup = readYaml(path.join(root, ".github/workflows/claude-pickup.yml"));
+  const repick = readYaml(path.join(root, ".github/workflows/claude-repick.yml"));
+  if (pickup === null || !/reusable-claude-pickup\.yml/.test(pickup)) {
+    results.push(
+      result("Claudeの自動着手", STATUS.MISSING, ".github/workflows/claude-pickup.yml が無い、または reusable-claude-pickup.yml を呼び出していない")
+    );
+  } else if (repick === null || !/reusable-claude-repick\.yml/.test(repick)) {
+    results.push(
+      result("Claudeの自動着手", STATUS.CHECK, "claude-pickup.yml はある。claude-repick.yml が無いため、上限で待機した分は、自動では再開されない")
+    );
+  } else {
+    results.push(result("Claudeの自動着手", STATUS.ACHIEVED, "claude-pickup.yml と claude-repick.yml が、共通のworkflowを呼び出している"));
+  }
+
   // 機械的に判定できない観点
   for (const perspective of ["個人情報の扱い", "GitHub Actions内の秘密情報の露出防止", "ブルーグリーン（canary）デプロイ"]) {
     results.push(result(perspective, STATUS.CHECK, "ファイルだけでは判定できない。設計・運用を人が確認する"));
