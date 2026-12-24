@@ -1,3 +1,10 @@
+# [2.242.0](https://github.com/bamiyanapp/dev-standards/compare/v2.241.0...v2.242.0) (2026-12-24)
+
+
+### Features
+
+* **site:** アプリ一覧を用途別に分け、概要とアイコンを各プロジェクトから引用する ([#2087](https://github.com/bamiyanapp/dev-standards/issues/2087)) ([5825d81](https://github.com/bamiyanapp/dev-standards/commit/5825d81e415770e95d44e51943e30e152489031b)), closes [#2045](https://github.com/bamiyanapp/dev-standards/issues/2045)
+
 # [2.241.0](https://github.com/bamiyanapp/dev-standards/compare/v2.240.0...v2.241.0) (2026-12-24)
 
 
