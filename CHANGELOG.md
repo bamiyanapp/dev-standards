@@ -1,3 +1,10 @@
+## [2.227.2](https://github.com/bamiyanapp/dev-standards/compare/v2.227.1...v2.227.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **workflows:** 失敗の診断で、resultの本文を先頭に出す ([#1994](https://github.com/bamiyanapp/dev-standards/issues/1994)) ([b190c86](https://github.com/bamiyanapp/dev-standards/commit/b190c86b692fa3a46c71c09de0165bcd45fe2e05)), closes [#1992](https://github.com/bamiyanapp/dev-standards/issues/1992) [#1978](https://github.com/bamiyanapp/dev-standards/issues/1978)
+
 ## [2.227.1](https://github.com/bamiyanapp/dev-standards/compare/v2.227.0...v2.227.1) (2026-12-24)
 
 
