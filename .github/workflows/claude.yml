@@ -1,0 +1,27 @@
+name: Claude
+
+# issue #1978。dev-standards自身の「@claude」メンション応答。
+# 中身は reusable-claude.yml（参照側へ展開できる共通版）。起動できる人・認証・費用の上限は、そちらと
+# docs/claude-code-github-actions.md を参照
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+# 権限は最小限。Claudeがコード・Issue・PRを書くための書き込みと、actionの認証（id-token）、CIの結果の読み取りだけ
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  claude:
+    uses: ./.github/workflows/reusable-claude.yml
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

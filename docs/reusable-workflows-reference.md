@@ -313,6 +313,17 @@ with:
 
 CodeQLを必須チェックにするかどうかは参照側リポジトリのブランチ保護設定（Required status checks）側の責務である。このワークフロー自体は`reusable-ci.yml`の`merge` jobのマージ処理に関与しない。
 
+## `reusable-claude.yml`
+
+IssueやPRのコメントで`@claude`と書くと、Claude Codeが応答し、実装する。参照側の`.github/workflows/claude.yml`から呼び出す。
+起動できる人の絞り込み・認証・費用の上限・呼び出し例は、[`claude-code-github-actions.md`](claude-code-github-actions.md)を参照する。
+
+| 入力 | 説明 | デフォルト |
+|---|---|---|
+| `trigger_phrase` | 起動の合言葉 | `@claude` |
+| `max_turns` | 1回の起動で進めるターンの上限 | `30` |
+| `timeout_minutes` | jobの時間の上限（分） | `30` |
+
 ## `reusable-backup-dynamodb.yml`
 
 DynamoDBテーブルのオンデマンドバックアップを手動実行で取得する。参照側は`workflow_dispatch`トリガーを持つ薄いワークフローからこのワークフローを呼び出す構成にする（例: `.github/workflows/backup-dynamodb.yml`）。
