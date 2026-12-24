@@ -1,3 +1,10 @@
+# [2.245.0](https://github.com/bamiyanapp/dev-standards/compare/v2.244.0...v2.245.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** DynamoDBのキー接頭辞を保持期間の一覧と突き合わせる検査を追加 ([#2122](https://github.com/bamiyanapp/dev-standards/issues/2122)) ([6817735](https://github.com/bamiyanapp/dev-standards/commit/681773541e12e135b0bba88a5f15eea2c0d93c60)), closes [#1958](https://github.com/bamiyanapp/dev-standards/issues/1958)
+
 # [2.244.0](https://github.com/bamiyanapp/dev-standards/compare/v2.243.1...v2.244.0) (2026-12-24)
 
 
