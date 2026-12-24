@@ -5,6 +5,7 @@
 
 共通workflowは、`reusable-claude-pickup.yml`である。
 `@claude`のコメントで頼む方法は、[`claude-code-github-actions.md`](claude-code-github-actions.md)を参照する。
+導入の手順と、日々の運用は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md)を参照する。
 
 ## 使い方（スマホのブラウザで足りる）
 
@@ -83,7 +84,7 @@ jobs:
 | 入力 | 説明 | 既定 |
 | --- | --- | --- |
 | `label` | 着手の合図のラベル | `ready-for-auto` |
-| `daily_limit` | 1日（日本時間）に着手する件数の上限 | `5` |
+| `daily_limit` | 1日（日本時間）に着手する件数の上限 | `10` |
 | `max_turns` | 1件の作業で進めるターンの上限 | `30` |
 | `timeout_minutes` | 作業のjobの時間の上限（分） | `30` |
 | `node_version` | 検査の前に用意するNode.jsのバージョン | 空（用意しない） |
@@ -100,9 +101,43 @@ jobs:
 - 許可がない検査は、実行できない。そのときは、PRの本文に、CIで確認すると書かせる
 - 検査が通らないときは、直してから、pushする
 
+
+## 待機した分の拾い直し
+
+上限（同時1件・1日の件数）で待機したイシューは、自動で拾い直される（[#2007](https://github.com/bamiyanapp/dev-standards/issues/2007)）。
+共通workflowは、`reusable-claude-repick.yml`である。
+
+- 日本時間の9時台〜21時台に、毎時17分に動く。1回に1件だけ拾う
+- 拾う順は、重要度（`priority: high`・`medium`・`low`・なし）の高い順である。同じなら、番号の小さい順にする
+- 作業中（`auto-running`）、要判断（`needs-human`）、上限に達した日は、拾わない
+- 本文に`依存: #N`と書くと、#Nが開いている間は、拾わない
+- 拾うとは、`BOT_TOKEN`でラベルを外して付け直すことである。人が付けたのと同じイベントが起き、着手の判定が動く
+- `BOT_TOKEN`は、`GITHUB_TOKEN`では代わりにならない。`GITHUB_TOKEN`で付けたラベルは、workflowを起動しない
+- `BOT_TOKEN`が無いリポジトリでは、何もしない。待機した分は、手で付け直す
+- 上限の最終の判定は、着手側が行う。拾い直しは、きっかけを作るだけである
+
+```yaml
+# .github/workflows/claude-repick.yml
+name: Claude Repick
+on:
+  schedule:
+    - cron: "17 0-12 * * *"
+  workflow_dispatch:
+permissions:
+  issues: read
+jobs:
+  repick:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@vX.Y.Z
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+```
+
+入力`label`・`daily_limit`は、着手側と同じ値にする。導入の手順は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md)を参照する。
+
 ## 制限
 
-- 待機した分は、ラベルを一度外して、付け直す。毎日の自動の拾い直しは、まだ無い
-- 一度に待機できる数に、上限はない。ただし、付け直すまで、着手しない
+- 待機した分の拾い直しは、`BOT_TOKEN`があるリポジトリだけで動く。無いときは、手で付け直す
+- 一度に待機できる数に、上限はない
+- 日次の件数は、リポジトリのイベントを、本日の開始までさかのぼって数える（最大1000件）
 - workflowを書き換えるイシューには、向かない。Claudeのトークンは、workflowファイルを変更できないと見られる
 - 検査が通らないPRを、CIの失敗から自動で直す仕組みは、まだ無い。落ちたPRは、人か別の依頼で直す

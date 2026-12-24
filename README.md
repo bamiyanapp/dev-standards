@@ -37,7 +37,8 @@
 - [`external-skills.md`](docs/external-skills.md): 外部のスキル集（superpowers等）から、共通スキルを取り込む方針・取り込み済みの一覧・除外の理由・更新の手順。プラグインの有効化を共通設定へ入れない理由もまとめる
 - [`cleanup-branches-pattern.md`](docs/cleanup-branches-pattern.md): 不要なブランチを一覧にして、まとめて削除する再利用workflowの使い方
 - [`claude-code-github-actions.md`](docs/claude-code-github-actions.md): IssueやPRのコメントで`@claude`と書くと、Claude Codeが応答・実装する構成と、参照側への展開手順
-- [`claude-auto-pickup.md`](docs/claude-auto-pickup.md): ラベル`ready-for-auto`を付けると、Claude Codeが自動で着手し、PRまで作る仕組みと、状態ラベル・上限
+- [`claude-auto-pickup.md`](docs/claude-auto-pickup.md): ラベル`ready-for-auto`を付けると、Claude Codeが自動で着手し、PRまで作る仕組みと、状態ラベル・上限・待機分の拾い直し
+- [`claude-auto-pickup-setup.md`](docs/claude-auto-pickup-setup.md): 自動着手と`@claude`応答を、参照側へ入れる手順（スマホで完結）と、日々の運用・困ったときの対処
 - [`auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md): 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる仕組み。高以上の新しい指摘が残る間は、マージしない（#1961）
 - [`merge-on-approval-pattern.md`](docs/merge-on-approval-pattern.md): 承認（コードオーナーのレビュー）をきっかけに、CIが通ったPRを自動でマージする再利用workflowの使い方
 - [`repository-contents.md`](docs/repository-contents.md): このリポジトリに含まれるファイル・ディレクトリの一覧
