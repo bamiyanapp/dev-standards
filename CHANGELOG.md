@@ -1,3 +1,16 @@
+# [2.244.0](https://github.com/bamiyanapp/dev-standards/compare/v2.243.1...v2.244.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **skills:** 版を上げる前に必須チェックを入れ替える手順と、ジョブ名変更時の決まりを足す ([#2104](https://github.com/bamiyanapp/dev-standards/issues/2104)) ([605e58e](https://github.com/bamiyanapp/dev-standards/commit/605e58ec84daf0b23b2d54aac04e7eb26d312564)), closes [#2097](https://github.com/bamiyanapp/dev-standards/issues/2097)
+
+
+### Features
+
+* **ci:** BOT_TOKENが無いときも、マージ後のworkflowを起動できるようにする ([#2113](https://github.com/bamiyanapp/dev-standards/issues/2113)) ([53932ed](https://github.com/bamiyanapp/dev-standards/commit/53932ed777276ba7dd9128b2bac0886d2a6fbcfc)), closes [#1748](https://github.com/bamiyanapp/dev-standards/issues/1748)
+* **ci:** 影響の大きいPRを自動マージせず、人の確認を残す判定を追加 ([#2116](https://github.com/bamiyanapp/dev-standards/issues/2116)) ([2c66e41](https://github.com/bamiyanapp/dev-standards/commit/2c66e41b1382d3fac6c1107385294e14d145775f)), closes [#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)
+
 ## [2.243.1](https://github.com/bamiyanapp/dev-standards/compare/v2.243.0...v2.243.1) (2026-12-24)
 
 
