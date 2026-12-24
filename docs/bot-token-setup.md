@@ -16,6 +16,7 @@ GitHubは、`GITHUB_TOKEN`によるpushやラベルの操作から、新しいwo
 | リリース後の連鎖（`reusable-cd.yml`） | リリースのpushやタグから、別のworkflowが起動しない | [定期実行で配信する](cicd-pipeline-specification.md) |
 | 待機したイシューの拾い直し | 何も付け直さない | [手でラベルを付け直す](claude-auto-pickup.md) |
 | mermaid図のリンク更新 | 必須チェックのあるリポジトリで、更新のPRが残ることがある | PRを手でマージする |
+| ハブページの取得結果のPR（dev-standardsだけ） | PRは出るが、CIが起動しない | [PRを閉じて開き直す](hub-page-fetch-apps.md) |
 | コードスキャンの確認（非公開リポジトリ） | 結果を読めず、確認せずにマージする | [Securityタブで確かめる](auto-merge-code-scanning-gate.md) |
 
 ## 有無の確かめ方

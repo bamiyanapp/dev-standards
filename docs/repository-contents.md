@@ -66,6 +66,7 @@
 - `.github/workflows/ci.yml`: dev-standards自身のCIである。`cleanup-branches.yml`は不要ブランチの手動削除である。`periodic-scans.yml`は自身への定期スキャンである
 - `.github/workflows/consumer-check.yml`: 参照側で検証するworkflowである
 - `.github/workflows/consumer-ci-health.yml`: 参照側CIの起動失敗を検知するworkflowである
+- `.github/workflows/fetch-apps.yml`: ハブページのアプリの概要・アイコンを取得し直し、変更があればPRを出すworkflowである。PRを出す処理は、`site/scripts/open-apps-pr.js`にある。詳細は[`hub-page-fetch-apps.md`](hub-page-fetch-apps.md)を参照する
 - 定期スキャン系のreusable workflowは以下である。`reusable-dependency-full-scan.yml` / `reusable-dependency-deprecation-scan.yml`である。加えて`reusable-runtime-version-scan.yml`もそうである。`reusable-lambda-runtime-eol-scan.yml`もそうである。`reusable-secret-full-scan.yml`もそうである。詳細は[`dependency-risk-judgment-periodic-scans.md`](dependency-risk-judgment-periodic-scans.md)を参照する
 - `.github/workflows/reusable-actions-log-scan.yml`: 実行ログに、秘密情報の形の値が無いかを点検する reusable workflowである。本体は`scripts/actions-log-scan.js`、値の形の一覧は`scripts/secret-value-patterns.js`である。詳細は[`public-repo-secrets-in-actions-pattern.md`](public-repo-secrets-in-actions-pattern.md)を参照する。`actions-log-scan.yml`は、dev-standards自身の呼び出しである
 - ブルーグリーン運用系のreusable workflowは以下である。`reusable-canary-status.yml` / `reusable-promote-canary.yml` / `reusable-rollback-to-stable.yml`である。詳細は[`blue-green-stage-pattern.md`](blue-green-stage-pattern.md)を参照する
