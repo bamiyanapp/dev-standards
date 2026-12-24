@@ -61,6 +61,33 @@ test("許可リストに無い作成者は、人の確認を残す。大文字�
   assert.equal(evaluate({ author: "someone-else", allowedAuthors: "" }).manualReview, false);
 });
 
+test("自動着手のPR（claude[bot]）は、許可リストにあれば自動マージの対象になり、無ければ人の確認を残す（#2180）", () => {
+  const author = "claude[bot]";
+  const withClaude = `${allowedAuthors},claude[bot]`;
+  assert.deepEqual(evaluate({ author, allowedAuthors: withClaude }), { manualReview: false, reasons: [] });
+
+  const { reasons } = evaluate({ author });
+  assert.equal(reasons.length, 1);
+  assert.match(reasons[0], /claude\[bot\].*許可リストにありません/);
+});
+
+test("claude[bot]が許可リストにあっても、risk: high・workflow・インフラ・認証・CODEOWNERSの変更は、人の確認を残す（#2180）", () => {
+  const base = { author: "claude[bot]", allowedAuthors: `${allowedAuthors},claude[bot]` };
+  for (const [over, reason] of [
+    [{ labels: ["risk: high"] }, /risk: high/],
+    [{ files: [".github/workflows/ci.yml"] }, /CI\/CD/],
+    [{ files: ["infra/main.tf"] }, /インフラ/],
+    [{ files: [".github/CODEOWNERS"] }, /CODEOWNERS/],
+    [{ files: ["backend/src/authService.js"], extraPatterns: "(^|/)auth[^/]*\\.js$" }, /参照側が指定したパス/],
+  ]) {
+    const { manualReview, reasons } = evaluate({ ...base, ...over });
+    assert.equal(manualReview, true, JSON.stringify(over));
+    // 止める理由は、作成者ではなく、変更の内容である
+    assert.equal(reasons.length, 1, JSON.stringify(over));
+    assert.match(reasons[0], reason);
+  }
+});
+
 test("参照側が指定したパスも、人の確認を残す。カンマを含む正規表現を、途中で切らない", () => {
   const extraPatterns = "(^|/)auth[^/]*\\.js$\n\n  ^src/a{1,2}/  \n";
   assert.equal(evaluate({ files: ["backend/src/authService.js"], extraPatterns }).manualReview, true);

@@ -143,7 +143,8 @@ Renovateなどのbotが作るPRは、管理者が承認できるため、問題�
 当たるPRは、失敗にせず、警告・Job Summary・PRコメント（`<!-- auto-merge-manual-review -->`）を残して正常終了する。
 `CODEOWNERS`とルールセットの設定が漏れていても、自動マージの側で止めるための、二重の守りである。
 
-- **作成者を絞る**: `auto_merge_allowed_authors`に、ログイン名を書く。空のときは、作成者では止めない
+- **作成者を絞る**: `auto_merge_allowed_authors`に、ログイン名を書く。空のときは、作成者では止めない。例は、`"bamiyanapp,renovate[bot],github-actions[bot],claude[bot]"`である
+- **自動着手を使う参照側**: リストを書くときは、`claude[bot]`も足す。無いと、自動着手のPRは、CIが成功しても自動マージされない（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）。足しても、上の表の`risk: high`やCI/CDなどの変更は、人の確認が残る
 - **パスを足す**: 認証・認可の実装は、場所がリポジトリごとに異なる。`auto_merge_manual_review_paths`へ、正規表現で足す
 - **`self_ref`が要る**: 空のときは、判定できないため、自動マージしない
 - **メジャーの依存更新**: 依存リスク判定で止める。`enable_dependency_risk_summary`・`_gating`・`_auto_close`を、そろえて有効にする
