@@ -78,7 +78,7 @@ stateDiagram-v2
 </details>
 <!-- jscpd:ignore-end -->
 
-![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?5d53ff97651caa55c2709a2f2063e32d70e589e6)
+![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?0deffe26233e453bd954c5e3496e8dd2ba0eeba2)
 
 - 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（100件）に達したときである
 - 待機した分は、1件が終わるたび、PRがマージされるたび、または毎時に、拾い直す。重要度の高い順に、1件ずつである
@@ -122,6 +122,6 @@ sequenceDiagram
 </details>
 <!-- jscpd:ignore-end -->
 
-![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png?0a352b5e0f56c64f7056beaad218c1aed4dc6a01)
+![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png?0deffe26233e453bd954c5e3496e8dd2ba0eeba2)
 
 着手してよい条件は、[着手してよい条件](claude-auto-pickup.md#着手してよい条件)にある。
