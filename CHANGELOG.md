@@ -1,3 +1,10 @@
+# [2.231.0](https://github.com/bamiyanapp/dev-standards/compare/v2.230.1...v2.231.0) (2026-12-24)
+
+
+### Features
+
+* **workflows:** Claudeが検査とSkillを使い、通ってからPRを出せるようにする ([#2021](https://github.com/bamiyanapp/dev-standards/issues/2021)) ([ca780eb](https://github.com/bamiyanapp/dev-standards/commit/ca780ebe24e9b22a82e5a4310954c2fbf873239b)), closes [#2020](https://github.com/bamiyanapp/dev-standards/issues/2020)
+
 ## [2.230.1](https://github.com/bamiyanapp/dev-standards/compare/v2.230.0...v2.230.1) (2026-12-24)
 
 
