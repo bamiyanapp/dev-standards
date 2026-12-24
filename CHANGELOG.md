@@ -1,3 +1,10 @@
+# [2.225.0](https://github.com/bamiyanapp/dev-standards/compare/v2.224.0...v2.225.0) (2026-12-24)
+
+
+### Features
+
+* **shared-ui:** 「他のアプリもどうぞ」共通部品を追加しアプリ一覧へ4件を載せる ([#1979](https://github.com/bamiyanapp/dev-standards/issues/1979)) ([ae7ced1](https://github.com/bamiyanapp/dev-standards/commit/ae7ced1c1b19139a89d05203638475dc03497db9)), closes [#1977](https://github.com/bamiyanapp/dev-standards/issues/1977)
+
 # [2.224.0](https://github.com/bamiyanapp/dev-standards/compare/v2.223.2...v2.224.0) (2026-12-23)
 
 
