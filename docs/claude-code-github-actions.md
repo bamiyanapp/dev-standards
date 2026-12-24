@@ -84,9 +84,12 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
 
+モデルを選ぶときは、`uses`の次の行に、`with: { model: sonnet }`を足す。
+
 | 入力 | 説明 | 既定 |
 | --- | --- | --- |
 | `trigger_phrase` | 起動の合言葉 | `@claude` |
+| `model` | Claudeのモデル。空なら、指定しない（[モデルの選び方](claude-code-github-actions-operations.md#モデルの選び方)） | 空 |
 | `max_turns` | 1回の起動で進めるターンの上限 | `30` |
 | `timeout_minutes` | jobの時間の上限（分） | `30` |
 | `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする | `true` |
