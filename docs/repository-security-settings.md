@@ -130,15 +130,16 @@ Renovateなどのbotが作るPRは、管理者が承認できるため、問題�
 `CODEOWNERS`の対象外のPRは、これまでどおり自動マージされる。
 対象のパスを変えるPRだけが、人間の承認を待つ。
 dev-standardsの更新PRは、サブモジュールとworkflowを変えるため、承認の対象になる。
-CLAUDE.mdは、botのPRにも人間の承認を求めており、この運用と整合する。
+Renovateの自動マージ（[#2082](https://github.com/bamiyanapp/dev-standards/issues/2082)）も、この承認を省けない。
+省くには、コードオーナーのレビュー必須を外す必要がある。外すと、`.claude/`やworkflowの保護が弱くなるため、リポジトリごとに判断する。
 
 ## dev-standards更新の猶予と変更レビュー
 
 `.claude/`・workflow・`default.json`は、全参照側へ波及する。
 侵害された更新が、即時に全プロダクトへ広がることを避けるため、次の2つを組み合わせる（[#1755](https://github.com/bamiyanapp/dev-standards/issues/1755)）。
 
-- 共有プリセット（`default.json`）は、dev-standardsの更新に1日の`minimumReleaseAge`を置く。緊急修正を取り込む場合は、参照側の`renovate.json`で、その更新だけ猶予を上書きする
-- 更新PRでは、波及の大きい経路の差分を確認してからマージする。
+- 共有プリセット（`default.json`）は、dev-standardsの更新に猶予を置かない（1日から0日へ変更した）。猶予が要る参照側は、`renovate.json`で、その更新だけ`minimumReleaseAge`を上書きする
+- 人が承認する更新PRでは、波及の大きい経路の差分を確認してからマージする。
   対象は、AI設定（`.claude/`等）・CI/CD・`default.json`・`renovate.json`・共有コード（`shared/`）である
 
 変更ファイルの一覧は、次のコマンドで分類できる。

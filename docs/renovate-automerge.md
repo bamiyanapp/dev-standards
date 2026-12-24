@@ -1,0 +1,44 @@
+# Renovateの自動マージ
+
+共有プリセット（`default.json`）が定める、Renovateの更新PRの取り込み方をまとめる。
+
+## 対象の範囲と待ち日数
+
+安全な更新は、CIの成功後に、Renovateが承認なしでマージする（[#2082](https://github.com/bamiyanapp/dev-standards/issues/2082)）。
+Claude Codeは、どのPRも承認・マージしてはならない。
+
+| 更新 | 扱い | 公開からの待ち |
+|---|---|---|
+| 第三者の依存のパッチ・マイナー・digest・pin | 自動でマージする | 3日 |
+| dev-standardsの版上げ（メジャー以外） | 自動でマージする | なし |
+| 脆弱性の修正（メジャー以外） | 自動でマージする | なし（Renovateの既定値） |
+| メジャー更新（dev-standardsを含む） | 人が承認する | 第三者の依存は3日 |
+| lockfileの定期更新・パッケージの置き換え | 人が承認する | - |
+
+「人が承認する」は、Renovateがマージしないという意味である。
+`enable_auto_merge`が有効な参照側では、`merge` jobが、従来どおりの条件でマージすることがある。
+
+- **CIの待ち方**: Renovateが、全チェックの成功（またはskip）を確かめてからマージする。チェックが1つも無いPRは、マージしない
+- **GitHub側の自動マージは使わない**（`platformAutomerge: false`）: 必須チェックが空のリポジトリでは、CIの完了前に入るおそれがある
+- **公開日時が分からない更新**: 待ち日数を確かめられないため、PRが作られず、Dependency Dashboardに保留として残る
+- **メジャーのdev-standards**: サブモジュールの更新と同じPRに束ねる。束にメジャーがあると、PR全体が承認待ちになる
+
+## 限界
+
+- **`risk: high`のPRは、Renovateの規則では除外できない**: 規則は、パッケージ名や更新の種別で判定する。PRのラベルは、条件に使えない。判定はPRの作成後に出て、チェックも失敗にしない。このため、パッチ・マイナーでも`risk: high`のPRは、CIが成功すれば自動でマージされうる。`enable_dependency_risk_gating`は、`merge` jobだけを止める
+- **コードオーナーの承認が必須のリポジトリでは、対象のファイルを変えるPRは承認待ちに残る**: dev-standardsの版上げは、workflowを変えるため、これに当たることが多い。詳細は[`repository-security-settings.md`](repository-security-settings.md)「自動マージとの関係」を参照する
+- **サブモジュールだけのPRは、版の大小が分からない**: メジャーのタグが出る前や、`uses:`の参照が無いリポジトリでは、メジャー相当の変更でも自動でマージされうる
+- **`0.x`のマイナー更新も対象になる**: 破壊的変更を含むことがある。検知は、CIのテストに頼る
+
+## 止め方（戻し方）
+
+- **全プロダクトで止める**: `default.json`の`packageRules`で、`automerge: true`の規則を`false`にする。マージ後、各リポジトリの次のRenovateの実行から効く
+- **1つのプロダクトで止める**: 参照側の`renovate.json`に、次の規則を足す。特定のパッケージだけなら、`matchPackageNames`にその名前を書く
+
+```json
+{
+  "packageRules": [{ "matchPackageNames": ["*"], "automerge": false }]
+}
+```
+
+止めた後も、待ち日数（`minimumReleaseAge`）は残る。

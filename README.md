@@ -120,6 +120,7 @@
 - [`sandboxed-agent-production-data-pattern.md`](docs/sandboxed-agent-production-data-pattern.md): 実認証情報の無いサンドボックスからの本番データ調査・修正
 - [`aws-oidc-deploy-pattern.md`](docs/aws-oidc-deploy-pattern.md): AWSデプロイのOIDC化（長期キーをなくす。`role-to-assume`・IAM定義例・移行手順）
 - [`renovate-adoption-lessons.md`](docs/renovate-adoption-lessons.md): Renovate導入初期に集中して発生する依存更新PRのCI失敗事例と`renovate.json`側の対処パターン
+- [`renovate-automerge.md`](docs/renovate-automerge.md): Renovateの更新PRを承認なしで自動マージする範囲・待ち日数・限界・止め方（#2082）
 - [`hardcoded-credential-detection-pattern.md`](docs/hardcoded-credential-detection-pattern.md): ソースコードにハードコードされたクレデンシャルを検知する仕組み。gitleaksの`generic-api-key`ルールと誤検知対応
 
 ### 個人情報・リポジトリ運用
