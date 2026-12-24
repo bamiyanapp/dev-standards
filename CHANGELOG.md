@@ -1,3 +1,10 @@
+## [2.251.3](https://github.com/bamiyanapp/dev-standards/compare/v2.251.2...v2.251.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 認証・認可の変更は自動マージせず人の確認を残す ([#2193](https://github.com/bamiyanapp/dev-standards/issues/2193)) ([57214ee](https://github.com/bamiyanapp/dev-standards/commit/57214ee80926dff19e89b9cf42c49e97045d3ba5)), closes [#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)
+
 ## [2.251.2](https://github.com/bamiyanapp/dev-standards/compare/v2.251.1...v2.251.2) (2026-12-24)
 
 
