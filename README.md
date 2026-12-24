@@ -43,11 +43,14 @@
 - [`claude-code-github-actions-operations.md`](docs/claude-code-github-actions-operations.md): `@claude`応答の導入後の運用（モデル・トークンの期限・費用・停止と撤去）
 - [`claude-auto-pickup.md`](docs/claude-auto-pickup.md): ラベル`ready-for-auto`を付けると、Claude Codeが自動で着手し、PRまで作る仕組みと、状態ラベル・上限・待機分の拾い直し
 - [`claude-auto-pickup-setup.md`](docs/claude-auto-pickup-setup.md): 自動着手と`@claude`応答を、参照側へ入れる手順（スマホで完結）と、日々の運用・困ったときの対処
+- [`claude-auto-pickup-missing-credentials.md`](docs/claude-auto-pickup-missing-credentials.md): 自動着手が「認証情報がありません」で止まったときの確認手順。登録先と受け渡しの見方、値を出さずに有無だけを確かめる一時workflow、ラベルの付け直し（スマホで完結）
 - [`claude-auto-pickup-auth-troubleshooting.md`](docs/claude-auto-pickup-auth-troubleshooting.md): 自動着手が「認証情報がありません」で止まったときの確認手順（登録先・名前・値を出さない確認）
 - [`claude-auto-pickup-issue-writing.md`](docs/claude-auto-pickup-issue-writing.md): 自動着手向けのイシューの書き方の型。見出しごとに書くこと、完了条件の書き方、決めて進めることと止まって聞くことの分け方（テンプレートつき）
 - [`claude-pr-watch.md`](docs/claude-pr-watch.md): 自動着手のPRを、CIが正常になるまでセッションの外で見届け、失敗したらClaudeが直し、直せなければ`needs-human`に回す仕組み。判定の表と、参照側への入れ方
+- [`claude-timeline.md`](docs/claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
 - [`claude-auto-pickup-architecture.md`](docs/claude-auto-pickup-architecture.md): イシュー自動消化の構成・ラベルの状態遷移・1件の着手の流れを、mermaid図で示す（構成図・状態遷移図・シーケンス図）
 - [`claude-auto-pickup-workflow-issues.md`](docs/claude-auto-pickup-workflow-issues.md): workflowの変更を含むイシューを、自動着手へ渡すときの分担。差分をパッチで残し、あとから適用する流れと、順番の付け方
+- [`auto-merge-decision.md`](docs/auto-merge-decision.md): PRが自動でマージされるか、人の確認が要るかの判定を、表とmermaid図でまとめた正本。CI・承認後・Renovateの3つの経路を示す（#2198）
 - [`auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md): 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる仕組み。高以上の新しい指摘が残る間は、マージしない（#1961）
 - [`merge-on-approval-pattern.md`](docs/merge-on-approval-pattern.md): 承認（コードオーナーのレビュー）をきっかけに、CIが通ったPRを自動でマージする再利用workflowの使い方
 - [`post-merge-workflows-pattern.md`](docs/post-merge-workflows-pattern.md): 自動マージの後に、配信などのworkflowを起動する設定。`BOT_TOKEN`が無いときに必要な権限（#1748）
@@ -127,6 +130,7 @@
 - [`symlink-shared-commonjs.md`](docs/symlink-shared-commonjs.md): symlink共有のCommonJSを、`--preserve-symlinks`環境で使うときの注意（#1297）
 - [`consumer-repositories.md`](docs/consumer-repositories.md): 参照側リポジトリの登録簿
 - [`code-quality-conventions.md`](docs/code-quality-conventions.md): lintルール規約（複雑度チェック・sonarjs等）
+- [`eslint-shared-config.md`](docs/eslint-shared-config.md): ESLintの共有設定（sonarjs・必須ルール）を参照側で読み込む手順と、dev-standards自身の検査（#2106）
 - [`sandboxed-agent-production-data-pattern.md`](docs/sandboxed-agent-production-data-pattern.md): 実認証情報の無いサンドボックスからの本番データ調査・修正
 - [`aws-oidc-deploy-pattern.md`](docs/aws-oidc-deploy-pattern.md): AWSデプロイのOIDC化（長期キーをなくす。`role-to-assume`・IAM定義例・移行手順）
 - [`renovate-adoption-lessons.md`](docs/renovate-adoption-lessons.md): Renovate導入初期に集中して発生する依存更新PRのCI失敗事例と`renovate.json`側の対処パターン

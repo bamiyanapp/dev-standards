@@ -23,6 +23,15 @@ function expandLockfileSpec(spec, { cwd = process.cwd(), globSync = fs.globSync 
   return [...found].filter((p) => !p.split("/").includes("node_modules")).sort();
 }
 
+// 同じパッケージの検知結果を、既にある1件へ足し込む
+function mergeInto(existing, result, lockfile) {
+  existing.direct = existing.direct || result.direct;
+  if (!existing.lockfiles.includes(lockfile)) existing.lockfiles.push(lockfile);
+  if (!result.vulnerabilities) return;
+  const ids = new Set(existing.vulnerabilities.map((v) => v.id));
+  existing.vulnerabilities.push(...result.vulnerabilities.filter((v) => !ids.has(v.id)));
+}
+
 // 複数lockfileのscan結果を name@version 単位で1件へ統合する。
 // perLockfile: [{ lockfile, results: [{ name, version, direct, ... }] }]
 // directは「いずれかのlockfileで直接依存」ならtrue、lockfilesは検知元の一覧。
@@ -34,16 +43,8 @@ function mergeScanResults(perLockfile) {
     for (const r of results) {
       const key = `${r.name}@${r.version}`;
       const existing = byKey.get(key);
-      if (existing) {
-        existing.direct = existing.direct || r.direct;
-        if (!existing.lockfiles.includes(lockfile)) existing.lockfiles.push(lockfile);
-        if (r.vulnerabilities) {
-          const ids = new Set(existing.vulnerabilities.map((v) => v.id));
-          for (const v of r.vulnerabilities) if (!ids.has(v.id)) existing.vulnerabilities.push(v);
-        }
-      } else {
-        byKey.set(key, { ...r, lockfiles: [lockfile] });
-      }
+      if (existing) mergeInto(existing, r, lockfile);
+      else byKey.set(key, { ...r, lockfiles: [lockfile] });
     }
   }
   return [...byKey.values()].sort((a, b) =>

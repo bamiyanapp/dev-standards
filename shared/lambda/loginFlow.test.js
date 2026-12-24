@@ -4,7 +4,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createLoginFlow, forbiddenResponse } = require("./loginFlow.js");
 
-const silent = { error: () => {} };
 const b64 = (obj) => Buffer.from(JSON.stringify(obj), "utf-8").toString("base64");
 
 function setup({ consume = async () => true, exchange, verify } = {}) {

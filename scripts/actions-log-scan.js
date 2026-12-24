@@ -74,6 +74,17 @@ function createClient({ fetchImpl, token }) {
   };
 }
 
+// 1つのジョブのログを調べ、結果をresultへ足す
+async function scanJob(client, base, { job, where }, result) {
+  const log = await client.getLog(`${base}/jobs/${job.id}/logs`);
+  if (log.unreadable) {
+    result.unreadable.push({ ...where, reason: log.unreadable });
+    return;
+  }
+  result.scannedJobs++;
+  for (const found of scanLog(log.text)) result.findings.push({ ...where, ...found });
+}
+
 async function scanRepository(repo, { runCount, fetchImpl, token }) {
   const client = createClient({ fetchImpl, token });
   const base = `/repos/${repo}/actions`;
@@ -85,13 +96,7 @@ async function scanRepository(repo, { runCount, fetchImpl, token }) {
       for (const job of await client.getAll(`${base}/runs/${run.id}/jobs`, "jobs")) {
         if (job.conclusion === "skipped") continue; // 動いていないジョブに、ログは無い
         const where = { workflow: workflow.name, job: job.name, url: `https://github.com/${repo}/actions/runs/${run.id}/job/${job.id}` };
-        const log = await client.getLog(`${base}/jobs/${job.id}/logs`);
-        if (log.unreadable) {
-          result.unreadable.push({ ...where, reason: log.unreadable });
-          continue;
-        }
-        result.scannedJobs++;
-        for (const found of scanLog(log.text)) result.findings.push({ ...where, ...found });
+        await scanJob(client, base, { job, where }, result);
       }
     }
   }

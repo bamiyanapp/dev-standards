@@ -1,6 +1,7 @@
 # Renovateの自動マージ
 
 共有プリセット（`default.json`）が定める、Renovateの更新PRの取り込み方をまとめる。
+CIの`merge` jobを含む、自動マージの判定の全体は、[`auto-merge-decision.md`](auto-merge-decision.md)にある。
 
 ## 対象の範囲と待ち日数
 
@@ -16,7 +17,7 @@ Claude Codeは、どのPRも承認・マージしてはならない。
 | lockfileの定期更新・パッケージの置き換え | 人が承認する | - |
 
 「人が承認する」は、Renovateがマージしないという意味である。
-`enable_auto_merge`が有効な参照側では、`merge` jobが、[自動マージ方針](repository-security-settings.md#自動マージ方針)に従ってマージすることがある。
+`enable_auto_merge`が有効な参照側では、`merge` jobが、[自動マージの判定](auto-merge-decision.md#条件ごとの扱い)に従ってマージすることがある。
 逆に、`merge` jobが「人の確認が必要」とコメントしたPRを、Renovateがマージすることもある。両者の判定は、独立している。
 
 - **CIの待ち方**: Renovateが、全チェックの成功（またはskip）を確かめてからマージする。チェックが1つも無いPRは、マージしない
@@ -30,6 +31,18 @@ Claude Codeは、どのPRも承認・マージしてはならない。
 - **コードオーナーの承認が必須のリポジトリでは、対象のファイルを変えるPRは承認待ちに残る**: dev-standardsの版上げは、workflowを変えるため、これに当たることが多い。詳細は[`repository-security-settings.md`](repository-security-settings.md)「自動マージとの関係」を参照する
 - **サブモジュールだけのPRは、版の大小が分からない**: メジャーのタグが出る前や、`uses:`の参照が無いリポジトリでは、メジャー相当の変更でも自動でマージされうる
 - **`0.x`のマイナー更新も対象になる**: 破壊的変更を含むことがある。検知は、CIのテストに頼る
+
+## 新しいworkflowを足すPRは、マージの前に版を揃える
+
+dev-standardsの共通workflowを新しく入れるPR（導入PR）の、すべてに当てはまる。
+
+導入PRを開いている間に、Renovateがdev-standardsの版を上げることがある。Renovateは、mainにまだ無いファイルを更新できない。
+そのままマージすると、新しいファイルだけが古い版で残り、mainの`standards-check`が失敗する（[#2179](https://github.com/bamiyanapp/dev-standards/issues/2179)）。
+導入PRを作るClaudeは、マージを依頼する前に、次を行う。依頼の後にmainの版が上がったら、やり直す。
+
+1. 導入PRのブランチへ、mainを取り込む。取り込む前は、古い版どうしで揃って見えるため、検査しても気づけない
+2. 新しいファイルの`uses:`のタグと`self_ref:`を、既存のworkflowと同じ版にする
+3. 参照側のルートで`node dev-standards/scripts/check-dev-standards-refs.js`を実行し、成功を確かめる
 
 ## 止め方（戻し方）
 

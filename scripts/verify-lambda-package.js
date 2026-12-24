@@ -40,7 +40,9 @@ function listHandlers(serviceYaml) {
 }
 
 function globToRegExp(glob) {
-  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*");
+  const escaped = glob
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*\*|\*/g, (stars) => (stars === "**" ? ".*" : "[^/]*"));
   return new RegExp(`(^|/)${escaped}$`);
 }
 
@@ -54,8 +56,11 @@ function listFiles(dir, base = dir) {
 
 // serverless.ymlのprovider.environment.NODE_OPTIONSの値を返す（無ければ空文字列）
 function readNodeOptions(serviceYaml) {
-  const m = serviceYaml.match(/^\s+NODE_OPTIONS:\s*["']?([^"'#\n]*?)["']?\s*(?:#.*)?$/m);
-  return m ? m[1].trim() : "";
+  const m = serviceYaml.match(/^[ \t]+NODE_OPTIONS:(.*)/m);
+  if (!m) return "";
+  const value = m[1].split("#")[0].trim().replace(/^["']|["']$/g, "");
+  // 途中に引用符が残る値（変数の既定値等）は、解釈できないため、無いものとして扱う
+  return /["']/.test(value) ? "" : value.trim();
 }
 
 // Lambdaが読み込む環境のNODE_OPTIONS。--experimental-require-moduleを、serverless.ymlで有効にしていれば付ける
@@ -105,33 +110,44 @@ async function load(file) {
   }
 }
 
+// Lambdaと同じrequireの規則で読み込んで検証する。戻り値: { done, problem }（done: falseなら、再現できなかった）
+function verifyInLambdaEnvironment({ handler, file, exportName, nodeOptions, dir }) {
+  const result = loadInLambdaEnvironment(file, exportName, nodeOptions, dir);
+  if (result.unsupported) return { done: false };
+  if (result.error) return { done: true, problem: `${handler}: Lambdaと同じ読み込み規則（require(esm)が無効）で、読み込みに失敗しました（${result.error}）` };
+  if (result.type !== "function") return { done: true, problem: `${handler}: ${exportName} が関数としてexportされていません` };
+  return { done: true };
+}
+
+// 1つのハンドラを検証する。戻り値: 問題の文字列。問題が無ければnull
+async function verifyHandler(handler, dir, { nodeOptions, allowRequireEsm }) {
+  const dot = handler.lastIndexOf(".");
+  const fileBase = handler.slice(0, dot);
+  const exportName = handler.slice(dot + 1);
+  const file = EXTENSIONS.map((ext) => path.join(dir, fileBase + ext)).find((f) => fs.existsSync(f));
+  if (!file) return `${handler}: ファイル ${fileBase}(.js|.cjs|.mjs) がパッケージにありません`;
+  if (!allowRequireEsm && !isEsmHandler(file)) {
+    const { done, problem } = verifyInLambdaEnvironment({ handler, file, exportName, nodeOptions, dir });
+    if (done) return problem ?? null;
+  }
+  try {
+    const mod = await load(file);
+    return typeof mod[exportName] === "function" ? null : `${handler}: ${exportName} が関数としてexportされていません`;
+  } catch (error) {
+    return `${handler}: 読み込みに失敗しました（${error.code || error.name}: ${String(error.message).split("\n")[0]}）`;
+  }
+}
+
 // 展開済みのディレクトリを検証し、問題の一覧（文字列）を返す
 async function verifyDirectory(dir, serviceYaml, forbid = [], { allowRequireEsm = false } = {}) {
   const problems = [];
   const handlers = listHandlers(serviceYaml);
   if (handlers.length === 0) problems.push("serverless.ymlにhandlerが見つかりません");
 
+  const options = { nodeOptions: lambdaNodeOptions(serviceYaml), allowRequireEsm };
   for (const handler of handlers) {
-    const dot = handler.lastIndexOf(".");
-    const fileBase = handler.slice(0, dot);
-    const exportName = handler.slice(dot + 1);
-    const file = EXTENSIONS.map((ext) => path.join(dir, fileBase + ext)).find((f) => fs.existsSync(f));
-    if (!file) {
-      problems.push(`${handler}: ファイル ${fileBase}(.js|.cjs|.mjs) がパッケージにありません`);
-      continue;
-    }
-    if (!allowRequireEsm && !isEsmHandler(file)) {
-      const result = loadInLambdaEnvironment(file, exportName, lambdaNodeOptions(serviceYaml), dir);
-      if (result.error) problems.push(`${handler}: Lambdaと同じ読み込み規則（require(esm)が無効）で、読み込みに失敗しました（${result.error}）`);
-      else if (!result.unsupported && result.type !== "function") problems.push(`${handler}: ${exportName} が関数としてexportされていません`);
-      if (!result.unsupported) continue;
-    }
-    try {
-      const mod = await load(file);
-      if (typeof mod[exportName] !== "function") problems.push(`${handler}: ${exportName} が関数としてexportされていません`);
-    } catch (error) {
-      problems.push(`${handler}: 読み込みに失敗しました（${error.code || error.name}: ${String(error.message).split("\n")[0]}）`);
-    }
+    const problem = await verifyHandler(handler, dir, options);
+    if (problem) problems.push(problem);
   }
 
   const patterns = forbid.map(globToRegExp);

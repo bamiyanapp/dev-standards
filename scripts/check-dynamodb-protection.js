@@ -88,6 +88,25 @@ function collectResources(node, name = "", out = []) {
   return out;
 }
 
+// 対象外（理由つきの除外、またはTTLが有効）か。除外に理由が無いときは、対象に含めて、problemに理由を求める文を入れる
+function judgeExemption(resource) {
+  const reason = resource.Metadata?.DevStandardsProtectionExempt;
+  if (reason === undefined) return { exempt: isTtlEnabled(resource.Properties) };
+  if (typeof reason === "string" && reason.trim() !== "") return { exempt: true };
+  return { exempt: false, problem: "DevStandardsProtectionExemptに理由（空でない文字列）が必要" };
+}
+
+// テーブルの保護設定の不足を、一覧で返す
+function findProtectionProblems(resource) {
+  const props = resource.Properties || {};
+  const problems = [];
+  if (!isTrue(props.PointInTimeRecoverySpecification?.PointInTimeRecoveryEnabled)) problems.push("PointInTimeRecoveryEnabledがtrueでない");
+  if (!isTrue(props.DeletionProtectionEnabled)) problems.push("DeletionProtectionEnabledがtrueでない");
+  if (resource.DeletionPolicy !== "Retain") problems.push("DeletionPolicyがRetainでない");
+  if (resource.UpdateReplacePolicy !== "Retain") problems.push("UpdateReplacePolicyがRetainでない");
+  return problems;
+}
+
 // 戻り値: { violations: [{ file, name, problems: [] }], simpleTables: [name], checked: n, exempt: n }
 function check(doc, file) {
   const result = { violations: [], simpleTables: [], checked: 0, exempt: 0 };
@@ -97,24 +116,13 @@ function check(doc, file) {
       continue;
     }
     if (resource.Type !== "AWS::DynamoDB::Table") continue;
-    const props = resource.Properties || {};
-    const problems = [];
-    const exemptReason = resource.Metadata?.DevStandardsProtectionExempt;
-    if (exemptReason !== undefined) {
-      if (typeof exemptReason === "string" && exemptReason.trim() !== "") {
-        result.exempt++;
-        continue;
-      }
-      problems.push("DevStandardsProtectionExemptに理由（空でない文字列）が必要");
-    } else if (isTtlEnabled(props)) {
+    const { exempt, problem } = judgeExemption(resource);
+    if (exempt) {
       result.exempt++;
       continue;
     }
     result.checked++;
-    if (!isTrue(props.PointInTimeRecoverySpecification?.PointInTimeRecoveryEnabled)) problems.push("PointInTimeRecoveryEnabledがtrueでない");
-    if (!isTrue(props.DeletionProtectionEnabled)) problems.push("DeletionProtectionEnabledがtrueでない");
-    if (resource.DeletionPolicy !== "Retain") problems.push("DeletionPolicyがRetainでない");
-    if (resource.UpdateReplacePolicy !== "Retain") problems.push("UpdateReplacePolicyがRetainでない");
+    const problems = [...(problem ? [problem] : []), ...findProtectionProblems(resource)];
     if (problems.length > 0) result.violations.push({ file, name, problems });
   }
   return result;

@@ -132,30 +132,15 @@ Renovateなどのbotが作るPRは、管理者が承認できるため、問題�
 
 ### 自動マージ方針
 
-自分のアカウントのPRは、CIが成功すれば自動マージする。ただし、影響の大きいPRは、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）。
-
-| 区分 | 例 | 扱い |
-| --- | --- | --- |
-| 通常 | テスト・docs・通常の機能や修正・依存のパッチやマイナー更新 | CIの成功後に自動マージ |
-| 人の確認を残す | `risk: high`ラベル、AI設定・CI/CD・依存更新の経路（上の「保護の対象」）、インフラ・IAM、CSP、DB移行、許可リストに無い作成者 | 承認または手動でマージ |
-
-判定は、`reusable-ci.yml`の`merge` jobと、複合action `merge-pr`が行う（`.github/actions/lib/autoMergePolicy.js`）。
-当たるPRは、失敗にせず、警告・Job Summary・PRコメント（`<!-- auto-merge-manual-review -->`）を残して正常終了する。
+通常のPRは、CIが成功すれば自動マージする。影響の大きいPRは、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）。
+条件の一覧・判定の流れ・設定は、[`auto-merge-decision.md`](auto-merge-decision.md)に、表と図でまとめている。
 `CODEOWNERS`とルールセットの設定が漏れていても、自動マージの側で止めるための、二重の守りである。
-
-- **作成者を絞る**: `auto_merge_allowed_authors`に、ログイン名を書く。空のときは、作成者では止めない
-- **パスを足す**: 認証・認可の実装は、場所がリポジトリごとに異なる。`auto_merge_manual_review_paths`へ、正規表現で足す
-- **`self_ref`が要る**: 空のときは、判定できないため、自動マージしない
-- **メジャーの依存更新**: 依存リスク判定で止める。`enable_dependency_risk_summary`・`_gating`・`_auto_close`を、そろえて有効にする
-- **Renovate自身のマージには効かない**: 対象は、上の2つの経路だけである（[`renovate-automerge.md`](renovate-automerge.md)）
-
-承認でマージする仕組みは、[`merge-on-approval-pattern.md`](merge-on-approval-pattern.md)を参照する。
 
 ### 自動マージとの関係
 
 承認の必須人数を0にしたまま、コードオーナーのレビューだけを必須にする。
-`CODEOWNERS`の対象外のPRは、これまでどおり自動マージされる。
-対象のパスを変えるPRだけが、人間の承認を待つ。
+`CODEOWNERS`の対象外のPRは、上の自動マージ方針に当たらなければ、自動マージされる。
+対象のパスを変えるPRは、人間の承認を待つ。
 dev-standardsの更新PRは、サブモジュールとworkflowを変えるため、承認の対象になる。
 Renovateの自動マージ（[#2082](https://github.com/bamiyanapp/dev-standards/issues/2082)）も、この承認を省けない。
 省くには、コードオーナーのレビュー必須を外す必要がある。外すと、`.claude/`やworkflowの保護が弱くなるため、リポジトリごとに判断する。

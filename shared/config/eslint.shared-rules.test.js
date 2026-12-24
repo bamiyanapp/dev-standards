@@ -29,5 +29,5 @@ test('空行・コメントを数えない', () => {
 test('import文のほかに、外部モジュールへ依存しない', async () => {
   const { readFile } = await import('node:fs/promises');
   const src = await readFile(new URL('./eslint.shared-rules.js', import.meta.url), 'utf8');
-  assert.equal(/^\s*import\s/m.test(src), false);
+  assert.equal(/^[ \t]*import\s/m.test(src), false);
 });

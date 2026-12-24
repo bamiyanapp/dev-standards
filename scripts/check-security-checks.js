@@ -37,6 +37,21 @@ function stripComments(text) {
   return text.split("\n").map((line) => line.replace(/(^|\s)#.*$/, "")).join("\n");
 }
 
+const hasReason = (reason) => typeof reason === "string" && reason.trim() !== "";
+
+// CODEOWNERSが無く、理由つきのopt-outも無ければ、警告を返す
+function codeownersFindings(optOut, facts) {
+  const reason = optOut.codeowners;
+  if (facts.hasCodeowners !== false || hasReason(reason)) return [];
+  return [{
+    name: "codeowners",
+    label: "CODEOWNERS",
+    reason: reason === undefined
+      ? `CODEOWNERSがありません。templates/CODEOWNERSを.github/CODEOWNERSへ置くか、${OPT_OUT_FILE}のcodeownersに理由を書いてください（docs/repository-security-settings.md）`
+      : `${OPT_OUT_FILE}のcodeownersに、理由（空でない文字列）を書いてください`,
+  }];
+}
+
 // workflows: [{ file, text }]。optOut: { [検査名]: 理由 }。facts: { hasServerless }。
 // 戻り値: [{ name, label, reason }]（警告にするもの）
 function evaluate(workflows, optOut, facts = {}) {
@@ -47,8 +62,7 @@ function evaluate(workflows, optOut, facts = {}) {
     if (check.requires === "serverless" && !facts.hasServerless) continue;
     if (check.requires === "secret" && !enabled("enable_secret_scan")) continue;
     const reason = optOut[check.name];
-    if (typeof reason === "string" && reason.trim() !== "") continue;
-    if (enabled(check.name)) continue;
+    if (hasReason(reason) || enabled(check.name)) continue;
     findings.push({
       ...check,
       reason: reason === undefined
@@ -56,19 +70,7 @@ function evaluate(workflows, optOut, facts = {}) {
         : `${OPT_OUT_FILE}の${check.name}に、理由（空でない文字列）を書いてください`,
     });
   }
-  if (facts.hasCodeowners === false) {
-    const reason = optOut.codeowners;
-    if (!(typeof reason === "string" && reason.trim() !== "")) {
-      findings.push({
-        name: "codeowners",
-        label: "CODEOWNERS",
-        reason: reason === undefined
-          ? `CODEOWNERSがありません。templates/CODEOWNERSを.github/CODEOWNERSへ置くか、${OPT_OUT_FILE}のcodeownersに理由を書いてください（docs/repository-security-settings.md）`
-          : `${OPT_OUT_FILE}のcodeownersに、理由（空でない文字列）を書いてください`,
-      });
-    }
-  }
-  return findings;
+  return [...findings, ...codeownersFindings(optOut, facts)];
 }
 
 function readOptOut() {

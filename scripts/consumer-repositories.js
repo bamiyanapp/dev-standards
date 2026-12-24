@@ -17,6 +17,12 @@ const path = require("node:path");
 
 const DEFAULT_DOC_PATH = path.join(__dirname, "..", "docs", "consumer-repositories.md");
 
+function toRow(cells) {
+  const linkMatch = /\[([^[\]]+)\]/.exec(cells[0]);
+  const repo = linkMatch ? linkMatch[1] : cells[0];
+  return { repo, referenceMethod: cells[1] ?? "", note: cells[2] ?? "" };
+}
+
 // docs/consumer-repositories.mdの"## 一覧"セクションにあるMarkdownテーブルを
 // パースする。ヘッダ行・区切り行（|---|...|）は除外する
 function parseConsumerRepositoriesTable(markdown) {
@@ -37,12 +43,8 @@ function parseConsumerRepositoriesTable(markdown) {
       inTable = true;
       continue;
     }
-    if (!inTable) continue;
-    if (/^:?-+:?$/.test(cells[0])) continue; // 区切り行（| --- | :--- | ---: |等）
-
-    const linkMatch = /\[([^\]]+)\]/.exec(cells[0]);
-    const repo = linkMatch ? linkMatch[1] : cells[0];
-    rows.push({ repo, referenceMethod: cells[1] ?? "", note: cells[2] ?? "" });
+    const isSeparator = /^:?-+:?$/.test(cells[0]); // 区切り行（| --- | :--- | ---: |等）
+    if (inTable && !isSeparator) rows.push(toRow(cells));
   }
   return rows;
 }

@@ -1,0 +1,1328 @@
+diff --git a/.github/workflows/reusable-ci.yml b/.github/workflows/reusable-ci.yml
+index e9d998e..091fc91 100644
+--- a/.github/workflows/reusable-ci.yml
++++ b/.github/workflows/reusable-ci.yml
+@@ -38,7 +38,7 @@ on:
+         type: string
+         default: ""
+       enable_auto_merge:
+-        description: "CI（frontend-test/backend-test/frontend-e2e-test）成功後にmergeジョブでPRを自動マージするかどうか。falseの場合、CIチェックのみ行い、マージは人手で行う。"
++        description: "CI（package-test/frontend-e2e-test）成功後にmergeジョブでPRを自動マージするかどうか。falseの場合、CIチェックのみ行い、マージは人手で行う。"
+         type: boolean
+         default: true
+       post_merge_workflows:
+@@ -102,12 +102,13 @@ on:
+           coverage_check_per_file/coverage_per_file_metricsは省略時それぞれ対応するinputs.*）。
+           lint（`npm run lint --if-present`）・test（`npm test --if-present`）は対応するnpm scriptsが
+           package.jsonに存在しない場合は自動的にスキップする（テストランナー非依存。vitest直接呼び出しは行わない）。
+-          空文字列（既定）の場合は既存通りfrontend_dir/backend_dirの固定ジョブを使う（後方互換のためデフォルトは空）。
++          空文字列（既定）の場合は、frontend_dir（ビルドあり）とbackend_dirの2つを対象にする。このときだけ、
++          vitestを直接起動する（後方互換のため）。
+         type: string
+         default: ""
+       coverage_threshold:
+         description: >-
+-          カバレッジ閾値（%、0以下でゲート無効）。frontend-test/backend-testでは`npx vitest run --coverage`に
++          カバレッジ閾値（%、0以下でゲート無効）。packagesが空のときは`npx vitest run --coverage`に
+           `--coverage.reporter=json-summary`を追加して集計を出力し、閾値未満ならジョブを失敗させる。
+           いずれの場合もcoverage/coverage-summary.jsonが存在すればJob Summaryにカバレッジ表を出力する
+           （閾値を設定していない場合も表示のみは行われる）。packagesのmatrix構成では各要素の
+@@ -156,7 +157,7 @@ on:
+           frontend-e2e-testジョブのE2EテストJSカバレッジ閾値（%、0以下でゲート無効）。
+           coverage_thresholdと同じcheck-coverage-threshold複合actionを使うが、対象は
+           Playwright（monocart-reporter）が出力するE2E実行時のカバレッジであり、
+-          frontend-testジョブのユニットテストカバレッジ（coverage_threshold）とは
++          package-testジョブのユニットテストカバレッジ（coverage_threshold）とは
+           独立している（issue #541・#576）。
+           **開発共通標準として目標値は80%以上**（bamiyanapp/dev-standards#422、
+           duplication_thresholdの5%以下目標と同種の方針）。新規に有効化する場合、
+@@ -638,7 +639,7 @@ on:
+       skip_verification_on_push:
+         description: >-
+           trueの場合、pushイベント（base_branchへの直接push、squash merge後の
+-          push-to-main等）では`frontend-test`・`backend-test`・`package-test`・
++          push-to-main等）では`package-test`・
+           `standards-check`・`duplication-check`・`doc-duplication-check`・
+           `workflow-duplication-check`・
+           `architecture-check`・`text-lint`・`dead-link-check`・
+@@ -660,12 +661,12 @@ on:
+       enable_path_filtering:
+         description: >-
+           trueの場合、`frontend_dir`/`backend_dir`配下の変更有無に応じて
+-          `frontend-test`・`backend-test`・`frontend-e2e-test`・`duplication-check`・
++          `package-test`（該当する要素）・`frontend-e2e-test`・`duplication-check`・
+           `architecture-check`を選択的にスキップする（bamiyanapp/dev-standards#187
+           「CI/CD実行回数・
+           実行時間削減バックログ」⑤）。ルート直下の`package.json`・
+           `package-lock.json`・`.github/workflows/**`の変更は共通変更とみなし、
+-          いずれの判定でも「変更あり」を返す。`packages`入力使用時（package-testモード）
++          いずれの判定でも「変更あり」を返す。`packages`入力使用時
+           は対象外（常に全ジョブを実行する。パッケージ単位の変更検出は未対応）。
+           `standards-check`（symlink整合性チェック）・`text-lint`（Markdown文書チェック）・
+           `doc-duplication-check`（Markdownドキュメント重複検知）・
+@@ -805,7 +806,7 @@ jobs:
+   # npm ci（Install dependencies）自体の失敗はNode.jsセットアップの成否とは独立した問題
+   # であり、GitHub側の一時的な障害ではなくルート直下のpackage.json/package-lock.json
+   # 自体の不整合である可能性が高い。かつてはnpm ciの失敗も一律infra_failure=trueとして
+-  # いたため、後続のfrontend-test等はブロックされないもののcommitlintジョブ自体は
++  # いたため、後続のpackage-test等はブロックされないもののcommitlintジョブ自体は
+   # 失敗扱いとなりmergeジョブ（needs.commitlint.result == 'success'を要求）は正しく
+   # ブロックされていたが、CI完了を待たずに手動マージされた場合はこの検知を素通りして
+   # しまい、実際にCD（release job）側でのみ`npm ci`が失敗するという事例が発生した
+@@ -947,7 +948,7 @@ jobs:
+ 
+   # frontend_dir/backend_dir配下の変更有無を検出する（issue #187「CI/CD実行回数・
+   # 実行時間削減バックログ」⑤、`enable_path_filtering`入力）。packagesモード
+-  # （package-test）はパッケージ単位の変更検出が未対応のため対象外とし、
++  # はパッケージ単位の変更検出が未対応のため対象外とし、
+   # このジョブ自体を実行しない（後続ジョブ側の`inputs.packages != ''`分岐で
+   # 「常に全ジョブ実行」にフォールバックする）。
+   detect-changes:
+@@ -977,360 +978,71 @@ jobs:
+               - 'package-lock.json'
+               - '.github/workflows/**'
+ 
+-  frontend-test:
+-    name: "単体 フロントエンド"
+-    needs: [commitlint, detect-changes]
+-    if: |
+-      always() &&
+-      inputs.packages == '' &&
+-      !(inputs.skip_verification_on_push && github.event_name == 'push') &&
+-      (!inputs.enable_path_filtering || needs.detect-changes.outputs.frontend == 'true') &&
+-      (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
+-    runs-on: ubuntu-latest
+-    steps:
+-      # enable_standards_check有効時は、dev-standards submodule配下の実ファイルを
+-      # sync-manifest.local.json経由でsymlink共有しているパッケージがある前提とし、
+-      # submoduleも取得する（package-testジョブと同じ理由。examination#169:
+-      # 未取得のまま`npm test`/buildするとsymlinkの参照先が存在せず"Failed to
+-      # resolve import"等で失敗する）
+-      - name: チェックアウトする
+-        uses: actions/checkout@v7
+-        with:
+-          persist-credentials: false
+-          submodules: ${{ inputs.enable_standards_check }}
+-      # setup-nodeのバージョンマニフェスト取得がGitHub側の一時的な障害で失敗することが
+-      # あるため、1回だけ自動リトライする
+-      - name: Node.jsをセットアップする（1回目/2回）
+-        id: setup-node-1
+-        continue-on-error: true
+-        uses: actions/setup-node@v7
+-        with:
+-          node-version: ${{ inputs.node_version }}
+-          cache: 'npm'
+-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.frontend_dir) }}
+-      - name: Node.jsセットアップの再試行前に待機する
+-        if: steps.setup-node-1.outcome == 'failure'
+-        shell: bash
+-        run: sleep 10
+-      - name: Node.jsをセットアップする（2回目/2回、一時的な失敗後の再試行）
+-        if: steps.setup-node-1.outcome == 'failure'
+-        uses: actions/setup-node@v7
+-        with:
+-          node-version: ${{ inputs.node_version }}
+-          cache: 'npm'
+-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.frontend_dir) }}
+-      - name: 依存パッケージをインストールする
+-        working-directory: ${{ inputs.workspaces && '.' || inputs.frontend_dir }}
+-        run: npm ci
+-      - name: Lintを実行する
+-        working-directory: ${{ inputs.frontend_dir }}
+-        run: npm run lint
+-      # vitest自体もテスト単位の自動リトライ（呼び出し元のvitest.config等でretryを
+-      # 設定していれば効く）を行えるが、CI実行環境全体の負荷（並列ジョブによる
+-      # CPU競合等）に起因する実タイマー依存テストの偶発的な失敗は、テスト単位の
+-      # リトライだけでは救えないことがある。そのため、setup-nodeと同様にジョブの
+-      # Testステップ自体も1回だけ自動リトライする
+-      #
+-      # frontend-testでは（backend-testと異なり）`--no-isolate`は付けない。実際に
+-      # 試したところ、frontendのテストスイートはモジュールスコープの状態（例: 共有
+-      # <audio>要素のシングルトン等）をテストファイルごとに独立している前提で書かれて
+-      # おり、`--no-isolate`でモジュールレジストリを全ファイル間で共有すると、この前提が
+-      # 崩れて54件のテストが失敗した。backend側と同じ「複数のテストファイルが同一の
+-      # ソースファイルをimportする際にカバレッジ集計が壊れる」問題がfrontend側にも
+-      # 将来生じた場合は、`--no-isolate`を安易に適用せず、モジュール側の状態リセットを
+-      # 見直す等の別の対応を検討すること（詳細はbackend-testジョブの同名ステップの
+-      # コメントを参照）
+-      - name: テストを実行する（1回目/2回）
+-        id: test-1
+-        continue-on-error: true
+-        working-directory: ${{ inputs.frontend_dir }}
+-        run: npx vitest run --coverage --coverage.reporter=text --coverage.reporter=json-summary
+-      - name: テスト再試行前に待機する
+-        if: steps.test-1.outcome == 'failure'
+-        shell: bash
+-        run: sleep 5
+-      - name: テストを実行する（2回目/2回、flakyの可能性がある失敗後の再試行）
+-        if: steps.test-1.outcome == 'failure'
+-        working-directory: ${{ inputs.frontend_dir }}
+-        run: npx vitest run --coverage --coverage.reporter=text --coverage.reporter=json-summary
+-      # ステップの`uses: ./path`は常に呼び出し元リポジトリ（このジョブでCheckoutした
+-      # 対象、frontend_dir/backend_dirを持つ側）のチェックアウト内容に対して解決される
+-      # （reusable-ci.yml自身のrefには解決されない。ジョブレベルの`uses:`でreusable
+-      # workflow自体を参照する場合と異なる点に注意）。また、`uses:`フィールド自体は
+-      # steps contextを参照できず、ジョブ計画時に静的に解決可能な値でなければならない
+-      # （`steps.<id>.outputs`のような実行時の値を`uses:`に直接渡すと、そのジョブが
+-      # 1つも作成されないまま即座に失敗する＝startup failureになる。過去の修正で
+-      # 一度この誤った実装をリリースしてしまい、他リポジトリ（karuta）のCIを完全に
+-      # 止めた実例がある）。
+-      #
+-      # このワークフロー自身のrefを動的に取得する試み（`GITHUB_WORKFLOW_REF`環境変数
+-      # から抽出する方式）も試したが、これは呼び出し元（karuta等）のトップレベル
+-      # ワークフロー自身のref（PRのマージref等）を返すのであってdev-standards側の
+-      # refではなく、実際にcheckoutしようとして失敗した（詳細はbamiyanapp/karuta#583）。
+-      # ライブ環境でしか検証できない性質の問題を2度誤って踏んだため、これ以上の動的
+-      # 解決は試みず、固定タグを明示的に指定する方式にする。dev-standardsの新しい
+-      # リリースのたびに、この参照タグを手動で最新へ更新すること。
+-      #
+-      # 「check-coverage-threshold自体の内容が変わらない限り実害はない」という
+-      # 想定は誤りだった。v1.2.2のまま長期間更新を忘れていたため、後にaction.ymlへ
+-      # 追加された`metrics`/`check-per-file`入力（[dev-standards#57](https://github.com/bamiyanapp/dev-standards/issues/57)）を
+-      # 参照側（karuta等）が指定しても、古いv1.2.2版のaction.ymlにその入力定義が
+-      # 無いため`Unexpected input(s)`という警告だけが出て黙って無視され、
+-      # coverage_metrics/coverage_check_per_fileによる絞り込みが一切効かないまま
+-      # 全指標・total平均のみでの判定にフォールバックしてしまう不具合が発生した
+-      # （bamiyanapp/karuta#459でcoverage_threshold: 80を有効化した際に発覚）。
+-      # issue #1071: 以前はこのrefをハードコードし、action.ymlへ入力を追加・変更する
+-      # たびに手動更新する運用だったが、更新漏れが繰り返し発生した。呼び出し元が
+-      # 渡すinputs.self_ref（uses:で指定したrefと同じ値）を使う方式へ変更し、
+-      # 手動更新そのものを不要にした
+-      # issue #1261: self_refが未指定の場合（required: falseへ緩和した。詳細は
+-      # 本workflow冒頭のself_ref入力の説明を参照）、この機能のみを明示的な警告
+-      # 付きでスキップする
+-      - name: self_ref未指定によりカバレッジ閾値チェックをスキップすることを警告する
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref == ''
+-        run: |
+-          echo "::error::self_refが指定されていないため、frontendのカバレッジ閾値チェックをスキップしました"
+-          # 注釈だけでは、PRのチェック一覧に出ず見落とされる。Job Summaryの先頭付近にも警告を出す（issue #1460）
+-          {
+-            echo "> [!WARNING]"
+-            echo "> self_refが指定されていないため、frontendのカバレッジ閾値チェックをスキップしました"
+-            echo '> 有効化した機能が実行されていません。`uses:`のタグと同じ値を、`with:`の`self_ref`へ指定してください。'
+-            echo '> ジョブ全体が緑でも、該当ステップが`skipped`でないことを確認してください。'
+-            echo ""
+-          } >> "$GITHUB_STEP_SUMMARY"
+-          # 案A（issue #1460）: 有効化した機能が実行されないまま、ジョブが緑になることを避けるため、失敗にする
+-          exit 1
+-      - name: dev-standardsをチェックアウトする（ローカルcomposite action用）
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref != ''
+-        uses: actions/checkout@v7
+-        with:
+-          persist-credentials: false
+-          repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
+-          path: .dev-standards-actions
+-      - name: カバレッジ閾値を確認する
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref != ''
+-        uses: ./.dev-standards-actions/.github/actions/check-coverage-threshold
+-        with:
+-          working-directory: ${{ inputs.frontend_dir }}
+-          threshold: ${{ inputs.coverage_threshold }}
+-          label: frontend
+-          metrics: ${{ inputs.coverage_metrics }}
+-          per-file-metrics: ${{ inputs.coverage_per_file_metrics }}
+-          check-per-file: ${{ inputs.coverage_check_per_file }}
+-          unmeasured-mode: ${{ inputs.coverage_unmeasured_mode }}
+-      - name: ビルドする
+-        working-directory: ${{ inputs.frontend_dir }}
+-        run: npm run build
+-
+-  backend-test:
+-    name: "単体 バックエンド"
+-    needs: [commitlint, detect-changes]
++  # 単体テストの対象を、packagesの形にそろえる（issue #2177）。以前は、従来の入力（frontend_dir・backend_dir）用の
++  # jobが別にあり、使わない側が、常にスキップで並んでいた。presetは、従来の設定の動き（下のpackage-test）を
++  # 引き継ぐための、内部の印である。packagesを指定したときは、中身を変えずに渡す。
++  # 変更検出は、「変更なし」と分かったときだけ、対象から外す（検出が動かない・失敗したときは、テストする）
++  unit-test-targets:
++    name: "制御 単体テストの対象"
++    needs: detect-changes
+     if: |
+-      always() &&
+-      inputs.packages == '' &&
+-      !(inputs.skip_verification_on_push && github.event_name == 'push') &&
+-      (!inputs.enable_path_filtering || needs.detect-changes.outputs.backend == 'true') &&
+-      (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
++      !cancelled() &&
++      !(inputs.skip_verification_on_push && github.event_name == 'push')
+     runs-on: ubuntu-latest
++    timeout-minutes: 5
++    permissions: {}
++    outputs:
++      packages: ${{ steps.targets.outputs.packages }}
+     steps:
+-      # enable_standards_check有効時は、dev-standards submodule配下の実ファイルを
+-      # sync-manifest.local.json経由でsymlink共有しているパッケージがある前提とし、
+-      # submoduleも取得する（package-testジョブと同じ理由。examination#169:
+-      # 未取得のまま`npm test`/buildするとsymlinkの参照先が存在せず"Failed to
+-      # resolve import"等で失敗する）
+-      - name: チェックアウトする
+-        uses: actions/checkout@v7
+-        with:
+-          persist-credentials: false
+-          submodules: ${{ inputs.enable_standards_check }}
+-      # setup-nodeのバージョンマニフェスト取得がGitHub側の一時的な障害で失敗することが
+-      # あるため、1回だけ自動リトライする
+-      - name: Node.jsをセットアップする（1回目/2回）
+-        id: setup-node-1
+-        continue-on-error: true
+-        uses: actions/setup-node@v7
+-        with:
+-          node-version: ${{ inputs.node_version }}
+-          cache: 'npm'
+-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.backend_dir) }}
+-      - name: Node.jsセットアップの再試行前に待機する
+-        if: steps.setup-node-1.outcome == 'failure'
+-        shell: bash
+-        run: sleep 10
+-      - name: Node.jsをセットアップする（2回目/2回、一時的な失敗後の再試行）
+-        if: steps.setup-node-1.outcome == 'failure'
+-        uses: actions/setup-node@v7
+-        with:
+-          node-version: ${{ inputs.node_version }}
+-          cache: 'npm'
+-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.backend_dir) }}
+-      - name: 依存パッケージをインストールする
+-        working-directory: ${{ inputs.workspaces && '.' || inputs.backend_dir }}
+-        run: npm ci
+-      - name: Lintを実行する
+-        working-directory: ${{ inputs.backend_dir }}
+-        run: npm run lint
+-      # 自動リトライの理由自体はfrontend-testジョブの同名ステップのコメントを参照。
+-      #
+-      # `--no-isolate`（テストファイル間でモジュールレジストリを共有する）を付けて
+-      # いるのは、`@vitest/coverage-v8`のデフォルト動作（`isolate: true`、テスト
+-      # ファイルごとに新しいモジュールレジストリで対象ソースをre-import する）では、
+-      # 複数のテストファイルが同一のソースファイルをimportする構成において、
+-      # カバレッジの集計が壊れる現象を実際に確認したため（bamiyanapp/karuta#459で
+-      # coverage_threshold: 80を有効化した際、`handler.js`単体のテストでは分岐
+-      # カバレッジ97%だったところ、`handler.js`のdocClient/resolveAllowedOrigin等を
+-      # 再利用する別のテストファイル（`quizRoomHandler.test.js`や
+-      # `efudaPdfHandler.test.js`）が同じ実行に加わるだけで50%まで下がって計測され、
+-      # 実際には満たしている閾値を誤って未達と判定してしまっていた）。`--no-isolate`で
+-      # 全テストファイルが同じモジュールレジストリ（＝同じインスタンス・同じ
+-      # カバレッジ計測コンテキスト）を共有するようにしたところ、正しい数値
+-      # （84%程度）に戻ることを確認した。`--no-file-parallelism`（ファイル単位の
+-      # 並列実行を無効化するだけ）は本質的な解決にならず、`--no-isolate`が必要
+-      # だった点に注意（詳しくは本コミットの変更履歴を参照）。
+-      #
+-      # frontend-test側では同じ`--no-isolate`を適用すると、モジュールスコープの
+-      # 状態（共有<audio>要素のシングルトン等）がテストファイル間で意図せず
+-      # 共有されてしまい54件のテストが失敗したため、backend-testのみに限定して
+-      # いる。参照側リポジトリのbackendコードでこの種の対象外にしたい
+-      # モジュールスコープの状態がある場合は、`--no-isolate`の適用自体を
+-      # 見直すこと。
+-      #
+-      # `--no-file-parallelism`（テストファイルを単一プロセスで逐次実行する）も
+-      # 併用しているのは、`coverage_check_per_file`（issue #57）でファイル単位の
+-      # カバレッジをゲートする構成において、関数カバレッジがテスト実行のたびに
+-      # 異なる値になり（同一ソースを複数のワーカープロセスにまたがって計測する際の
+-      # プロセス間マージに起因すると推測される）、実際には十分にテストされている
+-      # 関数が偶発的に閾値未達と判定される現象を確認したため
+-      # （bamiyanapp/Electric-Chair-Arena#253, dev-standards#307）。デフォルト設定
+-      # （複数ワーカープロセスに分散）では同一テストスイートを繰り返し実行しても
+-      # 毎回異なる関数集合が未カバー扱いになったが、`--no-file-parallelism`で
+-      # 単一プロセス・単一V8インスタンスに固定したところ、3回連続で完全に同一の
+-      # カバレッジ値が再現し決定的になることを確認した。上記の`--no-isolate`の
+-      # コメントにある「`--no-file-parallelism`は本質的な解決にならず」は、
+-      # モジュールレジストリのリセットによるカバレッジ集計崩れ（karuta#459）に
+-      # 対しての話であり、本項目（プロセス間マージの非決定性）とは別の問題である
+-      # 点に注意。実行時間は伸びるが、正確な計測を優先する。
+-      #
+-      # `--no-flush-bytecode`を追加しているのは、上記`--no-file-parallelism`
+-      # （単一プロセス化）を適用してもなおdev-standards#307が実CI
+-      # （Electric-Chair-Arena PR #258）で再発したため。単一プロセスに固定した
+-      # 後の再調査で、`nash.js`の`hasConverged`・`computeRelativeRank`は
+-      # 直接・決定的に呼ぶテストが存在するにも関わらず未カバー判定になることが
+-      # あり、いずれも「呼び出し直後に長時間の重い計算（1000反復の
+-      # fictitiousPlay等）を挟んでから二度と呼ばれない」小さな関数という
+-      # 共通点があった。V8はメモリ節約のため、しばらく呼ばれていない関数の
+-      # bytecodeを自動的に破棄（flush）し、次回呼び出し時に再コンパイルする
+-      # （bytecode flushing）。この破棄・再コンパイルのタイミングはプロセスの
+-      # メモリ圧・GCタイミングに依存するため、ローカル環境と共有CIランナーとで
+-      # 発生パターンが変わり得る。`--no-flush-bytecode`はこのV8の自動破棄自体を
+-      # 無効化し、一度呼ばれた関数のカバレッジ記録が計算の合間で失われることを
+-      # 防ぐ狙い。
+-      #
+-      # `NODE_OPTIONS`環境変数へ設定する形（PR #347）でリリースしたが、
+-      # `--no-flush-bytecode`はNode.jsがNODE_OPTIONS経由での設定を許可しない
+-      # V8フラグであり、`node: --no-flush-bytecode is not allowed in
+-      # NODE_OPTIONS`（exit code 9）でテストが1件も実行されないままbackend-test
+-      # 全体が即座に壊れることが実CI（Electric-Chair-Arena PR #269）で判明した
+-      # （リリース前にローカル検証していなかったための見落とし）。同じフラグを
+-      # NODE_OPTIONSではなく`node`本体への直接のCLI引数として渡す
+-      # （`node --no-flush-bytecode <エントリファイル>`）ことで回避する。
+-      # vitestのbinエントリファイルの実パスは`workspaces`入力の有無で階層が
+-      # 変わる（npm workspacesではリポジトリルートのnode_modulesへhoistされる）
+-      # ため、パスを直接組み立てず、`npx -c '...'`でnpxに`node_modules/.bin`を
+-      # 含むPATH解決をさせたうえで`command -v vitest`から実パスを取得し、
+-      # そのファイルへ直接`node --no-flush-bytecode`を適用する。
+-      - name: テストを実行する（1回目/2回）
+-        id: test-1
+-        continue-on-error: true
+-        working-directory: ${{ inputs.backend_dir }}
+-        run: npx -c 'node --no-flush-bytecode "$(command -v vitest)" run --coverage --coverage.reporter=text --coverage.reporter=json-summary --no-isolate --no-file-parallelism'
+-      - name: テスト再試行前に待機する
+-        if: steps.test-1.outcome == 'failure'
+-        shell: bash
+-        run: sleep 5
+-      - name: テストを実行する（2回目/2回、flakyの可能性がある失敗後の再試行）
+-        if: steps.test-1.outcome == 'failure'
+-        working-directory: ${{ inputs.backend_dir }}
+-        run: npx -c 'node --no-flush-bytecode "$(command -v vitest)" run --coverage --coverage.reporter=text --coverage.reporter=json-summary --no-isolate --no-file-parallelism'
+-      # 詳細はfrontend-testジョブの同名ステップのコメントを参照（bamiyanapp/karuta#583）
+-      - name: self_ref未指定によりカバレッジ閾値チェックをスキップすることを警告する
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref == ''
++      - name: 単体テストの対象を決める
++        id: targets
++        env:
++          PACKAGES: ${{ inputs.packages }}
++          FRONTEND_DIR: ${{ inputs.frontend_dir }}
++          BACKEND_DIR: ${{ inputs.backend_dir }}
++          FRONTEND_CHANGED: ${{ needs.detect-changes.outputs.frontend }}
++          BACKEND_CHANGED: ${{ needs.detect-changes.outputs.backend }}
+         run: |
+-          echo "::error::self_refが指定されていないため、backendのカバレッジ閾値チェックをスキップしました"
+-          # 注釈だけでは、PRのチェック一覧に出ず見落とされる。Job Summaryの先頭付近にも警告を出す（issue #1460）
+-          {
+-            echo "> [!WARNING]"
+-            echo "> self_refが指定されていないため、backendのカバレッジ閾値チェックをスキップしました"
+-            echo '> 有効化した機能が実行されていません。`uses:`のタグと同じ値を、`with:`の`self_ref`へ指定してください。'
+-            echo '> ジョブ全体が緑でも、該当ステップが`skipped`でないことを確認してください。'
+-            echo ""
+-          } >> "$GITHUB_STEP_SUMMARY"
+-          # 案A（issue #1460）: 有効化した機能が実行されないまま、ジョブが緑になることを避けるため、失敗にする
+-          exit 1
+-      - name: dev-standardsをチェックアウトする（ローカルcomposite action用）
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref != ''
+-        uses: actions/checkout@v7
+-        with:
+-          persist-credentials: false
+-          repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
+-          path: .dev-standards-actions
+-      # 上記の各種対策（--no-isolate・--no-file-parallelism・
+-      # --no-flush-bytecode）を講じてもなお、V8のカバレッジ計測が実行のたびに
+-      # 変動する非決定性が実CIで解消しきらない場合に備え、Testステップと同様の
+-      # attempt 1/2・2/2パターンを設ける（dev-standards#307）。テスト自体は
+-      # 毎回全件成功しカバレッジ計測値だけが偶発的に振れる性質のため、
+-      # カバレッジ判定が閾値未達だった場合はテストを再実行して計測をやり直し、
+-      # 改めて判定する。
+-      - name: カバレッジ閾値を確認する（1回目/2回）
+-        id: coverage-check-1
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref != ''
+-        continue-on-error: true
+-        uses: ./.dev-standards-actions/.github/actions/check-coverage-threshold
+-        with:
+-          working-directory: ${{ inputs.backend_dir }}
+-          threshold: ${{ inputs.coverage_threshold }}
+-          label: backend
+-          metrics: ${{ inputs.coverage_metrics }}
+-          per-file-metrics: ${{ inputs.coverage_per_file_metrics }}
+-          check-per-file: ${{ inputs.coverage_check_per_file }}
+-          unmeasured-mode: "off"
+-      - name: カバレッジ閾値の再確認前にbackendテストを再実行する
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref != '' && steps.coverage-check-1.outcome == 'failure'
+-        working-directory: ${{ inputs.backend_dir }}
+-        run: npx -c 'node --no-flush-bytecode "$(command -v vitest)" run --coverage --coverage.reporter=text --coverage.reporter=json-summary --no-isolate --no-file-parallelism'
+-      - name: カバレッジ閾値を確認する（2回目/2回、flakyな可能性がある計測値の再試行）
+-        if: inputs.coverage_threshold > 0 && inputs.self_ref != '' && steps.coverage-check-1.outcome == 'failure'
+-        uses: ./.dev-standards-actions/.github/actions/check-coverage-threshold
+-        with:
+-          working-directory: ${{ inputs.backend_dir }}
+-          threshold: ${{ inputs.coverage_threshold }}
+-          label: backend
+-          metrics: ${{ inputs.coverage_metrics }}
+-          per-file-metrics: ${{ inputs.coverage_per_file_metrics }}
+-          check-per-file: ${{ inputs.coverage_check_per_file }}
+-          unmeasured-mode: "off"
++          if [ -n "$PACKAGES" ]; then
++            targets=$(jq -c . <<<"$PACKAGES")
++          else
++            targets=$(jq -nc '[
++              (select(env.FRONTEND_CHANGED != "false") | {dir: env.FRONTEND_DIR, build: true, preset: "frontend"}),
++              (select(env.BACKEND_CHANGED != "false") | {dir: env.BACKEND_DIR, preset: "backend"})
++            ]')
++          fi
++          echo "packages=${targets}" >> "$GITHUB_OUTPUT"
++          echo "単体テストの対象: ${targets}"
+ 
+   package-test:
+     # dir が「.」（リポジトリのルート）のときは、名前から意味が分かるよう「ルート」と表示する（#1897）
+     name: "単体 (${{ matrix.package.dir == '.' && 'ルート' || matrix.package.dir }})"
+-    needs: commitlint
+-    # packages: '[]'（空配列）はinputs.packages != ''を満たしてしまい、matrix展開が
+-    # 0件のままif:trueでジョブが「実行されるべきだったが1つも実行されなかった」状態になる。
+-    # GitHub Actions側はこれをワークフロー全体のconclusion=failureとして扱うため、
+-    # fromJSON(inputs.packages)[0] == null（要素0件）の場合はif自体をfalseにして
+-    # 通常のskip扱いにする（#151。mergeジョブ側の同種の判定は#145で対応済み）
++    needs: [commitlint, unit-test-targets]
++    # 対象が0件（'[]'）のときは、ifをfalseにして、通常のskipにする。matrixが0件のままifがtrueになると、
++    # GitHub Actionsは、ワークフロー全体をfailureとして扱う（#143・#151）
+     if: |
+       always() &&
+-      inputs.packages != '' &&
+-      fromJSON(inputs.packages)[0] != null &&
+-      !(inputs.skip_verification_on_push && github.event_name == 'push') &&
++      needs.unit-test-targets.result == 'success' &&
++      needs.unit-test-targets.outputs.packages != '[]' &&
+       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
+     strategy:
+       fail-fast: false
+       matrix:
+-        package: ${{ fromJSON(inputs.packages) }}
++        package: ${{ fromJSON(needs.unit-test-targets.outputs.packages) }}
++    # 従来の設定（preset）では、vitestを直接起動し、カバレッジの集計を必ず出力する。
++    # backendのフラグは、いずれも、カバレッジの計測値のぶれを抑えるためのもの:
++    # - --no-isolate: 複数のテストファイルが同じソースをimportすると、集計が壊れる（bamiyanapp/karuta#459）。
++    #   frontendへは付けない。モジュールの状態がファイルごとに独立している前提のテストが、54件失敗した
++    # - --no-file-parallelism: プロセス間の集計のマージが、実行のたびに変わる（#307）
++    # - --no-flush-bytecode: 呼ばれていない関数の記録が、V8の破棄で失われる（#307）。NODE_OPTIONSでは
++    #   指定できないため、nodeへ直接渡す。npx -cは、workspacesの有無で変わるvitestの場所を、PATHから引くため
++    # 経緯は、docs/history/cicd-pipeline-specification-history.mdを参照。
++    # 式の中の引用符のエスケープ（''）は、評価の実装で結果が変わりうるため、使わない
++    env:
++      UNIT_TEST_COMMAND: >-
++        ${{ matrix.package.preset == 'frontend' && 'npx vitest run --coverage --coverage.reporter=text --coverage.reporter=json-summary'
++        || matrix.package.preset == 'backend' && 'npx -c "node --no-flush-bytecode \"\$(command -v vitest)\" run --coverage --coverage.reporter=text --coverage.reporter=json-summary --no-isolate --no-file-parallelism"'
++        || 'npm test --if-present' }}
+     runs-on: ubuntu-latest
+     steps:
+       # enable_standards_check有効時は、dev-standards submodule配下の実ファイルを
+@@ -1368,13 +1080,17 @@ jobs:
+         run: npm ci
+       - name: Lintを実行する
+         working-directory: ${{ matrix.package.dir }}
+-        run: npm run lint --if-present
+-      # 詳細はfrontend-testジョブの同名ステップのコメントを参照
++        # 従来の設定では、lintのscriptが無いとき、失敗にする
++        env:
++          LINT_OPTIONS: ${{ !matrix.package.preset && '--if-present' || '' }}
++        run: npm run lint $LINT_OPTIONS
++      # CPUの競合など、実行環境の負荷による偶発的な失敗は、テスト単位のリトライだけでは救えないことがある。
++      # そのため、ステップ自体も、1回だけ再試行する
+       - name: テストを実行する（1回目/2回）
+         id: test-1
+         continue-on-error: true
+         working-directory: ${{ matrix.package.dir }}
+-        run: npm test --if-present
++        run: bash -c "$UNIT_TEST_COMMAND"
+       - name: テスト再試行前に待機する
+         if: steps.test-1.outcome == 'failure'
+         shell: bash
+@@ -1382,16 +1098,21 @@ jobs:
+       - name: テストを実行する（2回目/2回、flakyの可能性がある失敗後の再試行）
+         if: steps.test-1.outcome == 'failure'
+         working-directory: ${{ matrix.package.dir }}
+-        run: npm test --if-present
+-      # 詳細はfrontend-testジョブの同名ステップのコメントを参照（bamiyanapp/karuta#583）
++        run: bash -c "$UNIT_TEST_COMMAND"
++      # 複合actionは、呼び出し元が渡すself_ref（uses:のタグと同じ値）で、dev-standardsをチェックアウトして使う。
++      # ステップの`uses: ./path`は、呼び出し元のリポジトリに対して解決され、`uses:`には、実行時の値を書けない
++      # （書くと、jobが1つも作られない。bamiyanapp/karuta#583）。固定タグは、更新漏れが続いたため、やめた（#1071）。
++      # self_refが無いときは、閾値の判定ができないため、警告を出して失敗にする（#1261・#1460）
+       - name: self_ref未指定によりカバレッジ閾値チェックをスキップすることを警告する
+         if: (matrix.package.coverage_threshold || inputs.coverage_threshold) > 0 && inputs.self_ref == ''
++        env:
++          PACKAGE_DIR: ${{ matrix.package.dir }}
+         run: |
+-          echo "::error::self_refが指定されていないため、${{ matrix.package.dir }}のカバレッジ閾値チェックをスキップしました"
++          echo "::error::self_refが指定されていないため、${PACKAGE_DIR}のカバレッジ閾値チェックをスキップしました"
+           # 注釈だけでは、PRのチェック一覧に出ず見落とされる。Job Summaryの先頭付近にも警告を出す（issue #1460）
+           {
+             echo "> [!WARNING]"
+-            echo "> self_refが指定されていないため、${{ matrix.package.dir }}のカバレッジ閾値チェックをスキップしました"
++            echo "> self_refが指定されていないため、${PACKAGE_DIR}のカバレッジ閾値チェックをスキップしました"
+             echo '> 有効化した機能が実行されていません。`uses:`のタグと同じ値を、`with:`の`self_ref`へ指定してください。'
+             echo '> ジョブ全体が緑でも、該当ステップが`skipped`でないことを確認してください。'
+             echo ""
+@@ -1406,8 +1127,27 @@ jobs:
+           repository: bamiyanapp/dev-standards
+           ref: ${{ inputs.self_ref }}
+           path: .dev-standards-actions
++      # 従来の設定のbackendだけは、閾値に届かないとき、テストを再実行して、もう一度だけ判定する。
++      # テストは成功しても、V8の計測値だけが、偶発的に振れることがあるため（#307）
+       - name: カバレッジ閾値を確認する
++        id: coverage-check-1
+         if: (matrix.package.coverage_threshold || inputs.coverage_threshold) > 0 && inputs.self_ref != ''
++        continue-on-error: ${{ matrix.package.preset == 'backend' }}
++        uses: ./.dev-standards-actions/.github/actions/check-coverage-threshold
++        with:
++          working-directory: ${{ matrix.package.dir }}
++          threshold: ${{ matrix.package.coverage_threshold || inputs.coverage_threshold }}
++          label: ${{ matrix.package.dir }}
++          metrics: ${{ matrix.package.coverage_metrics || inputs.coverage_metrics }}
++          per-file-metrics: ${{ matrix.package.coverage_per_file_metrics || inputs.coverage_per_file_metrics }}
++          check-per-file: ${{ matrix.package.coverage_check_per_file || inputs.coverage_check_per_file }}
++          unmeasured-mode: ${{ matrix.package.preset == 'backend' && 'off' || inputs.coverage_unmeasured_mode }}
++      - name: カバレッジ閾値の再確認前にテストを再実行する
++        if: matrix.package.preset == 'backend' && steps.coverage-check-1.outcome == 'failure'
++        working-directory: ${{ matrix.package.dir }}
++        run: bash -c "$UNIT_TEST_COMMAND"
++      - name: カバレッジ閾値を確認する（2回目/2回、flakyな可能性がある計測値の再試行）
++        if: matrix.package.preset == 'backend' && steps.coverage-check-1.outcome == 'failure'
+         uses: ./.dev-standards-actions/.github/actions/check-coverage-threshold
+         with:
+           working-directory: ${{ matrix.package.dir }}
+@@ -1416,7 +1156,7 @@ jobs:
+           metrics: ${{ matrix.package.coverage_metrics || inputs.coverage_metrics }}
+           per-file-metrics: ${{ matrix.package.coverage_per_file_metrics || inputs.coverage_per_file_metrics }}
+           check-per-file: ${{ matrix.package.coverage_check_per_file || inputs.coverage_check_per_file }}
+-          unmeasured-mode: ${{ inputs.coverage_unmeasured_mode }}
++          unmeasured-mode: "off"
+       - name: ビルドする
+         if: matrix.package.build == true
+         working-directory: ${{ matrix.package.dir }}
+@@ -1510,7 +1250,7 @@ jobs:
+     steps:
+       # enable_standards_check有効時は、dev-standards submodule配下の実ファイルを
+       # sync-manifest.local.json経由でsymlink共有しているパッケージがある前提とし、
+-      # submoduleも取得する（frontend-test/backend-testジョブと同じ理由。
++      # submoduleも取得する（package-testジョブと同じ理由。
+       # examination#169: 未取得のまま`npm test`/buildするとsymlinkの参照先が
+       # 存在せず"Failed to resolve import"等で失敗する）
+       - name: チェックアウトする
+@@ -1584,16 +1324,16 @@ jobs:
+         run: npm run test:e2e
+       # E2EテストのJSカバレッジ算出結果をログ・Job Summaryへ出力する（issue #541）。
+       # frontend側のPlaywright設定（playwright.config.jsのmonocart-reporter）が
+-      # frontend-testジョブのユニットテストカバレッジと同じ形式・パス
++      # package-testジョブのユニットテストカバレッジと同じ形式・パス
+       # （coverage/coverage-summary.json）で出力する構成になっているため、
+-      # frontend-test/backend-testで使っているのと同じ複合アクションをそのまま
++      # package-testで使っているのと同じ複合アクションをそのまま
+       # 再利用する。閾値によるゲートはe2e_coverage_threshold（既定0、無効）で
+       # 制御する（bamiyanapp/karuta#576）。テストが失敗した場合でも、そこまでに
+       # 収集できたカバレッジを確認できるようif: always()にする
+-      # 詳細はfrontend-testジョブの同名ステップのコメントを参照（bamiyanapp/karuta#583）。
++      # 詳細はpackage-testジョブの同名ステップのコメントを参照（bamiyanapp/karuta#583）。
+       # このステップは実際に他リポジトリ（karuta）から呼び出された際に初めて
+       # 顕在化した不具合の発生源そのもの（if: always()で必ず実行されるため、
+-      # coverage_thresholdが0のfrontend-test/backend-testでは潜在化していた同じ
++      # coverage_thresholdが0の単体テストのjobでは潜在化していた同じ
+       # 不具合が最初に表面化した）
+       # issue #1261: self_ref未指定時はE2Eカバレッジ表示・スクリーンショット
+       # ベースライン比較（いずれも本チェックアウトに依存）のみをスキップする。
+@@ -3424,7 +3164,7 @@ jobs:
+         with:
+           node-version: "26"
+ 
+-      # 詳細はfrontend-testジョブの同名ステップのコメントを参照（bamiyanapp/karuta#583）。
++      # 詳細はpackage-testジョブの同名ステップのコメントを参照（bamiyanapp/karuta#583）。
+       # v2.104.1で、mermaidブロック数と画像埋め込みリンク数の整合性を確認する
+       # scripts/check-mermaid-image-links.js（issue #1101）を追加したため、
+       # そのスクリプトを含むタグへ更新した
+@@ -4040,18 +3780,18 @@ jobs:
+   # このジョブの失敗がmergeジョブをブロックしないようにする
+   dependency-risk-summary:
+     name: "依存 Riskサマリー"
+-    # frontend-test等のtest系・architecture-check等のstatic analysis系jobの結果を
++    # package-test等のtest系・architecture-check等のstatic analysis系jobの結果を
+     # needsコンテキスト経由でAPI呼び出し無しに取得するため、これらをneedsに含める
+     # （issue #646 Task E）。これによりこのjobの実行はCI全体の完了を待つ形になるが、
+     # Risk Summaryに実際のテスト結果を含めるには元々必要な順序であり、問題にはならない
+     #
+-    # issue #1345: 以前はここに一部のjob（commitlint・frontend-test・backend-test・
+-    # package-test・frontend-e2e-test・architecture-check・duplication-check）のみを
++    # issue #1345: 以前はここに一部のjob（commitlint・単体テスト・
++    # frontend-e2e-test・architecture-check・duplication-check）のみを
+     # 含めていたが、merge jobより狭い範囲だったため、standards-check・secret-scan・
+     # lighthouse-ci等の完了前に「自動マージの対象です」という判定を投稿してしまう
+     # ことがあった。merge job（このファイル内）のneedsからdependency-risk-summary
+     # 自身を除いた全件と一致させ、CI全体の完了後にのみ投稿されるようにする
+-    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, bundle-size-check, lighthouse-ci]
++    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, bundle-size-check, lighthouse-ci]
+     if: |
+       always() &&
+       inputs.enable_dependency_risk_summary &&
+@@ -4413,7 +4153,7 @@ jobs:
+       # buildBlastRadiusMap()はdependencyTypesが"npm"のエッジのみを対象にするため、
+       # node_modulesが無い環境ではnpm依存の重要パス判定が常に空振りになっていた。
+       # そのため、このステップの直前でNode.jsセットアップ・依存インストールを行う
+-      # （frontend-test/backend-testと同じworkspaces分岐パターン、issue #813）。
++      # （package-testと同じworkspaces分岐パターン、issue #813）。
+       # issue #701で、後述の「維持リスク」判定（Classify stale risk）もブラスト半径の
+       # 結果を参照するようになったため、このステップはそれより前に実行する必要がある
+       - name: ブラスト半径判定用にNode.jsをセットアップする（1回目/2回）
+@@ -4563,8 +4303,6 @@ jobs:
+         if: steps.dependency-info.outcome == 'success'
+         continue-on-error: true
+         env:
+-          CI_RESULT_FRONTEND_TEST: ${{ needs.frontend-test.result }}
+-          CI_RESULT_BACKEND_TEST: ${{ needs.backend-test.result }}
+           CI_RESULT_PACKAGE_TEST: ${{ needs.package-test.result }}
+           CI_RESULT_FRONTEND_E2E_TEST: ${{ needs.frontend-e2e-test.result }}
+           CI_RESULT_ARCHITECTURE_CHECK: ${{ needs.architecture-check.result }}
+@@ -4582,8 +4320,6 @@ jobs:
+         if: steps.dependency-info.outcome == 'success'
+         continue-on-error: true
+         env:
+-          CI_RESULT_FRONTEND_TEST: ${{ needs.frontend-test.result }}
+-          CI_RESULT_BACKEND_TEST: ${{ needs.backend-test.result }}
+           CI_RESULT_PACKAGE_TEST: ${{ needs.package-test.result }}
+           CI_RESULT_FRONTEND_E2E_TEST: ${{ needs.frontend-e2e-test.result }}
+           CI_RESULT_ARCHITECTURE_CHECK: ${{ needs.architecture-check.result }}
+@@ -4844,7 +4580,7 @@ jobs:
+       # アカウント（Renovate等）の場合のみ対象とする
+       #
+       # issue #1344: 以前は上記の条件（risk_level=high かつ stale_risk_level=low）
+-      # だけで即座に自動クローズしていたが、frontend-test等の単発のflakyテスト失敗
++      # だけで即座に自動クローズしていたが、単体テスト等の単発のflakyテスト失敗
+       # だけでhighと判定されることがあり（bamiyanapp/karuta#2139で実際に発生、
+       # そのPR自体はlintプラグインのバージョン更新のみで本体ロジックとは無関係だった）、
+       # 無関係な依存更新PRが誤って自動クローズされてしまっていた。同一PRへの過去の
+@@ -4928,23 +4664,17 @@ jobs:
+   # `!contains(['failure', 'cancelled'], needs.<job>.result)`の並びと同じである
+   checks-gate:
+     name: "チェックの集約"
+-    # dev-standards#1919: テストjob（frontend-test・backend-test・package-test・frontend-e2e-test）と
++    # dev-standards#1919: テストjob（unit-test-targets・package-test・frontend-e2e-test）と
+     # commitlintも含める。含めないと、テストが失敗しても、このチェックは緑のままで、
+     # 自動マージのjobだけが、理由の表示なくskipされ、レビュー待ちに見えた
+-    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test, workflow-syntax-check]
++    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test, workflow-syntax-check]
+     if: always() && inputs.enable_auto_merge && github.event_name == 'pull_request'
+     runs-on: ubuntu-latest
+     steps:
+       - name: 失敗・キャンセルしたチェックが無いか確認する
+         env:
+           NEEDS: ${{ toJSON(needs) }}
+-          PACKAGES: ${{ inputs.packages }}
+         run: |
+-          # package-testは、matrixの要素が0件のとき、skippedではなくfailureになる（dev-standards#143）。
+-          # packagesが空（または空の配列）のときは、判定の対象から外す
+-          if [ -z "$PACKAGES" ] || [ "$(printf '%s' "$PACKAGES" | jq 'length' 2>/dev/null || echo 0)" = "0" ]; then
+-            NEEDS=$(printf '%s' "$NEEDS" | jq 'del(.["package-test"])')
+-          fi
+           failed=$(printf '%s' "$NEEDS" | jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key')
+           if [ -n "$failed" ]; then
+             echo "::error::失敗またはキャンセルしたチェックがあります: $(echo $failed | tr '\n' ' ')"
+@@ -4954,17 +4684,9 @@ jobs:
+ 
+   merge:
+     name: "自動マージ"
+-    needs: [commitlint, frontend-test, backend-test, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, checks-gate]
+-    # 前回の修正（!contains(...'failure','cancelled'..., needs.package-test.result)への
+-    # 変更）では実際には直らなかった（bamiyanapp/examination#8・#15で再現）。原因を
+-    # 実機の使い捨てワークフローで検証した結果、通常のif条件によるジョブskip（例:
+-    # frontend-test等）はneeds.<job>.resultが'skipped'になるが、matrix要素0件
+-    # （strategy.matrix.package: fromJSON('[]')）の場合はジョブが一度も生成されず、
+-    # needs.package-test.resultは'skipped'ではなく'failure'になることを確認した
+-    # （bamiyanapp/dev-standards#143）。そのため他ジョブと同じ否定方式では
+-    # package-testだけは救えず、matrix要素が実際に0件かどうか
+-    # （inputs.packages == '' または fromJSON(inputs.packages)[0] == null、
+-    # いずれも実機で検証済み）を直接見て判定する必要がある
++    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, checks-gate]
++    # package-testは、対象があるとき、成功を求める（skippedも通さない）。対象が0件（'[]'）のときだけ、
++    # スキップを許す。unit-test-targetsが失敗したときは、outputsが空になり、ここで止まる（#2177）
+     #
+     # 最後の行（issue #647 Phase 2 Task 3、issue #685で対象をHighのみへ変更、
+     # issue #690で維持リスクによる救済を追加、issue #700で救済の対象をさらに限定）:
+@@ -4987,9 +4709,7 @@ jobs:
+       inputs.enable_auto_merge &&
+       (github.event_name == 'pull_request' && github.event.pull_request.draft == false) &&
+       needs.commitlint.result == 'success' &&
+-      !contains(fromJSON('["failure", "cancelled"]'), needs.frontend-test.result) &&
+-      !contains(fromJSON('["failure", "cancelled"]'), needs.backend-test.result) &&
+-      (inputs.packages == '' || fromJSON(inputs.packages)[0] == null || needs.package-test.result == 'success') &&
++      (needs.unit-test-targets.outputs.packages == '[]' || needs.package-test.result == 'success') &&
+       !contains(fromJSON('["failure", "cancelled"]'), needs.frontend-e2e-test.result) &&
+       needs.checks-gate.result == 'success' &&
+       (!inputs.enable_dependency_risk_gating || needs.dependency-risk-summary.outputs.risk_level != 'high' || (needs.dependency-risk-summary.outputs.vulnerability_only_high == 'true' && needs.dependency-risk-summary.outputs.stale_risk_level == 'high'))
+diff --git a/.github/workflows/reusable-codeql.yml b/.github/workflows/reusable-codeql.yml
+index 5b5c590..d48804d 100644
+--- a/.github/workflows/reusable-codeql.yml
++++ b/.github/workflows/reusable-codeql.yml
+@@ -1,6 +1,6 @@
+ name: Reusable CodeQL
+ 
+-# CodeQLは他のCIジョブ（reusable-ci.ymlのfrontend-test/backend-test等）とは独立した
++# CodeQLは他のCIジョブ（reusable-ci.ymlのpackage-test等）とは独立した
+ # ワークフローとして提供する。理由:
+ # - CodeQLはコード変更が無い期間もクエリセット自体の更新を検知するため、schedule
+ #   トリガーでの定期実行が公式に推奨されている。schedule トリガーは呼び出し元
+diff --git a/docs/cicd-pipeline-specification.md b/docs/cicd-pipeline-specification.md
+index 10cff24..f4372e9 100644
+--- a/docs/cicd-pipeline-specification.md
++++ b/docs/cicd-pipeline-specification.md
+@@ -13,7 +13,7 @@ frontend/backend のビルド・デプロイ手順（デプロイ先、固有の
+ ```mermaid
+ graph TD
+     A[PR] --> B[CI Workflow: reusable-ci.yml];
+-    B --> C[frontend-test / backend-test / frontend-e2e-test];
++    B --> C[package-test / frontend-e2e-test];
+     C -->|Success| D[merge job: base_branchへSquash merge];
+     D --> E[CD Workflow: reusable-cd.yml];
+     E --> F[release job: base_branch上でSemantic Release実行];
+@@ -33,14 +33,13 @@ graph TD
+ - **トリガー**: 参照側 `ci.yml` の `on` 設定に従う（通常 `base_branch` へのプッシュ、全プルリクエスト）
+ - **実行内容**:
+   - `commitlint`: コミットメッセージがConventional Commits形式に従っているか検証する。`pull_request`イベントではPRタイトル自体も含む（Squash merge時にmainへ残る唯一のコミットの件名になるため）
+-  - `frontend-test`: frontend の Lint・Vitest テスト（カバレッジ集計付き）・ビルド
+-  - `backend-test`: backend の Lint・Vitest テスト（カバレッジ集計付き）
+-  - `package-test`（`packages`入力指定時、`frontend-test`/`backend-test`の代わりに実行）: 指定したパッケージ一覧を`strategy.matrix`で展開する。lint/test（`--if-present`）・任意のbuildを行う
++  - `unit-test-targets`: 単体テストの対象を決める。`packages`が空のときは、`frontend_dir`・`backend_dir`を`packages`の形に変換する
++  - `package-test`: 対象の一覧を`strategy.matrix`で展開する。`packages`が空のときは、Lint・Vitest（カバレッジ集計付き）を行い、frontendはビルドもする。指定したときは、lint/test（`--if-present`）・任意のbuildを行う
+   - 上記いずれのテストjobも、`coverage_threshold`（グローバルまたは`packages`内の要素ごと）が0より大きい場合を考える。この場合のみ「Check coverage threshold」ステップを実行する。閾値が0（既定）の場合はこのステップ自体を実行しない。このステップは`check-coverage-threshold`複合アクションで`coverage/coverage-summary.json`を読む。Job Summaryへカバレッジ表を表示し、閾値未満の指標があった場合はジョブを失敗させる。**`coverage_threshold`の開発共通標準の目標値は80%以上**（[bamiyanapp/dev-standards#425](https://github.com/bamiyanapp/dev-standards/issues/425)）。`e2e_coverage_threshold`（後述）・`duplication_threshold`と同種の方針である。新規に有効化するリポジトリは実測値が無い導入直後は`0`（ゲート無効・レポート表示のみ）から開始してよい。ただし実測後にその値のまま据え置いて固定化しない。テストケースを追加してカバレッジ自体を引き上げつつ、段階的に閾値を80%へ近づけることを目指す。既存で低い閾値を運用しているリポジトリも、直ちに80%へ上げる必要は無い。段階的な引き上げ方針を各リポジトリのIssueで管理する。
+ 
+     この複合アクションは完全修飾パス＋固定タグで参照する。例: `uses: bamiyanapp/dev-standards/.github/actions/check-coverage-threshold@v1.6.1`。相対パス参照・動的ref解決はいずれもGitHub Actionsの制約（`uses:`は静的に解決可能な値のみ）に反する。そのため失敗する。dev-standardsの新しいリリースのたびに、この参照タグを手動で最新へ更新する必要がある。action.ymlの入力を追加・変更した場合は、このrefの更新も同じ変更セットで必ず行う。古いタグを放置すると新しい入力が無視され、判定がフォールバックする。検討した代替案・実際に起きた障害の詳細は[過去経緯](history/cicd-pipeline-specification-history.md#check-coverage-threshold複合アクション参照方式の3段階の失敗)を参照する。
+ 
+-    `backend-test`のTestステップでは`--no-isolate`・`--no-file-parallelism`・`--no-flush-bytecode`を使う。いずれもV8カバレッジ計測の非決定性を抑えるためのものである。具体的には、複数のテストファイルが同一ソースをimportする場合の集計崩れ、プロセス間マージの非決定性、bytecode flushingによる再コンパイルを想定している。`--no-isolate`は`frontend-test`には適用していない（モジュールスコープの状態がテストファイルごとに独立している前提で書かれているため、適用すると54件のテストが失敗する）。「Check coverage threshold」ステップにもTestステップと同様のattempt 1/2・2/2パターンを設けている。これは上記対策を講じてもなお、V8のカバレッジ計測が実行のたびに変動する非決定性がある。実CIでそれが解消しきらない場合に備えたものである。経緯・実測詳細は[過去経緯](history/cicd-pipeline-specification-history.md#カバレッジ計測の非決定性対策--no-isolate--no-file-parallelism--no-flush-bytecode)を参照する。
++    `packages`が空のとき、backendのTestステップでは`--no-isolate`・`--no-file-parallelism`・`--no-flush-bytecode`を使う。いずれもV8カバレッジ計測の非決定性を抑えるためのものである。具体的には、複数のテストファイルが同一ソースをimportする場合の集計崩れ、プロセス間マージの非決定性、bytecode flushingによる再コンパイルを想定している。`--no-isolate`はfrontendには適用していない（モジュールスコープの状態がテストファイルごとに独立している前提で書かれているため、適用すると54件のテストが失敗する）。backendの「カバレッジ閾値を確認する」ステップにも、Testステップと同様の2回試行を設けている。これは上記対策を講じてもなお、V8のカバレッジ計測が実行のたびに変動する非決定性がある。実CIでそれが解消しきらない場合に備えたものである。経緯・実測詳細は[過去経緯](history/cicd-pipeline-specification-history.md#カバレッジ計測の非決定性対策--no-isolate--no-file-parallelism--no-flush-bytecode)を参照する。
+   - `frontend-e2e-test`（任意、`enable_e2e_test: true` の場合のみ）: Playwright による E2E テスト。**同時実行の上限（任意）**: 本番APIを叩くE2Eが重なって5xxが出るときに使う。`e2e_max_parallel`は1回の実行の中だけ、`e2e_repository_max_parallel`はリポジトリ全体で、同時に動くE2Eジョブの数を抑える。動き方と値の決め方は[`e2e-concurrency-pattern.md`](e2e-concurrency-pattern.md)を参照する。
+ 
+     「Show E2E coverage」ステップは`coverage/coverage-summary.json`を読む。これは参照側リポジトリのPlaywright設定が実際にその形式で出力する構成になっていることが前提である。単に`enable_e2e_test: true`にしただけでは何も出力されず常にスキップされる。具体的な設定手順は[`e2e-coverage-pattern.md`](e2e-coverage-pattern.md)（`monocart-reporter`の導入・`shared/e2e/coverageFixture.js`）を参照する。**`e2e_coverage_threshold`の開発共通標準の目標値は80%以上**（[bamiyanapp/dev-standards#422](https://github.com/bamiyanapp/dev-standards/issues/422)）。新規に有効化する参照側リポジトリは、導入直後は実測値が無いため`0`（ゲート無効・レポート表示のみ）から開始してよい。ただし実測後にその値のまま据え置いて固定化しない。テストケースを追加してE2Eカバレッジ自体を引き上げつつ、段階的に閾値を80%へ近づけることを目指す。これは`duplication_threshold`の目標値5%以下（[bamiyanapp/dev-standards#416](https://github.com/bamiyanapp/dev-standards/issues/416)）と同種の方針である。実測値をそのまま閾値に据え置くラチェット方式だけでは低い状態が固定化されてしまう。`duplication_threshold`が21%のまま重複の蓄積を検知できなかった[bamiyanapp/examination#447](https://github.com/bamiyanapp/examination/issues/447)の教訓を踏まえたものである。既存で低い閾値（`0`・`10`等）を運用している参照側リポジトリは、閾値を直ちに80%へ上げる必要は無い。段階的な引き上げ方針を各リポジトリのIssueで管理すること（[bamiyanapp/examination#465](https://github.com/bamiyanapp/examination/issues/465)が先行例）。
+@@ -145,9 +144,9 @@ PRコメントのサマリーは、既定では起動成否・ヘルスチェッ
+ 2. 呼び出し側の`ci.yml`に、全呼び出しの完了を`needs`で待つ専用のgate jobを追加する。このjobから`.github/actions/merge-pr`複合アクションを直接呼び出す。`uses: bamiyanapp/dev-standards/.github/actions/merge-pr@<tag>`（完全修飾形式、静的なタグ文字列を指定）とする。`with: github-token`には`merge` jobと同様に`BOT_TOKEN`（未設定時は`GITHUB_TOKEN`）を渡す
+ 3. gate jobの`if:`条件で、全呼び出しの各jobの結果（`needs.<job>.result`）を判定する。判定方式は`reusable-ci.yml`内部の`merge` jobと同じである（`skipped`は許容し`failure`・`cancelled`は拒否する）
+ 
+-**`skip_verification_on_push`（任意、既定`false`）**: CI/CD実行回数・実行時間削減バックログ（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)③）の対応。`true`かつ`push`イベント（`base_branch`への直接push、Squash merge後の`push-to-main`等）の場合を考える。この場合、`frontend-test`・`backend-test`・`package-test`をスキップする。`standards-check`・`duplication-check`・`doc-duplication-check`・`architecture-check`もスキップする。これらのjobは、PRが「`base_branch`と同期済みでなければマージ不可」（up-to-date required）という前提のもとSquash mergeされる運用を前提にしている。この運用では、マージ後のmain上のツリーが直前の`pull_request`イベントで検証済みのPR head内容と完全に一致する。そのため、push側での再実行が構造的に冗長であることを利用した最適化である。**この前提（up-to-date必須化＋Squash merge運用）が成り立たない参照側リポジトリでは有効化しないこと**。`frontend-e2e-test`・`render-mermaid-diagrams`という2つのjobがある。それぞれE2Eスクリーンショットの`latest/`ベースライン公開・mermaid画像の`latest/`公開を担う（前述）。これら2つは、いずれも`push`イベントでのみ発生する副作用を担う。この副作用とは、後続のPRが参照するベースラインの更新である。そのため、このスキップ対象には含めない。
++**`skip_verification_on_push`（任意、既定`false`）**: CI/CD実行回数・実行時間削減バックログ（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)③）の対応。`true`かつ`push`イベント（`base_branch`への直接push、Squash merge後の`push-to-main`等）の場合を考える。この場合、`package-test`をスキップする。`standards-check`・`duplication-check`・`doc-duplication-check`・`architecture-check`もスキップする。これらのjobは、PRが「`base_branch`と同期済みでなければマージ不可」（up-to-date required）という前提のもとSquash mergeされる運用を前提にしている。この運用では、マージ後のmain上のツリーが直前の`pull_request`イベントで検証済みのPR head内容と完全に一致する。そのため、push側での再実行が構造的に冗長であることを利用した最適化である。**この前提（up-to-date必須化＋Squash merge運用）が成り立たない参照側リポジトリでは有効化しないこと**。`frontend-e2e-test`・`render-mermaid-diagrams`という2つのjobがある。それぞれE2Eスクリーンショットの`latest/`ベースライン公開・mermaid画像の`latest/`公開を担う（前述）。これら2つは、いずれも`push`イベントでのみ発生する副作用を担う。この副作用とは、後続のPRが参照するベースラインの更新である。そのため、このスキップ対象には含めない。
+ 
+-**`enable_path_filtering`（任意、既定`false`）**: CI/CD実行回数・実行時間削減バックログ（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)⑤）の対応。`true`の場合、新規`detect-changes` jobが`dorny/paths-filter@v3`で`frontend_dir`/`backend_dir`配下の変更有無を検出する。`frontend-test`・`backend-test`・`frontend-e2e-test`・`duplication-check`・`architecture-check`のjobがある。それぞれ該当する変更が無い場合にスキップされる。ルート直下の`package.json`・`package-lock.json`・`.github/workflows/**`の変更はfrontend/backend双方の「変更あり」とみなす。これは共通依存・ワークフロー自体の変更時に必要なチェックを取りこぼさないためである。`packages`入力使用時（package-testモード）はパッケージ単位の変更検出が未対応である。そのため対象外とし、常に全jobを実行する。`standards-check`（`sync-manifest.json`に基づくリポジトリ全体のsymlink整合性チェック）がある。`doc-duplication-check`（Markdownドキュメント重複検知）もある。これらは`frontend_dir`/`backend_dir`に限定されない。そのため対象外とし常に実行する。`detect-changes` job自体の実行が失敗した場合（GitHub側の一時的な障害等）は安全側に倒す。frontend/backendとも「変更あり」として全jobを実行する。
++**`enable_path_filtering`（任意、既定`false`）**: CI/CD実行回数・実行時間削減バックログ（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)⑤）の対応。`true`の場合、新規`detect-changes` jobが`dorny/paths-filter@v3`で`frontend_dir`/`backend_dir`配下の変更有無を検出する。`package-test`（該当する要素）・`frontend-e2e-test`・`duplication-check`・`architecture-check`は、該当する変更が無い場合にスキップされる。ルート直下の`package.json`・`package-lock.json`・`.github/workflows/**`の変更はfrontend/backend双方の「変更あり」とみなす。これは共通依存・ワークフロー自体の変更時に必要なチェックを取りこぼさないためである。`packages`入力使用時はパッケージ単位の変更検出が未対応である。そのため対象外とし、常に全jobを実行する。`standards-check`（`sync-manifest.json`に基づくリポジトリ全体のsymlink整合性チェック）がある。`doc-duplication-check`（Markdownドキュメント重複検知）もある。これらは`frontend_dir`/`backend_dir`に限定されない。そのため対象外とし常に実行する。`detect-changes` job自体の実行が失敗した場合（GitHub側の一時的な障害等）は安全側に倒す。frontend/backendとも「変更あり」として全jobを実行する。
+ 
+ 入力パラメータの全体は[`reusable-workflows-reference.md`](reusable-workflows-reference.md)を参照する。semantic-releaseの実行に関する入力は`reusable-cd.yml`側にある。具体的には`enable_release` / `semantic_release_node_version` / `base_branch`が該当する。加えて`enable_changelog_json` / `changelog_source_path`も該当する。`changelog_json_output_path` / `enable_shared_release_config`も該当する。このワークフロー（`reusable-ci.yml`）自体には存在しない。[bamiyanapp/dev-standards#76](https://github.com/bamiyanapp/dev-standards/issues/76)でのメジャーバージョンアップに伴い削除した。
+ 
+diff --git a/docs/e2e-coverage-pattern.md b/docs/e2e-coverage-pattern.md
+index 3395ac1..b781bd9 100644
+--- a/docs/e2e-coverage-pattern.md
++++ b/docs/e2e-coverage-pattern.md
+@@ -1,6 +1,6 @@
+ # E2Eテストのカバレッジ収集パターン（`monocart-reporter`）
+ 
+-`reusable-ci.yml`の`frontend-e2e-test`ジョブは「Show E2E coverage」ステップを持つ。このステップは`<frontend_dir>/coverage/coverage-summary.json`を読む。これはfrontend-testのユニットテストカバレッジと同じ形式・パスである。読み取った値を使い、Job Summaryへの表示・`e2e_coverage_threshold`によるゲートを行う（README.md「入力パラメータ」参照）。
++`reusable-ci.yml`の`frontend-e2e-test`ジョブは「Show E2E coverage」ステップを持つ。このステップは`<frontend_dir>/coverage/coverage-summary.json`を読む。これは`package-test`のユニットテストカバレッジと同じ形式・パスである。読み取った値を使い、Job Summaryへの表示・`e2e_coverage_threshold`によるゲートを行う（README.md「入力パラメータ」参照）。
+ 
+ この仕組みは「Playwright側でその形式のファイルを実際に出力する」構成が各プロダクトで組まれていることが前提である。単に`enable_e2e_test: true`にしただけでは何も出力されない。「coverage/coverage-summary.json が見つからないため、カバレッジ表示をスキップします」というメッセージだけがJob Summaryに残る。この状態ではE2Eカバレッジが恒常的に算出できない（複数プロダクトで同じ症状が確認されている）。本ドキュメントは、この出力を実際に行うための具体的な設定手順を示す。
+ 
+diff --git a/docs/lambda-api-firebase-auth-pattern.md b/docs/lambda-api-firebase-auth-pattern.md
+index 602d4f5..28007f3 100644
+--- a/docs/lambda-api-firebase-auth-pattern.md
++++ b/docs/lambda-api-firebase-auth-pattern.md
+@@ -82,7 +82,7 @@ Serverless Framework（`serverless`パッケージ）はv4.0以降ライセン
+ 
+ - CIで検証したNode.jsバージョンと実際のデプロイ先ランタイムが乖離すると、CIでは検知できないランタイム差異のリスクが生まれる。例えば、新しいNode.jsバージョンでのみ利用可能なビルトインAPIを使ったコードが、CIでは通るのに実際のLambda実行環境では動かないことがある
+ - AWS Lambdaは定期的に古いランタイム（例: `nodejs18.x`）のサポートを終了する。依存パッケージ側が`engines.node`で新しいNode.jsバージョンを要求するようになった場合（`npm warn EBADENGINE`が出る）も含め、両者を同時に見直すタイミングの合図にする
+-- 見直す際は、`ci.yml`の`node_version`と`serverless.yml`の`runtime`を同一PRで一緒に変更する。CIのfrontend-test/backend-testが新バージョンで成功することを確認してからマージする
++- 見直す際は、`ci.yml`の`node_version`と`serverless.yml`の`runtime`を同一PRで一緒に変更する。CIの単体テスト（`package-test`）が新バージョンで成功することを確認してからマージする
+ 
+ ### 揃える範囲と、ロックファイルを作ったnpmとの関係
+ 
+diff --git a/docs/reusable-workflows-reference.md b/docs/reusable-workflows-reference.md
+index 86623a7..27ab434 100644
+--- a/docs/reusable-workflows-reference.md
++++ b/docs/reusable-workflows-reference.md
+@@ -136,12 +136,12 @@ with:
+ |---|---|---|
+ | `frontend_dir` | frontendパッケージのディレクトリ名（`packages`指定時は無視される） | `frontend` |
+ | `backend_dir` | backendパッケージのディレクトリ名（`packages`指定時は無視される） | `backend` |
+-| `packages` | frontend/backendの固定2パッケージ構成の代わりに、matrix構成でlint/test/buildするパッケージ一覧をJSON配列で指定する | `""`（既存の固定ジョブを使う） |
++| `packages` | frontend/backendの固定2パッケージ構成の代わりに、matrix構成でlint/test/buildするパッケージ一覧をJSON配列で指定する | `""`（`frontend_dir`・`backend_dir`の2つを対象にする） |
+ | `node_version` | frontend/backendのビルド・テストに使うNode.jsのバージョン。既定値は、サポート中の版へ追従する（#1621で、20から24へ変更。参照側は、明示することを推奨する） | `24` |
+ | `workspaces` | npm workspaces構成（ルート直下に単一のpackage-lock.jsonのみ）かどうか | `false` |
+ | `enable_e2e_test` | frontendのE2Eテスト（Playwright）ジョブを実行するかどうか | `false` |
+ 
+-- `packages`: 例 `[{"dir":"frontend","build":true},{"dir":"backend"}]`。各要素は`dir`のみ必須、`build`・`node_version`・`coverage_threshold`は省略可。指定した場合、`frontend-test`/`backend-test`固定ジョブは無効になり、代わりに`package-test`ジョブがmatrix実行される
++- `packages`: 例 `[{"dir":"frontend","build":true},{"dir":"backend"}]`。各要素は`dir`のみ必須、`build`・`node_version`・`coverage_threshold`は省略可。どの構成でも、`package-test`ジョブがmatrixで実行する。空の場合は、`frontend_dir`・`backend_dir`を、この形に変換する
+ - `workspaces`: `true`の場合、依存インストールをリポジトリルートで行う
+ - `enable_e2e_test`: 実行する場合、`frontend_dir`配下に`test:e2e`スクリプトが必要
+ 
+@@ -251,13 +251,13 @@ with:
+ | `enable_path_filtering` | `frontend_dir`/`backend_dir`配下の変更有無に応じて該当jobを選択的にスキップする | `false` |
+ 
+ - `skip_verification_on_push`: 対象のjobは次の2グループ（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)）。
+-  - `frontend-test`・`backend-test`・`package-test`・`standards-check`・`duplication-check`
++  - `package-test`・`standards-check`・`duplication-check`
+   - `doc-duplication-check`・`architecture-check`・`text-lint`・`dead-link-check`
+   - 前提の1つは、PRが`base_branch`と同期済みでなければマージ不可（up-to-date required）であることである。もう1つの前提は、Squash merge運用（マージ後のmainのツリーがPR headと完全に一致する）である。これら2つを前提にした最適化である。`pull_request`イベントで既に検証済みの内容を`push`側で再検証しない仕組みのため、この前提が成り立たない運用では有効化しないこと。
+   - `frontend-e2e-test`・`render-mermaid-diagrams`は`push`イベントでのみ発生する副作用（`latest/`ベースラインの公開）を担う。そのためスキップ対象に含めない
+ - `enable_path_filtering`: 対象は次のjobである（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)）。
+-  - `frontend-test`・`backend-test`・`frontend-e2e-test`・`duplication-check`・`architecture-check`
+-  - ルート直下の`package.json`・`package-lock.json`・`.github/workflows/**`の変更は共通変更とみなす。いずれの判定でも「変更あり」を返す。`packages`入力使用時（package-testモード）は対象外（常に全ジョブを実行する）。`standards-check`・`text-lint`・`doc-duplication-check`はいずれもリポジトリ全体のチェックのため対象外（常に実行する）。変更検出自体が失敗した場合は安全側に倒し全ジョブを実行する
++  - `package-test`（該当する要素）・`frontend-e2e-test`・`duplication-check`・`architecture-check`
++  - ルート直下の`package.json`・`package-lock.json`・`.github/workflows/**`の変更は共通変更とみなす。いずれの判定でも「変更あり」を返す。`packages`入力使用時は対象外（常に全ジョブを実行する）。`standards-check`・`text-lint`・`doc-duplication-check`はいずれもリポジトリ全体のチェックのため対象外（常に実行する）。変更検出自体が失敗した場合は安全側に倒し全ジョブを実行する
+ 
+ ### 依存更新Risk判定
+ 
+diff --git a/docs/test-strategy.md b/docs/test-strategy.md
+index ef08260..1419666 100644
+--- a/docs/test-strategy.md
++++ b/docs/test-strategy.md
+@@ -23,14 +23,14 @@
+ 
+ | 先頭 | 意味 | 例 |
+ |---|---|---|
+-| `単体` | 単体テスト | `単体 フロントエンド`、`単体 バックエンド`、`単体 (パッケージ名)` |
++| `単体` | 単体テスト | `単体 (frontend)`、`単体 (backend)`、`単体 (ルート)` |
+ | `結合` | 結合テスト | `結合` |
+ | `E2E` | E2Eテスト | `E2E (e2e)`、`E2E 対象の選択` |
+ | `構造` | 構造の検査 | `構造 アーキテクチャ` |
+ | `静的` | 静的な検査 | `静的 文章`、`静的 IaC`、`静的 シークレット` |
+ | `計測` | 計測と、しきい値の判定 | `計測 バンドルサイズ`、`計測 Lighthouse` |
+ | `規約` | リポジトリの規約の検査 | `規約 コミットメッセージ`、`規約 標準化` |
+-| `制御` | 後続ジョブの実行を決める | `制御 変更検出` |
++| `制御` | 後続ジョブの実行を決める | `制御 変更検出`、`制御 単体テストの対象` |
+ | `依存` | 依存更新の判定の要約 | `依存 Riskサマリー` |
+ 
+ - 必須のチェックは、`チェックの集約`の1つだけである。この名前は変えない
+@@ -47,25 +47,26 @@
+ 
+ ## 構成ごとの、動く単体のジョブ
+ 
+-| 構成 | 動くジョブ | スキップされるジョブ |
+-|---|---|---|
+-| 単一構成（`packages`が空） | `単体 フロントエンド`、`単体 バックエンド` | `単体 (パッケージ名)` |
+-| 複数パッケージ（`packages`を指定） | `単体 (パッケージ名)`（パッケージごと） | `単体 フロントエンド`、`単体 バックエンド` |
++| 構成 | 動くジョブ |
++|---|---|
++| 単一構成（`packages`が空） | `単体 (frontend)`、`単体 (backend)` |
++| 複数パッケージ（`packages`を指定） | `単体 (パッケージ名)`（パッケージごと） |
+ 
+-- 括弧の中は、パッケージのディレクトリ名である。単一構成の2つは、スキップ時に式が展開されないよう、固定の名前にしている
++- どちらの構成も、同じジョブ（`package-test`）が動く。`制御 単体テストの対象`が、`frontend_dir`・`backend_dir`を`packages`の形に変換する（[#2177](https://github.com/bamiyanapp/dev-standards/issues/2177)）
++- 以前の名前（`単体 フロントエンド`・`単体 バックエンド`）のジョブは、無くなった
++- 括弧の中は、パッケージのディレクトリ名である
+ - 複数パッケージの構成では、`packages`の要素ごとに、`単体 (…)`が動く
+ - `dir`が`.`（リポジトリのルート）の要素は、`単体 (ルート)`と表示する
+ - 要素には、ディレクトリ、Nodeのバージョン、カバレッジの閾値、ビルドの有無を書く
+ - 空の配列（`[]`）の場合は、パッケージごとの`単体 (…)`も動かない
+-- 見かけのジョブ名が違うだけで、やっている検査（lint・テスト・カバレッジ・ビルド）は同じである
++- 単一構成では、`vitest`を直接起動する。`backend`は、カバレッジが閾値に届かないとき、1回だけ測り直す。ビルドは、`frontend`だけで行う
+ 
+ ## スキップされる条件（ジョブ別）
+ 
+ | ジョブ | 動く条件 | スキップされるとき |
+ |---|---|---|
+-| 単体 フロントエンド | `packages`が空 | `packages`を指定している |
+-| 単体 バックエンド | `packages`が空 | `packages`を指定している |
+-| 単体 (パッケージ名) | `packages`が空でない配列 | `packages`が空、または`[]` |
++| 制御 単体テストの対象 | 常に動く | `skip_verification_on_push`が有効な`push` |
++| 単体 (パッケージ名) | 対象が1件以上ある | `packages`が`[]`、または、どの領域にも変更が無い |
+ | 制御 変更検出 | `enable_path_filtering`が有効で、`packages`が空 | それ以外 |
+ | 結合 | `enable_integration_test`が有効 | スイッチが切れている |
+ | 計測 バンドルサイズ | `enable_bundle_size_check`が有効 | スイッチが切れている |
+@@ -75,17 +76,18 @@
+ | 静的 AI設定ファイルの変更 | `enable_agent_config_check`が有効 | スイッチが切れている、または`self_ref`が空 |
+ 
+ - どのジョブも、`規約 コミットメッセージ`が成功していることが前提である
+-- `enable_path_filtering`が有効なときは、変更が無い領域のジョブもスキップされる
++- `enable_path_filtering`が有効なときは、変更が無い領域のジョブもスキップされる。`単体`は、変更が無い領域の行が、表示されない
+ - `skip_verification_on_push`が有効なときは、`push`イベントでテストをスキップする
++- `単体`の全体がスキップされると、名前の式が、そのまま1行だけ表示される（`単体 (${{ … }})`）。GitHubの仕様である
+ 
+ ## スキップを見たときの確かめ方
+ 
+ 1. 実行のジョブ一覧で、対応するジョブが成功しているかを見る
+-   - 例: `単体 フロントエンド`がスキップなら、パッケージごとの`単体 (…)`を探す
++   - 例: `単体 (frontend)`が無いときは、`制御 単体テストの対象`のログで、対象を確認する
+ 2. 見当たらないときは、参照側の`ci.yml`の`packages`と、`enable_*`の指定を確認する
+ 3. 条件を満たすのにスキップされるときは、[`cicd-pipeline-specification.md`](cicd-pipeline-specification.md)の仕様と、`reusable-ci.yml`の`if`を見る
+ 4. ジョブが無いまま、チェックの集約が成功している場合は、集約の対象から漏れていないかを確認する
+-5. テストが失敗しているのに、チェックの集約が緑のときは、集約の`needs`にテストjobが入っているかを確認する。`scripts/checks-gate-needs.test.js`が、入れ忘れを検知する（[#1919](https://github.com/bamiyanapp/dev-standards/issues/1919)）。`package-test`は、`packages`が空のとき、判定から外している
++5. テストが失敗しているのに、チェックの集約が緑のときは、集約の`needs`にテストjobが入っているかを確認する。`scripts/checks-gate-needs.test.js`が、入れ忘れを検知する（[#1919](https://github.com/bamiyanapp/dev-standards/issues/1919)）。対象が0件の`package-test`は、スキップになり、集約を失敗にしない
+ 
+ ## 結合テストを有効にする
+ 
+diff --git a/scripts/checks-gate-needs.test.js b/scripts/checks-gate-needs.test.js
+index 41f341a..9dc5d48 100644
+--- a/scripts/checks-gate-needs.test.js
++++ b/scripts/checks-gate-needs.test.js
+@@ -21,7 +21,7 @@ function needsOf(jobName) {
+ 
+ test("checks-gateのneedsに、テストjobとcommitlintが入っている", () => {
+   const gate = needsOf("checks-gate");
+-  for (const job of ["commitlint", "frontend-test", "backend-test", "package-test", "frontend-e2e-test"]) {
++  for (const job of ["commitlint", "unit-test-targets", "package-test", "frontend-e2e-test"]) {
+     assert.ok(gate.includes(job), `${job}がchecks-gateのneedsにありません`);
+   }
+ });
+@@ -34,9 +34,8 @@ test("mergeのneedsにある静的チェックは、checks-gateにも入って
+   assert.deepEqual(missing, [], `mergeのneedsにあって、checks-gateに無いjob: ${missing.join(", ")}`);
+ });
+ 
+-test("package-testは、packagesが空のとき、判定の対象から外す（matrix 0件でfailureになるため、#143）", () => {
++test("checks-gateは、package-testの失敗を、判定から外さない（対象が0件のときは、スキップになる。#2177）", () => {
+   const start = yml.indexOf("\n  checks-gate:");
+   const body = yml.slice(start, yml.indexOf("\n  merge:", start));
+-  assert.match(body, /del\(\.\["package-test"\]\)/);
+-  assert.match(body, /PACKAGES: \$\{\{ inputs\.packages \}\}/);
++  assert.doesNotMatch(body, /del\(/);
+ });
+diff --git a/scripts/dependency-risk-ci-results.js b/scripts/dependency-risk-ci-results.js
+index 181af7c..64d3744 100644
+--- a/scripts/dependency-risk-ci-results.js
++++ b/scripts/dependency-risk-ci-results.js
+@@ -17,8 +17,6 @@ const { findKnownFlakyPatterns } = require("./known-flaky-ci-patterns.js");
+ // jobKeyと、Risk Summary上での表示名・カテゴリ（test/staticAnalysis）の対応表。
+ // reusable-ci.ymlのjob idと一致させる（新しいjobを追加した場合はここにも追記すること）
+ const JOB_DEFINITIONS = [
+-  { key: "frontendTest", label: "frontend-test", category: "test" },
+-  { key: "backendTest", label: "backend-test", category: "test" },
+   { key: "packageTest", label: "package-test", category: "test" },
+   { key: "frontendE2eTest", label: "frontend-e2e-test", category: "test" },
+   { key: "architectureCheck", label: "architecture-check", category: "staticAnalysis" },
+@@ -29,7 +27,7 @@ const JOB_DEFINITIONS = [
+ // path filtering等による）意図的な非実行であり、失敗とは区別する
+ const FAILURE_CONCLUSIONS = new Set(["failure", "cancelled", "timed_out"]);
+ 
+-// results: { frontendTest: 'success', backendTest: 'skipped', ... }（reusable-ci.ymlの
++// results: { packageTest: 'success', frontendE2eTest: 'skipped', ... }（reusable-ci.ymlの
+ // `needs.<job>.result`をキャメルケース化したキーで渡す。未指定のjobキーは
+ // 'skipped'として扱う）
+ function summarizeCiResults(results = {}) {
+@@ -116,7 +114,7 @@ function renderCiResultsSection(summary) {
+ }
+ 
+ // CI組み込み用のCLIエントリポイント。各job結果は環境変数（CI_RESULT_<JOB_KEYの
+-// スネークケース大文字>、例: CI_RESULT_FRONTEND_TEST）経由で渡す。reusable-ci.ymlの
++// スネークケース大文字>、例: CI_RESULT_PACKAGE_TEST）経由で渡す。reusable-ci.ymlの
+ // dependency-risk-summary jobから`${{ needs.<job>.result }}`をenv:で渡して呼び出す
+ // 想定（dependency-update-info.js・dependency-vulnerability-info.js等、他のPhase 1
+ // スクリプトと同様、`node script.js > 出力ファイル`の形でCIから呼び出す。
+diff --git a/scripts/dependency-risk-ci-results.test.js b/scripts/dependency-risk-ci-results.test.js
+index 30668e8..f6797b6 100644
+--- a/scripts/dependency-risk-ci-results.test.js
++++ b/scripts/dependency-risk-ci-results.test.js
+@@ -8,9 +8,7 @@ const { summarizeCiResults, analyzeCiFailures, renderCiResultsSection, readCiRes
+ 
+ test("summarizeCiResults: test系・static analysis系を分類し、全件成功ならtrueを返す", () => {
+   const result = summarizeCiResults({
+-    frontendTest: "success",
+-    backendTest: "success",
+-    packageTest: "skipped",
++    packageTest: "success",
+     frontendE2eTest: "success",
+     architectureCheck: "success",
+     duplicationCheck: "success",
+@@ -20,7 +18,7 @@ test("summarizeCiResults: test系・static analysis系を分類し、全件成
+   assert.equal(result.allStaticAnalysisPassed, true);
+   assert.deepEqual(
+     result.tests.map((t) => t.label),
+-    ["frontend-test", "backend-test", "package-test", "frontend-e2e-test"],
++    ["package-test", "frontend-e2e-test"],
+   );
+   assert.deepEqual(
+     result.staticAnalysis.map((t) => t.label),
+@@ -29,14 +27,14 @@ test("summarizeCiResults: test系・static analysis系を分類し、全件成
+ });
+ 
+ test("summarizeCiResults: failure/cancelled/timed_outはallXxxPassedをfalseにする", () => {
+-  assert.equal(summarizeCiResults({ frontendTest: "failure" }).allTestsPassed, false);
+-  assert.equal(summarizeCiResults({ backendTest: "cancelled" }).allTestsPassed, false);
++  assert.equal(summarizeCiResults({ packageTest: "failure" }).allTestsPassed, false);
++  assert.equal(summarizeCiResults({ frontendE2eTest: "cancelled" }).allTestsPassed, false);
+   assert.equal(summarizeCiResults({ packageTest: "timed_out" }).allTestsPassed, false);
+   assert.equal(summarizeCiResults({ architectureCheck: "failure" }).allStaticAnalysisPassed, false);
+ });
+ 
+ test("summarizeCiResults: skippedは失敗として扱わない（enable_*フラグ無効時等）", () => {
+-  const result = summarizeCiResults({ frontendTest: "skipped", architectureCheck: "skipped" });
++  const result = summarizeCiResults({ packageTest: "skipped", architectureCheck: "skipped" });
+   assert.equal(result.allTestsPassed, true);
+   assert.equal(result.allStaticAnalysisPassed, true);
+ });
+@@ -49,20 +47,19 @@ test("summarizeCiResults: 未指定のjobキーはskipped扱いになる", () =>
+ 
+ test("renderCiResultsSection: 全件成功時は警告文を含まない", () => {
+   const summary = summarizeCiResults({
+-    frontendTest: "success",
+-    backendTest: "success",
++    packageTest: "success",
+     architectureCheck: "success",
+     duplicationCheck: "success",
+   });
+   const body = renderCiResultsSection(summary);
+-  assert.match(body, /frontend-test.*✅ success/);
++  assert.match(body, /package-test.*✅ success/);
+   assert.doesNotMatch(body, /失敗したjobがあります/);
+ });
+ 
+ test("renderCiResultsSection: 失敗したjobがある場合は警告文を含む", () => {
+-  const summary = summarizeCiResults({ frontendTest: "failure" });
++  const summary = summarizeCiResults({ packageTest: "failure" });
+   const body = renderCiResultsSection(summary);
+-  assert.match(body, /frontend-test.*❌ failure/);
++  assert.match(body, /package-test.*❌ failure/);
+   assert.match(body, /失敗したjobがあります/);
+ });
+ 
+@@ -74,7 +71,7 @@ test("renderCiResultsSection: 既知flakyパターンに該当するjobが失敗
+ });
+ 
+ test("renderCiResultsSection: 既知flakyパターンが無いjobの失敗では注記を含まない", () => {
+-  const summary = summarizeCiResults({ backendTest: "failure" });
++  const summary = summarizeCiResults({ packageTest: "failure" });
+   const body = renderCiResultsSection(summary);
+   assert.doesNotMatch(body, /既知のflakyパターン/);
+ });
+@@ -86,13 +83,13 @@ test("renderCiResultsSection: 既知flakyパターンに該当するjobがsucces
+ });
+ 
+ test("analyzeCiFailures: 全件成功時はどちらもfalse", () => {
+-  const result = analyzeCiFailures(summarizeCiResults({ frontendTest: "success", architectureCheck: "success" }));
++  const result = analyzeCiFailures(summarizeCiResults({ packageTest: "success", architectureCheck: "success" }));
+   assert.equal(result.hasUnexplainedFailure, false);
+   assert.equal(result.hasExplainedFailure, false);
+ });
+ 
+ test("analyzeCiFailures: 既知flakyパターンに該当しない失敗はhasUnexplainedFailure=true", () => {
+-  const result = analyzeCiFailures(summarizeCiResults({ backendTest: "failure" }));
++  const result = analyzeCiFailures(summarizeCiResults({ packageTest: "failure" }));
+   assert.equal(result.hasUnexplainedFailure, true);
+   assert.equal(result.hasExplainedFailure, false);
+ });
+@@ -104,14 +101,14 @@ test("analyzeCiFailures: 既知flakyパターンに該当する失敗のみな
+ });
+ 
+ test("analyzeCiFailures: 説明できる失敗と説明できない失敗が混在する場合は両方true", () => {
+-  const result = analyzeCiFailures(summarizeCiResults({ frontendE2eTest: "failure", backendTest: "failure" }));
++  const result = analyzeCiFailures(summarizeCiResults({ frontendE2eTest: "failure", packageTest: "failure" }));
+   assert.equal(result.hasUnexplainedFailure, true);
+   assert.equal(result.hasExplainedFailure, true);
+ });
+ 
+ test("readCiResultsFromEnv: CI_RESULT_*環境変数からjob結果のmapを読み取る", () => {
+-  const results = readCiResultsFromEnv({ CI_RESULT_FRONTEND_TEST: "success", CI_RESULT_BACKEND_TEST: "failure", UNRELATED: "x" });
+-  assert.deepEqual(results, { frontendTest: "success", backendTest: "failure" });
++  const results = readCiResultsFromEnv({ CI_RESULT_PACKAGE_TEST: "success", CI_RESULT_FRONTEND_E2E_TEST: "failure", UNRELATED: "x" });
++  assert.deepEqual(results, { packageTest: "success", frontendE2eTest: "failure" });
+ });
+ 
+ test("readCiResultsFromEnv: 該当する環境変数が無ければ空オブジェクトを返す", () => {
+@@ -123,12 +120,11 @@ test("CLI: CI_RESULT_*環境変数からjob結果を読み取り、Markdown断
+     encoding: "utf-8",
+     env: {
+       ...process.env,
+-      CI_RESULT_FRONTEND_TEST: "success",
+-      CI_RESULT_BACKEND_TEST: "success",
++      CI_RESULT_PACKAGE_TEST: "success",
+       CI_RESULT_ARCHITECTURE_CHECK: "failure",
+     },
+   });
+-  assert.match(output, /frontend-test.*✅ success/);
++  assert.match(output, /package-test.*✅ success/);
+   assert.match(output, /architecture-check.*❌ failure/);
+   assert.match(output, /失敗したjobがあります/);
+ });
+@@ -142,6 +138,6 @@ test("CLI: 環境変数が1件も設定されていない場合は全件skipped
+     encoding: "utf-8",
+     env,
+   });
+-  assert.match(output, /frontend-test.*⏭️ skipped/);
++  assert.match(output, /package-test.*⏭️ skipped/);
+   assert.doesNotMatch(output, /失敗したjobがあります/);
+ });
+diff --git a/scripts/dependency-risk-classifier.test.js b/scripts/dependency-risk-classifier.test.js
+index 1806738..2b23b38 100644
+--- a/scripts/dependency-risk-classifier.test.js
++++ b/scripts/dependency-risk-classifier.test.js
+@@ -10,8 +10,6 @@ const { classifyRisk } = require("./dependency-risk-classifier.js");
+ const { summarizeCiResults } = require("./dependency-risk-ci-results.js");
+ 
+ const PASSING_CI = summarizeCiResults({
+-  frontendTest: "success",
+-  backendTest: "success",
+   packageTest: "success",
+   frontendE2eTest: "success",
+   architectureCheck: "success",
+@@ -147,7 +145,7 @@ test("classifyRisk: KEV該当はhigh", () => {
+ });
+ 
+ test("classifyRisk: 既知flakyで説明できないtest失敗はhigh", () => {
+-  const ciSummary = summarizeCiResults({ backendTest: "failure" });
++  const ciSummary = summarizeCiResults({ packageTest: "failure" });
+   const result = classifyRisk(baseInput({ ciSummary }));
+   assert.equal(result.level, "high");
+ });
+@@ -275,7 +273,7 @@ test("classifyRisk: 直接依存の更新件数が多くても、他に問題が
+ });
+ 
+ test("classifyRisk: highとmedium両方の条件がある場合はhighが優先される", () => {
+-  const result = classifyRisk(baseInput({ securityDataAvailable: false, fanOutCount: 8, ciSummary: summarizeCiResults({ backendTest: "failure" }) }));
++  const result = classifyRisk(baseInput({ securityDataAvailable: false, fanOutCount: 8, ciSummary: summarizeCiResults({ packageTest: "failure" }) }));
+   assert.equal(result.level, "high");
+   assert.ok(result.reasons.length >= 3);
+ });
+@@ -476,7 +474,7 @@ test("classifyRisk: vulnerabilityOnlyHigh: major updateが理由のhighはfalse"
+ });
+ 
+ test("classifyRisk: vulnerabilityOnlyHigh: 説明できないCI失敗が理由のhighはfalse", () => {
+-  const ciSummary = summarizeCiResults({ backendTest: "failure" });
++  const ciSummary = summarizeCiResults({ packageTest: "failure" });
+   const result = classifyRisk(baseInput({ ciSummary }));
+   assert.equal(result.level, "high");
+   assert.equal(result.vulnerabilityOnlyHigh, false);
+diff --git a/scripts/known-flaky-ci-patterns.test.js b/scripts/known-flaky-ci-patterns.test.js
+index dd56ef7..c2e77a7 100644
+--- a/scripts/known-flaky-ci-patterns.test.js
++++ b/scripts/known-flaky-ci-patterns.test.js
+@@ -12,6 +12,6 @@ test("findKnownFlakyPatterns: 登録済みのjobKeyでは該当パターンを
+ });
+ 
+ test("findKnownFlakyPatterns: 未登録のjobKeyでは空配列を返す", () => {
+-  assert.deepEqual(findKnownFlakyPatterns("backendTest"), []);
++  assert.deepEqual(findKnownFlakyPatterns("packageTest"), []);
+   assert.deepEqual(findKnownFlakyPatterns("nonexistentJob"), []);
+ });
+diff --git a/scripts/reusable-ci-unit-test-targets.test.js b/scripts/reusable-ci-unit-test-targets.test.js
+new file mode 100644
+index 0000000..e3d48f4
+--- /dev/null
++++ b/scripts/reusable-ci-unit-test-targets.test.js
+@@ -0,0 +1,128 @@
++"use strict";
++
++// reusable-ci.ymlの単体テストのjobが、1系統（package-test）にそろっていることを確かめる（dev-standards#2177）。
++// 従来の入力（frontend_dir・backend_dir）は、unit-test-targets jobがpackagesの形に変換する。
++
++const test = require("node:test");
++const assert = require("node:assert/strict");
++const { spawnSync } = require("node:child_process");
++const fs = require("node:fs");
++const os = require("node:os");
++const path = require("node:path");
++const yaml = require("js-yaml");
++
++const ci = yaml.load(fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "reusable-ci.yml"), "utf8"));
++const targetsJob = ci.jobs["unit-test-targets"];
++const packageTest = ci.jobs["package-test"];
++const step = (prefix) => packageTest.steps.filter((s) => s.name.startsWith(prefix));
++
++// workflowに書かれたrunを、そのまま動かす
++function runTargets(env = {}) {
++  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "unit-targets-"));
++  const output = path.join(dir, "output");
++  fs.writeFileSync(output, "");
++  try {
++    const { status } = spawnSync("bash", ["-e", "-c", targetsJob.steps[0].run], {
++      env: { ...process.env, GITHUB_OUTPUT: output, PACKAGES: "", FRONTEND_DIR: "frontend", BACKEND_DIR: "backend", FRONTEND_CHANGED: "", BACKEND_CHANGED: "", ...env },
++    });
++    const text = fs.readFileSync(output, "utf8");
++    return { status, text, packages: text ? JSON.parse(text.replace(/^packages=/, "")) : null };
++  } finally {
++    fs.rmSync(dir, { recursive: true, force: true });
++  }
++}
++
++const FRONTEND = { dir: "frontend", build: true, preset: "frontend" };
++const BACKEND = { dir: "backend", preset: "backend" };
++
++test("従来の2つのjobは無く、単体テストはpackage-testだけが動かす", () => {
++  assert.equal(ci.jobs["frontend-test"], undefined);
++  assert.equal(ci.jobs["backend-test"], undefined);
++  const unitJobs = Object.entries(ci.jobs).filter(([, job]) => String(job.name).startsWith("単体"));
++  assert.deepEqual(unitJobs.map(([id]) => id), ["package-test"]);
++});
++
++test("無くしたjobの結果を、どのjobも参照しない", () => {
++  for (const [id, job] of Object.entries(ci.jobs)) {
++    for (const need of [job.needs || []].flat()) assert.ok(ci.jobs[need], `${id}のneedsに、無いjob ${need} があります`);
++    assert.doesNotMatch(JSON.stringify(job), /needs\.(frontend|backend)-test\b/, id);
++  }
++});
++
++test("従来の入力は、frontend（ビルドあり）とbackendの2要素になる", () => {
++  assert.deepEqual(runTargets().packages, [FRONTEND, BACKEND]);
++  assert.deepEqual(
++    runTargets({ FRONTEND_DIR: "app/web", BACKEND_DIR: 'a"b' }).packages.map((p) => p.dir),
++    ["app/web", 'a"b'],
++  );
++});
++
++test("変更が無いと分かった側だけを外す。変更検出が動かない・失敗したときは、外さない", () => {
++  assert.deepEqual(runTargets({ FRONTEND_CHANGED: "true", BACKEND_CHANGED: "false" }).packages, [FRONTEND]);
++  assert.deepEqual(runTargets({ FRONTEND_CHANGED: "false", BACKEND_CHANGED: "true" }).packages, [BACKEND]);
++  assert.deepEqual(runTargets({ FRONTEND_CHANGED: "false", BACKEND_CHANGED: "false" }).packages, []);
++  assert.deepEqual(runTargets({ FRONTEND_CHANGED: "", BACKEND_CHANGED: "" }).packages, [FRONTEND, BACKEND]);
++});
++
++test("packagesを指定したときは、中身を変えずに1行で渡す", () => {
++  const packages = '[{"dir":".","node_version":"24"},\n {"dir":"infra","coverage_threshold":50}]\n';
++  const result = runTargets({ PACKAGES: packages, FRONTEND_CHANGED: "false", BACKEND_CHANGED: "false" });
++  assert.deepEqual(result.packages, JSON.parse(packages));
++  assert.equal(result.text.trim().split("\n").length, 1);
++  assert.equal(runTargets({ PACKAGES: "[ ]" }).text, "packages=[]\n");
++});
++
++test("packagesがJSONとして読めないときは、失敗にする", () => {
++  assert.notEqual(runTargets({ PACKAGES: "[{" }).status, 0);
++});
++
++test("package-testは、変換した対象でmatrixを作り、0件のときは動かない（matrix 0件はfailureになるため、#143）", () => {
++  assert.deepEqual(packageTest.needs, ["commitlint", "unit-test-targets"]);
++  assert.equal(packageTest.strategy.matrix.package, "${{ fromJSON(needs.unit-test-targets.outputs.packages) }}");
++  assert.match(packageTest.if, /needs\.unit-test-targets\.outputs\.packages != '\[\]'/);
++  assert.match(packageTest.if, /needs\.unit-test-targets\.result == 'success'/);
++});
++
++test("変換のjobは、変更検出がスキップでも動き、skip_verification_on_pushのpushでは動かない", () => {
++  assert.equal(targetsJob.needs, "detect-changes");
++  assert.match(targetsJob.if, /!cancelled\(\)/);
++  assert.match(targetsJob.if, /!\(inputs\.skip_verification_on_push && github\.event_name == 'push'\)/);
++});
++
++test("変換の失敗は、集約チェックに反映し、自動マージも止める", () => {
++  for (const id of ["checks-gate", "merge", "dependency-risk-summary"]) {
++    assert.ok(ci.jobs[id].needs.includes("unit-test-targets"), id);
++    assert.ok(ci.jobs[id].needs.includes("package-test"), id);
++  }
++  assert.match(ci.jobs.merge.if, /\(needs\.unit-test-targets\.outputs\.packages == '\[\]' \|\| needs\.package-test\.result == 'success'\)/);
++});
++
++test("従来の設定では、テストの起動方法を変えない", () => {
++  const command = packageTest.env.UNIT_TEST_COMMAND;
++  assert.match(command, /preset == 'frontend' && 'npx vitest run --coverage --coverage\.reporter=text --coverage\.reporter=json-summary'/);
++  assert.ok(
++    command.includes(
++      String.raw`preset == 'backend' && 'npx -c "node --no-flush-bytecode \"\$(command -v vitest)\" run --coverage --coverage.reporter=text --coverage.reporter=json-summary --no-isolate --no-file-parallelism"'`,
++    ),
++  );
++  assert.match(command, /\|\| 'npm test --if-present'/);
++  for (const s of [...step("テストを実行する"), ...step("カバレッジ閾値の再確認前")]) assert.equal(s.run, 'bash -c "$UNIT_TEST_COMMAND"');
++  assert.equal(step("テストを実行する").length, 2);
++});
++
++test("lintのscriptが無いことを許すのは、packagesを指定したときだけ（従来の設定では失敗にする）", () => {
++  const [lint] = step("Lintを実行する");
++  assert.equal(lint.env.LINT_OPTIONS, "${{ !matrix.package.preset && '--if-present' || '' }}");
++  assert.equal(lint.run, "npm run lint $LINT_OPTIONS");
++});
++
++test("カバレッジの再判定は、従来のbackendだけで行い、他は1回目の失敗で止める", () => {
++  const [first, second] = step("カバレッジ閾値を確認する");
++  assert.equal(first["continue-on-error"], "${{ matrix.package.preset == 'backend' }}");
++  for (const s of [step("カバレッジ閾値の再確認前")[0], second]) {
++    assert.equal(s.if, "matrix.package.preset == 'backend' && steps.coverage-check-1.outcome == 'failure'");
++  }
++  assert.equal(second["continue-on-error"], undefined);
++  assert.deepEqual(second.with["unmeasured-mode"], "off");
++  assert.match(first.with["unmeasured-mode"], /preset == 'backend' && 'off' \|\| inputs\.coverage_unmeasured_mode/);
++});
+diff --git a/shared/e2e/coverageFixture.js b/shared/e2e/coverageFixture.js
+index 9a7273a..dd38912 100644
+--- a/shared/e2e/coverageFixture.js
++++ b/shared/e2e/coverageFixture.js
+@@ -5,7 +5,7 @@ import { addCoverageReport } from 'monocart-reporter';
+ // monocart-reporterのグローバルカバレッジレポートへ追加する自動fixture
+ // （docs/e2e-coverage-pattern.md参照）。playwright.config.jsのreporterに
+ // monocart-reporterを追加し、outputDir: 'coverage'・reports: [['json-summary'], ...]
+-// を指定することで、frontend-test（ユニットテスト）と同じ
++// を指定することで、package-test（ユニットテスト）と同じ
+ // coverage/coverage-summary.json形式・パスでE2E実行時のカバレッジが出力される。
+ //
+ // 使い方（e2eスペックファイル）:
+diff --git a/shared/e2e/playwright.config.base.js b/shared/e2e/playwright.config.base.js
+index 8066742..5cb065f 100644
+--- a/shared/e2e/playwright.config.base.js
++++ b/shared/e2e/playwright.config.base.js
+@@ -89,7 +89,7 @@ export function buildPlaywrightConfig({ defineConfig, devices, reportName, baseP
+       ['monocart-reporter', {
+         name: reportName,
+         coverage: {
+-          // frontend-testと同じパスに出力する（check-coverage-threshold複合actionの既定）
++          // package-testと同じパスに出力する（check-coverage-threshold複合actionの既定）
+           outputDir: './coverage',
+           reports: [['json-summary'], ['console-summary']],
+           entryFilter: makeEntryFilter(basePath),

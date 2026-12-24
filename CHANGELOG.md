@@ -1,3 +1,31 @@
+## [2.251.4](https://github.com/bamiyanapp/dev-standards/compare/v2.251.3...v2.251.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **iac-check:** CloudFrontの標準の証明書の配信を、CKV_AWS_174の対象から除く ([f71c449](https://github.com/bamiyanapp/dev-standards/commit/f71c4491ec0b91d970543143bddfcae4211aef7c)), closes [#1882](https://github.com/bamiyanapp/dev-standards/issues/1882)
+
+## [2.251.3](https://github.com/bamiyanapp/dev-standards/compare/v2.251.2...v2.251.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 認証・認可の変更は自動マージせず人の確認を残す ([#2193](https://github.com/bamiyanapp/dev-standards/issues/2193)) ([57214ee](https://github.com/bamiyanapp/dev-standards/commit/57214ee80926dff19e89b9cf42c49e97045d3ba5)), closes [#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)
+
+## [2.251.2](https://github.com/bamiyanapp/dev-standards/compare/v2.251.1...v2.251.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 自動マージのトークン切り替えのログ文言を直し、表示をテストで守る ([#2192](https://github.com/bamiyanapp/dev-standards/issues/2192)) ([4ffdc85](https://github.com/bamiyanapp/dev-standards/commit/4ffdc8584166fd3348441ad9f6a94308cd76aeed)), closes [#1698](https://github.com/bamiyanapp/dev-standards/issues/1698)
+
+## [2.251.1](https://github.com/bamiyanapp/dev-standards/compare/v2.251.0...v2.251.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 別Organizationからのsecrets: inheritでBOT_TOKENが渡らないことを、警告と手順に書く ([#2186](https://github.com/bamiyanapp/dev-standards/issues/2186)) ([39a60de](https://github.com/bamiyanapp/dev-standards/commit/39a60ded6bbf81a9bb01e9dc399830c4bb0c4781)), closes [#2169](https://github.com/bamiyanapp/dev-standards/issues/2169)
+
 # [2.251.0](https://github.com/bamiyanapp/dev-standards/compare/v2.250.1...v2.251.0) (2026-12-24)
 
 

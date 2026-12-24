@@ -27,10 +27,18 @@ GitHubは、`GITHUB_TOKEN`によるpushやラベルの操作から、新しいwo
 
 `enable_standards_check: true`のリポジトリでは、CIの実行画面に結果が出る。
 
-- 使えないときは、「BOT_TOKENが使えません」という警告が出る
+- 使えないときは、「BOT_TOKENが使えません」という警告が出る。別のOrganizationから呼び出しているときは、原因の候補も出る
 - 「規約 標準化」のjobのログには、`HAS_BOT_TOKEN: true`か`HAS_BOT_TOKEN: false`が出る
 
 `true`は、値が空でないことだけを示す。期限切れのトークンでも`true`になる。
+
+`enable_auto_merge: true`のリポジトリでは、「自動マージ」のjobのログにも、マージに使ったトークンの種類が出る。
+
+```text
+Attempting to merge PR #123（トークン: BOT_TOKEN）
+```
+
+`GITHUB_TOKEN`と出たときは、`BOT_TOKEN`が空で、切り替わっている。PRのマージ者も`github-actions[bot]`になる。
 
 ### 使えないときに見る場所
 
@@ -48,7 +56,27 @@ jobs:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
 ```
 
+`secrets: inherit`と書いてあるときは、次の節を確かめる。
+
 フォークからのPRには、GitHubがSecretを渡さない。この場合の警告は、設定の誤りではない。
+
+## 別のOrganizationから呼び出すとき
+
+`secrets: inherit`は、同じOrganization（または同じEnterprise）の中の呼び出しでだけ、Secretを渡す。
+dev-standardsは`bamiyanapp`にある。別のOrganizationのリポジトリから呼び出すと、`inherit`では渡らない（[#2169](https://github.com/bamiyanapp/dev-standards/issues/2169)）。
+呼び出しは失敗せず、Secretが空のまま動くため、気づきにくい。
+machiasobiでは、名前を指定する書き方へ変えると、自動マージのトークンが`GITHUB_TOKEN`から`BOT_TOKEN`に変わった（[#1698](https://github.com/bamiyanapp/dev-standards/issues/1698)）。
+
+`secrets: inherit`をやめ、使うSecretの名前を指定して渡す。`reusable-ci.yml`へ渡せるのは、次の2つである。
+
+```yaml
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      E2E_SECRETS_JSON: ${{ secrets.E2E_SECRETS_JSON }} # E2Eで使うときだけ
+```
+
+`reusable-cd.yml`など、dev-standardsの他のworkflowを呼ぶときも同じである。渡せる名前は、各workflowの`on.workflow_call.secrets`にある。
+同じOrganizationから呼び出すときも、名前を指定する書き方で動く。
 
 ## 登録する
 

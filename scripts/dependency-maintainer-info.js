@@ -102,17 +102,16 @@ function isSameOrganizationDomain(oldEmail, newEmail) {
 // newPublisherIsTrustedPublisher（新バージョンがnpm Trusted Publishing経由）の
 // いずれかがtrueの場合、dependency-risk-classifier.js側でHighからMediumへ緩和する
 function detectMaintainerChange(packageJson, oldVersion, newVersion) {
-  const versions = packageJson?.versions ?? {};
-  const oldUser = versions[oldVersion]?._npmUser ?? null;
-  const newUser = versions[newVersion]?._npmUser ?? null;
-  const oldPublisher = oldUser?.name ?? null;
-  const newPublisher = newUser?.name ?? null;
-  if (!oldPublisher || !newPublisher) return null;
-  if (oldPublisher === newPublisher) return null;
+  const publisherOf = (version) => packageJson?.versions?.[version]?._npmUser ?? {};
+  const oldUser = publisherOf(oldVersion);
+  const newUser = publisherOf(newVersion);
+  const oldPublisher = oldUser.name;
+  const newPublisher = newUser.name;
+  if (!oldPublisher || !newPublisher || oldPublisher === newPublisher) return null;
   return {
     oldPublisher,
     newPublisher,
-    sameOrganizationDomain: isSameOrganizationDomain(oldUser?.email, newUser?.email),
+    sameOrganizationDomain: isSameOrganizationDomain(oldUser.email, newUser.email),
     newPublisherIsTrustedPublisher: isNpmTrustedPublisher(newUser),
   };
 }

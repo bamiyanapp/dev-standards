@@ -44,6 +44,7 @@
 - `.github/actions/generate-dev-standards-version-doc/`: 採用中バージョンをREADME等へ表示する複合action（issue #1197）。`.github/workflows/*.yml`内の`uses:`参照を走査する。対象Markdownファイル内のマーカー（`<!-- dev-standards-version:start -->`〜`<!-- dev-standards-version:end -->`）間へ書き込む。`markdown-path`（既定`README.md`）・`workflows-dir`（既定`.github/workflows`）を入力に取る。バージョンが複数混在する場合は不一致の旨を明示する。karuta issue #1898/#1899の実装を一般化したものである。
 - `scripts/preflight.js`: PRを出す前に、変更ファイルに関係する検査だけをローカルで実行する。文章チェック・README目次の到達性・workflow lint・対応テスト等をまとめて走らせる。使い方は`node scripts/preflight.js [変更ファイル...]`である。省略時は全体を実行する
 - `scripts/validate.js`: `CLAUDE.md`・`commitlint.config.cjs`・`.claude/skills/*/SKILL.md`の整合を検証する。CLAUDE.mdのSkills節と実ディレクトリのドリフトも検知する
+- `eslint.config.mjs` / `scripts/lint-js.js`: dev-standards自身のJSをESLintで検査する（`npm run lint:js`、#2106）。参照側と共有する設定は`shared/config/eslint.config.shared.js`である。詳細は[`eslint-shared-config.md`](eslint-shared-config.md)を参照する
 - `scripts/check-workflows.js`: `.github/workflows/`配下をactionlintで検証する。`uses:`と`self_ref:`のバージョン一致も確かめる。参照側から実行した場合は、参照側自身のworkflowを対象にする
 - `default.json`: 参照側へ共有するRenovate設定のプリセットである。参照側は`renovate.json`の`extends`で継承する。`renovate.json`はdev-standards自身のRenovate設定である
 - `textlint.config.cjs` / `textlint-rules/` / `.textlintignore`: 文章チェック（textlint）の共有設定・独自ルール・除外一覧である
@@ -74,6 +75,7 @@
 - `.github/workflows/reusable-claude.yml`: `@claude`のメンションに、Claude Codeが応答する reusable workflowである。詳細は[`claude-code-github-actions.md`](claude-code-github-actions.md)を参照する。`claude.yml`は、dev-standards自身の呼び出しである
 - `.github/workflows/reusable-claude-pickup.yml`: ラベルを付けたイシューへ、自動で着手し、PRまで作る reusable workflowである。詳細は[`claude-auto-pickup.md`](claude-auto-pickup.md)を参照する。
 - `.github/workflows/reusable-claude-pr-watch.yml`: 自動着手のPRのCIが失敗したら、Claudeが直す reusable workflowである。判定は`scripts/pr-watch-judge.js`、直しの前後は`scripts/pr-watch-steps.js`で行う。詳細は[`claude-pr-watch.md`](claude-pr-watch.md)を参照する。
+- `scripts/claude-timeline.js`: 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメントに書き足す。詳細は[`claude-timeline.md`](claude-timeline.md)を参照する。
 - `.github/workflows/reusable-claude-repick.yml`: 待機したイシューを、ラベルの付け直しで、自動で拾い直す reusable workflowである。詳細は[`claude-auto-pickup.md`](claude-auto-pickup.md)を参照する。
 - `.github/workflows/reusable-cleanup-branches.yml`: 不要ブランチを一覧にし、削除する reusable workflowである。詳細は[`cleanup-branches-pattern.md`](cleanup-branches-pattern.md)を参照する
 - `.github/workflows/reusable-consumer-check.yml`: reusable workflowである。共有物の変更を、代表の参照側のlint・test・buildで検証する

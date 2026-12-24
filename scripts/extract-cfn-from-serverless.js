@@ -5,6 +5,7 @@
 // そのため、次の2つを集めて、1つのテンプレートにする。
 //   - resources.Resources（そのまま）
 //   - provider.iam.role.statements（合成したAWS::IAM::Roleのインラインポリシーとして）
+// CloudFrontの標準の証明書を使う配信は、TLSの検査（CKV_AWS_174）の対象から除く（issue #1882）。
 // !Ref等のタグは、{ "Ref": ... }・{ "Fn::...": ... }の形に直す。Serverlessの${...}変数は解決しない。
 //
 // 使い方: node extract-cfn-from-serverless.js <出力先.json> <serverless.yml>...
@@ -27,9 +28,33 @@ function normalize(value) {
   return value;
 }
 
+const DEFAULT_CERTIFICATE_SKIP = {
+  id: "CKV_AWS_174",
+  comment: "CloudFrontの標準の証明書では、AWSがTLSの最小バージョンを固定し、設定で変えられない",
+};
+
+// 標準の証明書（*.cloudfront.net）を使う配信か。${...}変数や!Ifで証明書を判定できないときは、falseを返し、検査に残す
+function usesDefaultCertificate(resource) {
+  if (resource?.Type !== "AWS::CloudFront::Distribution") return false;
+  const config = resource.Properties?.DistributionConfig;
+  if (!config || typeof config !== "object") return false;
+  const certificate = config.ViewerCertificate ?? null;
+  return certificate === null || String(certificate.CloudFrontDefaultCertificate) === "true";
+}
+
+// checkovの標準の除外（Metadata.checkov.skip）を付ける。元のMetadataと除外は残す
+function skipUnfixableTlsCheck(resource) {
+  if (!usesDefaultCertificate(resource)) return resource;
+  const checkov = resource.Metadata?.checkov;
+  const skip = [...(checkov?.skip ?? []), DEFAULT_CERTIFICATE_SKIP];
+  return { ...resource, Metadata: { ...resource.Metadata, checkov: { ...checkov, skip } } };
+}
+
 function extract(doc, prefix = "") {
   const resources = {};
-  for (const [id, res] of Object.entries(doc?.resources?.Resources ?? {})) resources[`${prefix}${id}`] = normalize(res);
+  for (const [id, res] of Object.entries(doc?.resources?.Resources ?? {})) {
+    resources[`${prefix}${id}`] = skipUnfixableTlsCheck(normalize(res));
+  }
   const statements = doc?.provider?.iam?.role?.statements;
   if (Array.isArray(statements) && statements.length > 0) {
     resources[`${prefix}ProviderRole`] = {

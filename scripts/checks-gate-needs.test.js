@@ -14,7 +14,7 @@ const yml = fs.readFileSync(path.join(__dirname, "../.github/workflows/reusable-
 function needsOf(jobName) {
   const start = yml.indexOf(`\n  ${jobName}:\n`);
   assert.ok(start >= 0, `${jobName} jobが見つかりません`);
-  const match = /\n    needs: \[(.*?)\]\n/.exec(yml.slice(start, start + 6000));
+  const match = /\n {4}needs: \[(.*?)\]\n/.exec(yml.slice(start, start + 6000));
   assert.ok(match, `${jobName}のneedsが見つかりません`);
   return match[1].split(",").map((name) => name.trim());
 }

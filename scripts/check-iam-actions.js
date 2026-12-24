@@ -62,7 +62,10 @@ function findCommands(source) {
   return names;
 }
 
-const asArray = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]);
+function asArray(v) {
+  if (Array.isArray(v)) return v;
+  return v === undefined ? [] : [v];
+}
 
 // 戻り値: null（対象外）、または許可されているActionの配列
 function allowedActions(doc) {
@@ -109,6 +112,17 @@ function readSource(file) {
   }
 }
 
+// ディレクトリ群のソースから、使われているコマンド名を集める
+function collectCommands(dirs) {
+  const commands = new Set();
+  for (const file of dirs.flatMap((dir) => listSources(dir))) {
+    const source = readSource(file);
+    if (source === null) continue;
+    for (const c of findCommands(source)) commands.add(c);
+  }
+  return commands;
+}
+
 function main() {
   const [mode, serverlessFile, ...dirs] = process.argv.slice(2);
   if (!["warn", "fail"].includes(mode) || !serverlessFile || dirs.length === 0) {
@@ -125,14 +139,7 @@ function main() {
     console.log("IAMステートメントが見つからない、または関数ごとに定義されている構成のため、対象外です。");
     return;
   }
-  const commands = new Set();
-  for (const dir of dirs) {
-    for (const file of listSources(dir)) {
-      const source = readSource(file);
-      if (source === null) continue;
-      for (const c of findCommands(source)) commands.add(c);
-    }
-  }
+  const commands = collectCommands(dirs);
   const { missing, transact } = check(allowed, commands);
   console.log(`使われているDynamoDBコマンド: ${[...commands].filter((c) => DYNAMODB_ACTIONS[c]).sort().join("、") || "なし"}`);
   if (transact) console.log("TransactWrite・TransactGetが使われています。内包する操作のActionもIAMへ必要です。確認してください。");

@@ -16,6 +16,7 @@ const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 async function run({ workflows = "", tokenKind, dispatchError = null }) {
   const dispatched = [];
   const warnings = [];
+  const logs = [];
   const github = {
     rest: {
       pulls: { get: async () => ({ data: { state: "open" } }), merge: async () => ({ data: { sha: "merged" } }) },
@@ -31,8 +32,9 @@ async function run({ workflows = "", tokenKind, dispatchError = null }) {
   const context = { repo: { owner: "o", repo: "r" }, payload: { pull_request: { number: 1, head: { ref: "feat", sha: "h" }, base: { ref: "main" } } } };
   const core = { setOutput() {}, warning: (message) => warnings.push(message) };
   const fakeProcess = { env: { INPUTS_POST_MERGE_WORKFLOWS: workflows, TOKEN_KIND: tokenKind } };
-  await new AsyncFunction("github", "context", "core", "process", step.with.script)(github, context, core, fakeProcess);
-  return { dispatched, warnings };
+  const fakeConsole = { log: (message) => logs.push(message), error: (message) => logs.push(message) };
+  await new AsyncFunction("github", "context", "core", "process", "console", step.with.script)(github, context, core, fakeProcess, fakeConsole);
+  return { dispatched, warnings, logs };
 }
 
 test("merge jobは、permissionsを宣言しない（呼び出し側のactions: writeを引き継ぐ）", () => {
@@ -42,6 +44,13 @@ test("merge jobは、permissionsを宣言しない（呼び出し側のactions: 
 test("トークンの種別は、マージに使うトークンと同じ条件で決める", () => {
   assert.equal(step.env.TOKEN_KIND, "${{ secrets.BOT_TOKEN != '' && 'BOT_TOKEN' || 'GITHUB_TOKEN' }}");
   assert.equal(step.with["github-token"], "${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}");
+});
+
+test("マージに使ったトークンの種別を、ログへ出す（dev-standards#1698）", async () => {
+  for (const tokenKind of ["BOT_TOKEN", "GITHUB_TOKEN"]) {
+    const { logs } = await run({ tokenKind });
+    assert.ok(logs.includes(`Attempting to merge PR #1（トークン: ${tokenKind}）`), tokenKind);
+  }
 });
 
 test("GITHUB_TOKENでも、指定したworkflowを起動する", async () => {

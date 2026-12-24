@@ -4,7 +4,7 @@
 
 ## 参照側リポジトリでの導入
 
-参照側リポジトリでは本リポジトリを git submodule として取り込む。取り込んだら、`BOT_TOKEN`が使えるかも確かめる。無いと動かない機能の一覧と確かめ方は、[`bot-token-setup.md`](bot-token-setup.md)を参照する。
+参照側リポジトリでは本リポジトリを git submodule として取り込む。取り込んだら、`BOT_TOKEN`が使えるかも確かめる。無いと動かない機能の一覧と確かめ方は、[`bot-token-setup.md`](bot-token-setup.md)を参照する。**別のOrganizationから呼び出すときは、`secrets: inherit`では渡らない。`secrets:`で、名前を指定して渡す**（[書き方](bot-token-setup.md#別のorganizationから呼び出すとき)）。
 
 ```
 git submodule add -b main https://github.com/bamiyanapp/dev-standards.git dev-standards
@@ -161,12 +161,12 @@ with:
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `auto_merge_allowed_authors` | 自動マージを許すPR作成者のログイン名（カンマ区切り）。空のときは、制限しない。リストに無い作成者のPRは、人の確認を残す（[自動マージ方針](repository-security-settings.md#自動マージ方針)）。`uses:`のタグを、この入力を含む版へ上げてから書く。先に書くと、CIが起動しない（`startup_failure`）。複合action `merge-pr`では`allowed-authors` | `""` |
-| `auto_merge_manual_review_paths` | 人の確認を残す変更パスの正規表現（1行に1つ）。workflow・インフラ・CSP・DB移行等は、指定しなくても対象になる。書く順番の注意は、上と同じである。複合action `merge-pr`では`manual-review-paths` | `""` |
-| `enable_auto_merge` | CI成功後に`merge` jobでPRを自動マージするかどうか。コードオーナー等の必須レビューの承認待ちでマージできない場合は、失敗にせず、警告とPRコメント（既存のコメントは更新）を残して終了する。承認後に、人手でマージする（[#1802](https://github.com/bamiyanapp/dev-standards/issues/1802)）。workflowファイルの変更を含み、トークンにworkflows権限が無くてマージできない場合も、同じ扱いにする（[#1876](https://github.com/bamiyanapp/dev-standards/issues/1876)） | `true` |
+| `auto_merge_allowed_authors` | 自動マージを許すPR作成者のログイン名（カンマ区切り）。空のときは、制限しない。リストに無い作成者のPRは、人の確認を残す。`uses:`のタグを、この入力を含む版へ上げてから書く。先に書くと、CIが起動しない（`startup_failure`）。複合action `merge-pr`では`allowed-authors` | `""` |
+| `auto_merge_manual_review_paths` | 人の確認を残す変更パスの正規表現（1行に1つ）。[既定の対象](auto-merge-decision.md#人の確認を残す変更)は、指定しなくてよい。書く順番の注意は、上と同じである。複合action `merge-pr`では`manual-review-paths` | `""` |
+| `enable_auto_merge` | CI成功後に`merge` jobでPRを自動マージするかどうか。コードオーナー等の必須レビューの承認待ちでマージできない場合は、失敗にせず、警告とPRコメント（既存のコメントは更新）を残して終了する。承認後に、人手でマージする。[承認後のマージ](merge-on-approval-pattern.md)を入れていれば、自動でマージされる（[#1802](https://github.com/bamiyanapp/dev-standards/issues/1802)）。workflowファイルの変更を含み、トークンにworkflows権限が無くてマージできない場合も、同じ扱いにする（[#1876](https://github.com/bamiyanapp/dev-standards/issues/1876)） | `true` |
 | `post_merge_workflows` | 自動マージ後に`workflow_dispatch`で起動するworkflowのファイル名（カンマ区切り）。`GITHUB_TOKEN`によるマージでは`on: push`が起動しないため、配信workflowを明示的に呼ぶ。対象のworkflowは、`on: workflow_dispatch`を持つこと。起動に失敗しても、マージは成功のままで、警告だけを出す。`BOT_TOKEN`が無いときは、呼び出し側の権限に`actions: write`が要る（[詳細](post-merge-workflows-pattern.md)） | `""` |
 
-- `false`の場合`merge` job自体がスキップされ、マージは人手で行う
+- `false`の場合`merge` job自体がスキップされ、マージは人手で行う。`true`のとき、どのPRに人の確認が残るかは、[`auto-merge-decision.md`](auto-merge-decision.md)にある
 
 ### 静的チェック
 
@@ -212,7 +212,7 @@ with:
 | `enable_secret_scan` | PR差分に誤ってコミットされた認証情報を検知する（`secret-scan` job） | `false` |
 | `enable_workflow_security_check` | workflow・composite actionの脆弱性をzizmorで検査する（`workflow-security-check` job。警告のみ。SHA固定の指摘は対象外） | `false` |
 | `enable_workflow_syntax_check` | workflowとcomposite actionが、YAMLとして読めるかを確かめる（`workflow-syntax-check` job。読めなければ失敗にする。文法の誤りがあるworkflowは、ジョブが1つも起動せず失敗する。zizmorは、読めないファイルを飛ばす） | `true` |
-| `enable_iac_check` | serverless.ymlのIaCをcheckovで検査する（`iac-check` job。`self_ref`も必要。IAMの過剰・S3の公開・HTTPS未強制に絞る） | `false` |
+| `enable_iac_check` | serverless.ymlのIaCをcheckovで検査する（`iac-check` job。`self_ref`も必要。IAMの過剰・S3の公開・HTTPS未強制に絞る。対象外と除外の方法は[`security-checks-default-on.md`](security-checks-default-on.md)「IaCの静的検査の対象外と除外」） | `false` |
 | `iac_check_files` | 上記の検査対象（カンマ区切り） | `serverless.yml` |
 | `iac_check_mode` | `warn`は警告のみ、`fail`は指摘で失敗 | `warn` |
 | `enable_dynamodb_protection_check` | DynamoDBテーブルのデータ保護設定を検査する（`dynamodb-protection-check` job。`self_ref`も必要） | `false` |

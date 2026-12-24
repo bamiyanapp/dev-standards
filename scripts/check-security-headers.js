@@ -33,7 +33,8 @@ function check(doc, file) {
     const config = resource.Properties?.DistributionConfig || {};
     if (!config.DefaultCacheBehavior?.ResponseHeadersPolicyId) problems.push("DefaultCacheBehaviorにResponseHeadersPolicyIdが無い");
     (Array.isArray(config.CacheBehaviors) ? config.CacheBehaviors : []).forEach((b, i) => {
-      if (!b?.ResponseHeadersPolicyId) problems.push(`CacheBehaviors[${i}]${b?.PathPattern ? `（${b.PathPattern}）` : ""}にResponseHeadersPolicyIdが無い`);
+      const pattern = b?.PathPattern ? `（${b.PathPattern}）` : "";
+      if (!b?.ResponseHeadersPolicyId) problems.push(`CacheBehaviors[${i}]${pattern}にResponseHeadersPolicyIdが無い`);
     });
     if (problems.length > 0) result.violations.push({ file, name, problems });
   }

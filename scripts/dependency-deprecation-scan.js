@@ -24,6 +24,19 @@ const defaultFetchJson = createFetchJson({
   formatError: (url, response) => `npm registry request to ${url} failed: ${response.status} ${response.statusText}`,
 });
 
+// スキャン対象の、パッケージ名ごとのバージョンの集合を返す（name -> Set<version>）
+function collectTargets(lockJson, directNames, directOnly) {
+  const targets = new Map();
+  for (const [key, entry] of Object.entries(lockJson?.packages ?? {})) {
+    if (key === "" || !entry?.version) continue;
+    const name = packageNameFromKey(key);
+    if (!name || (directOnly && !directNames.has(name))) continue;
+    if (!targets.has(name)) targets.set(name, new Set());
+    targets.get(name).add(entry.version);
+  }
+  return targets;
+}
+
 // lockJson: package-lock.jsonの内容。戻り値: [{ name, version, deprecated, direct }]
 // （name+versionの重複は除く。同名パッケージが複数バージョン存在する場合は
 // バージョンごとに1件とする）。directOnly=falseの場合、間接依存もスキャン対象に
@@ -32,17 +45,7 @@ const defaultFetchJson = createFetchJson({
 // 区別して表示し、間接依存には「自力でアップグレードできない」ことを明示するため
 async function scanForDeprecated(lockJson, { directOnly = true, fetchJsonImpl = defaultFetchJson } = {}) {
   const directNames = extractDirectDependencyNames(lockJson);
-  const packages = lockJson?.packages ?? {};
-
-  const targets = new Map(); // name -> Set<version>
-  for (const [key, entry] of Object.entries(packages)) {
-    if (key === "" || !entry?.version) continue;
-    const name = packageNameFromKey(key);
-    if (!name) continue;
-    if (directOnly && !directNames.has(name)) continue;
-    if (!targets.has(name)) targets.set(name, new Set());
-    targets.get(name).add(entry.version);
-  }
+  const targets = collectTargets(lockJson, directNames, directOnly);
 
   const results = [];
   for (const [name, versions] of targets) {

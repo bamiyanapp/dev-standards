@@ -65,6 +65,8 @@ Issues → Labels → New label で、次の3つを作る。
 | `claude-pr-watch.yml` | 作られたPRのCIが失敗したら、直す（2回まで）。無いと、CIの失敗は、自動で直らない |
 
 `@vX.Y.Z`は、dev-standardsのリリースのタグである。Renovateが、更新のPRを出す。
+導入PRのマージの前に、mainを取り込み、`uses:`と`self_ref:`の版を、既存のworkflowと同じにする。
+`node dev-standards/scripts/check-dev-standards-refs.js`で確認できる。理由と手順は、[版を揃える手順](renovate-automerge.md#新しいworkflowを足すprはマージの前に版を揃える)を参照する。
 [イシューのテンプレート](../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)を参照する。
 Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、次の入力を足す。
 
@@ -97,6 +99,19 @@ dev-standardsをサブモジュールで持つ参照側では、取得の工程�
 ```
 
 #2093のパッチが適用され、リリースされると、入力`submodules`（既定は`true`）が、自動で取得する。その版へ更新したあとは、上の取得は要らない。
+
+### 自動マージの許可リストを使う参照側
+
+`ci.yml`に`auto_merge_allowed_authors`を書いている参照側では、`claude[bot]`を足す。足さないと、バッチのPRが、自動マージされない（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）。
+
+```yaml
+      auto_merge_allowed_authors: "<自分のログイン名>,renovate[bot],github-actions[bot],claude[bot]"
+```
+
+- 書いていない参照側では、作成者で止めないため、対応は要らない
+- `claude[bot]`は、`@claude`への依頼で作ったPRの作成者でもある。足すと、そのPRも、自動マージの対象になる
+- `risk: high`ラベルや、workflow・インフラなどの変更は、足しても、人の確認が残る（[自動マージの判定](auto-merge-decision.md)）
+- 認証・認可の変更も、既定で人の確認が残る。ただし、名前によっては当たらない（[対象のパス](auto-merge-decision.md#人の確認を残す変更)）。当たらない実装は、足す前に、`auto_merge_manual_review_paths`で指定する
 
 ## 5. 動作確認
 
@@ -137,6 +152,7 @@ dev-standardsをサブモジュールで持つ参照側では、取得の工程�
 | イシュー一覧を、ラベル`auto-running`で絞る | いま作業中のイシュー |
 | イシュー一覧を、ラベル`needs-human`で絞る | 人の返事や確認を待っているイシュー |
 | イシューのコメント「自動で着手しました」のリンク | その1件の実行の画面 |
+| 同じコメントの「作業の日時」 | 着手・PR作成・2回目以降のコミットの日時（[仕組み](claude-timeline.md)。#2185のパッチの適用後） |
 | イシューの、Claudeのコメントのチェックリスト | どこまで進んだか |
 | Actionsタブの`Claude Pickup`・`Claude Repick` | 着手と拾い直しの履歴。動かなかった理由は、各実行のSummaryに残る |
 
@@ -186,6 +202,7 @@ PRを作った時点のCIは、Claudeのアプリの操作で起動するため�
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | 何も起きない | アプリが未導入。または、workflowが、デフォルトブランチに無い | 1を確認する。workflowのPRを、マージする |
+| 始まらず、実行の記録かイシューのコメントに「認証情報がありません」と出る | Secretが未登録。または、登録したがworkflowから見えていない | [確認手順](claude-auto-pickup-missing-credentials.md)で直し、ラベルを付け直す |
 | 401で失敗する | トークンが、認証コード（`#`入り）になっている | 2のとおり、`sk-ant-oat01-`のトークンを、登録し直す |
 | 「待機します」と出る | 依存先が開いている、他のイシューを作業中、上限に達した、のどれか | 待つ。拾い直しが無いときは、ラベルを付け直す |
 | ラベルを付けても着手しない。注釈に「認証情報がありません」 | Secretsが、workflowから見えていない（登録した場所・名前・リポジトリの違い） | [`claude-auto-pickup-auth-troubleshooting.md`](claude-auto-pickup-auth-troubleshooting.md)の手順で、確かめる |
@@ -194,7 +211,9 @@ PRを作った時点のCIは、Claudeのアプリの操作で起動するため�
 | 「エラー」で止まる | ターンや時間の上限を超えた、など | 「『エラー』で止まったときの読み方」を見る |
 | PRのCIが、失敗したまま放置される | 見届けのworkflowが、入っていない | [`claude-pr-watch.md`](claude-pr-watch.md)の手順で、入れる |
 | PRのCIが、動かないまま止まる | 承認待ち（`action_required`）になっている | 「CIが承認待ちで止まったとき」を見る |
+| CIが成功したPRに、「許可リストにありません」と付き、マージされない | 許可リストに、`claude[bot]`が無い | 「自動マージの許可リストを使う参照側」を見る |
 | 共通のルールやスキルが、効いていない | サブモジュールを取得していない | 「サブモジュールを使う参照側」を見る |
 | Actionsに、スキップの実行が並ぶ | 正常である。Claude自身のコメントでも起動し、判定で除外される | 対応は要らない |
 | PRが作られず、`needs-human`が付く | 完了条件が曖昧。または、判断が要る | コメントの質問に答える。ラベルを付け直す |
+| 導入後に、mainの`standards-check`が、版の不一致で失敗する | 導入PRを開いている間に、Renovateが既存のworkflowの版を上げた | 新しいファイルの`uses:`と`self_ref:`を、既存のworkflowと同じ版にするPRを出す（Claudeに頼む） |
 | PRが英語になる。検査が動かない | 古い版を使っている | リリースv2.229.0以降へ、更新する |

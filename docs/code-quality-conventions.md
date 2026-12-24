@@ -17,6 +17,8 @@ ESLintを標準とする（新規TypeScriptプロジェクトを含む全プロ�
 - **ファイルサイズ**: ESLint組み込みの`max-lines`ルールを`error`重要度で有効化する（issue #530）。複雑度（`complexity`・cognitive complexity）は1関数の複雑さを検知するルールである。小さな関数・コンポーネントが大量に詰め込まれ肥大化した1ファイル自体は検知できない。そのため、分割を促す別軸の観点として追加する。他プロダクトでの実測値に基づくラチェット値がまだ無い。そのためしきい値はESLint公式の既定値を出発点とする。`{ max: 300, skipBlankLines: true, skipComments: true }`（コメント・空行を除いた実効300行）である
 - **lintスクリプト自体は`--max-warnings 0`で実行する**。`warn`重要度のルールを設定しても、この設定がなければ実質的に無視されてしまうため、警告を許容しない運用にはこの指定が必須
 
+上のルールは、共有設定（`shared/config/eslint.config.shared.js`）でまとめて有効にできる（#2106）。読み込む手順は、[`eslint-shared-config.md`](eslint-shared-config.md)を参照する。
+
 ### 必須ルールの検知（`enable_eslint_rules_check`）
 
 ESLint設定は、参照側が個別に持つ。規約へルールを足しても、参照側の設定は変わらない。`enable_eslint_rules_check`で、参照側の設定が必須ルールを満たしているかを検知できる（issue #1421）。

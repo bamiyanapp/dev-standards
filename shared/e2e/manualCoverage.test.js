@@ -13,7 +13,11 @@ function fakePage({ closed = false, js = [{ url: 'a.js' }], css = [{ url: 'a.css
     coverage: {
       async startJSCoverage(opts) { calls.push(['startJS', opts]); },
       async startCSSCoverage(opts) { calls.push(['startCSS', opts]); },
-      async stopJSCoverage() { calls.push(['stopJS']); if (failStop) throw new Error('page closed'); return js; },
+      async stopJSCoverage() {
+        calls.push(['stopJS']);
+        if (failStop) throw new Error('page closed');
+        return js;
+      },
       async stopCSSCoverage() { calls.push(['stopCSS']); return css; },
     },
   };

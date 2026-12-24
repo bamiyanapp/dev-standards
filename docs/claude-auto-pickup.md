@@ -19,6 +19,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 
 完了条件が曖昧なイシューに、ラベルを付けない。未完成のまま着手すると、的外れな作業になる。書き方の型は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)にある。
 ラベルを付けたあとの実行の様子は、リポジトリのActionsタブで、`Claude Pickup`を開くと見られる。
+着手・PR作成・追加コミットの日時は、着手のコメントに残る（[`claude-timeline.md`](claude-timeline.md)。#2185のパッチの適用後）。
 
 ## 状態とラベル
 
@@ -48,6 +49,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 満たさないときは、着手しない。実行の記録（Job Summary）に、理由が残る。
 6〜8で止まったときは、イシューにも、待機の理由が書かれる。ラベルは残り、あとで拾い直される。
 1〜5で止まったときは、イシューに、コメントは付かない。
+ただし、1だけが理由のときは、直し方のコメントが、1回だけ付く（[#2183](https://github.com/bamiyanapp/dev-standards/issues/2183)のパッチの適用後。判定の順番も、1が5の後になる）。直し方は、[確認手順](claude-auto-pickup-missing-credentials.md)にある。
 
 ## 守ること
 
