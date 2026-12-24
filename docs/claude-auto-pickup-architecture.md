@@ -93,8 +93,10 @@ stateDiagram-v2
 sequenceDiagram
     participant U as 利用者
     participant I as イシュー
-    participant A as GitHub Actions
-    participant C as Claude
+    box rgb(255,247,237) GitHub Actions の実行環境
+        participant A as GitHub Actions
+        participant C as Claude
+    end
     participant P as PR・CI
     U->>I: ラベル ready-for-auto を付ける
     I->>A: labeledイベントで、pickupを起動
@@ -102,8 +104,8 @@ sequenceDiagram
     A->>I: auto-running に付け替え、着手のコメント
     A->>C: 作業ジョブで、準備のコマンドを動かし、起動
     C->>C: 完了条件に沿って実装する
-    C->>C: ローカルで検査する（テスト・lint・ビルド。通るまで直す）
-    C->>A: 実行環境の中で、gh pr create を実行する
+    C->>C: 実行環境の中で検査する（テスト・lint・ビルド。通るまで直す）
+    C->>A: gh pr create を実行する
     A->>P: PRを作る（本文に Closes を書く）
     A->>I: 後片付けジョブ（auto-running を外す。PRが無ければ needs-human）
     P->>P: CIが通ると、自動でマージする
