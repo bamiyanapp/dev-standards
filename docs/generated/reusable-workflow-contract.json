@@ -46,6 +46,13 @@
     "requiredInputs": [],
     "requiredSecrets": []
   },
+  "reusable-claude-pr-watch.yml": {
+    "permissions": {},
+    "requiredInputs": [
+      "self_ref"
+    ],
+    "requiredSecrets": []
+  },
   "reusable-claude-repick.yml": {
     "permissions": {},
     "requiredInputs": [],
