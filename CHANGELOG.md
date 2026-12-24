@@ -1,3 +1,10 @@
+## [2.230.1](https://github.com/bamiyanapp/dev-standards/compare/v2.230.0...v2.230.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **workflows:** Claudeが作るPR・コミットを日本語にし、実行していない検査を書かない ([#2014](https://github.com/bamiyanapp/dev-standards/issues/2014)) ([668ad2d](https://github.com/bamiyanapp/dev-standards/commit/668ad2d1b45c5d751a8f18daf00bbaf952b82cbc)), closes [#2013](https://github.com/bamiyanapp/dev-standards/issues/2013)
+
 # [2.230.0](https://github.com/bamiyanapp/dev-standards/compare/v2.229.0...v2.230.0) (2026-12-24)
 
 
