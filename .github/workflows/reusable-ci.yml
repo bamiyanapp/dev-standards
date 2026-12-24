@@ -23,6 +23,20 @@ on:
         description: "frontendのE2Eテスト（Playwright）ジョブを実行するかどうか。実行する場合、frontend_dir配下にtest:e2eスクリプトが必要。"
         type: boolean
         default: false
+      auto_merge_allowed_authors:
+        description: >-
+          自動マージを許すPR作成者のログイン名（カンマ区切り。例: "bamiyanapp,renovate[bot],github-actions[bot]"）。
+          空（既定）のときは、作成者を制限しない。指定したときは、リストに無いアカウントのPRを、CIが成功しても
+          自動マージせず、人の確認を残す（issue #1870、.github/actions/lib/autoMergePolicy.js）
+        type: string
+        default: ""
+      auto_merge_manual_review_paths:
+        description: >-
+          人の確認を残す変更パスの正規表現（1行に1つ）。workflow・インフラ/IAM・CSP・DB移行等は、指定しなくても
+          対象になる。認証・認可の実装等、リポジトリごとに異なるパスを足す。対象のPRは、CIが成功しても自動マージせず、
+          警告・Job Summary・PRコメントを残して正常終了する。`risk: high`ラベルのPRも、同じ扱いになる（issue #1870）
+        type: string
+        default: ""
       enable_auto_merge:
         description: "CI（frontend-test/backend-test/frontend-e2e-test）成功後にmergeジョブでPRを自動マージするかどうか。falseの場合、CIチェックのみ行い、マージは人手で行う。"
         type: boolean
@@ -5041,9 +5055,65 @@ jobs:
             }
             core.setOutput("allow", gate.allow ? "true" : "false");
 
+      # issue #1870。自動マージ方針。`risk: high`ラベル・workflowやインフラ等の変更・許可リストに無い作成者の
+      # PRは、CIが成功しても自動マージせず、人の確認を残す。失敗にはしない（判定は、autoMergePolicy.jsにある）。
+      # self_refが空のときは、判定のスクリプトを取得できないため、安全側に倒して、自動マージしない
+      - name: 自動マージ方針の判定スクリプトを取得する
+        if: steps.code-scanning-gate.outputs.allow == 'true' && inputs.self_ref != ''
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-actions
+
+      - name: 自動マージ方針により、人の確認が必要かを判定する
+        id: auto-merge-policy
+        if: steps.code-scanning-gate.outputs.allow == 'true'
+        uses: actions/github-script@v9
+        env:
+          INPUTS_SELF_REF: ${{ inputs.self_ref }}
+          INPUTS_ALLOWED_AUTHORS: ${{ inputs.auto_merge_allowed_authors }}
+          INPUTS_MANUAL_REVIEW_PATHS: ${{ inputs.auto_merge_manual_review_paths }}
+        with:
+          github-token: ${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          script: |
+            const prNumber = context.payload.pull_request.number;
+            const target = { owner: context.repo.owner, repo: context.repo.repo };
+            const { data: pr } = await github.rest.pulls.get({ ...target, pull_number: prNumber });
+            // 閉じたPRには、コメントしない（次のstepが、マージせずに終える）
+            if (pr.state !== "open") {
+              core.setOutput("allow", "true");
+              return;
+            }
+            if (!process.env.INPUTS_SELF_REF) {
+              core.setOutput("allow", "false");
+              const note = `PR #${prNumber} は、self_refの指定が無く、自動マージ方針を判定できないため、自動マージしませんでした。uses:のタグと同じ値を、self_refへ指定してください。このPRは、内容を確認し、手動でマージしてください。`;
+              core.warning(note);
+              await core.summary.addRaw(`\n⚠ ${note}\n`).write();
+              // マーカーは、autoMergePolicy.jsのMANUAL_REVIEW_MARKERと同じ
+              const marker = "<!-- auto-merge-manual-review -->";
+              const body = `${marker}\n⚠ ${note}`;
+              const comments = await github.paginate(github.rest.issues.listComments, { ...target, issue_number: prNumber, per_page: 100 });
+              const existing = comments.find((comment) => comment.body?.includes(marker));
+              if (existing) await github.rest.issues.updateComment({ ...target, comment_id: existing.id, body });
+              else await github.rest.issues.createComment({ ...target, issue_number: prNumber, body });
+              return;
+            }
+            const { checkAutoMergePolicy, reportManualReview } = require(`${process.env.GITHUB_WORKSPACE}/.dev-standards-actions/.github/actions/lib/autoMergePolicy.js`);
+            const policy = await checkAutoMergePolicy({
+              github,
+              context,
+              pr,
+              allowedAuthors: process.env.INPUTS_ALLOWED_AUTHORS,
+              extraPatterns: process.env.INPUTS_MANUAL_REVIEW_PATHS,
+            });
+            core.setOutput("allow", policy.manualReview ? "false" : "true");
+            if (policy.manualReview) await reportManualReview({ github, context, core, prNumber, reasons: policy.reasons });
+
       - name: プルリクエストをマージする
         id: merge-pr
-        if: steps.code-scanning-gate.outputs.allow == 'true'
+        if: steps.code-scanning-gate.outputs.allow == 'true' && steps.auto-merge-policy.outputs.allow == 'true'
         uses: actions/github-script@v9
         # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#1775）
         env:
