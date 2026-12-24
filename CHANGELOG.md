@@ -1,3 +1,10 @@
+# [2.235.0](https://github.com/bamiyanapp/dev-standards/compare/v2.234.0...v2.235.0) (2026-12-24)
+
+
+### Features
+
+* 他のアプリもどうぞ（ハブページへのリンク）をモダナイズ観点に追加する ([#2038](https://github.com/bamiyanapp/dev-standards/issues/2038)) ([0b210c4](https://github.com/bamiyanapp/dev-standards/commit/0b210c45221a3d6482f0e3fcc8db04af8073dbaa)), closes [#1977](https://github.com/bamiyanapp/dev-standards/issues/1977)
+
 # [2.234.0](https://github.com/bamiyanapp/dev-standards/compare/v2.233.0...v2.234.0) (2026-12-24)
 
 
