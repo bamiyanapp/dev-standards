@@ -115,7 +115,7 @@ jobs:
             --max-turns ${{ inputs.max_turns }}
             --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*)"
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*)"
-            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。実装を頼まれたら、作業用ブランチに変更を積み、gh pr create でPRを作る。PRの承認とマージは、しない。応答は、日本語で行う。"
+            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。実装を頼まれたら、作業用ブランチに変更を積み、gh pr create でPRを作る。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。実行していない検査（textlintなど）を、実行したと書かない。実行できない検査は、CIで確認すると書く。応答は、日本語で行う。"
 
       # Claudeの実行が失敗したとき、原因（認証・利用上限・プランなど）を、Job Summaryに出す。
       # actionは、セキュリティのため、エラーの文面を隠す（「Claude encountered an error after 2s」だけが残る）。
