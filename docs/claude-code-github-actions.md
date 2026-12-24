@@ -61,7 +61,7 @@ Renovateが、タグの更新を追随する。
 # .github/workflows/claude.yml
 name: Claude
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers] 起動できる人は、共通版が絞る
     types: [created]
   pull_request_review_comment:
     types: [created]
@@ -91,6 +91,7 @@ jobs:
 
 ## 権限とセキュリティ
 
+- `issue_comment`は、zizmor（workflowの脆弱性検査）が、重大度Highで止める。呼び出し側のworkflowに、`# zizmor: ignore[dangerous-triggers]`と理由を書く。起動できる人を絞っているため、意図した例外である
 - 権限は、呼び出し側のjobが与えたものだけである。上の例が、最小の組み合わせである
 - Claudeが作ったPRも、通常のCIと自動マージの判定を通る。手動確認のカテゴリ（workflow・インフラ・認証等）は、従来どおり手動に残る
 - Claudeは、PRの承認とマージをしない。共通版の指示に入れている（[`claude-workflow-philosophy.md`](claude-workflow-philosophy.md)）
