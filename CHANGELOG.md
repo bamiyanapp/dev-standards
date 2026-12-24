@@ -1,3 +1,10 @@
+# [2.246.0](https://github.com/bamiyanapp/dev-standards/compare/v2.245.0...v2.246.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** 実行ログに秘密情報の形の値が出ていないかを点検するスクリプトを追加 ([#2124](https://github.com/bamiyanapp/dev-standards/issues/2124)) ([7e525de](https://github.com/bamiyanapp/dev-standards/commit/7e525de853d1e291fd5dd174c798fe8264c9be4f))
+
 # [2.245.0](https://github.com/bamiyanapp/dev-standards/compare/v2.244.0...v2.245.0) (2026-12-24)
 
 
