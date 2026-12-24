@@ -1,0 +1,22 @@
+# ラベル ready-for-auto が付いたイシューへ、自動で着手し、PRまで作る（#2005）。
+# 中身は、共通workflow（reusable-claude-pickup.yml）である。着手してよい条件と、上限は、共通版が見る。
+# 認証情報（CLAUDE_CODE_OAUTH_TOKEN）が未登録のときは、着手せず、理由を実行の記録に残す。
+name: Claude Pickup
+
+on:
+  issues: # zizmor: ignore[dangerous-triggers] 着手してよい人は、共通版が、書き込み権限で絞る
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  pickup:
+    uses: ./.github/workflows/reusable-claude-pickup.yml
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

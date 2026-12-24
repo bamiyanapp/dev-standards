@@ -1,0 +1,187 @@
+name: Reusable Claude Pickup
+
+# issue #2005。ラベル（既定: ready-for-auto）が付いたイシューへ、自動で着手し、PRの作成まで進める。
+# 仕組みは、ラベルで状態を持つ。着手の判定（gate）→ Claudeの作業（claude）→ 後片付け（finish）の順に動く。
+#
+# 状態とラベル:
+# - 依頼済み: ready-for-auto。付けた瞬間に、着手の判定が走る
+# - 作業中:   auto-running。着手時に付け、ready-for-auto を外す（二重着手を防ぐ）
+# - 完了:     PRが作られた。auto-running を外す。PRの本文の「Closes #N」で、マージ時にイシューが閉じる
+# - 要判断:   PRが作られなかった。auto-running を外し、needs-human を付ける（質問は、Claudeが、コメントに書く）
+# - 待機:     上限（同時1件・1日の件数）に達した。ready-for-auto のまま残し、理由をコメントする
+#
+# 着手してよい条件（すべて満たすときだけ）:
+# - ラベルを付けたのが人（ボットではない）で、書き込み権限がある
+# - イシューが開いていて、ready-for-auto が付いている。needs-human と auto-running は、付いていない
+# - 他に auto-running のイシューが無い（同時に動かすのは1件）
+# - 本日（日本時間）に着手した件数が、daily_limit 未満
+# - 認証情報（ANTHROPIC_API_KEY か CLAUDE_CODE_OAUTH_TOKEN）が登録されている
+#
+# 承認・マージは、しない。許可するコマンドは gh pr create・gh pr view だけ（reusable-claude.yml と同じ）。
+# 権限は、呼び出し側のjobが与えたものだけ（このworkflowは permissions を宣言しない）。
+#
+# 使い方（参照側。詳細は docs/claude-auto-pickup.md）:
+#   on:
+#     issues: { types: [labeled] }
+#   jobs:
+#     pickup:
+#       permissions: { contents: write, pull-requests: write, issues: write, id-token: write, actions: read }
+#       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@vX.Y.Z
+#       secrets:
+#         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+#         CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+on:
+  workflow_call:
+    inputs:
+      label:
+        description: "着手の合図のラベル。付いたイシューへ、自動で着手する"
+        type: string
+        default: "ready-for-auto"
+      daily_limit:
+        description: "1日（日本時間）に着手する件数の上限。超えた分は、待機する"
+        type: string
+        default: "5"
+      max_turns:
+        description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）"
+        type: string
+        default: "30"
+      timeout_minutes:
+        description: "Claudeの作業のjobの時間の上限（分）"
+        type: number
+        default: 30
+    secrets:
+      ANTHROPIC_API_KEY:
+        description: "Anthropic APIキー。CLAUDE_CODE_OAUTH_TOKENとどちらか1つ"
+        required: false
+      CLAUDE_CODE_OAUTH_TOKEN:
+        description: "Claude Codeのサブスクリプション用トークン。ANTHROPIC_API_KEYとどちらか1つ"
+        required: false
+
+jobs:
+  gate:
+    name: "着手の判定"
+    if: github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == inputs.label
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # 判定の同時実行を、順に処理する（同時に2件が「他に作業なし」と判断して、2件とも着手するのを防ぐ）
+    concurrency:
+      group: claude-pickup-gate-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      go: ${{ steps.decide.outputs.go }}
+      number: ${{ github.event.issue.number }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+      SENDER: ${{ github.event.sender.login }}
+      SENDER_TYPE: ${{ github.event.sender.type }}
+      LABEL: ${{ inputs.label }}
+      DAILY_LIMIT: ${{ inputs.daily_limit }}
+      HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - name: 着手してよいかを判定する
+        id: decide
+        run: |
+          set -euo pipefail
+          RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+          comment() { gh api -X POST "repos/$REPO/issues/$NUMBER/comments" -f body="$1" --silent; }
+          deny() {
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=着手しない::$1"
+            echo "着手しない: $1" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+
+          if [ "$HAS_API_KEY" != "true" ] && [ "$HAS_OAUTH_TOKEN" != "true" ]; then
+            deny "認証情報がありません。ANTHROPIC_API_KEY か CLAUDE_CODE_OAUTH_TOKEN を、リポジトリのSecretsに登録してください"
+          fi
+          [ "$SENDER_TYPE" = "User" ] || deny "ラベルを付けたのが、人ではありません（$SENDER_TYPE）"
+          PERM=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq '.permission' 2>/dev/null || echo none)
+          case "$PERM" in
+            admin|maintain|write) ;;
+            *) deny "ラベルを付けた人に、書き込み権限がありません" ;;
+          esac
+
+          ISSUE=$(gh api "repos/$REPO/issues/$NUMBER")
+          [ "$(jq -r .state <<<"$ISSUE")" = "open" ] || deny "イシューが、閉じています"
+          NAMES=",$(jq -r '[.labels[].name] | join(",")' <<<"$ISSUE"),"
+          case "$NAMES" in *",$LABEL,"*) ;; *) deny "ラベル $LABEL が、すでに外れています" ;; esac
+          case "$NAMES" in *",needs-human,"*) deny "needs-human が付いています（人の判断が先です）" ;; esac
+          case "$NAMES" in *",auto-running,"*) deny "すでに作業中です（auto-running）" ;; esac
+
+          BUSY=$(gh api "repos/$REPO/issues?state=open&labels=auto-running&per_page=10" --jq 'length')
+          if [ "$BUSY" -gt 0 ]; then
+            comment "他のイシューを自動で作業中のため、待機します（同時に動かすのは1件です）。作業が終わったら、ラベル \`$LABEL\` を一度外して、付け直してください。"
+            deny "他に作業中のイシューがあります（同時に動かすのは1件）"
+          fi
+
+          START=$(date -u -d "$(TZ=Asia/Tokyo date +%F) 00:00:00 +0900" +%Y-%m-%dT%H:%M:%SZ)
+          USED=$(gh api "repos/$REPO/issues/events?per_page=100" \
+            --jq "[.[] | select(.event == \"labeled\" and .label.name == \"auto-running\" and .created_at >= \"$START\")] | length")
+          if [ "$USED" -ge "$DAILY_LIMIT" ]; then
+            comment "本日（日本時間）に自動で着手した件数が、上限（${DAILY_LIMIT}件）に達したため、待機します。明日以降に、ラベル \`$LABEL\` を一度外して、付け直してください。"
+            deny "本日の上限（${DAILY_LIMIT}件）に達しました（着手済み ${USED}件）"
+          fi
+
+          gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=auto-running" --silent
+          gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/$LABEL" --silent
+          comment "自動で着手しました（実行: $RUN_URL）。PRが作られると、このイシューに紐づきます。判断が要る点があれば、ここに質問を書きます。"
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          echo "着手します（本日 $((USED + 1))件目 / 上限 ${DAILY_LIMIT}件）" >> "$GITHUB_STEP_SUMMARY"
+
+  claude:
+    name: "Claudeが作業する"
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Claude Codeを実行
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          label_trigger: ${{ inputs.label }}
+          # PRは、作れる（gh pr create）。承認・マージ・クローズは、許可せず、拒否のリストにも入れる（二重の歯止め）
+          claude_args: >-
+            --max-turns ${{ inputs.max_turns }}
+            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*)"
+            --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
+            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。応答は、日本語で行う。"
+
+  finish:
+    name: "後片付け"
+    needs: [gate, claude]
+    # Claudeの作業が失敗・キャンセルされても、作業中の印（auto-running）を残さない（残ると、以降の着手が止まる）
+    if: always() && needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ needs.gate.outputs.number }}
+      RESULT: ${{ needs.claude.result }}
+    steps:
+      - name: 作業中の印を外し、PRが無ければ要判断にする
+        run: |
+          set -euo pipefail
+          RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+          gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/auto-running" --silent || true
+          SINCE=$(date -u -d '-90 minutes' +%Y-%m-%dT%H:%M:%SZ)
+          PRS=$(gh api "repos/$REPO/pulls?state=all&per_page=50&sort=created&direction=desc" \
+            --jq "[.[] | select((.head.ref | startswith(\"claude/issue-${NUMBER}-\")) and .created_at >= \"$SINCE\")] | length")
+          if [ "$PRS" -gt 0 ]; then
+            echo "PRが作られました（claude/issue-${NUMBER}-）。結果: $RESULT" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
+          gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
+            -f body="自動の作業で、PRが作られませんでした（作業の結果: $RESULT）。質問が書かれていれば、答えてください。そうでなければ、実行の記録を確認してください: $RUN_URL"
+          echo "PRが作られませんでした。needs-human を付けました。結果: $RESULT" >> "$GITHUB_STEP_SUMMARY"
