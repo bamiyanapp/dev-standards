@@ -12,6 +12,7 @@
 
 const { mergePrWithRetry, deleteBranchIgnoringNotFound } = require("./mergePrWithRetry.js");
 const { evaluateCodeScanning } = require("./codeScanningGate.js");
+const { startPostMergeWorkflows } = require("./postMergeWorkflows.js");
 
 const MARKER = "<!-- auto-merge-pending-review -->";
 
@@ -45,17 +46,6 @@ function judge({ pr, reviewState, reviewCommitId, comments, checkRuns, gatePatte
     return { ok: false, reason: `コードスキャンの結果が出ていないため、マージしません（${scan.names.join("、")}）。完了後に、あらためて承認してください` };
   }
   return { ok: true, reason: "" };
-}
-
-async function dispatchPostMerge({ github, context, core, workflows, ref }) {
-  for (const workflowId of workflows) {
-    try {
-      await github.rest.actions.createWorkflowDispatch({ owner: context.repo.owner, repo: context.repo.repo, workflow_id: workflowId, ref });
-      console.log(`Dispatched post-merge workflow: ${workflowId}`);
-    } catch (error) {
-      core.warning(`マージ後workflow ${workflowId} を起動できませんでした: ${error.message}`);
-    }
-  }
 }
 
 async function mergeOnApproval({ github, context, core, gatePattern, postMergeWorkflows = [], tokenKind }) {
@@ -96,7 +86,7 @@ async function mergeOnApproval({ github, context, core, gatePattern, postMergeWo
     core.warning(`承認待ちのコメントを更新できませんでした: ${error.message}`);
   }
 
-  await dispatchPostMerge({ github, context, core, workflows: postMergeWorkflows, ref: pr.base.ref });
+  await startPostMergeWorkflows({ github, context, core, workflows: postMergeWorkflows, ref: pr.base.ref, tokenKind });
   return { merged: true, reason: "", sha: mergeSha };
 }
 

@@ -98,3 +98,10 @@ test("mergeOnApproval: まだ必須レビューを満たさず405なら、マー
   assert.equal(result.merged, false);
   assert.deepEqual(calls.map((c) => c[0]), ["merge"]);
 });
+test("mergeOnApproval: GITHUB_TOKENでマージし、起動の指定が無ければ、警告する（#1748）", async () => {
+  const warnings = [];
+  const { github } = fakeGithub();
+  await mergeOnApproval({ github, context, core: { ...core, warning: (m) => warnings.push(m) }, gatePattern: GATE, tokenKind: "GITHUB_TOKEN" });
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /on: push/);
+});
