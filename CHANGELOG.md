@@ -1,3 +1,10 @@
+## [2.225.1](https://github.com/bamiyanapp/dev-standards/compare/v2.225.0...v2.225.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **textlint:** 二重バックティックのドキュメント参照もリンク漏れとして検知する ([#1983](https://github.com/bamiyanapp/dev-standards/issues/1983)) ([1917aa9](https://github.com/bamiyanapp/dev-standards/commit/1917aa96fcfe4f199265d20abfdcc87bb9f15cf0))
+
 # [2.225.0](https://github.com/bamiyanapp/dev-standards/compare/v2.224.0...v2.225.0) (2026-12-24)
 
 
