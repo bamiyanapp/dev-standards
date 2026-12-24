@@ -2,6 +2,8 @@
 
 複数リポジトリで共有する開発ルール・設定の共通化リポジトリ。
 
+開発したアプリの一覧（他のアプリもどうぞ）は、[ハブページ](https://bamiyanapp.github.io/dev-standards/)から開ける。
+
 ## 新規プロジェクトを始める
 
 技術選定がまだ決まっていない、アイデアをまずAI駆動で動かしてみたい場合は[`docs/ai-driven-app-curriculum.md`](docs/ai-driven-app-curriculum.md)（アイデア→アプリ化→モダナイズのカリキュラム）から始める。技術選定済みで構成を組み立てる段階になったら[`docs/standard-tech-stack.md`](docs/standard-tech-stack.md)（標準技術スタックの索引・立ち上げ手順）を参照する。
