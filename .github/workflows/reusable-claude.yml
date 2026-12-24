@@ -113,3 +113,44 @@ jobs:
           claude_args: >-
             --max-turns ${{ inputs.max_turns }}
             --append-system-prompt "このリポジトリのCLAUDE.mdに従う。PRの承認とマージは、しない。応答は、日本語で行う。"
+
+      # Claudeの実行が失敗したとき、原因（認証・利用上限・プランなど）を、Job Summaryに出す。
+      # actionは、セキュリティのため、エラーの文面を隠す（「Claude encountered an error after 2s」だけが残る）。
+      # 同じ認証で、最小の依頼（ping）を、もう一度送り、エラーの先頭400文字だけを出す。トークンは出さない。
+      # スマホのGitHub画面（Job Summary）で、原因が読めるようにする
+      - name: 失敗の原因を調べる
+        if: failure() && steps.auth.outputs.ready == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          set +e
+          BIN="$HOME/.local/bin/claude"
+          [ -x "$BIN" ] || BIN=$(command -v claude)
+          if [ -z "$BIN" ]; then
+            MSG="claudeコマンドが見つかりません"
+          else
+            RAW=$(timeout 60 "$BIN" -p "ping" --max-turns 1 --output-format json 2>&1 | head -c 4000)
+            MSG=$(RAW="$RAW" python3 - <<'PY'
+          import json, os
+          t = os.environ.get("RAW", "")
+          try:
+              d = json.loads(t)
+              d = d[-1] if isinstance(d, list) else d
+              print(str(d.get("result") or d)[:400])
+          except Exception:
+              print(t[:400])
+          PY
+          )
+          fi
+          {
+            echo "## Claudeの実行に失敗しました"
+            echo ""
+            echo "同じ認証で、最小の依頼（ping）を試した結果（先頭400文字）:"
+            echo ""
+            echo '```'
+            echo "$MSG"
+            echo '```'
+            echo ""
+            echo "よくある原因: トークンの期限切れ・取り違え、サブスクリプションの利用上限、プランがClaude Codeの対象外。"
+          } >> "$GITHUB_STEP_SUMMARY"
