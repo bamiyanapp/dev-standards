@@ -1,3 +1,10 @@
+# [2.238.0](https://github.com/bamiyanapp/dev-standards/compare/v2.237.0...v2.238.0) (2026-12-24)
+
+
+### Features
+
+* **skills:** operation-modes の協業モードを、自動運行フラグの付与までで完了とする ([#2066](https://github.com/bamiyanapp/dev-standards/issues/2066)) ([012a253](https://github.com/bamiyanapp/dev-standards/commit/012a2536dc7386cf2517b688ff3840e785857494))
+
 # [2.237.0](https://github.com/bamiyanapp/dev-standards/compare/v2.236.0...v2.237.0) (2026-12-24)
 
 
