@@ -1,3 +1,11 @@
+# [2.241.0](https://github.com/bamiyanapp/dev-standards/compare/v2.240.0...v2.241.0) (2026-12-24)
+
+
+### Features
+
+* **renovate:** 安全な更新を、CIの成功後に承認なしで自動マージする ([#2092](https://github.com/bamiyanapp/dev-standards/issues/2092)) ([5149205](https://github.com/bamiyanapp/dev-standards/commit/5149205980dec52dba2177387c9fa29fe2d7098c)), closes [#2082](https://github.com/bamiyanapp/dev-standards/issues/2082)
+* **skills:** operation-modes の協業モードに、質問フォームと推奨の自動採用を足す ([#2076](https://github.com/bamiyanapp/dev-standards/issues/2076)) ([5373491](https://github.com/bamiyanapp/dev-standards/commit/5373491aead0c131fa42ab29bfd17114905fbe1e))
+
 # [2.240.0](https://github.com/bamiyanapp/dev-standards/compare/v2.239.0...v2.240.0) (2026-12-24)
 
 
