@@ -70,7 +70,9 @@ function extractContract(workflowsDir) {
 function findAddedRequirements(base, head) {
   const added = [];
   for (const [file, next] of Object.entries(head)) {
-    const prev = base[file] || { permissions: {}, requiredInputs: [], requiredSecrets: [] };
+    // base に無い（新しい）workflow は、まだ誰も呼んでいない。既存の参照側は、壊れない（#2148）
+    if (!base[file]) continue;
+    const prev = base[file];
     for (const [name, level] of Object.entries(next.permissions)) {
       if ((LEVEL_RANK[level] ?? 0) > (LEVEL_RANK[prev.permissions[name] || "none"] ?? 0)) added.push(`${file}: permissions ${name}: ${level}`);
     }
