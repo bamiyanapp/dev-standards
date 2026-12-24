@@ -39,6 +39,7 @@ const isInfraFailure = (log) => INFRA_PATTERNS.some((pattern) => pattern.test(la
 
 function tailLog(log, maxBytes = LOG_MAX_BYTES) {
   // 色の指定（ANSIエスケープ）を除く
+  // eslint-disable-next-line no-control-regex -- ANSIエスケープは、制御文字（ESC）で始まるため
   const text = lastLines(log.replace(/\u001b\[[0-9;]*[A-Za-z]/g, ""), LOG_LINES);
   const bytes = Buffer.from(text);
   if (bytes.length <= maxBytes) return text;

@@ -110,7 +110,8 @@ test("インフラ起因: ネットワーク・権限の失敗だけを、見分
 });
 
 test("ログ: 末尾の200行だけを残し、色の指定を除き、大きさを抑える", () => {
-  const lines = tailLog(`${Array.from({ length: 300 }, (_, i) => `\u001b[31mline${i}\u001b[0m`).join("\n")}\n`).split("\n");
+  const colored = Array.from({ length: 300 }, (_, i) => `\u001b[31mline${i}\u001b[0m\n`).join("");
+  const lines = tailLog(colored).split("\n");
   assert.equal(lines.length, 200);
   assert.deepEqual([lines[0], lines.at(-1)], ["line100", "line299"]);
   const short = tailLog("あ".repeat(100), 31);

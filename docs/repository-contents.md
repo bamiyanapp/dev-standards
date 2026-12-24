@@ -44,6 +44,7 @@
 - `.github/actions/generate-dev-standards-version-doc/`: 採用中バージョンをREADME等へ表示する複合action（issue #1197）。`.github/workflows/*.yml`内の`uses:`参照を走査する。対象Markdownファイル内のマーカー（`<!-- dev-standards-version:start -->`〜`<!-- dev-standards-version:end -->`）間へ書き込む。`markdown-path`（既定`README.md`）・`workflows-dir`（既定`.github/workflows`）を入力に取る。バージョンが複数混在する場合は不一致の旨を明示する。karuta issue #1898/#1899の実装を一般化したものである。
 - `scripts/preflight.js`: PRを出す前に、変更ファイルに関係する検査だけをローカルで実行する。文章チェック・README目次の到達性・workflow lint・対応テスト等をまとめて走らせる。使い方は`node scripts/preflight.js [変更ファイル...]`である。省略時は全体を実行する
 - `scripts/validate.js`: `CLAUDE.md`・`commitlint.config.cjs`・`.claude/skills/*/SKILL.md`の整合を検証する。CLAUDE.mdのSkills節と実ディレクトリのドリフトも検知する
+- `eslint.config.mjs` / `scripts/lint-js.js`: dev-standards自身のJSをESLintで検査する（`npm run lint:js`、#2106）。参照側と共有する設定は`shared/config/eslint.config.shared.js`である。詳細は[`eslint-shared-config.md`](eslint-shared-config.md)を参照する
 - `scripts/check-workflows.js`: `.github/workflows/`配下をactionlintで検証する。`uses:`と`self_ref:`のバージョン一致も確かめる。参照側から実行した場合は、参照側自身のworkflowを対象にする
 - `default.json`: 参照側へ共有するRenovate設定のプリセットである。参照側は`renovate.json`の`extends`で継承する。`renovate.json`はdev-standards自身のRenovate設定である
 - `textlint.config.cjs` / `textlint-rules/` / `.textlintignore`: 文章チェック（textlint）の共有設定・独自ルール・除外一覧である

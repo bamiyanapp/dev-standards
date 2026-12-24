@@ -16,6 +16,22 @@ const fs = require("node:fs");
 // あれば該当行のみを問題が大きい順（放置検知は経過日数の降順、Scorecardは
 // スコアの昇順）で列挙する
 
+function renderStaleness(stalenessInfo) {
+  const heading = "**放置検知**（最終リリース日、[#1076](https://github.com/bamiyanapp/dev-standards/issues/1076)）\n\n";
+  const flagged = stalenessInfo.filter((s) => s.flagged).sort((a, b) => b.ageDays - a.ageDays);
+  if (flagged.length === 0) return `${heading}${stalenessInfo.length}件を確認し、放置の疑いはありませんでした。\n\n`;
+  const rows = flagged.map((s) => `| ${s.name} | ${s.lastPublishedAt} | ${s.ageDays}日 |\n`).join("");
+  return `${heading}${stalenessInfo.length}件中${flagged.length}件で放置の疑いがあります（経過日数が長い順）。\n\n| パッケージ | 最終リリース日 | 経過日数 |\n|---|---|---|\n${rows}\n`;
+}
+
+function renderScorecard(scorecardInfo) {
+  const heading = "**OpenSSF Scorecard**（[#1077](https://github.com/bamiyanapp/dev-standards/issues/1077)）\n\n";
+  const flagged = scorecardInfo.filter((s) => s.flagged).sort((a, b) => a.score - b.score);
+  if (flagged.length === 0) return `${heading}${scorecardInfo.length}件を確認し、低スコアはありませんでした。\n\n`;
+  const rows = flagged.map((s) => `| ${s.name} | ${s.owner}/${s.repo} | ${s.score} |\n`).join("");
+  return `${heading}${scorecardInfo.length}件中${flagged.length}件が低スコアです（スコアが低い順）。\n\n| パッケージ | リポジトリ | スコア（10点満点） |\n|---|---|---|\n${rows}\n`;
+}
+
 // stalenessInfo: dependency-staleness-info.jsの出力（flagged該当・非該当の両方を含む）
 // scorecardInfo: dependency-scorecard-info.jsの出力（同上）
 // 戻り値: Risk Summaryコメントへ追記するMarkdown断片。両方が空の場合は
@@ -29,35 +45,8 @@ function renderMaintenanceSection(stalenessInfo, scorecardInfo) {
     return body + "対象パッケージはありませんでした（`package-lock.json`の変更が無い、またはnpm registryから情報を取得できませんでした）。\n";
   }
 
-  if (stalenessInfo.length > 0) {
-    const flagged = stalenessInfo.filter((s) => s.flagged).sort((a, b) => b.ageDays - a.ageDays);
-    body += "**放置検知**（最終リリース日、[#1076](https://github.com/bamiyanapp/dev-standards/issues/1076)）\n\n";
-    if (flagged.length === 0) {
-      body += `${stalenessInfo.length}件を確認し、放置の疑いはありませんでした。\n\n`;
-    } else {
-      body += `${stalenessInfo.length}件中${flagged.length}件で放置の疑いがあります（経過日数が長い順）。\n\n`;
-      body += "| パッケージ | 最終リリース日 | 経過日数 |\n|---|---|---|\n";
-      for (const s of flagged) {
-        body += `| ${s.name} | ${s.lastPublishedAt} | ${s.ageDays}日 |\n`;
-      }
-      body += "\n";
-    }
-  }
-
-  if (scorecardInfo.length > 0) {
-    const flagged = scorecardInfo.filter((s) => s.flagged).sort((a, b) => a.score - b.score);
-    body += "**OpenSSF Scorecard**（[#1077](https://github.com/bamiyanapp/dev-standards/issues/1077)）\n\n";
-    if (flagged.length === 0) {
-      body += `${scorecardInfo.length}件を確認し、低スコアはありませんでした。\n\n`;
-    } else {
-      body += `${scorecardInfo.length}件中${flagged.length}件が低スコアです（スコアが低い順）。\n\n`;
-      body += "| パッケージ | リポジトリ | スコア（10点満点） |\n|---|---|---|\n";
-      for (const s of flagged) {
-        body += `| ${s.name} | ${s.owner}/${s.repo} | ${s.score} |\n`;
-      }
-      body += "\n";
-    }
-  }
+  if (stalenessInfo.length > 0) body += renderStaleness(stalenessInfo);
+  if (scorecardInfo.length > 0) body += renderScorecard(scorecardInfo);
 
   return body;
 }

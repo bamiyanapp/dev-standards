@@ -14,7 +14,10 @@ function fakePage() {
     handlers,
     exposeFunction: async (name, fn) => { handlers[name] = fn; },
     addInitScript: async () => {},
-    on: (event, fn) => { (handlers[event] ??= []).push(fn); },
+    on: (event, fn) => {
+      handlers[event] ??= [];
+      handlers[event].push(fn);
+    },
     emit: (event, arg) => (handlers[event] ?? []).forEach((fn) => fn(arg)),
     isClosed: () => false,
     coverage: {

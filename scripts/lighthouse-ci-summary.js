@@ -78,6 +78,32 @@ function parseAssertionFailures(log) {
     .filter((l) => l.startsWith("✘"));
 }
 
+function describeOverall(overallSuccess) {
+  if (overallSuccess === true) return "✅ Lighthouse CIは正常に完了しました。";
+  if (overallSuccess === false) return "❌ Lighthouse CIでassertion（スコアしきい値等）の失敗を検知しました。";
+  return "⚠️ Lighthouse CIの実行結果を判定できませんでした（想定外の出力形式）。";
+}
+
+function describeHealthcheck(healthcheck) {
+  if (!healthcheck) return "- ヘルスチェック: 不明（結果を読み取れませんでした）";
+  if (healthcheck.failed > 0) return `- ヘルスチェック: ${healthcheck.failed}件失敗（実行環境の設定を確認してください）`;
+  if (healthcheck.warned > 0) return `- ヘルスチェック: 通過（${healthcheck.warned}件の警告あり）`;
+  return "- ヘルスチェック: 通過";
+}
+
+function describeServer(server) {
+  if (server.started === false) return "- 計測対象サーバー: 起動失敗（タイムアウト）";
+  if (server.started !== true) return "- 計測対象サーバー: 不明（起動ログを読み取れませんでした）";
+  return server.timedOutWarningOnly
+    ? "- 計測対象サーバー: 起動成功（起動完了の検知が一瞬遅れた警告が出ていますが、実害はありません）"
+    : "- 計測対象サーバー: 起動成功";
+}
+
+function scoreMark(percent) {
+  if (percent >= 90) return "🟢";
+  return percent >= 50 ? "🟡" : "🔴";
+}
+
 // 以上の個別パース結果から、日本語の要約Markdownを組み立てる。
 // いずれの項目も「取得できなかった場合は不明として明記する」方針とし、
 // 解釈に失敗したことを隠さない
@@ -88,39 +114,7 @@ function summarizeLighthouseCiLog(log) {
   const runCount = parseRunCount(log);
   const assertionFailures = parseAssertionFailures(log);
 
-  const lines = [];
-  lines.push(
-    overallSuccess === true
-      ? "✅ Lighthouse CIは正常に完了しました。"
-      : overallSuccess === false
-        ? "❌ Lighthouse CIでassertion（スコアしきい値等）の失敗を検知しました。"
-        : "⚠️ Lighthouse CIの実行結果を判定できませんでした（想定外の出力形式）。",
-  );
-  lines.push("");
-
-  if (healthcheck) {
-    lines.push(
-      healthcheck.failed > 0
-        ? `- ヘルスチェック: ${healthcheck.failed}件失敗（実行環境の設定を確認してください）`
-        : healthcheck.warned > 0
-          ? `- ヘルスチェック: 通過（${healthcheck.warned}件の警告あり）`
-          : "- ヘルスチェック: 通過",
-    );
-  } else {
-    lines.push("- ヘルスチェック: 不明（結果を読み取れませんでした）");
-  }
-
-  if (server.started === true) {
-    lines.push(
-      server.timedOutWarningOnly
-        ? "- 計測対象サーバー: 起動成功（起動完了の検知が一瞬遅れた警告が出ていますが、実害はありません）"
-        : "- 計測対象サーバー: 起動成功",
-    );
-  } else if (server.started === false) {
-    lines.push("- 計測対象サーバー: 起動失敗（タイムアウト）");
-  } else {
-    lines.push("- 計測対象サーバー: 不明（起動ログを読み取れませんでした）");
-  }
+  const lines = [describeOverall(overallSuccess), "", describeHealthcheck(healthcheck), describeServer(server)];
 
   if (runCount) {
     lines.push(`- Lighthouse実行回数: ${runCount.count}回（対象: ${runCount.url}）`);
@@ -166,8 +160,7 @@ function summarizeLighthouseScores(manifestEntries) {
     const score = summary?.[key];
     if (typeof score !== "number") return "―";
     const percent = Math.round(score * 100);
-    const mark = percent >= 90 ? "🟢" : percent >= 50 ? "🟡" : "🔴";
-    return `${mark} ${percent}`;
+    return `${scoreMark(percent)} ${percent}`;
   };
 
   const lines = [];

@@ -294,56 +294,43 @@ function computePlan(repoRoot, devStandardsDir, manifest) {
   return plan;
 }
 
+// 位置を特定できる管理区間の差分だけを直す。特定できないときは、手動同期を促すため、そのまま返す
+function applyDriftedCopy(item) {
+  const fixedText = item.managed ? resyncManagedRegion(item.sourceAbsPath, item.targetAbsPath) : null;
+  if (fixedText === null) return item;
+  fs.writeFileSync(item.targetAbsPath, fixedText, "utf-8");
+  return { ...item, status: STATUS.FIXED };
+}
+
+function applySymlink(item) {
+  fs.mkdirSync(path.dirname(item.targetAbsPath), { recursive: true });
+  if (fs.existsSync(item.targetAbsPath) || isBrokenSymlink(item.targetAbsPath)) {
+    fs.unlinkSync(item.targetAbsPath);
+  }
+  fs.symlinkSync(item.expectedLinkValue, item.targetAbsPath);
+  return { ...item, status: item.status === STATUS.MISSING ? STATUS.CREATED : STATUS.FIXED };
+}
+
+function applyMissingCopy(item) {
+  fs.mkdirSync(path.dirname(item.targetAbsPath), { recursive: true });
+  fs.copyFileSync(item.sourceAbsPath, item.targetAbsPath);
+  return { ...item, status: STATUS.CREATED };
+}
+
+function applyItem(item) {
+  if (item.status === STATUS.OK || item.status === STATUS.BLOCKED) return item;
+  if (item.type === "symlink") return applySymlink(item);
+  if (item.type === "copy" && item.status === STATUS.DRIFTED) return applyDriftedCopy(item);
+  if (item.type === "copy" && item.status === STATUS.MISSING) return applyMissingCopy(item);
+  return item;
+}
+
 // computePlan()の結果のうち、修正可能な項目（symlinkのmissing/wrong-target、copyのmissing、
 // および位置を安全に特定できるcopyのdrifted managed区間差分）を実際に直す。
 // マーカーで区間を特定できないcopyのdrifted（ファイル全体の差分、または区間位置が
 // 不明な差分）は、これまで通り自動上書きせず手動同期を促すレポートに留める。
 function applyPlan(repoRoot, plan) {
-  const results = [];
-
-  for (const item of plan) {
-    if (item.status === STATUS.OK || item.status === STATUS.BLOCKED) {
-      results.push(item);
-      continue;
-    }
-
-    if (item.type === "copy" && item.status === STATUS.DRIFTED) {
-      if (item.managed) {
-        const fixedText = resyncManagedRegion(item.sourceAbsPath, item.targetAbsPath);
-        if (fixedText !== null) {
-          fs.writeFileSync(item.targetAbsPath, fixedText, "utf-8");
-          results.push({ ...item, status: STATUS.FIXED });
-          continue;
-        }
-      }
-      results.push(item);
-      continue;
-    }
-
-    if (item.type === "symlink") {
-      fs.mkdirSync(path.dirname(item.targetAbsPath), { recursive: true });
-      if (fs.existsSync(item.targetAbsPath) || isBrokenSymlink(item.targetAbsPath)) {
-        fs.unlinkSync(item.targetAbsPath);
-      }
-      fs.symlinkSync(item.expectedLinkValue, item.targetAbsPath);
-      results.push({
-        ...item,
-        status: item.status === STATUS.MISSING ? STATUS.CREATED : STATUS.FIXED,
-      });
-      continue;
-    }
-
-    if (item.type === "copy" && item.status === STATUS.MISSING) {
-      fs.mkdirSync(path.dirname(item.targetAbsPath), { recursive: true });
-      fs.copyFileSync(item.sourceAbsPath, item.targetAbsPath);
-      results.push({ ...item, status: STATUS.CREATED });
-      continue;
-    }
-
-    results.push(item);
-  }
-
-  return results;
+  return plan.map(applyItem);
 }
 
 function isBrokenSymlink(targetAbsPath) {

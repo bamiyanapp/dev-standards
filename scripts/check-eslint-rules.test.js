@@ -19,7 +19,8 @@ test("必須ルールがすべてerrorで有効なら、満たしていないル
 });
 
 test("max-linesが無い状態（Electric-Chair-Arenaの実例）を検知する", () => {
-  const { "max-lines": _omit, ...rules } = FULL.rules;
+  const rules = { ...FULL.rules };
+  delete rules["max-lines"];
   const missing = evaluateRules({ rules });
   assert.deepEqual(missing.map((m) => m.id), ["max-lines"]);
   assert.equal(missing[0].reason, "有効になっていません");

@@ -14,6 +14,7 @@ const fs = require("node:fs");
 
 // 最後のラベル（TLD）は英字2文字以上にする。`reusable-ci.yml@v2.149.1`のような
 // workflowのバージョン指定（最後のラベルが数字）を、メールアドレスと誤検知しないため（#1491）
+// eslint-disable-next-line sonarjs/super-linear-regex -- 入力は、PRの差分の1行ずつで短い。書き方を変えると、検知の漏れにつながる
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![A-Za-z0-9-])/g;
 
 // 文書用・bot用など、実在の個人を指さないアドレス・ドメイン
@@ -66,6 +67,12 @@ function mask(address) {
   return `${address[0]}***${address.slice(at)}`;
 }
 
+// 追加行（+で始まる行）に含まれる、許可されていないアドレスを、伏せて返す
+function detectInAddedLine(text, allow) {
+  const addresses = text.slice(1).match(EMAIL) || [];
+  return addresses.filter((address) => !isAllowed(address, allow)).map(mask);
+}
+
 // unifiedDiff: `git diff --unified=0`の出力。戻り値: [{ file, line, masked }]
 function detect(unifiedDiff, allow = parseAllowlist("")) {
   const findings = [];
@@ -84,9 +91,7 @@ function detect(unifiedDiff, allow = parseAllowlist("")) {
     }
     if (!text.startsWith("+")) continue;
     if (!isLockfile(file)) {
-      for (const address of text.slice(1).match(EMAIL) || []) {
-        if (!isAllowed(address, allow)) findings.push({ file, line, masked: mask(address) });
-      }
+      for (const masked of detectInAddedLine(text, allow)) findings.push({ file, line, masked });
     }
     line++;
   }

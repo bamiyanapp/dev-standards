@@ -15,9 +15,9 @@ export function readYamlList(yamlText, key) {
   for (let i = start + 1; i < lines.length; i++) {
     const line = lines[i];
     if (line.trim() === "" || line.trim().startsWith("#")) continue;
-    const match = line.match(/^(\s*)-\s+(.*)$/);
+    const match = line.match(/^(\s*)-\s(.*)$/);
     if (!match || match[1].length < keyIndent) break;
-    values.push(match[2].replace(/\s+#.*$/, "").trim().replace(/^(["'])(.*)\1$/, "$2"));
+    values.push(match[2].trimStart().replace(/\s#.*/, "").trim().replace(/^(["'])(.*)\1$/, "$2"));
   }
   return values;
 }

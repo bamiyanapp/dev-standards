@@ -29,7 +29,7 @@ function parseConfig(text) {
   } catch {
     const stripped = text
       .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/(^|[^:"'])\/\/.*$/gm, "$1")
+      .replace(/(^|[^:"'])\/\/.*/gm, "$1")
       .replace(/,\s*([}\]])/g, "$1");
     return JSON.parse(stripped);
   }
@@ -41,6 +41,13 @@ function extendsPreset(config) {
   return list.some((entry) => typeof entry === "string" && PRESET.test(entry.trim()));
 }
 
+// 正規表現のつもりで書かれたのに、/で囲まれていないものか
+function looksLikeUnwrappedRegex(pattern) {
+  const trimmed = pattern.trim();
+  if (trimmed.startsWith("/") && trimmed.endsWith("/") && trimmed.length > 1) return false;
+  return trimmed.startsWith("^") || trimmed.endsWith("$") || trimmed.includes("\\.");
+}
+
 // managerFilePatternsは、/で囲むと正規表現、囲まないとglobとして扱われる。
 // ^・$・\.を含むのに/で囲んでいないものは、正規表現のつもりで書かれて
 // 何にも一致していない可能性が高い（issue #1522・#1675）
@@ -50,10 +57,7 @@ function managerFilePatternWarnings(config) {
   for (const manager of managers) {
     const patterns = Array.isArray(manager?.managerFilePatterns) ? manager.managerFilePatterns : [];
     for (const pattern of patterns) {
-      if (typeof pattern !== "string") continue;
-      const trimmed = pattern.trim();
-      if (trimmed.startsWith("/") && trimmed.endsWith("/") && trimmed.length > 1) continue;
-      if (trimmed.startsWith("^") || trimmed.endsWith("$") || trimmed.includes("\\.")) {
+      if (typeof pattern === "string" && looksLikeUnwrappedRegex(pattern)) {
         warnings.push(
           `managerFilePatternsの「${pattern}」は、/で囲まれていないためglobとして扱われ、正規表現としては一致しません。"/.../"の形式に直してください（docs/reusable-workflows-reference.md）`
         );

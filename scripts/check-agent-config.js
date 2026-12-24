@@ -27,7 +27,7 @@ const isTarget = (file) => TARGETS.some((re) => re.test(file));
 const isStructured = (file) => /\.(json|jsonc|toml|ya?ml)$/.test(file);
 
 // 不可視文字: ゼロ幅・方向制御・タグ文字。指示を、人の目から隠すために使われる
-const INVISIBLE = /[​-‏‪-‮⁠-⁤﻿\u{E0000}-\u{E007F}]/u;
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\u{E0000}-\u{E007F}]/u;
 
 // structured: 設定（JSON等）の行だけに適用する。all: すべての対象ファイルに適用する
 const RULES = [

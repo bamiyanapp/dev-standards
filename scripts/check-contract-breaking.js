@@ -27,8 +27,9 @@ function hasBreakingMarker(title) {
 // added: findAddedRequirementsの結果。戻り値: { ok, message }
 function evaluate({ added, prTitle }) {
   if (added.length === 0) return { ok: true, message: "呼び出し側への要求は、増えていません。" };
+  const addedLines = added.map((a) => `  - ${a}`);
   if (hasBreakingMarker(prTitle)) {
-    return { ok: true, message: `呼び出し側への要求が増えていますが、PRタイトルに破壊的変更の印（!）があります。\n${added.map((a) => `  - ${a}`).join("\n")}` };
+    return { ok: true, message: ["呼び出し側への要求が増えていますが、PRタイトルに破壊的変更の印（!）があります。", ...addedLines].join("\n") };
   }
   return {
     ok: false,
@@ -36,7 +37,7 @@ function evaluate({ added, prTitle }) {
       "呼び出し側への要求（permissions・必須入力・必須secret）が増えました。許可していない既存の参照側は、startup_failureになります（dev-standards#1334）。",
       "破壊的変更として、PRタイトルに`!`を付けてください。例: `feat(ci)!: ...`。メジャーバージョンが上がり、参照側は、メジャー更新として扱えます。",
       "増えた要求:",
-      ...added.map((a) => `  - ${a}`),
+      ...addedLines,
     ].join("\n"),
   };
 }

@@ -19,7 +19,7 @@ test("renderMaintenanceSection: 放置検知でflaggedが1件も無い場合は�
   );
   assert.match(body, /2件を確認し、放置の疑いはありませんでした/);
   assert.doesNotMatch(body, /fresh-pkg-1/);
-  assert.doesNotMatch(body, /\|.*パッケージ.*\|/);
+  assert.doesNotMatch(body, /\|[^|\n]*パッケージ/);
 });
 
 test("renderMaintenanceSection: 放置検知でflagged該当行のみを経過日数の降順で表示する", () => {
@@ -44,7 +44,7 @@ test("renderMaintenanceSection: Scorecardでflaggedが1件も無い場合は件�
     [{ name: "pkg", oldVersion: "1.0.0", newVersion: "1.0.1", owner: "owner", repo: "pkg", score: 9.0, flagged: false }],
   );
   assert.match(body, /1件を確認し、低スコアはありませんでした/);
-  assert.doesNotMatch(body, /\|.*pkg.*\|/);
+  assert.doesNotMatch(body, /\|[^|\n]*pkg/);
 });
 
 test("renderMaintenanceSection: Scorecardでflagged該当行のみをスコアの昇順で表示する", () => {

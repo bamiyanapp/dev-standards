@@ -73,7 +73,7 @@ async function renovateState(repo, opts) {
     const r = await getJson(`https://api.github.com/repos/${repo}/contents/${file}`, opts);
     if (r.status === 404) continue;
     if (!r.ok) return { unreadable: `HTTP ${r.status}（${file}）` };
-    let preset = null;
+    let preset;
     try {
       preset = extendsPreset(parseConfig(decode(r.json.content)));
     } catch {
@@ -128,6 +128,24 @@ function findingsOf(r, threshold) {
   return reasons;
 }
 
+/** 共有プリセットの継承の表示。設定が無ければ「—」、読めなければ「不明」 */
+function presetCell({ found, preset }) {
+  if (!found) return "—";
+  if (preset === true) return "✅";
+  return preset === false ? "継承なし" : "不明";
+}
+
+function lagCell(lag) {
+  if (lag === null) return "—";
+  return lag === Infinity ? "メジャー違い" : `${lag}版`;
+}
+
+function resultRow(r, reasons) {
+  const tags = r.tags.length > 0 ? r.tags.join("・") : "（参照なし）";
+  const state = reasons.length > 0 ? `❌ ${reasons.join("・")}` : "✅";
+  return `| ${r.repo} | ${r.renovate.found ?? "**なし**"} | ${presetCell(r.renovate)} | ${tags} | ${lagCell(r.lag)} | ${state} |`;
+}
+
 function render(results, latest, threshold = DEFAULT_LAG_THRESHOLD) {
   const lines = ["## 参照側のdev-standardsの取り込み状況", "", `最新: ${latest ?? "（取得できなかった）"} / 一覧に載せる遅れ: ${threshold}版以上、Renovate設定なし、または共有プリセット未継承`, ""];
   lines.push("| リポジトリ | Renovate設定 | 共有プリセット | 参照している版 | 最新との差 | 状態 |", "|---|---|---|---|---|---|");
@@ -139,10 +157,7 @@ function render(results, latest, threshold = DEFAULT_LAG_THRESHOLD) {
     }
     const reasons = findingsOf(r, threshold);
     if (reasons.length > 0) flagged.push({ repo: r.repo, reasons });
-    const preset = r.renovate.found ? (r.renovate.preset === true ? "✅" : r.renovate.preset === false ? "継承なし" : "不明") : "—";
-    const tags = r.tags.length > 0 ? r.tags.join("・") : "（参照なし）";
-    const lag = r.lag === null ? "—" : r.lag === Infinity ? "メジャー違い" : `${r.lag}版`;
-    lines.push(`| ${r.repo} | ${r.renovate.found ?? "**なし**"} | ${preset} | ${tags} | ${lag} | ${reasons.length > 0 ? `❌ ${reasons.join("・")}` : "✅"} |`);
+    lines.push(resultRow(r, reasons));
   }
   if (flagged.length > 0) {
     lines.push("", "### 取り残されている可能性があるリポジトリ", "");

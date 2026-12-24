@@ -17,7 +17,7 @@ function parseFrontmatter(content, filePath) {
   }
   const fields = {};
   for (const line of match[1].split(/\r?\n/)) {
-    const fieldMatch = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    const fieldMatch = line.match(/^([\w-]+):(.*)$/);
     if (fieldMatch) {
       fields[fieldMatch[1]] = fieldMatch[2].trim();
     }

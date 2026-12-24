@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { evaluate, CHECKS } = require("./check-security-checks.js");
 
-const ci = (names) => `jobs:\n  ci:\n    uses: x/reusable-ci.yml@v1\n    with:\n${names.map((n) => `      ${n}: true`).join("\n")}\n`;
+const ci = (names) => ["jobs:", "  ci:", "    uses: x/reusable-ci.yml@v1", "    with:", ...names.map((n) => `      ${n}: true`), ""].join("\n");
 const all = CHECKS.map((c) => c.name);
 const run = (names, optOut = {}, facts = { hasServerless: true }) => evaluate([{ file: "ci.yml", text: ci(names) }], optOut, facts);
 
