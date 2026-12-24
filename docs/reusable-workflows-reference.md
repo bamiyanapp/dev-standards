@@ -161,7 +161,7 @@ with:
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `enable_auto_merge` | CI成功後に`merge` jobでPRを自動マージするかどうか。コードオーナー等の必須レビューの承認待ちでマージできない場合は、失敗にせず、警告とPRコメント（既存のコメントは更新）を残して終了する。承認後に、人手でマージする（[#1802](https://github.com/bamiyanapp/dev-standards/issues/1802)） | `true` |
+| `enable_auto_merge` | CI成功後に`merge` jobでPRを自動マージするかどうか。コードオーナー等の必須レビューの承認待ちでマージできない場合は、失敗にせず、警告とPRコメント（既存のコメントは更新）を残して終了する。承認後に、人手でマージする（[#1802](https://github.com/bamiyanapp/dev-standards/issues/1802)）。workflowファイルの変更を含み、トークンにworkflows権限が無くてマージできない場合も、同じ扱いにする（[#1876](https://github.com/bamiyanapp/dev-standards/issues/1876)） | `true` |
 | `post_merge_workflows` | 自動マージ後に`workflow_dispatch`で起動するworkflowのファイル名（カンマ区切り）。`GITHUB_TOKEN`によるマージでは`on: push`が起動しないため、配信workflowを明示的に呼ぶ。対象のworkflowは、`on: workflow_dispatch`を持つこと。起動に失敗しても、マージは成功のままで、警告だけを出す | `""` |
 
 - `false`の場合`merge` job自体がスキップされ、マージは人手で行う

@@ -197,6 +197,35 @@ test("mergePrWithRetry: 必須レビューの承認待ち（405）は失敗に�
   assert.equal(calls, 1);
 });
 
+const workflowPermissionMessage = "refusing to allow a GitHub App to create or update workflow `.github/workflows/ci.yml` without `workflows` permission";
+
+for (const [label, message] of [
+  ["単独", `Repository rule violations found\n\n${workflowPermissionMessage}`],
+  ["必須レビューの承認待ちと併記", `Repository rule violations found\n\nWaiting on code owner review from bamiyanapp.\n\n${workflowPermissionMessage}`],
+]) {
+  test(`mergePrWithRetry: workflows権限不足の405（${label}）は失敗にせず、手動マージの案内を出してnullを返す（#1876）`, async () => {
+    let calls = 0;
+    const logs = [];
+    const original = console.log;
+    console.log = (...args) => logs.push(args.join(" "));
+    let result;
+    try {
+      const github = { rest: { pulls: { merge: async () => { calls++; throw Object.assign(new Error(message), { status: 405 }); } } } };
+      result = await mergePrWithRetry({ github, context, pullNumber: 465, sleep: async () => {} });
+    } finally {
+      console.log = original;
+    }
+    assert.equal(result, null);
+    assert.equal(calls, 1);
+    assert.match(logs.join("\n"), /::warning::PR #465 .*workflowファイルの変更を含むため/);
+  });
+}
+
+test("mergePrWithRetry: workflows権限不足の文言でも、405以外は、これまでどおり例外を投げる（#1876）", async () => {
+  const github = { rest: { pulls: { merge: async () => { throw Object.assign(new Error(workflowPermissionMessage), { status: 403 }); } } } };
+  await assert.rejects(() => mergePrWithRetry({ github, context, pullNumber: 465, maxAttempts: 2, sleep: async () => {} }), (e) => e.status === 403);
+});
+
 test("mergePrWithRetry: トークンの種別だけをログへ出し、値らしき文字列は出さない（#1698）", async () => {
   const logs = [];
   const original = console.log;

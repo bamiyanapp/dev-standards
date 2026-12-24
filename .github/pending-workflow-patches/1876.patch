@@ -1,0 +1,22 @@
+diff --git a/.github/workflows/reusable-ci.yml b/.github/workflows/reusable-ci.yml
+index dd0aa03..ea8cfea 100644
+--- a/.github/workflows/reusable-ci.yml
++++ b/.github/workflows/reusable-ci.yml
+@@ -5102,8 +5102,15 @@ jobs:
+                 console.log(`Successfully merged PR #${prNumber} as ${mergeSha}`);
+                 break;
+               } catch (error) {
+-                if (error.status === 405 && /review|code ?owner|approv/i.test(error.message ?? "")) {
+-                  const note = `PR #${prNumber} はCIを通過していますが、コードオーナー等の必須レビューの承認待ちのため、自動マージしませんでした。承認後に手動でマージしてください。`;
++                // 必須レビューの承認待ちと、workflowファイルを変更するPRを、workflows権限の無い
++                // トークンでマージできない場合（issue #1876）は、どちらも、CI通過後の人の対応待ちの
++                // ため、失敗にしない（.github/actions/lib/mergePrWithRetry.jsと、同じ判定にする）
++                const workflowPermissionMissing = error.status === 405 && /without `workflows` permission|refusing to allow a GitHub App to create or update workflow/i.test(error.message ?? "");
++                const reviewPending = error.status === 405 && /review|code ?owner|approv/i.test(error.message ?? "");
++                if (workflowPermissionMissing || reviewPending) {
++                  const note = workflowPermissionMissing
++                    ? `PR #${prNumber} はCIを通過していますが、workflowファイルの変更を含むため、自動マージ用トークン（workflows権限なし）ではマージできませんでした。手動でマージしてください。`
++                    : `PR #${prNumber} はCIを通過していますが、コードオーナー等の必須レビューの承認待ちのため、自動マージしませんでした。承認後に手動でマージしてください。`;
+                   core.warning(note);
+                   await core.summary.addRaw(`\n> ⚠ ${note}\n`).write();
+                   const marker = "<!-- auto-merge-pending-review -->";
