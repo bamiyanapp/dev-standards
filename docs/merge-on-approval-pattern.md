@@ -5,7 +5,7 @@
 ## 背景
 
 `reusable-ci.yml`の`merge` jobは、必須レビューの承認待ちのとき、失敗にせず、警告とPRコメントを残して終了する。
-自動マージ方針により、人の確認が必要なとき（[`repository-security-settings.md`](repository-security-settings.md)「自動マージ方針」）も、同じである。
+自動マージ方針により、人の確認が必要なときも、同じである。止まる条件の一覧と、全体の流れは、[`auto-merge-decision.md`](auto-merge-decision.md)にある。
 その後、人が承認しても、マージの処理は走らない。
 このworkflowは、承認をきっかけに動く。CI全体は、再実行しない。
 

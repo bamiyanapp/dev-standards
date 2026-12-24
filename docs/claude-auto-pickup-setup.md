@@ -110,8 +110,8 @@ dev-standardsをサブモジュールで持つ参照側では、取得の工程�
 
 - 書いていない参照側では、作成者で止めないため、対応は要らない
 - `claude[bot]`は、`@claude`への依頼で作ったPRの作成者でもある。足すと、そのPRも、自動マージの対象になる
-- `risk: high`ラベルや、workflow・インフラなどの変更は、足しても、人の確認が残る（[自動マージ方針](repository-security-settings.md#自動マージ方針)）
-- 認証・認可の実装は、既定では対象に入らない。足す前に、`auto_merge_manual_review_paths`で、そのパスを指定する
+- `risk: high`ラベルや、workflow・インフラなどの変更は、足しても、人の確認が残る（[自動マージの判定](auto-merge-decision.md)）
+- 認証・認可の変更も、既定で人の確認が残る。ただし、名前によっては当たらない（[対象のパス](auto-merge-decision.md#人の確認を残す変更)）。当たらない実装は、足す前に、`auto_merge_manual_review_paths`で指定する
 
 ## 5. 動作確認
 

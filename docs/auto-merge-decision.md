@@ -1,0 +1,172 @@
+# 自動マージとレビュー要否の判定
+
+PRが自動でマージされるか、人の確認が要るかを、表と図でまとめる（[#2198](https://github.com/bamiyanapp/dev-standards/issues/2198)）。
+判定の説明は、本書を正本とする。個別の仕組みの詳細は、各ドキュメントへのリンクで示す。
+
+## マージの経路
+
+PRをマージする仕組みは、3つある。判定は、互いに独立している。
+
+| 経路 | 動くとき | 何を見るか | 図 |
+| --- | --- | --- | --- |
+| `merge` job（`reusable-ci.yml`） | PRのCIの最後 | 本書の「条件ごとの扱い」 | 図1 |
+| 承認後のマージ（[`merge-on-approval-pattern.md`](merge-on-approval-pattern.md)） | 人が承認したとき | 図1で止まったPRと、その承認 | 図2 |
+| Renovate自身のマージ（[`renovate-automerge.md`](renovate-automerge.md)） | Renovateの定期実行 | 更新の種別と、全チェックの成功 | 図3 |
+
+どの経路でも、GitHubのルールセットは省けない。コードオーナーの承認が必須なら、承認までマージできない。
+リリースPRなど、botが作ってその場でマージするPRは、本書の対象外である（[`cicd-pipeline-specification.md`](cicd-pipeline-specification.md)）。
+
+## 図1: CIの最後の判定（`merge` job）
+
+上から順に判定する。先に当たったものだけが、結果になる。
+
+<!-- jscpd:ignore-start -->
+
+```mermaid
+flowchart TD
+    A[PRのCIが終わる] --> B{下書きでなく<br/>チェックの集約が成功}
+    B -- いいえ --> B1[マージしない<br/>直すのが先]
+    B -- はい --> C{依存更新の適用リスクがHigh<br/>（救済の条件に当たらない）}
+    C -- はい --> C1[マージしない<br/>リスクのコメントを読み<br/>人が判断する]
+    C -- いいえ --> D{コードスキャンが<br/>止める結果か、未完了}
+    D -- はい --> D1[マージしない<br/>jobは失敗になる]
+    D -- いいえ --> E{risk: high・作成者・<br/>変更パス・self_ref空の<br/>どれかに当たる}
+    E -- はい --> E1[人の確認を残す<br/>警告とコメントで正常終了]
+    E -- いいえ --> F{必須レビューが<br/>未承認}
+    F -- はい --> F1[承認待ち<br/>警告とコメントで正常終了]
+    F -- いいえ --> G[自動マージ]
+```
+
+<!-- jscpd:ignore-end -->
+
+コードオーナーの承認待ち（F）は、マージを試みたときに、GitHubが拒否して分かる。
+[`templates/CODEOWNERS`](../templates/CODEOWNERS)の対象は、すべて変更パスの判定（E）にも当たる。このため、実際には先にEで止まる。
+
+## 条件ごとの扱い
+
+図1の順に並べる。どの行にも当たらないPRは、CIの成功後に自動でマージされる。
+
+| 条件 | 自動マージ | レビュー・人の確認 | 止まり方 |
+| --- | --- | --- | --- |
+| 下書き | しない | 不要（下書きを解くのが先） | 「自動マージ」のjobがスキップされる |
+| CIの失敗・キャンセル | しない | 不要（直すのが先） | `チェックの集約`が失敗し、失敗したjob名をログに出す（[#1919](https://github.com/bamiyanapp/dev-standards/issues/1919)） |
+| 競合 | しない | 不要（直すのが先） | CIが始まらないか、「自動マージ」のjobが失敗する |
+| 依存更新の適用リスクがHigh（本番の依存のメジャー更新など） | しない | 必要。リリースノートを確認し、手動でマージする | jobがスキップされる。Risk Summaryのコメントと`risk: high`ラベルが残る |
+| コードスキャンの重大な指摘・未完了 | しない | 不要（直すのが先） | 「自動マージ」のjobが失敗する（[詳細](auto-merge-code-scanning-gate.md)） |
+| `self_ref`が空 | しない | 必要 | 警告・Job Summary・PRコメントで正常終了 |
+| `risk: high`ラベル | しない | 必要 | 同上 |
+| 許可リストに無い作成者 | しない | 必要 | 同上 |
+| 影響の大きいパスの変更（次の節） | しない | 必要 | 同上 |
+| 必須レビュー（コードオーナー等）が未承認 | 承認まではしない | 承認が必要 | 同上。コメントは「承認待ち」になる |
+| 上のどれにも当たらない（テスト・docs・機能・修正・依存のパッチやマイナー更新） | する | 不要 | - |
+
+- **CI失敗の理由は、PRコメントには出ない**: `チェックの集約`が赤くなることで分かる。見送りの理由をコメントに残す案（#1919の案B）は、未実装である
+- **依存更新の判定は、設定したときだけ働く**: `enable_dependency_risk_summary`と`_gating`を、両方とも有効にする。判定の中身は[`dependency-risk-judgment-renovate-logic.md`](dependency-risk-judgment-renovate-logic.md)にある
+- **メジャー更新でも止まらないことがある**: 開発用の依存（devDependencies）だけの更新は、メジャーでもHighにしない（[#1351](https://github.com/bamiyanapp/dev-standards/issues/1351)）
+- **自動で閉じることもある**: `enable_dependency_risk_auto_close`が有効なら、botのPRで、適用リスクがHigh、維持リスクがLowのものを閉じる
+- **脆弱性が残る方が危険な更新**: 適用リスクの判定では止めない（図1の「救済」）。ただし`risk: high`ラベルが付くため、次の判定で人の確認が残る
+
+## 人の確認を残す変更
+
+次のパスを1つでも変えると、人の確認が残る（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）。ファイルの移動は、移動元のパスも見る。
+
+| 区分 | 対象のパス |
+| --- | --- |
+| CI/CD | `.github/workflows/`・`.github/actions/` |
+| 承認の設定 | `CODEOWNERS` |
+| AIツールの設定・指示書 | `.claude/`・`.cursor/`・`.gemini/`・`.vscode/`・`.mcp.json`・`CLAUDE.md`・`AGENTS.md`・`GEMINI.md`（ルートのもの） |
+| 依存更新の経路 | `renovate.json`・`default.json`・`dev-standards`（サブモジュール） |
+| インフラ・IAM | `infra/`・`serverless*.yml`・`template.yml`（`.yaml`も同じ） |
+| 認証・認可 | パスに`auth`・`login`・`cognito`を含むもの（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)） |
+| CSP・セキュリティヘッダー | `csp.*` |
+| DB移行 | `migrations/`・`db/migrate/` |
+| 参照側が足したもの | `auto_merge_manual_review_paths`の正規表現 |
+
+- **認証・認可には、漏れがある**: `Login.jsx`・`AuthContext.jsx`のように大文字で始まる名前と、`oauth.js`は、当たらない（[#2201](https://github.com/bamiyanapp/dev-standards/issues/2201)で直す）。それまでは、参照側がパスを足す
+- **文書でも止まることがある**: ファイル名に`auth`や`login`を含むdocsの変更は、認証・認可として扱う
+- **確かめられないときは止める**: 正規表現を読めないとき、または変更ファイルが多すぎて全件を見られないときも、人の確認を残す
+
+## 図2: 止まったPRをマージする
+
+「人の確認」か「承認待ち」で止まったPRは、内容を確認してから、承認または手動でマージする。
+
+<!-- jscpd:ignore-start -->
+
+```mermaid
+flowchart TD
+    A[人の確認・承認待ちで<br/>止まったPR] --> B{承認後のマージの<br/>workflowがある}
+    B -- いいえ --> M[内容を確認し<br/>手動でマージする]
+    B -- はい --> C[人が承認する]
+    C --> D{CIが成功していて<br/>書き込み権限のある人が<br/>最新のコミットを承認した}
+    D -- いいえ --> M
+    D -- はい --> G[自動でマージする]
+```
+
+<!-- jscpd:ignore-end -->
+
+- **承認できるのは、作成者以外である**: `claude[bot]`やRenovateのPRは、管理者が承認できる。管理者自身のPRは、手動でマージする（[管理者が1人の場合](repository-security-settings.md#管理者が1人の場合)）
+- **適用リスクがHighで止まったPRは、対象外である**: 図2の目印になるコメントが付かないため、承認しても自動ではマージされない
+- **workflowを変えるPR**: マージに使うトークンに`workflows`権限が無いと、承認してもマージできない。手動でマージする
+- **条件の全体**: [`merge-on-approval-pattern.md`](merge-on-approval-pattern.md)「マージする条件」にある
+
+## 図3: Renovate自身のマージ
+
+Renovateは、図1の判定を通らずに、自分でマージする。
+
+<!-- jscpd:ignore-start -->
+
+```mermaid
+flowchart TD
+    A[Renovateの更新PR] --> B{メジャー・lockfileの<br/>定期更新・置き換え}
+    B -- はい --> B1[Renovateは<br/>マージしない]
+    B -- いいえ --> C{全チェックが<br/>成功またはスキップ}
+    C -- いいえ --> C1[待つ]
+    C -- はい --> D{コードオーナーの<br/>承認が必須で未承認}
+    D -- はい --> D1[承認待ち]
+    D -- いいえ --> G[Renovateがマージする]
+```
+
+<!-- jscpd:ignore-end -->
+
+- **`risk: high`でも、Renovateは止まらない**: ラベルや許可リストを見ないためである（[限界](renovate-automerge.md#限界)）
+- **Renovateがマージしない更新も、図1の判定は受ける**: 当たる条件が無ければ、`merge` jobがマージする
+- **待ち日数・対象・止め方**: [`renovate-automerge.md`](renovate-automerge.md)にある
+
+## 設定
+
+`reusable-ci.yml`の入力は、[`reusable-workflows-reference.md`](reusable-workflows-reference.md#自動マージ)にある。
+
+- **作成者を絞る**: `auto_merge_allowed_authors`に、ログイン名を書く。空のときは、作成者では止めない。例は、`"bamiyanapp,renovate[bot],github-actions[bot],claude[bot]"`である
+- **自動着手を使う参照側**: リストを書くときは、`claude[bot]`も足す。無いと、自動着手のPRは、内容によらず人の確認が残る（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）
+- **`self_ref`を書く**: `uses:`のタグと同じ値にする
+- **複合action `merge-pr`を使う参照側**: コードスキャン・作成者・ラベル・変更パスは、同じ判定をする。下書き・CI・適用リスクは、呼び出し側のjobで確かめる
+- **`merge-pr`の承認待ち**: 警告とJob Summaryだけを残す。PRコメントが付かないため、図2の自動のマージは働かない
+
+## dev-standards自身の設定
+
+2026-12-25に確認した。
+
+| 項目 | 状態 |
+| --- | --- |
+| 自動マージの判定（#1870）・テスト失敗の集約（#1919の案A） | 適用済み |
+| 認証・認可の変更で止める（#2180） | 適用済み。漏れは#2201で直す |
+| 許可リスト | `bamiyanapp`・`renovate[bot]`・`github-actions[bot]` |
+| 許可リストへの`claude[bot]`の追加（#2180） | **未適用**。それまで、自動着手のPRは、すべて人の確認が残る |
+| 適用リスクの判定（summary・gating・auto_close） | すべて有効 |
+| コードオーナーの承認 | 必須。対象は[`.github/CODEOWNERS`](../.github/CODEOWNERS)のパス |
+| 承認の必須人数 | 0人 |
+| ルールセットの必須チェック | 指定なし。`merge` jobは、自分で`チェックの集約`を確かめる |
+| 承認後のマージ | 導入済み（`merge-on-approval.yml`） |
+
+## 実装の場所
+
+判定を変えるときは、本書の表と図も直す。
+
+| 判定 | 場所 |
+| --- | --- |
+| 図1の順序 | `.github/workflows/reusable-ci.yml`の`checks-gate`・`merge` job |
+| ラベル・作成者・変更パス | `.github/actions/lib/autoMergePolicy.js` |
+| コードスキャン | `.github/actions/lib/codeScanningGate.js` |
+| 承認待ちの見分け方 | `.github/actions/lib/mergePrWithRetry.js`（`merge` jobには、同じ処理を複製している） |
+| 図2 | `.github/actions/lib/mergeOnApproval.js` |
+| 図3 | `default.json` |
