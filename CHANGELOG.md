@@ -1,3 +1,10 @@
+## [2.238.1](https://github.com/bamiyanapp/dev-standards/compare/v2.238.0...v2.238.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **auto-pickup:** 着手の判定（gate）が、「依存: #N」の依存先が開いている間は、着手しない ([#2085](https://github.com/bamiyanapp/dev-standards/issues/2085)) ([74b5fd5](https://github.com/bamiyanapp/dev-standards/commit/74b5fd5ca829053524d4bb92942e14d939e37575)), closes [#2073](https://github.com/bamiyanapp/dev-standards/issues/2073) [#2074](https://github.com/bamiyanapp/dev-standards/issues/2074)
+
 # [2.238.0](https://github.com/bamiyanapp/dev-standards/compare/v2.237.0...v2.238.0) (2026-12-24)
 
 
