@@ -1,3 +1,10 @@
+## [2.248.2](https://github.com/bamiyanapp/dev-standards/compare/v2.248.1...v2.248.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 新しい再利用workflowを足すだけでは、破壊的変更とみなさない（[#2148](https://github.com/bamiyanapp/dev-standards/issues/2148)） ([#2151](https://github.com/bamiyanapp/dev-standards/issues/2151)) ([45f7668](https://github.com/bamiyanapp/dev-standards/commit/45f7668af8e49d4624560bd3c7a2b7cf64436dbb)), closes [#2146](https://github.com/bamiyanapp/dev-standards/issues/2146)
+
 ## [2.248.1](https://github.com/bamiyanapp/dev-standards/compare/v2.248.0...v2.248.1) (2026-12-24)
 
 
