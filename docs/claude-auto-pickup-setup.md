@@ -97,7 +97,7 @@ Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、�
 
 動きは、次のとおりである。
 
-- 上限は、リポジトリごとに、1日10件・同時に1件である。超えた分は、待機する
+- 上限は、リポジトリごとに、1日100件・同時に1件である。超えた分は、待機する
 - 1件が終わると、次の待機分が、自動で拾われる（連鎖）。呼び出し側の権限に`actions: write`を足し、`ci.yml`の`post_merge_workflows`に`claude-repick.yml`を書く。詳しくは、[`claude-auto-pickup.md`](claude-auto-pickup.md)の「次のイシューへ進む」を参照する
 - 待機した分は、重要度の高い順に、毎時、1件ずつ拾い直される
 - 作られたPRは、CIを通る。承認とマージは、Claudeがしない
