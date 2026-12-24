@@ -56,6 +56,8 @@ const githubToken = "ghp_" + "X".repeat(36); // github-pat（既知形式）で�
 
 両方を導入することで、新規の混入（即時検知）と過去の見逃し（定期検知）の両方をカバーする。
 
+どちらも、対象はコミットされた内容である。実行ログに出た値は、`reusable-actions-log-scan.yml`で点検する（[`public-repo-secrets-in-actions-pattern.md`](public-repo-secrets-in-actions-pattern.md)）。
+
 ## 既存プロジェクトへの適用状況
 
 karuta（[bamiyanapp/karuta](https://github.com/bamiyanapp/karuta)）の導入状況を確認した。`ci.yml`で`enable_secret_scan: true`、`promote-canary.yml`で`reusable-secret-full-scan.yml`を導入済みである。他の参照側リポジトリ（[`consumer-repositories.md`](consumer-repositories.md)参照）は本書作成時点でアクセスできないため未確認である。

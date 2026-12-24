@@ -66,6 +66,7 @@
 - `.github/workflows/consumer-check.yml`: 参照側で検証するworkflowである
 - `.github/workflows/consumer-ci-health.yml`: 参照側CIの起動失敗を検知するworkflowである
 - 定期スキャン系のreusable workflowは以下である。`reusable-dependency-full-scan.yml` / `reusable-dependency-deprecation-scan.yml`である。加えて`reusable-runtime-version-scan.yml`もそうである。`reusable-lambda-runtime-eol-scan.yml`もそうである。`reusable-secret-full-scan.yml`もそうである。詳細は[`dependency-risk-judgment-periodic-scans.md`](dependency-risk-judgment-periodic-scans.md)を参照する
+- `.github/workflows/reusable-actions-log-scan.yml`: 実行ログに、秘密情報の形の値が無いかを点検する reusable workflowである。本体は`scripts/actions-log-scan.js`、値の形の一覧は`scripts/secret-value-patterns.js`である。詳細は[`public-repo-secrets-in-actions-pattern.md`](public-repo-secrets-in-actions-pattern.md)を参照する。`actions-log-scan.yml`は、dev-standards自身の呼び出しである
 - ブルーグリーン運用系のreusable workflowは以下である。`reusable-canary-status.yml` / `reusable-promote-canary.yml` / `reusable-rollback-to-stable.yml`である。詳細は[`blue-green-stage-pattern.md`](blue-green-stage-pattern.md)を参照する
 - `.github/workflows/reusable-backup-dynamodb.yml`: DynamoDBテーブルのオンデマンドバックアップを取得する reusable workflowである
 - `.github/workflows/reusable-claude.yml`: `@claude`のメンションに、Claude Codeが応答する reusable workflowである。詳細は[`claude-code-github-actions.md`](claude-code-github-actions.md)を参照する。`claude.yml`は、dev-standards自身の呼び出しである

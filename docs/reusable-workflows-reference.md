@@ -548,7 +548,7 @@ backend/frontendのバージョンが不一致の場合（デプロイの部分�
 | `tracking_issue_title` | 検知結果を反映するissueのタイトル。同名のopen issueがあれば本文を更新し、無ければ新規作成する | `[自動] シークレット遡及スキャン（定期スキャン）` |
 | `tracking_issue_labels` | トラッキングissue新規作成時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い型・重要度ラベルを指定すること | `["bug", "priority: high"]` |
 
-検知件数が0件になった場合、既存のトラッキングissueがあれば自動クローズする。シークレット本文自体はissue本文にもJob Summaryにも出力しない（redact済み）。ファイル・コミット・ルールIDのみを列挙するため、実際の機密情報かどうかは各リポジトリの担当者が確認する必要がある。
+検知件数が0件になった場合、既存のトラッキングissueがあれば自動クローズする。シークレット本文自体はissue本文にもJob Summaryにも出力しない（redact済み）。ファイル・コミット・ルールIDのみを列挙するため、実際の機密情報かどうかは各リポジトリの担当者が確認する必要がある。対象は、コミットされた内容である。実行ログに出た値は、`reusable-actions-log-scan.yml`で点検する（導入手順と入力は[`public-repo-secrets-in-actions-pattern.md`](public-repo-secrets-in-actions-pattern.md)を参照）。
 
 ## `reusable-runtime-version-scan.yml`
 
