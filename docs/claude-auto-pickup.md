@@ -70,7 +70,7 @@ permissions:
   pull-requests: write
   issues: write
   id-token: write
-  actions: read
+  actions: write
 
 jobs:
   pickup:
@@ -93,6 +93,7 @@ jobs:
 | `node_version` | 検査の前に用意するNode.jsのバージョン | 空（用意しない） |
 | `setup_command` | 検査の準備のコマンド。例: `npm ci` | 空（実行しない） |
 | `check_tools` | Claudeに許可する検査のコマンド（カンマ区切り） | 空（許可しない） |
+| `repick_workflow` | 着手が終わるたびに起動する、拾い直しのworkflow。空なら、起動しない | `claude-repick.yml` |
 
 ## 作業中の検査
 
@@ -104,6 +105,22 @@ jobs:
 - 許可がない検査は、実行できない。そのときは、PRの本文に、CIで確認すると書かせる
 - 検査が通らないときは、直してから、pushする
 
+
+## 次のイシューへ進む（連鎖）
+
+定期実行は、遅れる・抜けることがある（実測では、設定から数時間、1回も動かなかった）。
+このため、次のイシューへ進む起動を、2か所に仕掛ける（[#2065](https://github.com/bamiyanapp/dev-standards/issues/2065)）。
+
+| 起動の場所 | 効く場面 | 設定 |
+| --- | --- | --- |
+| 後片付けのジョブ | 着手が終わった直後。PRが出なかった・失敗したときも、次へ進める | 呼び出し側の権限に`actions: write`を足す（入力`repick_workflow`の既定が`claude-repick.yml`） |
+| CIの自動マージの後 | PRがマージされ、イシューが閉じた直後。依存していたイシューが、拾える状態になる | `ci.yml`と`merge-on-approval.yml`の入力`post_merge_workflows`に`claude-repick.yml`を書く |
+| 定期実行（保険） | 上の2つが、取りこぼしたとき | 下の`claude-repick.yml`の`schedule` |
+
+- 権限（`actions: write`）が無いときは、警告を出して、続ける。連鎖しないだけで、着手は壊れない
+- 拾い直しのworkflowが無い参照側でも、後片付けは成功で終わる
+- 起動が重なっても、害は無い。同時に1件と、1日の上限は、拾い直しと着手の側が守る
+- 待機が無いときは、拾い直しは、何もせずに終わる。起動が、無限に続くことはない
 
 ## 待機した分の拾い直し
 
