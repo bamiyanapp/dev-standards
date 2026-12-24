@@ -1,3 +1,10 @@
+# [2.250.0](https://github.com/bamiyanapp/dev-standards/compare/v2.249.0...v2.250.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** BOT_TOKENが使えないことを最初に警告し、修復が必要なリンクの一覧を出す ([#2157](https://github.com/bamiyanapp/dev-standards/issues/2157)) ([5289091](https://github.com/bamiyanapp/dev-standards/commit/52890911ebf0c8bb39cafef11f7df3737bedcfe0)), closes [#2107](https://github.com/bamiyanapp/dev-standards/issues/2107)
+
 # [2.249.0](https://github.com/bamiyanapp/dev-standards/compare/v2.248.3...v2.249.0) (2026-12-24)
 
 
