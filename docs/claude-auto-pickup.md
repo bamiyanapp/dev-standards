@@ -49,6 +49,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 満たさないときは、着手しない。実行の記録（Job Summary）に、理由が残る。
 6〜8で止まったときは、イシューにも、待機の理由が書かれる。ラベルは残り、あとで拾い直される。
 1〜5で止まったときは、イシューに、コメントは付かない。
+ただし、1だけが理由のときは、直し方のコメントが、1回だけ付く（[#2183](https://github.com/bamiyanapp/dev-standards/issues/2183)のパッチの適用後。判定の順番も、1が5の後になる）。直し方は、[確認手順](claude-auto-pickup-missing-credentials.md)にある。
 
 ## 守ること
 
