@@ -29,7 +29,7 @@ on:
   workflow_call:
     inputs:
       trigger_phrase:
-        description: "起動の合言葉。コメントに含まれていると、動く"
+        description: "起動の合言葉。コメントの先頭にあると、動く（本文の途中では、動かない）"
         type: string
         default: "@claude"
       max_turns:
@@ -51,17 +51,18 @@ on:
 jobs:
   claude:
     name: "Claude Code（@claude への応答）"
-    # コメント（Issue・PR）・PRレビューのコメント・PRレビュー本文のどれかに、合言葉があり、
-    # 投稿者が、リポジトリの関係者であるときだけ動く
+    # コメント（Issue・PR）・PRレビューのコメント・PRレビュー本文のどれかが、合言葉で**始まり**、
+    # 投稿者が、リポジトリの関係者であるときだけ動く。本文の途中の合言葉（報告・説明の引用）では、動かさない
+    # （エージェントの報告コメントが、合言葉を含んで、意図せず起動する事故を避ける。#1978）
     if: |
       (github.event_name == 'issue_comment' &&
-        contains(github.event.comment.body, inputs.trigger_phrase) &&
+        startsWith(github.event.comment.body, inputs.trigger_phrase) &&
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
       (github.event_name == 'pull_request_review_comment' &&
-        contains(github.event.comment.body, inputs.trigger_phrase) &&
+        startsWith(github.event.comment.body, inputs.trigger_phrase) &&
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
       (github.event_name == 'pull_request_review' &&
-        contains(github.event.review.body, inputs.trigger_phrase) &&
+        startsWith(github.event.review.body, inputs.trigger_phrase) &&
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}
