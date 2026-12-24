@@ -117,6 +117,7 @@
 - [`authorization-test-pattern.md`](docs/authorization-test-pattern.md): 他人のデータを読めないこと（認可の漏れ）を確かめるテストの型とレビューの観点（#1616）
 - [`repository-security-settings.md`](docs/repository-security-settings.md): GitHubリポジトリのセキュリティ設定の基準とSECURITY.mdの雛形（#1618）
 - [`test-strategy.md`](docs/test-strategy.md): テスト戦略と、CIのテストジョブの対応。構成ごとの動くジョブ・スキップされる条件（`packages`指定時の`package-test`など）。E2Eでのアニメーションの待ち方
+- [`e2e-concurrency-pattern.md`](docs/e2e-concurrency-pattern.md): 本番APIを叩くE2Eが同時に動く数を、リポジトリ全体で抑えるパターン（Lambdaの呼び出しの拒否対策）
 - [`e2e-coverage-pattern.md`](docs/e2e-coverage-pattern.md): PlaywrightのE2Eテストのカバレッジ収集パターン（`monocart-reporter`）
 - [`python-coverage-threshold-pattern.md`](docs/python-coverage-threshold-pattern.md): Pythonのカバレッジ閾値を、参照側のCIで判定する書き方（`pytest --cov-fail-under`。#1934）
 - [`symlink-shared-commonjs.md`](docs/symlink-shared-commonjs.md): symlink共有のCommonJSを、`--preserve-symlinks`環境で使うときの注意（#1297）
