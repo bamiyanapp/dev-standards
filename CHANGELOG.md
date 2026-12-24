@@ -1,3 +1,10 @@
+# [2.236.0](https://github.com/bamiyanapp/dev-standards/compare/v2.235.0...v2.236.0) (2026-12-24)
+
+
+### Features
+
+* **claude:** 自動着手は、オーナー自身が投稿し、オーナー自身がラベルを付けたイシューだけを対象にする（[#2039](https://github.com/bamiyanapp/dev-standards/issues/2039)） ([#2040](https://github.com/bamiyanapp/dev-standards/issues/2040)) ([da393b4](https://github.com/bamiyanapp/dev-standards/commit/da393b42d49f7da044c93416329cbe7da9b34267))
+
 # [2.235.0](https://github.com/bamiyanapp/dev-standards/compare/v2.234.0...v2.235.0) (2026-12-24)
 
 
