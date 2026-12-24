@@ -66,11 +66,13 @@ stateDiagram-v2
     state "要判断<br/>needs-human" as H
     [*] --> W: ラベルを付ける
     W --> A: 条件を満たす
-    W --> W: 他が作業中・上限<br/>毎時、拾い直す
+    W --> W: 依存待ち・他が作業中・上限<br/>連鎖と毎時で、拾い直す
     A --> P: Claudeが実装してPRを作る
-    A --> H: 90分以内にPRが無い
+    A --> H: PRが作られない
+    P --> H: CIが失敗したまま
     P --> [*]: CIが通り、マージされ、イシューが閉じる
     H --> W: 答えて、ラベルを付け直す
+    H --> [*]: 直す箇所が無ければ、人が閉じる
 ```
 
 </details>
@@ -78,8 +80,11 @@ stateDiagram-v2
 
 ![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?5d53ff97651caa55c2709a2f2063e32d70e589e6)
 
-- 待機のまま残るのは、他のイシューを作業中のときと、1日の上限に達したときである。毎時、重要度の高い順に、1件ずつ拾い直す
-- 要判断（`needs-human`）は、PRが作られなかったときに付く。コメントの質問に答えて、ラベルを付け直す
+- 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（100件）に達したときである
+- 待機した分は、1件が終わるたび、PRがマージされるたび、または毎時に、拾い直す。重要度の高い順に、1件ずつである
+- 要判断（`needs-human`）は、PRが作られなかったときと、PRのCIが失敗したままのときに付く
+- 質問があれば、答えて、ラベルを付け直す。[直す箇所が無かったとき](claude-auto-pickup.md#直す箇所が無かったとき)は、人が閉じる
+- workflowの変更を含むイシューは、PRがマージされても、閉じない。[パッチの適用](claude-auto-pickup-workflow-issues.md)のあとに閉じる
 
 ## 1件の流れ
 
@@ -100,7 +105,7 @@ sequenceDiagram
     participant P as PR・CI
     U->>I: ラベル ready-for-auto を付ける
     I->>A: labeledイベントで、pickupを起動
-    A->>A: 判定ジョブ（管理者・投稿者・上限などを確かめる）
+    A->>A: 判定ジョブ（管理者・投稿者・依存・上限などを確かめる）
     A->>I: auto-running に付け替え、着手のコメント
     A->>C: 作業ジョブで、準備のコマンドを動かし、起動
     C->>C: 完了条件に沿って実装する
