@@ -143,6 +143,12 @@ jobs:
           PY
           )
           fi
+          # Job Summaryは、APIから読めない。同じ内容を、注釈（annotation）とログにも出す
+          ONE="${MSG//'%'/'%25'}"
+          ONE="${ONE//$'\r'/'%0D'}"
+          ONE="${ONE//$'\n'/'%0A'}"
+          echo "::warning title=Claudeの実行が失敗した原因（pingの結果）::${ONE}"
+          echo "$MSG"
           {
             echo "## Claudeの実行に失敗しました"
             echo ""
