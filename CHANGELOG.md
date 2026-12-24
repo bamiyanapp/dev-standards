@@ -1,3 +1,10 @@
+# [2.232.0](https://github.com/bamiyanapp/dev-standards/compare/v2.231.0...v2.232.0) (2026-12-24)
+
+
+### Features
+
+* **workflows:** 待機したイシューを自動で拾い直し、上限を10件にし、設定手順をまとめる ([#2027](https://github.com/bamiyanapp/dev-standards/issues/2027)) ([bce8e6c](https://github.com/bamiyanapp/dev-standards/commit/bce8e6c9c6903364ec641e62640ecb3025df2b2c)), closes [#2007](https://github.com/bamiyanapp/dev-standards/issues/2007)
+
 # [2.231.0](https://github.com/bamiyanapp/dev-standards/compare/v2.230.1...v2.231.0) (2026-12-24)
 
 
