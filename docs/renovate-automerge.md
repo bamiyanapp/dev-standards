@@ -16,7 +16,8 @@ Claude Codeは、どのPRも承認・マージしてはならない。
 | lockfileの定期更新・パッケージの置き換え | 人が承認する | - |
 
 「人が承認する」は、Renovateがマージしないという意味である。
-`enable_auto_merge`が有効な参照側では、`merge` jobが、従来どおりの条件でマージすることがある。
+`enable_auto_merge`が有効な参照側では、`merge` jobが、[自動マージ方針](repository-security-settings.md#自動マージ方針)に従ってマージすることがある。
+逆に、`merge` jobが「人の確認が必要」とコメントしたPRを、Renovateがマージすることもある。両者の判定は、独立している。
 
 - **CIの待ち方**: Renovateが、全チェックの成功（またはskip）を確かめてからマージする。チェックが1つも無いPRは、マージしない
 - **GitHub側の自動マージは使わない**（`platformAutomerge: false`）: 必須チェックが空のリポジトリでは、CIの完了前に入るおそれがある
@@ -25,7 +26,7 @@ Claude Codeは、どのPRも承認・マージしてはならない。
 
 ## 限界
 
-- **`risk: high`のPRは、Renovateの規則では除外できない**: 規則は、パッケージ名や更新の種別で判定する。PRのラベルは、条件に使えない。判定はPRの作成後に出て、チェックも失敗にしない。このため、パッチ・マイナーでも`risk: high`のPRは、CIが成功すれば自動でマージされうる。`enable_dependency_risk_gating`は、`merge` jobだけを止める
+- **`risk: high`のPRは、Renovateの規則では除外できない**: 規則は、パッケージ名や更新の種別で判定する。PRのラベルは、条件に使えない。判定はPRの作成後に出て、チェックも失敗にしない。このため、パッチ・マイナーでも`risk: high`のPRは、CIが成功すれば自動でマージされうる。`enable_dependency_risk_gating`と自動マージ方針は、`merge` jobだけを止める
 - **コードオーナーの承認が必須のリポジトリでは、対象のファイルを変えるPRは承認待ちに残る**: dev-standardsの版上げは、workflowを変えるため、これに当たることが多い。詳細は[`repository-security-settings.md`](repository-security-settings.md)「自動マージとの関係」を参照する
 - **サブモジュールだけのPRは、版の大小が分からない**: メジャーのタグが出る前や、`uses:`の参照が無いリポジトリでは、メジャー相当の変更でも自動でマージされうる
 - **`0.x`のマイナー更新も対象になる**: 破壊的変更を含むことがある。検知は、CIのテストに頼る

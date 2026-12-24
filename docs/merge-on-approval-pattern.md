@@ -5,6 +5,7 @@
 ## 背景
 
 `reusable-ci.yml`の`merge` jobは、必須レビューの承認待ちのとき、失敗にせず、警告とPRコメントを残して終了する。
+自動マージ方針により、人の確認が必要なとき（[`repository-security-settings.md`](repository-security-settings.md)「自動マージ方針」）も、同じである。
 その後、人が承認しても、マージの処理は走らない。
 このworkflowは、承認をきっかけに動く。CI全体は、再実行しない。
 
@@ -43,6 +44,7 @@ jobs:
 | `post_merge_workflows` | マージ後に`workflow_dispatch`で起動するworkflow（カンマ区切り） | 空 |
 
 `BOT_TOKEN`は、設定を推奨する。`GITHUB_TOKEN`によるマージでは、配信workflow（CD）が起動しないためである。
+`BOT_TOKEN`を使わないときは、`post_merge_workflows`に配信のworkflowを書き、上の`permissions`に`actions: write`を足す（[詳細](post-merge-workflows-pattern.md)）。
 
 ## マージする条件
 
@@ -50,10 +52,12 @@ jobs:
 
 1. 承認の状態が「承認」で、承認が、PRの現在のコミットに対するものである
 2. PRが開いていて、下書きでなく、同じリポジトリのブランチである（フォークは、対象外）
-3. 「承認待ち」のコメント（`<!-- auto-merge-pending-review -->`）が残っている
-4. 現在のコミットで、CIの集約チェックが成功している
+3. 「承認待ち」（`<!-- auto-merge-pending-review -->`）か、「人の確認が必要」（`<!-- auto-merge-manual-review -->`）のコメントが残っている
+4. 「人の確認が必要」のPRでは、承認した人が、リポジトリへの書き込み権限を持つ。botの承認は、数えない
+5. 現在のコミットで、CIの集約チェックが成功している
 
 3により、自動マージが意図されたPRだけが、対象になる。
+4は、公開リポジトリでは、誰でも承認のレビューを送れるためである。ルールセットが無いリポジトリでも、権限の無い人の承認では、マージしない（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）。
 CIが完了していないPRや、`enable_auto_merge: false`のPRは、承認だけでは、マージされない。
 承認の後に、新しいコミットが追加された場合は、マージしない。CIの再実行後に、あらためて承認する。
 マージする時は、承認したコミットのSHAを指定する。別のコミットが割り込んだ場合は、GitHubが409を返し、マージしない。
