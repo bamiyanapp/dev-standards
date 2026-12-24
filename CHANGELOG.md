@@ -1,3 +1,10 @@
+# [2.237.0](https://github.com/bamiyanapp/dev-standards/compare/v2.236.0...v2.237.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** 自動着手のモデルを、Opusにする（入力 model を足す） ([#2053](https://github.com/bamiyanapp/dev-standards/issues/2053)) ([e2597a6](https://github.com/bamiyanapp/dev-standards/commit/e2597a696cda8061202fc5da8d886dbe2d9f8f62)), closes [#2052](https://github.com/bamiyanapp/dev-standards/issues/2052)
+
 # [2.236.0](https://github.com/bamiyanapp/dev-standards/compare/v2.235.0...v2.236.0) (2026-12-24)
 
 
