@@ -1,6 +1,6 @@
 name: Reusable CodeQL
 
-# CodeQLは他のCIジョブ（reusable-ci.ymlのfrontend-test/backend-test等）とは独立した
+# CodeQLは他のCIジョブ（reusable-ci.ymlのpackage-test等）とは独立した
 # ワークフローとして提供する。理由:
 # - CodeQLはコード変更が無い期間もクエリセット自体の更新を検知するため、schedule
 #   トリガーでの定期実行が公式に推奨されている。schedule トリガーは呼び出し元

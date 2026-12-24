@@ -21,7 +21,7 @@ function needsOf(jobName) {
 
 test("checks-gateのneedsに、テストjobとcommitlintが入っている", () => {
   const gate = needsOf("checks-gate");
-  for (const job of ["commitlint", "frontend-test", "backend-test", "package-test", "frontend-e2e-test"]) {
+  for (const job of ["commitlint", "unit-test-targets", "package-test", "frontend-e2e-test"]) {
     assert.ok(gate.includes(job), `${job}がchecks-gateのneedsにありません`);
   }
 });
@@ -34,9 +34,8 @@ test("mergeのneedsにある静的チェックは、checks-gateにも入って�
   assert.deepEqual(missing, [], `mergeのneedsにあって、checks-gateに無いjob: ${missing.join(", ")}`);
 });
 
-test("package-testは、packagesが空のとき、判定の対象から外す（matrix 0件でfailureになるため、#143）", () => {
+test("checks-gateは、package-testの失敗を、判定から外さない（対象が0件のときは、スキップになる。#2177）", () => {
   const start = yml.indexOf("\n  checks-gate:");
   const body = yml.slice(start, yml.indexOf("\n  merge:", start));
-  assert.match(body, /del\(\.\["package-test"\]\)/);
-  assert.match(body, /PACKAGES: \$\{\{ inputs\.packages \}\}/);
+  assert.doesNotMatch(body, /del\(/);
 });

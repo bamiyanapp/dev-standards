@@ -89,7 +89,7 @@ export function buildPlaywrightConfig({ defineConfig, devices, reportName, baseP
       ['monocart-reporter', {
         name: reportName,
         coverage: {
-          // frontend-testと同じパスに出力する（check-coverage-threshold複合actionの既定）
+          // package-testと同じパスに出力する（check-coverage-threshold複合actionの既定）
           outputDir: './coverage',
           reports: [['json-summary'], ['console-summary']],
           entryFilter: makeEntryFilter(basePath),
