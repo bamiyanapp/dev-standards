@@ -111,6 +111,7 @@
 - [`repository-security-settings.md`](docs/repository-security-settings.md): GitHubリポジトリのセキュリティ設定の基準とSECURITY.mdの雛形（#1618）
 - [`test-strategy.md`](docs/test-strategy.md): テスト戦略と、CIのテストジョブの対応。構成ごとの動くジョブ・スキップされる条件（`packages`指定時の`package-test`など）
 - [`e2e-coverage-pattern.md`](docs/e2e-coverage-pattern.md): PlaywrightのE2Eテストのカバレッジ収集パターン（`monocart-reporter`）
+- [`python-coverage-threshold-pattern.md`](docs/python-coverage-threshold-pattern.md): Pythonのカバレッジ閾値を、参照側のCIで判定する書き方（`pytest --cov-fail-under`。#1934）
 - [`symlink-shared-commonjs.md`](docs/symlink-shared-commonjs.md): symlink共有のCommonJSを、`--preserve-symlinks`環境で使うときの注意（#1297）
 - [`consumer-repositories.md`](docs/consumer-repositories.md): 参照側リポジトリの登録簿
 - [`code-quality-conventions.md`](docs/code-quality-conventions.md): lintルール規約（複雑度チェック・sonarjs等）
