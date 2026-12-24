@@ -12,6 +12,7 @@ const path = require("node:path");
 
 const {
   loadApps,
+  loadGroups,
   renderReadmeAppsSection,
   README_START_MARKER,
   README_END_MARKER,
@@ -28,8 +29,7 @@ function extractReadmeSection(readmeContent) {
 }
 
 test("README.mdの参照側アプリ一覧は site/apps.json から生成した内容と一致する", () => {
-  const apps = loadApps();
-  const expected = renderReadmeAppsSection(apps).trim();
+  const expected = renderReadmeAppsSection(loadGroups()).trim();
 
   const readmeContent = fs.readFileSync(path.join(repoRoot, "README.md"), "utf-8");
   const actual = extractReadmeSection(readmeContent);
@@ -39,4 +39,22 @@ test("README.mdの参照側アプリ一覧は site/apps.json から生成した�
     expected,
     "README.mdの参照側アプリ一覧がsite/apps.jsonの内容と一致しません。`npm run generate:apps`を実行してコミットしてください。"
   );
+});
+
+test("全アプリが用途のどれかに入り、取得の結果とアイコンのファイルが揃っている", () => {
+  const apps = loadApps();
+  assert.equal(loadGroups().flatMap((group) => group.apps).length, apps.length);
+
+  const siteRoot = path.join(repoRoot, "site");
+  const fetched = JSON.parse(fs.readFileSync(path.join(siteRoot, "fetched.json"), "utf-8")).apps;
+  assert.deepEqual(
+    Object.keys(fetched).sort(),
+    apps.map((app) => app.id).sort(),
+    "site/fetched.jsonがsite/apps.jsonと一致しません。`npm run fetch:apps`を実行してコミットしてください。"
+  );
+  for (const [id, record] of Object.entries(fetched)) {
+    assert.ok(["github", "readme", "manual"].includes(record.descriptionSource), id);
+    assert.equal(record.description === null, record.descriptionSource === "manual", id);
+    if (record.icon) assert.ok(fs.existsSync(path.join(siteRoot, "icons", record.icon)), id);
+  }
 });
