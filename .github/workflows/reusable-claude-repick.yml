@@ -1,0 +1,124 @@
+name: Reusable Claude Repick
+
+# issue #2007。上限（同時1件・1日の件数）で待機したイシューを、自動で拾い直す。
+# 仕組みは、待機中のイシュー（ラベル ready-for-auto が付いたまま）の1件を、BOT_TOKEN でラベルを付け直す。
+# 付け直しの「labeled」イベントが、着手の判定（reusable-claude-pickup.yml の gate）を起動する。
+# GITHUB_TOKEN で付けたラベルは、workflow を起動しない（再帰の防止）。そのため、BOT_TOKEN（PAT）が要る。
+#
+# このworkflowは、きっかけを作るだけである。上限と同時1件の最終の判定は、gate が行う。
+# 拾う条件（すべて満たすときだけ）:
+# - 作業中（auto-running）のイシューが無い
+# - 本日（日本時間）に着手した件数が、daily_limit 未満
+# - 待機中のイシューが、1件以上ある。needs-human・auto-running が付いたものは、除く
+# - 本文に「依存: #N」とあるときは、#N が閉じている
+# 拾う順は、重要度（priority: high → medium → low → なし）、次に、番号の小さい順。1回に1件だけ拾う。
+# BOT_TOKEN が無いときは、何もしない（実行の記録に、理由を残す）。
+#
+# 使い方（参照側。詳細は docs/claude-auto-pickup.md）:
+#   on:
+#     schedule: [{ cron: "17 0-12 * * *" }]
+#     workflow_dispatch:
+#   jobs:
+#     repick:
+#       permissions: { issues: read }
+#       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@vX.Y.Z
+#       secrets:
+#         BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+on:
+  workflow_call:
+    inputs:
+      label:
+        description: "着手の合図のラベル。reusable-claude-pickup.yml の label と同じ値にする"
+        type: string
+        default: "ready-for-auto"
+      daily_limit:
+        description: "1日（日本時間）に着手する件数の上限。reusable-claude-pickup.yml の daily_limit と同じ値にする"
+        type: string
+        default: "10"
+    secrets:
+      BOT_TOKEN:
+        description: "ラベルの付け直しに使うPAT（repo権限）。GITHUB_TOKENでは、workflowが起動しない"
+        required: false
+
+jobs:
+  repick:
+    name: "待機中のイシューを拾い直す"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # 付け直しが重なって、同じイシューを2回付け直さない。gate とは別のグループにする（gate の待ち行列を壊さない）
+    concurrency:
+      group: claude-repick-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      REPO: ${{ github.repository }}
+      LABEL: ${{ inputs.label }}
+      DAILY_LIMIT: ${{ inputs.daily_limit }}
+    steps:
+      - name: 待機中のイシューを、1件、付け直す
+        run: |
+          set -euo pipefail
+          skip() {
+            echo "::notice title=付け直さない::$1"
+            echo "付け直さない: $1" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+
+          [ -n "$BOT_TOKEN" ] || skip "BOT_TOKEN が登録されていません（GITHUB_TOKEN のラベルでは、workflow が起動しません）"
+
+          BUSY=$(gh api "repos/$REPO/issues?state=open&labels=auto-running&per_page=10" --jq 'length')
+          [ "$BUSY" -eq 0 ] || skip "他のイシューを作業中です（同時に動かすのは1件）"
+
+          START=$(date -u -d "$(TZ=Asia/Tokyo date +%F) 00:00:00 +0900" +%Y-%m-%dT%H:%M:%SZ)
+          # リポジトリのイベントは、新しい順に返る。最新の100件だけでは、他の操作で押し出され、件数を少なく数える。
+          # 本日の開始より古いイベントに届くまで、ページをたどる（最大10ページ）
+          count_started() {
+            local page=1 total=0 chunk
+            while [ "$page" -le 10 ]; do
+              chunk=$(gh api "repos/$REPO/issues/events?per_page=100&page=$page")
+              [ "$(jq length <<<"$chunk")" -gt 0 ] || break
+              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .created_at >= $s)] | length' <<<"$chunk")))
+              [ "$(jq -r --arg s "$START" 'last | .created_at < $s' <<<"$chunk")" = "true" ] && break
+              page=$((page + 1))
+            done
+            echo "$total"
+          }
+          USED=$(count_started)
+          [ "$USED" -lt "$DAILY_LIMIT" ] || skip "本日の上限（${DAILY_LIMIT}件）に達しています（着手済み ${USED}件）"
+
+          # 重要度の高い順、次に番号の小さい順。PR、要判断（needs-human）、作業中（auto-running）は除く
+          LIST=$(gh api -X GET "repos/$REPO/issues" -f state=open -f labels="$LABEL" -f per_page=100 --jq '
+            [ .[]
+              | select(.pull_request | not)
+              | (.labels | map(.name)) as $l
+              | select(($l | any(. == "needs-human") | not) and ($l | any(. == "auto-running") | not))
+              | { n: .number,
+                  p: (if ($l | any(. == "priority: high")) then 0
+                      elif ($l | any(. == "priority: medium")) then 1
+                      elif ($l | any(. == "priority: low")) then 2
+                      else 3 end) } ]
+            | sort_by(.p, .n) | .[].n')
+          [ -n "$LIST" ] || skip "待機中のイシューは、ありません"
+
+          # 本文の「依存: #N」の N が、開いている間は、拾わない
+          deps_ok() {
+            local body dep state
+            body=$(gh api "repos/$REPO/issues/$1" --jq '.body // ""')
+            for dep in $(grep -E '^依存:' <<<"$body" | grep -oE '#[0-9]+' | tr -d '#' || true); do
+              state=$(gh api "repos/$REPO/issues/$dep" --jq .state 2>/dev/null || echo closed)
+              [ "$state" = "open" ] && return 1
+            done
+            return 0
+          }
+          PICK=""
+          for n in $LIST; do
+            if deps_ok "$n"; then PICK="$n"; break; fi
+            echo "依存が閉じていないため、#$n は飛ばします"
+          done
+          [ -n "$PICK" ] || skip "待機中のイシューは、すべて、依存が閉じていません"
+
+          # BOT_TOKEN で外して付け直す。人が付けたのと同じ「labeled」イベントが起き、gate が起動する
+          GH_TOKEN="$BOT_TOKEN" gh api -X DELETE "repos/$REPO/issues/$PICK/labels/$LABEL" --silent
+          GH_TOKEN="$BOT_TOKEN" gh api -X POST "repos/$REPO/issues/$PICK/labels" -f "labels[]=$LABEL" --silent
+          echo "#$PICK を付け直しました（本日 ${USED}件着手済み / 上限 ${DAILY_LIMIT}件）" >> "$GITHUB_STEP_SUMMARY"

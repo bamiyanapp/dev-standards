@@ -166,5 +166,6 @@ Actionsタブで、該当のrunを開き、Job Summaryを読む。
 
 - [`reusable-workflows-reference.md`](reusable-workflows-reference.md): 再利用workflowの一覧
 - [`claude-auto-pickup.md`](claude-auto-pickup.md): ラベルを付けると、イシューへ自動で着手し、PRまで作る
+- [`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md): 導入の手順（スマホで完結）と、日々の運用・困ったときの対処
 - [`claude-workflow-philosophy.md`](claude-workflow-philosophy.md): 変更をPRにして、承認・マージを人に委ねる理由
 - [`security-checks-default-on.md`](security-checks-default-on.md): 第三者のactionを、SHAで固定する理由

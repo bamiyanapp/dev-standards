@@ -1,0 +1,19 @@
+# 上限で待機したイシューを、自動で拾い直す（#2007）。
+# 中身は、共通workflow（reusable-claude-repick.yml）である。付け直しのきっかけを作るだけで、上限の判定は、着手側が行う。
+# 日本時間の9時台〜21時台に、毎時17分に動く。1回に1件を拾うので、1件が終わると、次の1件が、続けて拾われる。
+# BOT_TOKEN が未登録のときは、何もしない。
+name: Claude Repick
+
+on:
+  schedule:
+    - cron: "17 0-12 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: read
+
+jobs:
+  repick:
+    uses: ./.github/workflows/reusable-claude-repick.yml
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

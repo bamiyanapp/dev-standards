@@ -38,9 +38,9 @@ on:
         type: string
         default: "ready-for-auto"
       daily_limit:
-        description: "1日（日本時間）に着手する件数の上限。超えた分は、待機する"
+        description: "1日（日本時間）に着手する件数の上限。超えた分は、待機する。reusable-claude-repick.yml の daily_limit と同じ値にする"
         type: string
-        default: "5"
+        default: "10"
       max_turns:
         description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）"
         type: string
@@ -130,8 +130,20 @@ jobs:
           fi
 
           START=$(date -u -d "$(TZ=Asia/Tokyo date +%F) 00:00:00 +0900" +%Y-%m-%dT%H:%M:%SZ)
-          USED=$(gh api "repos/$REPO/issues/events?per_page=100" \
-            --jq "[.[] | select(.event == \"labeled\" and .label.name == \"auto-running\" and .created_at >= \"$START\")] | length")
+          # リポジトリのイベントは、新しい順に返る。最新の100件だけでは、他の操作で押し出され、件数を少なく数える。
+          # 本日の開始より古いイベントに届くまで、ページをたどる（最大10ページ）
+          count_started() {
+            local page=1 total=0 chunk
+            while [ "$page" -le 10 ]; do
+              chunk=$(gh api "repos/$REPO/issues/events?per_page=100&page=$page")
+              [ "$(jq length <<<"$chunk")" -gt 0 ] || break
+              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .created_at >= $s)] | length' <<<"$chunk")))
+              [ "$(jq -r --arg s "$START" 'last | .created_at < $s' <<<"$chunk")" = "true" ] && break
+              page=$((page + 1))
+            done
+            echo "$total"
+          }
+          USED=$(count_started)
           if [ "$USED" -ge "$DAILY_LIMIT" ]; then
             comment "本日（日本時間）に自動で着手した件数が、上限（${DAILY_LIMIT}件）に達したため、待機します。明日以降に、ラベル \`$LABEL\` を一度外して、付け直してください。"
             deny "本日の上限（${DAILY_LIMIT}件）に達しました（着手済み ${USED}件）"

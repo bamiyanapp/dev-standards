@@ -37,6 +37,11 @@
     "requiredInputs": [],
     "requiredSecrets": []
   },
+  "reusable-claude-repick.yml": {
+    "permissions": {},
+    "requiredInputs": [],
+    "requiredSecrets": []
+  },
   "reusable-claude.yml": {
     "permissions": {},
     "requiredInputs": [],
