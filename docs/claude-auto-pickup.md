@@ -19,6 +19,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 
 完了条件が曖昧なイシューに、ラベルを付けない。未完成のまま着手すると、的外れな作業になる。書き方の型は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)にある。
 ラベルを付けたあとの実行の様子は、リポジトリのActionsタブで、`Claude Pickup`を開くと見られる。
+着手・PR作成・追加コミットの日時は、着手のコメントに残る（[`claude-timeline.md`](claude-timeline.md)。#2185のパッチの適用後）。
 
 ## 状態とラベル
 
