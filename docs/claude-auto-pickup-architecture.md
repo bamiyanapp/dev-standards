@@ -106,6 +106,7 @@ sequenceDiagram
     C->>C: 完了条件に沿って実装する
     C->>C: 実行環境の中で検査する（テスト・lint・ビルド。通るまで直す）
     A->>P: PRを作る（gh pr create。本文に Closes を書く）
+    C->>P: CIの完了まで待つ。失敗したら、直してpush（2回まで）
     A->>I: 後片付けジョブ（auto-running を外す。PRが無ければ needs-human）
     A->>A: 次の待機分を拾い直す（連鎖）
     P->>P: CIが通ると、自動でマージする

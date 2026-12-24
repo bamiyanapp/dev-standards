@@ -88,12 +88,27 @@ jobs:
 | `label` | 着手の合図のラベル | `ready-for-auto` |
 | `daily_limit` | 1日（日本時間）に着手する件数の上限 | `100` |
 | `model` | Claudeのモデル。空なら、指定しない（Opusは、Sonnetより利用枠を多く使う） | `claude-opus-5-6` |
-| `max_turns` | 1件の作業で進めるターンの上限 | `30` |
-| `timeout_minutes` | 作業のjobの時間の上限（分） | `30` |
+| `max_turns` | 1件の作業で進めるターンの上限（CIの完了を見届けて直す分を含む） | `50` |
+| `timeout_minutes` | 作業のjobの時間の上限（分。CIの完了を待つ時間を含む） | `45` |
 | `node_version` | 検査の前に用意するNode.jsのバージョン | 空（用意しない） |
 | `setup_command` | 検査の準備のコマンド。例: `npm ci` | 空（実行しない） |
 | `check_tools` | Claudeに許可する検査のコマンド（カンマ区切り） | 空（許可しない） |
 | `repick_workflow` | 着手が終わるたびに起動する、拾い直しのworkflow。空なら、起動しない | `claude-repick.yml` |
+
+## CIの完了まで見届ける
+
+PRを作って終わりにしない。同じ実行の中で、そのブランチのCIの完了まで見届け、失敗したら直す（[#2077](https://github.com/bamiyanapp/dev-standards/issues/2077)）。
+
+1. PRを作ったら、`gh run list --branch`でCIの実行を探す
+2. `gh run watch --exit-status`で、完了まで待つ。1回10分までで、終わっていなければ繰り返す
+3. 失敗したら、`gh run view --log-failed`で原因を読み、直して、同じブランチへpushする
+4. 直すのは2回までである。直らないときは、`gh pr comment`で、失敗の内容と、直せなかった理由を書いて終わる
+5. テストのスキップ・無効化で、通してはならない
+
+- 許可するのは、`gh run list`・`gh run watch`・`gh run view`・`gh pr comment`だけである。マージ・承認は、許可しない
+- 後片付けのジョブは、CIが失敗したままのPRを見つけると、`needs-human`を付けて、理由をコメントする
+- 時間とターンの既定を、増やした。`max_turns`は50、`timeout_minutes`は45である
+- マージの後のCD（配信）の失敗は、範囲外である。[#2058](https://github.com/bamiyanapp/dev-standards/issues/2058)で扱う
 
 ## 作業中の検査
 
