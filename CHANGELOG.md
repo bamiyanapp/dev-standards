@@ -1,3 +1,10 @@
+## [2.248.1](https://github.com/bamiyanapp/dev-standards/compare/v2.248.0...v2.248.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** workflows権限不足の405を警告付き正常終了にする ([#2119](https://github.com/bamiyanapp/dev-standards/issues/2119)) ([0cc549c](https://github.com/bamiyanapp/dev-standards/commit/0cc549c862627754f1260608892f55954826209f)), closes [#1876](https://github.com/bamiyanapp/dev-standards/issues/1876)
+
 # [2.248.0](https://github.com/bamiyanapp/dev-standards/compare/v2.247.0...v2.248.0) (2026-12-24)
 
 
