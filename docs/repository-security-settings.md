@@ -37,6 +37,7 @@ CLAUDE.mdは、Claudeによる承認とマージを禁じる。人間がマー�
 - 必須のチェックは、`チェックの集約`（`checks-gate`）の1つにする
 - force pushと、ブランチの削除を禁じる
 - 承認の必須人数は、リポジトリの運用に合わせる。自動マージを使う場合は、0にする
+- 最後のpush後の承認必須（Require approval of the most recent reviewable push）は、無効にする。有効だと、通常のPRも承認待ちで止まる
 
 ## AI設定ファイルの保護
 
@@ -123,6 +124,27 @@ Renovateなどのbotが作るPRは、管理者が承認できるため、問題�
 
 バイパスを入れると、管理者本人の認証情報が盗まれた場合は、この設定で防げない。
 前節の対策（パスキー・変更の検知）と組み合わせる。
+
+### 自動マージ方針
+
+自分のアカウントのPRは、CIが成功すれば自動マージする。ただし、影響の大きいPRは、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）。
+
+| 区分 | 例 | 扱い |
+| --- | --- | --- |
+| 通常 | テスト・docs・通常の機能や修正・依存のパッチやマイナー更新 | CIの成功後に自動マージ |
+| 人の確認を残す | `risk: high`ラベル、AI設定・CI/CD・依存更新の経路（上の「保護の対象」）、インフラ・IAM、CSP、DB移行、許可リストに無い作成者 | 承認または手動でマージ |
+
+判定は、`reusable-ci.yml`の`merge` jobと、複合action `merge-pr`が行う（`.github/actions/lib/autoMergePolicy.js`）。
+当たるPRは、失敗にせず、警告・Job Summary・PRコメント（`<!-- auto-merge-manual-review -->`）を残して正常終了する。
+`CODEOWNERS`とルールセットの設定が漏れていても、自動マージの側で止めるための、二重の守りである。
+
+- **作成者を絞る**: `auto_merge_allowed_authors`に、ログイン名を書く。空のときは、作成者では止めない
+- **パスを足す**: 認証・認可の実装は、場所がリポジトリごとに異なる。`auto_merge_manual_review_paths`へ、正規表現で足す
+- **`self_ref`が要る**: 空のときは、判定できないため、自動マージしない
+- **メジャーの依存更新**: 依存リスク判定で止める。`enable_dependency_risk_summary`・`_gating`・`_auto_close`を、そろえて有効にする
+- **Renovate自身のマージには効かない**: 対象は、上の2つの経路だけである（[`renovate-automerge.md`](renovate-automerge.md)）
+
+承認でマージする仕組みは、[`merge-on-approval-pattern.md`](merge-on-approval-pattern.md)を参照する。
 
 ### 自動マージとの関係
 
