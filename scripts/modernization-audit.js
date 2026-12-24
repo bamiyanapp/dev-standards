@@ -263,6 +263,18 @@ function audit(root) {
     results.push(result("Claudeの自動着手", STATUS.ACHIEVED, "claude-pickup.yml と claude-repick.yml が、共通のworkflowを呼び出している"));
   }
 
+  // 他のアプリもどうぞ（ハブページへのリンク #1977）
+  const hubUrl = /bamiyanapp\.github\.io\/dev-standards/;
+  const usesOtherApps = [path.join(root, frontendDir, "src"), path.join(root, "src")].some((dir) =>
+    listFilesRecursive(dir, { exts: [".js", ".jsx", ".ts", ".tsx"] }).some((file) => /\bOtherApps\b/.test(readIfExists(file) || ""))
+  );
+  const readmeHasHub = hubUrl.test(readIfExists(path.join(root, "README.md")) || "");
+  results.push(
+    usesOtherApps || readmeHasHub
+      ? result("他のアプリもどうぞ（ハブページへのリンク）", STATUS.ACHIEVED, usesOtherApps ? "frontend/src（または src）が OtherApps を使っている" : "README にハブページのURLがある")
+      : result("他のアプリもどうぞ（ハブページへのリンク）", STATUS.MISSING, "OtherApps の利用も、README のハブページURLも見つからない")
+  );
+
   // 機械的に判定できない観点
   for (const perspective of ["個人情報の扱い", "GitHub Actions内の秘密情報の露出防止", "ブルーグリーン（canary）デプロイ"]) {
     results.push(result(perspective, STATUS.CHECK, "ファイルだけでは判定できない。設計・運用を人が確認する"));

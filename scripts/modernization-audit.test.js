@@ -92,6 +92,17 @@ test("Claudeの自動着手: claude-pickup.yml が共通のworkflowを呼んで�
   });
 });
 
+test("他のアプリもどうぞ: OtherApps を使っていれば達成、README のURLでも達成、どちらも無ければ未達", () => {
+  const name = "他のアプリもどうぞ（ハブページへのリンク）";
+  withRepo(FULL_REPO, (root) => assert.equal(find(audit(root), name).status, STATUS.MISSING));
+  withRepo({ ...FULL_REPO, "frontend/src/Footer.jsx": 'import OtherApps from "./OtherApps.jsx";' }, (root) => {
+    assert.equal(find(audit(root), name).status, STATUS.ACHIEVED);
+  });
+  withRepo({ ...FULL_REPO, "README.md": "[他のアプリ](https://bamiyanapp.github.io/dev-standards/)" }, (root) => {
+    assert.equal(find(audit(root), name).status, STATUS.ACHIEVED);
+  });
+});
+
 test("フロントエンド単体テスト: coverage_thresholdがあってもself_ref未指定なら未達（スキップされる）", () => {
   const ci = FULL_REPO[".github/workflows/ci.yml"].replace("      self_ref: v2.0.0\n", "");
   withRepo({ ...FULL_REPO, ".github/workflows/ci.yml": ci }, (root) => {
