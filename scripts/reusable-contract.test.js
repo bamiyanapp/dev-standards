@@ -78,8 +78,16 @@ test("findAddedRequirements: 増えた権限・必須入力・必須secretを返
     "reusable-x.yml: permissions contents: write",
     "reusable-x.yml: 必須入力 b",
     "reusable-x.yml: 必須secret S",
-    "reusable-new.yml: permissions pull-requests: write",
   ]);
+});
+
+test("findAddedRequirements: baseに無い新しいworkflowは、要求が増えたとみなさない（まだ誰も呼んでいない）", () => {
+  const base = { "reusable-x.yml": { permissions: {}, requiredInputs: [], requiredSecrets: [] } };
+  const head = {
+    ...base,
+    "reusable-new.yml": { permissions: { actions: "read" }, requiredInputs: ["self_ref"], requiredSecrets: ["S"] },
+  };
+  assert.deepEqual(findAddedRequirements(base, head), []);
 });
 
 test("findAddedRequirements: 変わらなければ空", () => {
