@@ -31,6 +31,18 @@ Claude Codeは、どのPRも承認・マージしてはならない。
 - **サブモジュールだけのPRは、版の大小が分からない**: メジャーのタグが出る前や、`uses:`の参照が無いリポジトリでは、メジャー相当の変更でも自動でマージされうる
 - **`0.x`のマイナー更新も対象になる**: 破壊的変更を含むことがある。検知は、CIのテストに頼る
 
+## 新しいworkflowを足すPRは、マージの前に版を揃える
+
+dev-standardsの共通workflowを新しく入れるPR（導入PR）の、すべてに当てはまる。
+
+導入PRを開いている間に、Renovateがdev-standardsの版を上げることがある。Renovateは、mainにまだ無いファイルを更新できない。
+そのままマージすると、新しいファイルだけが古い版で残り、mainの`standards-check`が失敗する（[#2179](https://github.com/bamiyanapp/dev-standards/issues/2179)）。
+導入PRを作るClaudeは、マージを依頼する前に、次を行う。依頼の後にmainの版が上がったら、やり直す。
+
+1. 導入PRのブランチへ、mainを取り込む。取り込む前は、古い版どうしで揃って見えるため、検査しても気づけない
+2. 新しいファイルの`uses:`のタグと`self_ref:`を、既存のworkflowと同じ版にする
+3. 参照側のルートで`node dev-standards/scripts/check-dev-standards-refs.js`を実行し、成功を確かめる
+
 ## 止め方（戻し方）
 
 - **全プロダクトで止める**: `default.json`の`packageRules`で、`automerge: true`の規則を`false`にする。マージ後、各リポジトリの次のRenovateの実行から効く
