@@ -44,7 +44,7 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![構成図 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-1.png)
+![構成図 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-1.png?5d53ff97651caa55c2709a2f2063e32d70e589e6)
 
 - 利用者の作業は、ラベルを付けることと、workflowを変えるPRの承認・マージである
 - Secretsは、参照側に登録する。`CLAUDE_CODE_OAUTH_TOKEN`は着手に、`BOT_TOKEN`は拾い直しに使う
@@ -76,7 +76,7 @@ stateDiagram-v2
 </details>
 <!-- jscpd:ignore-end -->
 
-![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png)
+![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?5d53ff97651caa55c2709a2f2063e32d70e589e6)
 
 - 待機のまま残るのは、他のイシューを作業中のときと、1日の上限に達したときである。毎時、重要度の高い順に、1件ずつ拾い直す
 - 要判断（`needs-human`）は、PRが作られなかったときに付く。コメントの質問に答えて、ラベルを付け直す
@@ -111,6 +111,6 @@ sequenceDiagram
 </details>
 <!-- jscpd:ignore-end -->
 
-![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png)
+![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png?5d53ff97651caa55c2709a2f2063e32d70e589e6)
 
 着手してよい条件は、[着手してよい条件](claude-auto-pickup.md#着手してよい条件)にある。
