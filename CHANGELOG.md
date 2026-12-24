@@ -1,3 +1,10 @@
+# [2.243.0](https://github.com/bamiyanapp/dev-standards/compare/v2.242.0...v2.243.0) (2026-12-24)
+
+
+### Features
+
+* **skills:** operation-modes の協業モードに、時間とトークンの抑え方を足す ([#2096](https://github.com/bamiyanapp/dev-standards/issues/2096)) ([2410cb8](https://github.com/bamiyanapp/dev-standards/commit/2410cb845f3a41fcb35c4898d7fd8ca7b9f49590))
+
 # [2.242.0](https://github.com/bamiyanapp/dev-standards/compare/v2.241.0...v2.242.0) (2026-12-24)
 
 
