@@ -110,6 +110,31 @@ CSPなど、同じ型の「コードとYAMLの一覧の一致」にも、使え�
 - 失敗時は`statusCode: 400`・`code: "VALIDATION"`の例外を投げる。エラー文言に入力値は含めない
 - 上限値の目安は、名前100文字、メモ1000文字である
 
+#### JSONとして正しいが、オブジェクトでないボディ
+
+ボディが`null`のとき、`JSON.parse`は成功する。各ルートが`body.xxx`を読んだ時点で例外になり、500を返す。1つのプロダクトでは、10本のPOSTのうち8本が該当した。
+
+500は、管理者への通知と5xxのアラームを動かす。不正な呼び出し1件で、本物の障害と見分けがつかない通知が出る。配列・数値・文字列は、例外にならず、空のボディと同じに扱われることがある。
+
+ルートごとに守らず、ボディを読む共通の関数で400にする。直す場所は1か所で済む。
+
+```js
+const { ValidationError, requireObject } = require("./validation.js"); // symlink先
+
+function parseBody(event) {
+  if (!event.body) return {}; // ボディ無しは、空のオブジェクトとして扱う
+  let parsed;
+  try {
+    parsed = JSON.parse(event.body);
+  } catch {
+    throw new ValidationError("JSONが不正です");
+  }
+  return requireObject(parsed); // null・配列・数値・文字列は、400になる
+}
+```
+
+診断とAPIのテストでは、`null`・`[]`・`123`・`"x"`を定番の入力に加え、全ルートが400を返すことを確かめる。
+
 ## 5. 監視が実際に失敗を検知できるか
 
 `AWS/Lambda`の`Errors`メトリクスは、ハンドラが例外を外へ投げた場合にしか増えない。API用のハンドラは例外を捕捉して500や502を返す実装が一般的で、その場合`Errors`は増えない。`Errors`のアラームだけでは、利用者に見えている失敗を検知できない。
