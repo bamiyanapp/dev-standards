@@ -150,10 +150,10 @@
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
 | Camp-Stock（積み忘れゼロのキャンプへ。「使う」「積んだ」を持ち物ごとにチェック。） | 🔒 [d2mfi7ve53o8zl.cloudfront.net](https://d2mfi7ve53o8zl.cloudfront.net/) | [bamiyanapp/Camp-Stock](https://github.com/bamiyanapp/Camp-Stock) |
-| uchi-stock（うちの「あと何個？」が、ひと目でわかる在庫帳。うちストック） | [bamiyanapp.github.io/uchi-stock/](https://bamiyanapp.github.io/uchi-stock/) | [bamiyanapp/uchi-stock](https://github.com/bamiyanapp/uchi-stock) |
+| uchi-stock（うちの「あと何個」が、ひと目でわかる在庫帳。うちストック） | [bamiyanapp.github.io/uchi-stock/](https://bamiyanapp.github.io/uchi-stock/) | [bamiyanapp/uchi-stock](https://github.com/bamiyanapp/uchi-stock) |
 | opinion-map（意見の違いを、対話のきっかけに。匿名で集めて、AI で整理する。） | [dq63ds5qh9abj.cloudfront.net](https://dq63ds5qh9abj.cloudfront.net/) | [uchi-stock/opinion-map](https://github.com/uchi-stock/opinion-map) |
 | suku2park（すくすくぱーくのサイト） | [bamiyanapp.github.io/suku2park/](https://bamiyanapp.github.io/suku2park/) | [bamiyanapp/suku2park](https://github.com/bamiyanapp/suku2park) |
-| Mass_Controller_frontend（いま混んでる？をひと目で。混雑状況と、人数の予測。） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
+| Mass_Controller_frontend（いまの混み具合を、ひと目で。混雑状況と、人数の予測。） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
 
 ### ゲーム・遊び
 
