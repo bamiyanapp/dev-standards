@@ -150,6 +150,16 @@ jobs:
           PY
           )
           fi
+          # トークンの形だけを確かめる（長さ・空白と改行の数・固定の接頭辞）。トークンの本体は、出さない。
+          # 「Invalid bearer token」の主な原因は、コピー時の崩れ（折り返しの改行・空白・欠け）である。
+          # 接頭辞は、sk-ant-oat01- のような固定の部分だけを出す。形が違うときは、先頭を伏せる
+          TOKEN="${CLAUDE_CODE_OAUTH_TOKEN-}"
+          if [ -n "$TOKEN" ]; then
+            TLEN=${#TOKEN}
+            TWS=$(printf '%s' "$TOKEN" | tr -cd '[:space:]' | wc -c)
+            if [[ "$TOKEN" =~ ^(sk-ant-oat[0-9]+-) ]]; then TPRE="${BASH_REMATCH[1]}"; else TPRE="想定外の形式（先頭は伏せる）"; fi
+            MSG="${MSG}"$'\n'"[tokenの形] 長さ ${TLEN}文字 / 空白・改行 ${TWS}個 / 先頭 ${TPRE}"
+          fi
           # Job Summaryは、APIから読めない。同じ内容を、注釈（annotation）とログにも出す
           ONE="${MSG//'%'/'%25'}"
           ONE="${ONE//$'\r'/'%0D'}"
