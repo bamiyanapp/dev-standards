@@ -106,6 +106,7 @@ functions:
 - `deploy-serverless`を使わず、`cd.yml`で`npx serverless deploy`を直接呼ぶ場合は、`verify-lambda-package.js`を自分で呼ぶ。**呼び出し順は、`npx serverless package`、`verify-lambda-package.js`、`npx serverless deploy`である**。zip（`.serverless/<サービス名>.zip`）は、`serverless package`が作る。zipが無いと、スクリプトは、先に`serverless package`を実行するよう案内して、終了コード2で終わる（[#1573](https://github.com/bamiyanapp/dev-standards/issues/1573)）
 - CDの失敗を通知する。CDの最後に、`if: failure()`のjobで`notify-cd-failure`複合actionを呼ぶ。固定タイトルのissueへコメント（無ければ起票）し、LINEのトークンがあればLINEにも送る。スマートフォンのGitHubアプリへ通知が届く
 - デプロイ後に、実際のAPIへ疎通確認する。`deploy-serverless`の`smoke-test-url`で、GETして200以外なら失敗させる。E2EがAPIをモックしている構成では、デプロイされたバックエンドの異常を、これ以外に検知できない
+- 定期の健康チェックの項目に、テスト用フラグの外し忘れを含める。開催中にオンなら、Issueで知らせる（[`ops-test-flag-pattern.md`](ops-test-flag-pattern.md)）
 
 ## Lambdaのエラーを検知するアラーム
 
@@ -154,7 +155,6 @@ module.exports = (serverless) =>
 ## 通知先
 
 - 日本語で、原因・影響・対応に分けて通知したい場合は、[`ops-alert-guide-pattern.md`](ops-alert-guide-pattern.md)を使う
-
 - LINE公式アカウントを用意できるまでの暫定として、SNSのEmail購読を使える。**確認メールのリンクを開くまで、購読は有効にならない**。デプロイが成功しても、通知が届くことは意味しない
 - 本番の通知先は、運用監視専用のLINE Botである（次の節）
 

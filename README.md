@@ -96,6 +96,7 @@
 - [`traffic-source-measurement-pattern.md`](docs/traffic-source-measurement-pattern.md): 個人と結びつけず集計だけで見る、流入経路計測パターン
 - [`error-message-catalog-pattern.md`](docs/error-message-catalog-pattern.md): エラーメッセージ一覧の文書パターン。出どころごとの表（ステータス・文言・原因・対応）と、文言の書き方・更新の手順
 - [`ops-monitoring-pattern.md`](docs/ops-monitoring-pattern.md): 運用監視（サイレント障害検知）パターン。CloudWatch Alarm→SNS→運用監視専用LINE Bot（`shared/lambda/opsAlertNotifier.js`）。アプリ側で捕まえたエラーの管理者通知（`shared/lambda/adminAlertNotifier.js`）
+- [`ops-test-flag-pattern.md`](docs/ops-test-flag-pattern.md): 本番でのテスト用フラグの外し忘れを検知するパターン。既定オフ・常時の表示・健康チェックとIssue通知・オンとオフ両方のE2E・切り替え手順
 - [`client-error-reporting-pattern.md`](docs/client-error-reporting-pattern.md)がある。フロントエンドError Boundary＋サーバーサイドロギング構成である。`shared/ui/ErrorBoundary.jsx`・`shared/lambda/clientErrorReporting.js`を使う
 - [`blue-green-stage-pattern.md`](docs/blue-green-stage-pattern.md): S3+CloudFrontによるブルーグリーン（stable/canary）デプロイパターンである。CloudFront Functions重み付けルーティング・カナリア直列化・自動昇格を使う。DynamoDBスキーマ互換性も組み合わせる
 - [`blue-green-workflow-templates.md`](docs/blue-green-workflow-templates.md): `blue-green-stage-pattern.md`の運用workflow用テンプレート集である。自動昇格・状態可視化・ロールバック・実機検証・手動per-stageデプロイのコピー＆調整に使う
