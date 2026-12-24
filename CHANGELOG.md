@@ -1,3 +1,10 @@
+# [2.240.0](https://github.com/bamiyanapp/dev-standards/compare/v2.239.0...v2.240.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** 参照側のworkflowが、YAMLとして読めるかを確かめるjobを足す ([#2090](https://github.com/bamiyanapp/dev-standards/issues/2090)) ([f62b2de](https://github.com/bamiyanapp/dev-standards/commit/f62b2dea86df8d19fd5c0439e0d7a0ba4040d237)), closes [toio-Racing-Lab#46](https://github.com/toio-Racing-Lab/issues/46) [#1930](https://github.com/bamiyanapp/dev-standards/issues/1930)
+
 # [2.239.0](https://github.com/bamiyanapp/dev-standards/compare/v2.238.1...v2.239.0) (2026-12-24)
 
 
