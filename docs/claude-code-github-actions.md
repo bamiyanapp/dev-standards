@@ -140,6 +140,13 @@ Job Summaryに「認証情報がありません」と出るときは、secretが
 
 直したあとは、Actionsタブで、該当のrunを開き、Re-run all jobsを押す。コメントを書き直さなくてよい。
 
+## 認証は見えているのに、失敗するとき
+
+actionは、セキュリティのため、エラーの文面を隠す。進捗コメントには「Claude encountered an error after 2s」としか出ない。
+このため、失敗したときだけ、同じ認証で最小の依頼（ping）を試し、エラーの先頭400文字を、Job Summaryに出す。
+Actionsタブで、該当のrunを開き、Job Summaryを読む。
+原因の例は、トークンの期限切れ・取り違え、サブスクリプションの利用上限、プランがClaude Codeの対象外、である。
+
 ## 関連
 
 - [`reusable-workflows-reference.md`](reusable-workflows-reference.md): 再利用workflowの一覧
