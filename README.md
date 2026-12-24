@@ -43,6 +43,7 @@
 - [`claude-auto-pickup.md`](docs/claude-auto-pickup.md): ラベル`ready-for-auto`を付けると、Claude Codeが自動で着手し、PRまで作る仕組みと、状態ラベル・上限・待機分の拾い直し
 - [`claude-auto-pickup-setup.md`](docs/claude-auto-pickup-setup.md): 自動着手と`@claude`応答を、参照側へ入れる手順（スマホで完結）と、日々の運用・困ったときの対処
 - [`claude-auto-pickup-architecture.md`](docs/claude-auto-pickup-architecture.md): イシュー自動消化の構成・ラベルの状態遷移・1件の着手の流れを、mermaid図で示す（構成図・状態遷移図・シーケンス図）
+- [`claude-auto-pickup-workflow-issues.md`](docs/claude-auto-pickup-workflow-issues.md): workflowの変更を含むイシューを、自動着手へ渡すときの分担。差分をパッチで残し、あとから適用する流れと、順番の付け方
 - [`auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md): 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる仕組み。高以上の新しい指摘が残る間は、マージしない（#1961）
 - [`merge-on-approval-pattern.md`](docs/merge-on-approval-pattern.md): 承認（コードオーナーのレビュー）をきっかけに、CIが通ったPRを自動でマージする再利用workflowの使い方
 - [`post-merge-workflows-pattern.md`](docs/post-merge-workflows-pattern.md): 自動マージの後に、配信などのworkflowを起動する設定。`BOT_TOKEN`が無いときに必要な権限（#1748）
