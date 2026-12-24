@@ -89,6 +89,7 @@ jobs:
 | `trigger_phrase` | 起動の合言葉 | `@claude` |
 | `max_turns` | 1回の起動で進めるターンの上限 | `30` |
 | `timeout_minutes` | jobの時間の上限（分） | `30` |
+| `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする | `true` |
 
 ## 権限とセキュリティ
 
