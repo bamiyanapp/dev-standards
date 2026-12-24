@@ -4,7 +4,7 @@
 
 ## 参照側リポジトリでの導入
 
-参照側リポジトリでは本リポジトリを git submodule として取り込む。取り込んだら、`BOT_TOKEN`が使えるかも確かめる。無いと動かない機能の一覧と確かめ方は、[`bot-token-setup.md`](bot-token-setup.md)を参照する。
+参照側リポジトリでは本リポジトリを git submodule として取り込む。取り込んだら、`BOT_TOKEN`が使えるかも確かめる。無いと動かない機能の一覧と確かめ方は、[`bot-token-setup.md`](bot-token-setup.md)を参照する。**別のOrganizationから呼び出すときは、`secrets: inherit`では渡らない。`secrets:`で、名前を指定して渡す**（[書き方](bot-token-setup.md#別のorganizationから呼び出すとき)）。
 
 ```
 git submodule add -b main https://github.com/bamiyanapp/dev-standards.git dev-standards

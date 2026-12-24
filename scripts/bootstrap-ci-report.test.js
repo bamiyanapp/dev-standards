@@ -72,6 +72,21 @@ test("BOT_TOKENが空のときは、修復が無くても、警告を出す", ()
   assert.equal(summary, "");
 });
 
+test("呼び出し側が別のOrganizationのときは、secrets: inheritでは渡らないことを、原因の候補として警告に書く", () => {
+  const { stdout } = bootstrap(linked, { HAS_BOT_TOKEN: "false", GITHUB_REPOSITORY_OWNER: "other-org" });
+  const warnings = stdout.split("\n").filter((line) => line.startsWith("::warning::"));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], TOKEN_WARNING);
+  assert.match(warnings[0], /原因の候補.*other-org.*secrets: inherit/);
+  assert.ok(warnings[0].includes("BOT_TOKEN: ${{ secrets.BOT_TOKEN }}"));
+});
+
+test("呼び出し側が同じOrganizationのときは、secrets: inheritを、原因の候補に挙げない", () => {
+  const { stdout } = bootstrap(linked, { HAS_BOT_TOKEN: "false", GITHUB_REPOSITORY_OWNER: "bamiyanapp" });
+  assert.match(stdout, TOKEN_WARNING);
+  assert.doesNotMatch(stdout, /inherit/);
+});
+
 test("BOT_TOKENがあるときと、CIの外（変数が無い）では、警告を出さない", () => {
   for (const env of [{ HAS_BOT_TOKEN: "true" }, {}]) {
     assert.doesNotMatch(bootstrap(linked, env).stdout, /::warning::|::error::/);
