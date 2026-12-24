@@ -35,6 +35,23 @@ function isRequiredReviewPending(error) {
   return error.status === 405 && /review|code ?owner|approv/i.test(error.message ?? "");
 }
 
+// workflowファイルを変更するPRは、workflows権限の無いトークンではマージできず、405になる
+// （uchi-stock/machiasobi#465、issue #1876）。CIは通っており、人が手動でマージするしか
+// ないため、失敗にせず、警告とJob Summaryを出して成功で終える。必須レビューの承認待ちと
+// 併記されることがある。承認だけでは解消しないため、承認待ちより先に判定する
+function isWorkflowPermissionMissing(error) {
+  return error.status === 405 && /without `workflows` permission|refusing to allow a GitHub App to create or update workflow/i.test(error.message ?? "");
+}
+
+function reportWorkflowPermissionMissing(pullNumber, error) {
+  const note = `PR #${pullNumber} はCIを通過していますが、workflowファイルの変更を含むため、自動マージ用トークン（workflows権限なし）ではマージできませんでした。手動でマージしてください。`;
+  console.log(`::warning::${note}`);
+  console.log(`(詳細: ${error.message})`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n> ⚠ ${note}\n`);
+  }
+}
+
 function reportPendingReview(pullNumber, error) {
   const note = `PR #${pullNumber} はCIを通過していますが、コードオーナー等の必須レビューの承認待ちのため、自動マージしませんでした。承認後に手動でマージしてください。`;
   console.log(`::warning::${note}`);
@@ -82,6 +99,10 @@ async function mergePrWithRetry({
         console.log(
           `PR #${pullNumber}'s head no longer matches the tested commit (${expectedHeadSha}). Skipping merge: ${error.message}`,
         );
+        return null;
+      }
+      if (isWorkflowPermissionMissing(error)) {
+        reportWorkflowPermissionMissing(pullNumber, error);
         return null;
       }
       if (isRequiredReviewPending(error)) {

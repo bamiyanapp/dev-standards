@@ -28,7 +28,7 @@ on:
         type: boolean
         default: true
       post_merge_workflows:
-        description: "自動マージ後にworkflow_dispatchで起動するworkflowファイル名（カンマ区切り、省略可）。GITHUB_TOKENによるマージではon: pushが起動しないため、配信workflowを明示的に呼ぶ（issue #1748・#1698）。"
+        description: "自動マージ後にworkflow_dispatchで起動するworkflowファイル名（カンマ区切り、省略可）。GITHUB_TOKENによるマージではon: pushが起動しないため、配信workflowを明示的に呼ぶ（issue #1748・#1698）。BOT_TOKENが無いときは、呼び出し側の権限にactions: writeが要る（無いときは、警告だけを出す）。"
         type: string
         default: ""
       enable_standards_check:
@@ -1989,6 +1989,11 @@ jobs:
       - name: Renovateの共有プリセットの継承を警告する
         continue-on-error: true
         run: node dev-standards/scripts/check-renovate-preset.js
+      # issue #1958。DynamoDBのキー接頭辞が、保持期間の一覧（docs/retention.json）にあるかを確認する。
+      # 一覧を置いた参照側だけで動き、一覧に無い接頭辞は失敗にする（docs/dynamodb-key-retention-check.md）
+      - name: DynamoDBのキー接頭辞が保持期間の一覧にあるか確認する
+        if: steps.drift.outputs.changed == 'false' && hashFiles('docs/retention.json') != ''
+        run: node dev-standards/scripts/check-key-retention.js
       # 自動修復されたファイルがある場合、BOT_TOKEN未設定なら push してもCIが
       # 再実行されず修復が宙に浮くだけになるため、pushを試みずreport-onlyの
       # 失敗として扱う（人間・Renovateの再実行に委ねる）。BOT_TOKENが設定されて
@@ -4942,9 +4947,9 @@ jobs:
       needs.checks-gate.result == 'success' &&
       (!inputs.enable_dependency_risk_gating || needs.dependency-risk-summary.outputs.risk_level != 'high' || (needs.dependency-risk-summary.outputs.vulnerability_only_high == 'true' && needs.dependency-risk-summary.outputs.stale_risk_level == 'high'))
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
+    # permissionsは、宣言しない（呼び出し側の権限を引き継ぐ。contents: write・pull-requests: writeが要る）。
+    # 宣言すると、呼び出し側がactions: writeを渡しても届かず、GITHUB_TOKENでは、post_merge_workflowsを
+    # 起動できない（issue #1748）。宣言へactions: writeを足すと、渡していない参照側が、startup_failureになる（#1334）
     # 複数PRのマージが競合しないよう、リポジトリ全体で1件ずつ直列に処理する。
     # cancel-in-progress: false でキャンセルではなく順番待ちにする。
     concurrency:
@@ -5048,6 +5053,7 @@ jobs:
         # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#1775）
         env:
           INPUTS_POST_MERGE_WORKFLOWS: ${{ inputs.post_merge_workflows }}
+          TOKEN_KIND: ${{ secrets.BOT_TOKEN != '' && 'BOT_TOKEN' || 'GITHUB_TOKEN' }}
         with:
           # base_branchへのpushでCDワークフローがトリガーされる必要があるため、
           # ここはBOT_TOKEN（未設定時はGITHUB_TOKEN）を使う
@@ -5076,7 +5082,7 @@ jobs:
               return;
             }
 
-            console.log(`Attempting to merge PR #${prNumber}`);
+            console.log(`Attempting to merge PR #${prNumber}（トークン: ${process.env.TOKEN_KIND}）`);
             let mergeSha = "";
             // pushで作成したコミット直後はGitHub側のmergeable判定が
             // 追いついていないことがあるため、短い間隔でリトライする
@@ -5136,7 +5142,11 @@ jobs:
               }
             }
 
+            // .github/actions/lib/postMergeWorkflows.js と同じ処理。変更するときは両方に入れる（issue #1748）
             const postMergeWorkflows = (process.env.INPUTS_POST_MERGE_WORKFLOWS || "").split(",").map((name) => name.trim()).filter(Boolean);
+            if (postMergeWorkflows.length === 0 && process.env.TOKEN_KIND === "GITHUB_TOKEN") {
+              core.warning("GITHUB_TOKENでマージしたため、on: pushのworkflow（配信・リリース等）は起動しません。起動するには、BOT_TOKENを渡すか、マージ後に起動するworkflow（post_merge_workflows）を指定してください（dev-standards#1748）");
+            }
             for (const workflowId of postMergeWorkflows) {
               try {
                 await github.rest.actions.createWorkflowDispatch({
@@ -5147,7 +5157,8 @@ jobs:
                 });
                 console.log(`Dispatched post-merge workflow: ${workflowId}`);
               } catch (error) {
-                core.warning(`マージ後workflow ${workflowId} を起動できませんでした: ${error.message}`);
+                const hint = error.status === 403 ? "。トークンに actions: write の権限が要ります（GITHUB_TOKENのときは、呼び出し側のjobのpermissionsに足す）" : "";
+                core.warning(`マージ後workflow ${workflowId} を起動できませんでした: ${error.message}${hint}`);
               }
             }
 

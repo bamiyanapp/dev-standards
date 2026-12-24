@@ -25,7 +25,8 @@ name: Reusable Merge On Approval
 #       secrets: { BOT_TOKEN: "${{ secrets.BOT_TOKEN }}" }
 #
 # このworkflowは`permissions`を宣言しない（呼び出し側の権限を引き継ぐ）。
-# 呼び出し側のjobに、`contents: write`・`pull-requests: write`・`checks: read`を与えること
+# 呼び出し側のjobに、`contents: write`・`pull-requests: write`・`checks: read`を与えること。
+# BOT_TOKENを使わずにpost_merge_workflowsを指定するときは、`actions: write`も与えること（#1748）
 on:
   workflow_call:
     inputs:
@@ -74,6 +75,7 @@ jobs:
         env:
           INPUTS_GATE_CHECK_PATTERN: ${{ inputs.gate_check_pattern }}
           INPUTS_POST_MERGE_WORKFLOWS: ${{ inputs.post_merge_workflows }}
+          TOKEN_KIND: ${{ secrets.BOT_TOKEN != '' && 'BOT_TOKEN' || 'GITHUB_TOKEN' }}
         with:
           github-token: ${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
@@ -84,6 +86,7 @@ jobs:
               core,
               gatePattern: process.env.INPUTS_GATE_CHECK_PATTERN,
               postMergeWorkflows: (process.env.INPUTS_POST_MERGE_WORKFLOWS || "").split(",").map((name) => name.trim()).filter(Boolean),
+              tokenKind: process.env.TOKEN_KIND,
             });
             const line = result.merged
               ? `✅ 承認を受けて、PR #${context.payload.pull_request.number} を自動でマージしました。`

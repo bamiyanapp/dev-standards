@@ -48,7 +48,7 @@ on:
       max_turns:
         description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）。PRのCIの完了を見届けて、失敗を直す分を含む"
         type: string
-        default: "50"
+        default: "100"
       timeout_minutes:
         description: "Claudeの作業のjobの時間の上限（分）。PRのCIの完了を待つ時間を含む"
         type: number
@@ -69,6 +69,10 @@ on:
         description: "着手が終わるたびに起動する、拾い直しのworkflowのファイル名。空なら、起動しない。呼び出し側の権限に actions: write が要る（無いときは、警告を出して、続ける）"
         type: string
         default: "claude-repick.yml"
+      submodules:
+        description: "チェックアウトで、サブモジュールも取得するか。サブモジュールが無いリポジトリでは、何も起きない。非公開のサブモジュールがあり、取得に失敗するときは、false にする"
+        type: boolean
+        default: true
     secrets:
       ANTHROPIC_API_KEY:
         description: "Anthropic APIキー。CLAUDE_CODE_OAUTH_TOKENとどちらか1つ"
@@ -182,11 +186,15 @@ jobs:
     if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}
+    outputs:
+      over_turns: ${{ steps.judge.outputs.over_turns }}
     steps:
       - name: チェックアウト
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          # dev-standardsをサブモジュールで持つ参照側で、共通のCLAUDE.mdとスキルを、Claudeが読めるようにする（#2093）
+          submodules: ${{ inputs.submodules }}
 
       - name: Node.jsを用意する
         if: inputs.node_version != ''
@@ -201,6 +209,9 @@ jobs:
         run: bash -ceu "$SETUP_COMMAND"
 
       - name: Claude Codeを実行
+        id: claude
+        # 成否は、次の工程で判定する（ターンの超過だけなら、失敗にしない。#2135）
+        continue-on-error: true
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -214,6 +225,28 @@ jobs:
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
             --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら、終わりにせず、そのブランチのCIの完了まで見届ける。gh run list --branch で実行を探し、gh run watch --exit-status で待つ（1回10分まで。終わっていなければ繰り返す）。失敗したら、gh run view --log-failed で原因を読み、直して、同じブランチへ push する。直すのは2回まで。2回直しても失敗するときは、gh pr comment で、失敗の内容と、直せなかった理由を書いて終わる。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
 
+      - name: 作業の結果を判定する（ターンの超過は、注意にとどめる）
+        id: judge
+        env:
+          OUTCOME: ${{ steps.claude.outcome }}
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+          MAX_TURNS: ${{ inputs.max_turns }}
+        run: |
+          set -euo pipefail
+          [ "$OUTCOME" != "success" ] || exit 0
+          # 超過は、2通りある。作業を終えたあとの検査での超過（success）と、途中での打ち切り（error_max_turns）
+          OVER=$(jq -r --argjson max "$MAX_TURNS" '
+            [.[] | select(.type == "result")] | last // {}
+            | select((.subtype == "success" and (.is_error | not) and .num_turns > $max) or .subtype == "error_max_turns")
+            | .num_turns | numbers' "${EXECUTION_FILE:-$RUNNER_TEMP/claude-execution-output.json}" || true)
+          if [ -z "$OVER" ]; then
+            echo "::error title=Claudeの作業が失敗しました::ターンの超過ではありません。「Claude Codeを実行」の記録を確認してください"
+            exit 1
+          fi
+          echo "over_turns=$OVER" >> "$GITHUB_OUTPUT"
+          echo "::warning title=ターンの上限を超えました::${OVER}ターン（上限 ${MAX_TURNS}）。失敗にはせず、PRの有無を、後片付けで確認します"
+          echo "ターンの上限を超えました（${OVER}ターン / 上限 ${MAX_TURNS}）。失敗にはしません" >> "$GITHUB_STEP_SUMMARY"
+
   finish:
     name: "後片付け"
     needs: [gate, claude]
@@ -226,12 +259,16 @@ jobs:
       REPO: ${{ github.repository }}
       NUMBER: ${{ needs.gate.outputs.number }}
       RESULT: ${{ needs.claude.result }}
+      # ターンの上限を超えたときだけ、実際のターン数が入る（#2135）
+      OVER_TURNS: ${{ needs.claude.outputs.over_turns }}
+      MAX_TURNS: ${{ inputs.max_turns }}
     steps:
       - name: 作業中の印を外し、PRが無ければ要判断にする
         run: |
           set -euo pipefail
           RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
           gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/auto-running" --silent || true
+          if [ -n "$OVER_TURNS" ]; then RESULT="ターンの上限を超過（${OVER_TURNS}ターン / 上限 ${MAX_TURNS}）"; fi
           SINCE=$(date -u -d '-90 minutes' +%Y-%m-%dT%H:%M:%SZ)
           PRS=$(gh api "repos/$REPO/pulls?state=all&per_page=50&sort=created&direction=desc" \
             --jq "[.[] | select((.head.ref | startswith(\"claude/issue-${NUMBER}-\")) and .created_at >= \"$SINCE\")] | length")
@@ -247,6 +284,10 @@ jobs:
                   -f body="PRは作られましたが、CIが失敗したままです（失敗した実行: ${RED}件）。自動の修正で直らなかったか、時間・ターンが尽きました。PRの画面で、失敗の内容を確認してください。実行: $RUN_URL"
                 echo "CIが失敗したままのため、needs-human を付けました（失敗 ${RED}件）" >> "$GITHUB_STEP_SUMMARY"
               fi
+            fi
+            if [ -n "$OVER_TURNS" ]; then
+              gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
+                -f body="ターンの上限を超えましたが、PRは作られています（${OVER_TURNS}ターン / 上限 ${MAX_TURNS}）。Claudeのコメントの「encountered an error」は、上限の超過による表示です。PRの画面で、内容とCIの結果を確認してください。実行: $RUN_URL"
             fi
             exit 0
           fi
