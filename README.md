@@ -86,6 +86,7 @@
 - [`ops-alert-guide-pattern.md`](docs/ops-alert-guide-pattern.md): 運用アラームの日本語通知パターン。原因・影響・対応に分けた通知と、AWSの英語の理由の日本語化（`shared/lambda/opsAlertNotifier.js`）
 - [`line-login-liff-pattern.md`](docs/line-login-liff-pattern.md): LINEログイン（LIFF）によるスタッフ・参加者認証パターン
 - [`line-rich-menu-pattern.md`](docs/line-rich-menu-pattern.md): LINEリッチメニューの冪等な登録パターン（`shared/lambda/lineRichMenu.js`）
+- [`line-push-budget-pattern.md`](docs/line-push-budget-pattern.md): LINEプッシュ配信の通数設計パターン。棚卸し・上限・最悪値の式・通数に入らない代替・管理者通知の間引き
 - [`staff-setup-window-pattern.md`](docs/staff-setup-window-pattern.md): 初期管理者の登録口を短時間だけ開く、時間制限付きスタッフ登録ウィンドウ
 - [`traffic-source-measurement-pattern.md`](docs/traffic-source-measurement-pattern.md): 個人と結びつけず集計だけで見る、流入経路計測パターン
 - [`error-message-catalog-pattern.md`](docs/error-message-catalog-pattern.md): エラーメッセージ一覧の文書パターン。出どころごとの表（ステータス・文言・原因・対応）と、文言の書き方・更新の手順
