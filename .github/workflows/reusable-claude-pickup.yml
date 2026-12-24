@@ -25,7 +25,7 @@ name: Reusable Claude Pickup
 #     issues: { types: [labeled] }
 #   jobs:
 #     pickup:
-#       permissions: { contents: write, pull-requests: write, issues: write, id-token: write, actions: read }
+#       permissions: { contents: write, pull-requests: write, issues: write, id-token: write, actions: write }
 #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@vX.Y.Z
 #       secrets:
 #         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -65,6 +65,10 @@ on:
         description: "Claudeに許可する検査のコマンド（カンマ区切り。例: Bash(npx --no-install textlint:*),Bash(node --test:*)）。二重引用符は使わない"
         type: string
         default: ""
+      repick_workflow:
+        description: "着手が終わるたびに起動する、拾い直しのworkflowのファイル名。空なら、起動しない。呼び出し側の権限に actions: write が要る（無いときは、警告を出して、続ける）"
+        type: string
+        default: "claude-repick.yml"
     secrets:
       ANTHROPIC_API_KEY:
         description: "Anthropic APIキー。CLAUDE_CODE_OAUTH_TOKENとどちらか1つ"
@@ -228,3 +232,18 @@ jobs:
           gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
             -f body="自動の作業で、PRが作られませんでした（作業の結果: $RESULT）。質問が書かれていれば、答えてください。そうでなければ、実行の記録を確認してください: $RUN_URL"
           echo "PRが作られませんでした。needs-human を付けました。結果: $RESULT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 次の待機中のイシューを拾い直す（連鎖）
+        # 上の工程が失敗しても、次へ進む。定期実行は、遅れる・抜けることがあるため、これを主にする（#2065）
+        if: always() && inputs.repick_workflow != ''
+        env:
+          REPICK_WORKFLOW: ${{ inputs.repick_workflow }}
+        run: |
+          set -uo pipefail
+          BRANCH=$(gh api "repos/$REPO" --jq .default_branch)
+          if gh api -X POST "repos/$REPO/actions/workflows/$REPICK_WORKFLOW/dispatches" -f "ref=$BRANCH" --silent 2>/dev/null; then
+            echo "拾い直し（$REPICK_WORKFLOW）を起動しました。待機中のイシューがあれば、次に着手されます" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::拾い直し（$REPICK_WORKFLOW）を起動できませんでした。workflowが無いか、呼び出し側に actions: write の権限が無い可能性があります。定期実行か、手動の起動に任せます"
+            echo "拾い直しを起動できませんでした（workflowが無い、または actions: write が無い）" >> "$GITHUB_STEP_SUMMARY"
+          fi

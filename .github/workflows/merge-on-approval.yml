@@ -19,5 +19,7 @@ jobs:
     uses: ./.github/workflows/reusable-merge-on-approval.yml
     with:
       self_ref: ${{ github.sha }}
+      # issue #2065: 承認でマージした後に、待機中のイシューの拾い直しを起動する（連鎖）
+      post_merge_workflows: "claude-repick.yml"
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
