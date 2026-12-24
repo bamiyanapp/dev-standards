@@ -1,3 +1,10 @@
+# [2.228.0](https://github.com/bamiyanapp/dev-standards/compare/v2.227.2...v2.228.0) (2026-12-24)
+
+
+### Features
+
+* **workflows:** 失敗の診断に、トークンの形の確認を足す ([#1996](https://github.com/bamiyanapp/dev-standards/issues/1996)) ([620d738](https://github.com/bamiyanapp/dev-standards/commit/620d738cc40b6337d0ff79d444c75797224b4087)), closes [#1978](https://github.com/bamiyanapp/dev-standards/issues/1978)
+
 ## [2.227.2](https://github.com/bamiyanapp/dev-standards/compare/v2.227.1...v2.227.2) (2026-12-24)
 
 
