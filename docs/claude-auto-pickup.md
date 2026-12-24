@@ -198,6 +198,18 @@ jobs:
 
 入力`label`・`daily_limit`は、着手側と同じ値にする。導入の手順は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md)を参照する。
 
+## 止まり方の確認の記録
+
+次の2つの止まり方は、2026-12-24の実際の実行で確かめた（[#2026](https://github.com/bamiyanapp/dev-standards/issues/2026)）。
+
+| 場面 | 確かめた動き | 実行の記録 |
+| --- | --- | --- |
+| PRが作られなかった | `auto-running`が外れ、`needs-human`と理由のコメントが付いた | [#1973](https://github.com/bamiyanapp/dev-standards/actions/runs/51535937460)・[#1724](https://github.com/bamiyanapp/dev-standards/actions/runs/51536296111) |
+| 1日の上限に達した | 理由のコメントが付き、Claudeの作業のjobは動かなかった | [#1927](https://github.com/bamiyanapp/dev-standards/actions/runs/51501433527)・[#1957](https://github.com/bamiyanapp/dev-standards/actions/runs/51501471804)・[#1948](https://github.com/bamiyanapp/dev-standards/actions/runs/51501512353) |
+
+- 上限の確認は、既定が5件だったときの記録である。今の既定の100件に達した記録は、まだ無い
+- その後、件数の数え方を直した（[#2027](https://github.com/bamiyanapp/dev-standards/pull/2027)）。上限と比べて止める処理は、同じである
+
 ## 制限
 
 - 待機した分の拾い直しは、`BOT_TOKEN`があるリポジトリだけで動く。無いときは、手で付け直す
