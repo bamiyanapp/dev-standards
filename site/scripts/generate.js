@@ -224,19 +224,20 @@ function renderCard(app) {
   return `
       <li class="app-card" data-category="${escapeHtml(app.category)}" data-tech="${escapeHtml(techIds)}">
         <div class="app-head">
-          <a class="app-icon-link" href="${escapeHtml(app.url)}" aria-label="${escapeHtml(app.name)}を開く">${renderIcon(app)}</a>
+          ${renderIcon(app)}
           <div class="app-text">
             <span class="app-category">${escapeHtml(app.categoryName)}</span>
-            <h2 class="app-name"><a class="app-name-link" href="${escapeHtml(app.url)}">${lock}${escapeHtml(app.name)}</a></h2>
+            <h2 class="app-name">${lock}${escapeHtml(app.name)}</h2>
             <p class="app-description">${escapeHtml(app.description)}</p>
           </div>
         </div>${renderTechTags(app)}
+        <div class="app-actions">
+          <a class="btn btn-primary" href="${escapeHtml(app.url)}">開く</a>
+          <a class="btn" href="${escapeHtml(app.repoUrl)}">ソース</a>
+        </div>
         <div class="app-meta">
-          <span class="app-meta-text">
-            <span class="app-url">${escapeHtml(shortenUrl(app.url))}</span>
-            <span class="app-shortcut">ショートカット: <code>${escapeHtml(`go/${app.id}/`)}</code></span>
-          </span>
-          <a class="btn app-source-btn" href="${escapeHtml(app.repoUrl)}">ソース</a>
+          <span class="app-url">${escapeHtml(shortenUrl(app.url))}</span>
+          <span class="app-shortcut">ショートカット: <code>${escapeHtml(`go/${app.id}/`)}</code></span>
         </div>
       </li>`;
 }
@@ -311,20 +312,18 @@ function renderClientScript() {
       if (count === 0 && group.id !== state.group) return;
       groupBox.appendChild(link(group.name + "（" + count + "）", formatHash(state.category, "", group.id), group.id === state.group, "true"));
     });
-    // 技術の行
-    chips.appendChild(link("技術：指定なし", formatHash(state.category, "", state.group), !state.tech, "true"));
-    var current = "";
-    var box = null;
-    techs.forEach(function (tech) {
-      if (state.group && tech.group !== state.group) return;
-      var count = inScope.filter(function (card) { return hasTech(card, tech.id); }).length;
-      if (count === 0 && tech.id !== state.tech) return;
-      if (tech.group !== current || !box) {
-        current = tech.group;
-        box = chipBox(groupName(current));
-      }
-      box.appendChild(link(tech.name + "（" + count + "）", formatHash(state.category, tech.id, state.group), tech.id === state.tech, "true"));
-    });
+    // 技術の行。区分を選ぶまでは詳細技術を出さず、選んだ区分の技術だけを出す。
+    // 技術だけが選ばれているときは、その技術の区分を選んだものとして扱う
+    var pickedGroup = state.group || (state.tech ? groupOfTech[state.tech] : "");
+    if (pickedGroup) {
+      var box = chipBox(groupName(pickedGroup));
+      techs.forEach(function (tech) {
+        if (tech.group !== pickedGroup) return;
+        var count = inScope.filter(function (card) { return hasTech(card, tech.id); }).length;
+        if (count === 0 && tech.id !== state.tech) return;
+        box.appendChild(link(tech.name + "（" + count + "）", formatHash(state.category, tech.id, pickedGroup), tech.id === state.tech, "true"));
+      });
+    }
     var picked = [];
     if (state.group) picked.push(groupName(state.group));
     if (state.tech) picked.push(techName(state.tech));
@@ -453,7 +452,6 @@ ${fontStylesheetLink("")}
   .apps { display: grid; gap: 1rem; }
   .app-card { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
   .app-head { display: flex; align-items: flex-start; gap: 0.85rem; }
-  .app-icon-link { flex: none; line-height: 0; border-radius: 12px; }
   .app-icon { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: contain; }
   .app-icon-initial {
     display: flex;
@@ -467,8 +465,6 @@ ${fontStylesheetLink("")}
   .app-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .app-category { display: block; font-size: 0.75rem; opacity: 0.65; }
   .app-name { font-size: 1.1rem; margin: 0; }
-  .app-name-link { color: inherit; text-decoration: none; }
-  .app-name-link:hover { text-decoration: underline; }
   .app-description { font-size: 0.9rem; opacity: 0.8; margin: 0.15rem 0 0; }
   .tech-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.75rem; }
   .tech-tag[role="button"] { cursor: pointer; }
@@ -479,6 +475,7 @@ ${fontStylesheetLink("")}
     border-radius: 999px;
     background: color-mix(in srgb, var(--accent) 16%, transparent);
   }
+  .app-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
   .btn {
     display: inline-flex;
     align-items: center;
@@ -493,17 +490,16 @@ ${fontStylesheetLink("")}
   }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
   .app-meta {
-    margin-top: 0.6rem;
-    padding-top: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.6rem;
     border-top: 1px dashed var(--line);
     font-size: 0.8rem;
+    opacity: 0.7;
     display: flex;
-    align-items: center;
-    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
     overflow-wrap: anywhere;
   }
-  .app-meta-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; opacity: 0.7; }
-  .app-source-btn { flex: none; min-height: 36px; padding: 0 0.85rem; font-size: 0.85rem; }
   code { font-size: 0.85em; }
   .lock { font-size: 0.9em; }
   .hint-btn { background: none; border: none; padding: 0.5rem 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; }
