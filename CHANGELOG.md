@@ -1,3 +1,10 @@
+# [2.270.0](https://github.com/bamiyanapp/dev-standards/compare/v2.269.0...v2.270.0) (2026-12-25)
+
+
+### Features
+
+* **site:** アプリカードの開くボタンをやめアイコン・タイトルをリンクにする ([#2386](https://github.com/bamiyanapp/dev-standards/issues/2386)) ([d5c8497](https://github.com/bamiyanapp/dev-standards/commit/d5c849751a300c6fccbe56d058e0199499847282))
+
 # [2.269.0](https://github.com/bamiyanapp/dev-standards/compare/v2.268.1...v2.269.0) (2026-12-25)
 
 
