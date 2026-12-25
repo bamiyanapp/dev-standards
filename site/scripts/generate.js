@@ -2,7 +2,8 @@
 "use strict";
 
 // site/apps.json（単一ソース）から、ハブページ（dist/index.html）・アプリごとの
-// リダイレクトページ（dist/go/<id>/index.html）・README.mdの「参照側アプリ一覧」
+// リダイレクトページ（dist/go/<id>/index.html）・AI駆動開発のランディングページ
+// （dist/ai/index.html、issue #2293）・README.mdの「参照側アプリ一覧」
 // セクションを生成する（bamiyanapp/dev-standards issue #636）。
 //
 // 概要とアイコンは、fetch-apps.jsが取り込んだ site/fetched.json・site/icons/ を使う。
@@ -499,6 +500,7 @@ function renderIndexHtml(groups, techGroups = []) {
     </div>
     <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="note">🔒はログインが必要なアプリです。</p>
+    <p class="lead"><a class="btn btn-primary" href="ai/">あなたもAI駆動開発しよう</a></p>
   </header>
   <nav id="controls" aria-label="用途と技術で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" data-techs="${escapeHtml(JSON.stringify(techFacets))}" data-groups="${escapeHtml(JSON.stringify(groupFacets))}" hidden>
     <div id="tabs" class="tabs"></div>
@@ -517,6 +519,145 @@ function renderIndexHtml(groups, techGroups = []) {
 <script>
 ${renderClientScript()}
 </script>
+</body>
+</html>
+`;
+}
+
+// AI駆動開発のランディングページ（issue #2293）。内容の正は
+// docs/ai-driven-app-curriculum.md（フェーズ0〜6）で、ここは要約と
+// プロンプト例・詳細リンクだけを持つ（全文の二重管理をしない）。
+const GUIDE_BASE_URL = "https://github.com/bamiyanapp/dev-standards/blob/main/docs";
+const AI_PHASES = [
+  {
+    title: "フェーズ0：環境準備",
+    summary: "スマホから始めるための準備を、チェックリストで確かめます。",
+    prompt: null,
+    doc: "ai-driven-app-phase0-environment.md",
+  },
+  {
+    title: "フェーズ1：アイデアを決める",
+    summary: "何を作るか決まっていない段階で、興味や困りごとから候補を出し、1つに絞ります。",
+    prompt: "アプリを作ってみたいが、何を作るかまだ決まっていない。候補を3つ程度提案してほしい。",
+    doc: "ai-driven-app-phase1-idea.md",
+    anchor: "フェーズ1のプロンプト",
+  },
+  {
+    title: "フェーズ2：アイデアをアプリにする",
+    summary: "最速で動く形にします。最小限のCIと自動マージは最初から入れ、品質基準の厳格化は後回しにします。",
+    prompt: "〈アプリのアイデア〉を試してみたい。最速で動く形にしてほしい。",
+    doc: "ai-driven-app-phase2-minimum-app.md",
+    anchor: "フェーズ2のプロンプト",
+  },
+  {
+    title: "フェーズ3：構成のリファクタリング",
+    summary: "方向性が固まったら、ログインや配信先などの技術構成を見直します。",
+    prompt: "アプリの方向性が固まったので、技術構成を見直したい。",
+    doc: "ai-driven-app-phase3-refactoring.md",
+    anchor: "フェーズ3のプロンプト",
+  },
+  {
+    title: "フェーズ4：モダナイズ",
+    summary: "構成が安定したら、テストやlintなどの品質基準を観点ごとに適用します。",
+    prompt: "アプリの構成が安定したので、dev-standards準拠のモダナイズを進めたい。",
+    doc: "ai-driven-app-phase4-modernize.md",
+    anchor: "フェーズ4のプロンプト",
+  },
+  {
+    title: "フェーズ5：品質課題の棚卸し",
+    summary: "機械的な基準では検知できない品質課題を棚卸しし、イシューにして改善します。",
+    prompt: "プロダクト側の外部品質、内部品質の課題を挙げ、イシューにして。",
+    doc: "ai-driven-app-inventory-phase.md",
+    anchor: "フェーズ5のプロンプト",
+  },
+  {
+    title: "フェーズ6：イシューの自動消化",
+    summary: "イシューを自動で着手できる形に整え、着手フラグを付けて消化します。",
+    prompt: "次のイシューを、自動で着手できる形に整えて。整ったら、ラベル ready-for-auto を付けて。",
+    doc: "ai-driven-app-phase6-auto-pickup.md",
+    anchor: "フェーズ6のプロンプト",
+  },
+];
+
+function renderAiLandingHtml() {
+  const phases = AI_PHASES.map((phase) => {
+    const prompt = phase.prompt
+      ? `\n      <p class="prompt-label">プロンプト例</p>\n      <pre>${escapeHtml(phase.prompt)}</pre>`
+      : "";
+    const promptLink = phase.anchor
+      ? `・<a href="${GUIDE_BASE_URL}/ai-driven-app-curriculum.md#${encodeURIComponent(phase.anchor)}">プロンプト全文</a>`
+      : "";
+    return `    <section class="phase">
+      <h2>${escapeHtml(phase.title)}</h2>
+      <p>${escapeHtml(phase.summary)}</p>${prompt}
+      <p class="phase-links"><a href="${GUIDE_BASE_URL}/${phase.doc}">このフェーズの詳細</a>${promptLink}</p>
+    </section>`;
+  }).join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あなたもAI駆動開発しよう｜${escapeHtml(SITE_TITLE)}</title>
+<meta name="description" content="アイデアを決めるところから、アプリ化、モダナイズ、イシューの自動消化まで。AI駆動開発の進め方を、スマホで読みやすくまとめました。">
+<link rel="icon" type="image/png" href="../${AVATAR_FILE}">
+<link rel="apple-touch-icon" href="../${AVATAR_FILE}">
+<style>
+  :root { color-scheme: light dark; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 20%, transparent); }
+  @media (prefers-color-scheme: dark) { :root { --accent: #8fb0ee; --accent-text: #0d1b33; } }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0; }
+  .lead { margin: 0.9rem 0 0; }
+  .phase { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-top: 1rem; }
+  .phase h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+  .phase p { margin: 0.5rem 0 0; }
+  .prompt-label { font-size: 0.8rem; opacity: 0.7; }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-radius: 10px;
+    padding: 0.75rem;
+    margin: 0.35rem 0 0;
+    font-size: 0.9rem;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
+  footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>あなたもAI駆動開発しよう</h1>
+    <p class="lead">何を作るか決まっていないアイデアを固め、AIとの対話でアプリとして動かし、品質基準を適用して育てる。その進め方を、フェーズ0から6まで順にまとめました。</p>
+    <p class="lead"><a class="btn btn-primary" href="${GUIDE_BASE_URL}/ai-driven-app-curriculum.md">ガイド本文を読む</a></p>
+  </header>
+  <main>
+${phases}
+  </main>
+  <footer>
+    <p>内容の正は<a href="${GUIDE_BASE_URL}/ai-driven-app-curriculum.md">AI駆動アプリ開発カリキュラム</a>です。このページは要約とリンクで構成しています。</p>
+    <p><a href="../">作ったアプリの一覧へ戻る</a></p>
+  </footer>
 </body>
 </html>
 `;
@@ -605,6 +746,9 @@ function main() {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
   fs.writeFileSync(path.join(distDir, "index.html"), renderIndexHtml(groups, loadTechGroups()));
+  const aiDir = path.join(distDir, "ai");
+  fs.mkdirSync(aiDir, { recursive: true });
+  fs.writeFileSync(path.join(aiDir, "index.html"), renderAiLandingHtml());
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
 
@@ -633,6 +777,8 @@ module.exports = {
   groupApps,
   loadGroups,
   renderIndexHtml,
+  renderAiLandingHtml,
+  AI_PHASES,
   renderRedirectHtml,
   renderReadmeAppsSection,
   replaceReadmeSection,
