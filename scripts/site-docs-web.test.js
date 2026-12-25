@@ -51,15 +51,17 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   // AI駆動開発ガイド側（ai/配下）と重複する8件は載せない
   const aiDocs = markdown.filter((file) => /ai-driven-app/.test(file));
   assert.equal(aiDocs.length, 8);
+  // サンプルコードは内容ページを作らず、ラインナップ文書1件で示す
   assert.equal(
     collected.docs.length,
-    markdown.length + examples.length - aiDocs.length + 1 + skills.length
+    markdown.length - aiDocs.length + 1 + skills.length
   );
   const paths = new Set(collected.docs.map((doc) => doc.repoPath));
-  for (const file of [...markdown, ...examples]) {
+  for (const file of markdown) {
     if (aiDocs.includes(file)) assert.ok(!paths.has(file), file);
     else assert.ok(paths.has(file), file);
   }
+  for (const file of examples) assert.ok(!paths.has(file), file);
   assert.ok(paths.has("CLAUDE.md"));
   for (const file of skills) assert.ok(paths.has(file), file);
   // README目次に無い文書（history配下）も落とさない
@@ -108,6 +110,41 @@ test("一覧・分類・小分類のどのページもカード11件以下で、
       }
     }
   }
+});
+
+test("サンプルコードはラインナップ1ページで全件の所在が分かる", () => {
+  const category = collected.categories.find((item) => item.name === "サンプルコード");
+  assert.equal(category.docs.length, 1);
+  assert.equal(category.subgroups.length, 0);
+  const lineup = category.docs[0];
+  assert.equal(lineup.repoPath, "docs/sample-code-lineup.md");
+  const html = lineup.parts.map((_, index) => renderDocHtml(lineup, collected, index + 1)).join("\n");
+  const files = walk(path.join(repoRoot, "docs"), "docs");
+  const samplePaths = [
+    ...files.filter((file) => file.startsWith("docs/examples/")),
+    "shared/ui/common-theme.css", "shared/ui/bootstrap-theme.css",
+    "shared/ui/theme-init.js", "shared/config/eslint.config.shared.js",
+    "shared/config/eslint.shared-rules.js", "shared/config/oxlintrc.base.json",
+    "shared/config/tsconfig.app.base.json", "shared/config/tsconfig.node.base.json",
+    "shared/e2e/playwright.config.base.js", "default.json",
+    "templates/CODEOWNERS", "templates/SECURITY.md",
+    ".github/ISSUE_TEMPLATE/auto-pickup.md",
+    ".github/actions/github-pages-migration-page/templates/index.html",
+    ".github/actions/github-pages-migration-page/templates/sw.js",
+  ];
+  assert.equal(samplePaths.length, 28);
+  for (const file of samplePaths) assert.ok(html.includes(file), file);
+  // 個別の内容ページは検索索引にも入らない
+  const index = renderDocsIndexHtml(collected);
+  assert.ok(!index.includes('"s":"examples/'), "サンプル個別ページは無い");
+  assert.ok(index.includes('"s":"sample-code-lineup"'));
+  // サンプルコード自体への文書内リンクはラインナップへ飛ぶ
+  const security = collected.docs.find(
+    (item) => item.repoPath === "docs/repository-security-settings.md"
+  );
+  const securityHtml = security.parts
+    .map((_, index) => renderDocHtml(security, collected, index + 1)).join("\n");
+  assert.ok(securityHtml.includes("docs/sample-code-lineup/"), "ラインナップへ飛ぶ");
 });
 
 test("AI駆動開発の文書へのリンクはai/配下へ置き換わる", () => {

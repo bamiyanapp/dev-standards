@@ -139,6 +139,10 @@
 - [`renovate-automerge.md`](docs/renovate-automerge.md): Renovateの更新PRを承認なしで自動マージする範囲・待ち日数・限界・止め方（#2082）
 - [`hardcoded-credential-detection-pattern.md`](docs/hardcoded-credential-detection-pattern.md): ソースコードにハードコードされたクレデンシャルを検知する仕組み。gitleaksの`generic-api-key`ルールと誤検知対応
 
+### サンプルコード
+
+- [`sample-code-lineup.md`](docs/sample-code-lineup.md): 参照側へコピー・継承・symlinkして使うサンプルコードのラインナップ
+
 ### 個人情報・リポジトリ運用
 
 - [`public-repo-no-pii-pattern.md`](docs/public-repo-no-pii-pattern.md): 公開リポジトリに個人情報を持ち込まないパターン

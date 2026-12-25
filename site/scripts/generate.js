@@ -615,9 +615,30 @@ function docSlug(repoPath) {
   return repoPath.replace(/^docs\//, "").replace(/\.md$/, "");
 }
 
-function exampleSlug(repoPath) {
-  return repoPath.replace(/^docs\//, "").replace(/\.[^.]+$/, "");
-}
+// サンプルコードは内容ページを作らず、ラインナップ文書
+// （docs/sample-code-lineup.md）で何があるかだけを示す。
+// docs/examples/以外で、参照側へコピー・継承・symlinkして使うものも
+// ラインナップに含める。shared/の共有ライブラリ本体はドキュメント側で
+// 説明する共通部品のため、ここには入れない
+const SAMPLE_CODE_LINEUP_PATH = "docs/sample-code-lineup.md";
+const SAMPLE_CODE_FILES = [
+  "shared/ui/common-theme.css",
+  "shared/ui/bootstrap-theme.css",
+  "shared/ui/theme-init.js",
+  "shared/config/eslint.config.shared.js",
+  "shared/config/eslint.shared-rules.js",
+  "shared/config/oxlintrc.base.json",
+  "shared/config/tsconfig.app.base.json",
+  "shared/config/tsconfig.node.base.json",
+  "shared/e2e/playwright.config.base.js",
+  "default.json",
+  "templates/CODEOWNERS",
+  "templates/SECURITY.md",
+  ".github/ISSUE_TEMPLATE/auto-pickup.md",
+  ".github/actions/github-pages-migration-page/templates/index.html",
+  ".github/actions/github-pages-migration-page/templates/sw.js",
+];
+const SAMPLE_CODE_FILE_SET = new Set(SAMPLE_CODE_FILES);
 
 const docTitleCache = new Map();
 function docTitle(repoPath) {
@@ -724,7 +745,10 @@ function resolveHref(href, context) {
     return `${ctx.rootPrefix}docs/${slug}/${docSuffix}`;
   }
   if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${docSuffix}`;
-  if (/^docs\/examples\/.+$/.test(file)) return `${ctx.rootPrefix}docs/${exampleSlug(file)}/${suffix}`;
+  // サンプルコード自体へのリンクは、内容ページではなくラインナップへ飛ぶ
+  if (/^docs\/examples\/.+$/.test(file) || SAMPLE_CODE_FILE_SET.has(file)) {
+    return `${ctx.rootPrefix}docs/sample-code-lineup/`;
+  }
   return null;
 }
 
@@ -1493,31 +1517,7 @@ const DOC_TREE = [
   },
   {
     name: "サンプルコード", slug: "examples",
-    subgroups: [
-      {
-        name: "ブルーグリーン運用", slug: "blue-green",
-        slugs: [
-          "examples/blue-green-canary-status",
-          "examples/blue-green-deploy-backend-stage",
-          "examples/blue-green-deploy-frontend-stage",
-          "examples/blue-green-deploy-infra",
-          "examples/blue-green-promote-canary-standalone",
-          "examples/blue-green-rollback-to-stable",
-          "examples/blue-green-set-canary-weight",
-          "examples/blue-green-verify-bg-routing",
-          "examples/blue-green-verify-stage-data-sharing",
-          "examples/blue-green-viewer-request",
-          "examples/blue-green-viewer-response",
-        ],
-      },
-      {
-        name: "その他のサンプルコード", slug: "other-examples",
-        slugs: [
-          "examples/pwa-initial-loading-indicator",
-          "examples/serverless-spa-import-data-resources",
-        ],
-      },
-    ],
+    slugs: ["sample-code-lineup"],
   },
 ];
 
@@ -1585,18 +1585,25 @@ function collectDocs() {
   const all = [...listed.values()];
   for (const file of files) {
     if (listed.has(file) || AI_DOC_PATHS.has(file)) continue;
-    if (file.startsWith("docs/examples/")) {
-      all.push({
-        repoPath: file, slug: exampleSlug(file), title: path.basename(file),
-        description: "", kind: "example",
-      });
-    } else if (file.endsWith(".md")) {
+    // サンプルコードは内容ページを作らず、ラインナップ文書で示す
+    if (file.startsWith("docs/examples/")) continue;
+    if (file.endsWith(".md")) {
       all.push({
         repoPath: file, slug: docSlug(file), title: docTitle(file),
         description: firstParagraph(fs.readFileSync(path.join(repoRoot, file), "utf-8")),
         kind: "doc",
       });
     }
+  }
+  // ラインナップに載っていないサンプルコードがあれば生成を止める（抜け漏れ防止）
+  const lineup = fs.readFileSync(path.join(repoRoot, SAMPLE_CODE_LINEUP_PATH), "utf-8");
+  const samplePaths = [
+    ...files.filter((file) => file.startsWith("docs/examples/")),
+    ...SAMPLE_CODE_FILES,
+  ];
+  const missing = samplePaths.filter((file) => !lineup.includes(`\`${file}\``));
+  if (missing.length > 0) {
+    throw new Error(`サンプルコードのラインナップに載っていないファイルがあります: ${missing.join(", ")}`);
   }
   const claudeMarkdown = fs.readFileSync(path.join(repoRoot, "CLAUDE.md"), "utf-8");
   all.push({
