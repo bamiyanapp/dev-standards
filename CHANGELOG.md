@@ -1,3 +1,10 @@
+# [2.253.0](https://github.com/bamiyanapp/dev-standards/compare/v2.252.0...v2.253.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ハブページに開発共通（dev-standards）自身を加える（[#2229](https://github.com/bamiyanapp/dev-standards/issues/2229)） ([#2230](https://github.com/bamiyanapp/dev-standards/issues/2230)) ([f8f7f72](https://github.com/bamiyanapp/dev-standards/commit/f8f7f729e72ec5cb4228e1a7be1aa4579b5fda3c))
+
 # [2.252.0](https://github.com/bamiyanapp/dev-standards/compare/v2.251.5...v2.252.0) (2026-12-25)
 
 
