@@ -810,12 +810,16 @@ let copyBlockCount = 0;
 // プロンプトの上に置き、開いたら頭数行のプレビューを消して全文に差し替える。
 // 「コピー」ボタンはテキストボックス右上に置き、畳んだままでも全文を
 // クリップボードへ入れる
-function renderCopyBlock(text) {
+function renderCopyBlock(text, hintTarget = null) {
   copyBlockCount += 1;
   const id = `copy-${copyBlockCount}`;
   const lines = text.split("\n");
   const preview = lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n…" : "");
-  return `<div class="prompt"><details class="prompt-details"><summary>プロンプト全文を見る</summary></details>`
+  // 説明モーダルへの入口は「全文を見る」の隣に💡だけ置く
+  const hint = hintTarget
+    ? `<button type="button" class="hint-btn hint-icon" data-dialog-target="${hintTarget}" aria-label="このプロンプトの説明" title="このプロンプトの説明">💡</button>`
+    : "";
+  return `<div class="prompt"><div class="prompt-head"><details class="prompt-details"><summary>プロンプト全文を見る</summary></details>${hint}</div>`
     + `<div class="prompt-box"><pre class="prompt-full" id="${id}">${escapeHtml(text)}</pre>`
     + `<pre class="prompt-preview" aria-hidden="true">${escapeHtml(preview)}</pre>`
     + `<button type="button" class="btn copy-btn" data-copy="${id}">コピー</button></div></div>`;
@@ -1027,7 +1031,9 @@ const AI_STYLE = `
   .prompt-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.85; }
   .prompt:has(.prompt-details[open]) .prompt-preview { display: none; }
   .prompt:has(.prompt-details[open]) .prompt-full { display: block; }
+  .prompt-head { display: flex; align-items: center; gap: 0.25rem; }
   .prompt-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: bold; }
+  .hint-btn.hint-icon { text-decoration: none; padding: 0.5rem; min-width: 44px; }
   code { font-size: 0.9em; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; padding: 0.1em 0.35em; }
   pre code { background: none; padding: 0; }
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 999px; color: inherit; text-decoration: none; background: var(--surface); font: inherit; cursor: pointer; transition: transform 0.2s, opacity 0.2s; }
@@ -1231,8 +1237,7 @@ function renderAiLandingHtml() {
         .join("\n")
       : "";
     const prompt = phase.anchor
-      ? `\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
-        + `\n      <p><button type="button" class="hint-btn" data-dialog-target="prompt-help-${phase.slug}">💡 このプロンプトの説明</button></p>`
+      ? `\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor), `prompt-help-${phase.slug}`)}`
         + `\n      <dialog class="prompt-help" id="prompt-help-${phase.slug}" aria-labelledby="prompt-help-${phase.slug}-title">`
         + `\n    <h2 id="prompt-help-${phase.slug}-title">💡 ${escapeHtml(phase.title)}のプロンプト</h2>`
         + `\n${notes}`
@@ -1240,17 +1245,15 @@ function renderAiLandingHtml() {
         + `\n      </dialog>`
       : "";
     return `    <section class="phase">
-      <h2>${escapeHtml(phase.title)}</h2>
+      <h2><a href="${phase.slug}/">${escapeHtml(phase.title)}</a></h2>
       <p>${escapeHtml(phase.summary)}</p>${prompt}
-      <p class="phase-links"><a href="${phase.slug}/">このフェーズの詳細を読む</a></p>
     </section>`;
   }).join("\n");
   const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: AI_TITLE }])}
   <header class="hero">
     <h1>${AI_TITLE}</h1>
-    <p class="lead">${AI_LEAD}</p>
+    <p class="lead">${AI_LEAD}<button type="button" class="hint-btn hint-icon" data-dialog-target="prompt-help" aria-label="プロンプトの使い方" title="プロンプトの使い方">💡</button></p>
     <p class="lead"><a class="btn btn-primary" href="guide/">ガイド本文を読む</a></p>
-    <p class="lead"><button type="button" class="hint-btn" data-dialog-target="prompt-help">💡 プロンプトの使い方</button></p>
   </header>
   <dialog class="prompt-help" id="prompt-help" aria-labelledby="prompt-help-title">
     <h2 id="prompt-help-title">💡 プロンプトの使い方</h2>
