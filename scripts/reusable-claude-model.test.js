@@ -17,6 +17,23 @@ test("reusable-claude.ymlのmodelは、既定が空で、必須ではない", ()
   assert.deepEqual({ type, defaultValue, required }, { type: "string", defaultValue: "", required: undefined });
 });
 
+// バッチ（自動着手・CIの失敗の直し）の既定は、利用枠を節約するためSonnetにする（dev-standards#2214）。
+// 呼び出し側がmodelを指定すれば、その値が優先される。Opusに戻すときは、claude-opus-5-6を指定する。
+for (const name of ["reusable-claude-pickup.yml", "reusable-claude-pr-watch.yml"]) {
+  test(`${name}のmodelの既定は、Sonnetである（Opusではない）`, () => {
+    const { type, default: defaultValue, required } = load(name).on.workflow_call.inputs.model;
+    assert.deepEqual({ type, defaultValue, required }, { type: "string", defaultValue: "claude-sonnet-5-6", required: undefined });
+  });
+}
+
+test("reusable-claude-pr-watch.ymlは、modelに値があるときだけ、--modelをclaude_argsへ渡す", () => {
+  const steps = Object.values(load("reusable-claude-pr-watch.yml").jobs).flatMap((job) => job.steps ?? []);
+  const claude = steps.find((step) => step.uses?.startsWith("anthropics/claude-code-action@"));
+  assert.ok(claude, "claude-code-actionの工程が見つからない");
+  assert.equal(claude.with.claude_args.split("--model").length, 2);
+  assert.ok(claude.with.claude_args.includes(MODEL_ARG));
+});
+
 for (const name of ["reusable-claude.yml", "reusable-claude-pickup.yml"]) {
   test(`${name}は、modelに値があるときだけ、--modelをclaude_argsへ渡す`, () => {
     const claude = load(name).jobs.claude.steps.find((step) => step.uses?.startsWith("anthropics/claude-code-action@"));

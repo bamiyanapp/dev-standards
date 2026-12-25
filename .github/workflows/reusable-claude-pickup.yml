@@ -44,9 +44,9 @@ on:
         type: string
         default: "100"
       model:
-        description: "Claudeのモデル。空なら、指定しない（actionの既定）。Opusは、Sonnetより、利用枠を多く使う"
+        description: "Claudeのモデル。既定はSonnet（Opusは、利用枠を多く使う）。難しいイシューは、呼び出し側でclaude-opus-5-6を指定できる。空なら、指定しない（actionの既定）"
         type: string
-        default: "claude-opus-5-6"
+        default: "claude-sonnet-5-6"
       max_turns:
         description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）。PRを作るまでの分である（CIの失敗は、reusable-claude-pr-watch.yml が、別の作業で直す）"
         type: string

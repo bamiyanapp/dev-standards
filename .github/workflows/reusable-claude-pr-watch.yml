@@ -57,9 +57,9 @@ on:
         type: string
         default: "100"
       model:
-        description: "Claudeのモデル。空なら、指定しない"
+        description: "Claudeのモデル。既定はSonnet（利用枠の節約）。Opusに戻すときは、claude-opus-5-6を指定する。空なら、指定しない"
         type: string
-        default: "claude-opus-5-6"
+        default: "claude-sonnet-5-6"
       max_turns:
         description: "1回の直しで、Claudeが進めるターンの上限"
         type: string
