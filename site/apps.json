@@ -120,6 +120,36 @@
         "cfn": [
           "AWS::Lambda::Function",
           "AWS::Serverless::Function"
+        ],
+        "serverless": [
+          "functions"
+        ],
+        "npm": [
+          "aws-lambda",
+          "@types/aws-lambda",
+          "serverless-http",
+          "@vendia/serverless-express",
+          "aws-serverless-express",
+          "serverless-offline"
+        ],
+        "python": [
+          "aws-lambda-powertools",
+          "mangum",
+          "serverless-wsgi"
+        ]
+      }
+    },
+    {
+      "id": "serverless-framework",
+      "name": "Serverless Framework",
+      "group": "インフラ",
+      "detect": {
+        "paths": [
+          "serverless.yml",
+          "serverless.yaml"
+        ],
+        "npm": [
+          "serverless"
         ]
       }
     },

@@ -10,6 +10,7 @@ const {
   parseNpmPackages,
   parsePythonPackages,
   parseCfnTypes,
+  parseServerless,
   languageShares,
   selectFiles,
   detectTechs,
@@ -57,6 +58,7 @@ test("読むファイルは、深さと件数の上限の中で、種類ごと�
   assert.deepEqual(picked.npm, ["frontend/package.json", "package.json"]);
   assert.deepEqual(picked.python, ["docs/requirements.txt", "pyproject.toml", "requirements.txt"]);
   assert.deepEqual(picked.cfn, ["infra/api.yml", "infra/sub/hosting.yaml", "template.yml"]);
+  assert.deepEqual(picked.serverless, []);
   const many = Array.from({ length: 30 }, (_, index) => `d${index}/package.json`);
   assert.equal(selectFiles(many).npm.length, MAX_FILES.npm);
 });
@@ -94,4 +96,66 @@ test("わずかな言語（全体の10%未満）・無関係なパスは、技�
     paths: ["my-package.json", "docs/.github/workflows/x.yml", "x/package.jsonl"],
   };
   assert.deepEqual(detectTechs(vocabulary, evidence), []);
+});
+
+test("serverless.ymlは、どの階層（深さ3まで）にあっても、専用の枠で選ぶ（node_modulesは除く）", () => {
+  const paths = [
+    "serverless.yml", "backend/serverless.yml", "infra/auth-stack/serverless.yaml", "a/b/c/serverless.yml",
+    "node_modules/x/serverless.yml", "docs/serverless.yml.md", "infra/api.yml",
+  ];
+  const picked = selectFiles(paths);
+  assert.deepEqual(picked.serverless, ["backend/serverless.yml", "infra/auth-stack/serverless.yaml", "serverless.yml"]);
+  assert.deepEqual(picked.cfn, ["infra/api.yml"], "serverless.ymlは、cfnの枠に二重に入れない");
+  const many = Array.from({ length: 30 }, (_, index) => `s${index}/serverless.yml`);
+  assert.equal(selectFiles(many).serverless.length, MAX_FILES.serverless);
+});
+
+test("インフラ定義ではないJSON（package・tsconfigなど）は、cfnの枠を使わない。枠は12件", () => {
+  const noise = Array.from({ length: 20 }, (_, index) => `infra/stack${index}/package-lock.json`);
+  const paths = [
+    ...noise, "infra/package.json", "infra/tsconfig.json", "infra/tsconfig.build.json",
+    "infra/site-stack/template.yml", "infra/site-stack/api.json",
+  ];
+  const picked = selectFiles(paths);
+  assert.deepEqual(picked.cfn, ["infra/site-stack/api.json", "infra/site-stack/template.yml"]);
+  const many = Array.from({ length: 30 }, (_, index) => `infra/s${index}.yml`);
+  assert.equal(selectFiles(many).cfn.length, MAX_FILES.cfn);
+  assert.equal(MAX_FILES.cfn, 12);
+});
+
+test("探す場所は、infra・cloudformation・cfn・template・backend・deploy・aws・iac・stacksの下。backend以下などはyamlだけ", () => {
+  const paths = [
+    "backend/stack.yml", "deploy/api.yaml", "aws/sam.yml", "iac/net.yml", "stacks/db.yml",
+    "backend/data.json", "deploy/config.json", "docs/stack.yml", "src/stack.yml",
+  ];
+  assert.deepEqual(selectFiles(paths).cfn, ["aws/sam.yml", "backend/stack.yml", "deploy/api.yaml", "iac/net.yml", "stacks/db.yml"]);
+});
+
+test("serverless.ymlの中身は、フレームワークの利用と、関数の定義を分けて読む", () => {
+  const withFunctions = "service: api\nprovider:\n  name: aws\n  runtime: nodejs20.x\nfunctions:\n  hello:\n    handler: src/handler.hello\n";
+  assert.deepEqual(parseServerless(withFunctions).sort(), ["framework", "functions"]);
+  const infraOnly = "service: site\nprovider:\n  name: aws\nresources:\n  Resources:\n    Bucket:\n      Type: AWS::S3::Bucket\n";
+  assert.deepEqual(parseServerless(infraOnly), ["framework"], "関数を定義しない（S3だけ）は、Lambdaとしない");
+  const fileRef = "service: api\nprovider:\n  name: aws\nfunctions: ${file(./functions.yml)}\n";
+  assert.deepEqual(parseServerless(fileRef).sort(), ["framework", "functions"], "別ファイルから読む関数も、関数の定義とする");
+  const commented = "service: s\nprovider:\n  name: aws\n# functions:\n#   hello:\n#     handler: a.b\n";
+  assert.deepEqual(parseServerless(commented), ["framework"], "コメントは、関数の定義としない");
+  const emptyFunctions = "service: s\nprovider:\n  name: aws\nfunctions:\nresources:\n  Resources: {}\n";
+  assert.deepEqual(parseServerless(emptyFunctions), ["framework"], "空のfunctionsは、関数の定義としない");
+  assert.deepEqual(parseServerless("hello: world\n"), []);
+  assert.deepEqual(parseServerless(""), []);
+});
+
+test("Lambdaは、serverless.ymlの関数・CloudFormationの型・Lambda向けの依存のどれかで拾い、Serverless Frameworkは設定ファイルの置き場で拾う", () => {
+  const vocabulary = [
+    { id: "lambda", detect: { cfn: ["AWS::Lambda::Function"], serverless: ["functions"], npm: ["serverless-http"], python: ["mangum"] } },
+    { id: "sls", detect: { paths: ["serverless.yml", "serverless.yaml"], npm: ["serverless"] } },
+    { id: "any-sls", detect: { serverless: ["*"] } },
+  ];
+  assert.deepEqual(detectTechs(vocabulary, { serverless: ["framework", "functions"], paths: ["backend/serverless.yml"] }), ["lambda", "sls", "any-sls"]);
+  assert.deepEqual(detectTechs(vocabulary, { serverless: ["framework"], paths: ["infra/serverless.yml"] }), ["sls", "any-sls"], "関数が無ければ、Lambdaは付かない");
+  assert.deepEqual(detectTechs(vocabulary, { npm: ["serverless-http"] }), ["lambda"]);
+  assert.deepEqual(detectTechs(vocabulary, { python: ["Mangum"] }), ["lambda"]);
+  assert.deepEqual(detectTechs(vocabulary, { npm: ["serverless"] }), ["sls"]);
+  assert.deepEqual(detectTechs(vocabulary, { paths: ["docs/serverless.yml.md", "my-serverless.yml"] }), []);
 });

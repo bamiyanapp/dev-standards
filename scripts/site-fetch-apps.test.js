@@ -116,6 +116,39 @@ test("公開リポジトリの技術は、依存・言語・置き場から、�
   assert.ok(calls.some(({ url }) => url === `${REPO_API}/contents/package.json`));
 });
 
+test("backend/のserverless.ymlは、関数の定義でLambda、中のリソース型でDynamoDBを拾う。関数の無いものは、Lambdaにしない（#2241）", async () => {
+  const lambdaVocabulary = [
+    { id: "lambda", name: "AWS Lambda", group: "基盤", detect: { cfn: ["AWS::Lambda::Function"], serverless: ["functions"] } },
+    { id: "serverless", name: "Serverless Framework", group: "基盤", detect: { paths: ["serverless.yml"] } },
+    { id: "dynamodb", name: "DynamoDB", group: "基盤", detect: { cfn: ["AWS::DynamoDB::Table"] } },
+  ];
+  const tree = (paths) => ({ tree: paths.map((path) => ({ path, type: "blob" })) });
+  const withFunctions =
+    "service: api\nprovider:\n  name: aws\nfunctions:\n  hello:\n    handler: src/handler.hello\nresources:\n  Resources:\n    Table:\n      Type: AWS::DynamoDB::Table\n";
+  const found = await fetchOne(
+    {
+      [REPO_API]: publicRepo,
+      [TREE_API]: tree(["backend/serverless.yml", "backend/src/handler.js"]),
+      [`${REPO_API}/contents/backend/serverless.yml`]: withFunctions,
+      [LANGUAGES_API]: {},
+    },
+    { techs: lambdaVocabulary }
+  );
+  assert.deepEqual(found.record.techs, ["lambda", "serverless", "dynamodb"]);
+
+  const infraOnly = "service: site\nprovider:\n  name: aws\nresources:\n  Resources:\n    Bucket:\n      Type: AWS::S3::Bucket\n";
+  const notLambda = await fetchOne(
+    {
+      [REPO_API]: publicRepo,
+      [TREE_API]: tree(["infra/site-stack/serverless.yml"]),
+      [`${REPO_API}/contents/infra/site-stack/serverless.yml`]: infraOnly,
+      [LANGUAGES_API]: {},
+    },
+    { techs: lambdaVocabulary }
+  );
+  assert.deepEqual(notLambda.record.techs, ["serverless"]);
+});
+
 test("非公開リポジトリは、技術を拾わず（読みにも行かず）、コミット数だけを数える", async () => {
   const { record, calls } = await fetchOne(
     { [REPO_API]: { ...publicRepo, private: true }, [COMMITS_API]: withHeaders([{}], { link: LAST_PAGE_LINK }), [TREE_API]: { tree: [] } },
