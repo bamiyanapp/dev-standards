@@ -60,6 +60,24 @@ test("ページツリーはドキュメント配下だけをページ名なし�
   assert.ok(!hub.includes("ページツリー"));
 });
 
+test("ドキュメントトップのページツリーボタンはガイドボタンと同じ文字色", () => {
+  const docsIndex = renderDocsIndexHtml(collected);
+  // ガイドボタンとページツリーボタンはどちらもhero内にある
+  assert.ok(docsIndex.includes(
+    '<a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a>'
+  ));
+  assert.ok(docsIndex.includes('<a class="btn" href="tree/">ページツリー</a>'));
+  // heroの文字色（--accent-text）を継承すると、面（--surface）と
+  // 同化して読めない。ライト・ダークともガイドと同じ--accentにする
+  assert.ok(docsIndex.includes("--accent: #2f5aa8"));
+  assert.ok(docsIndex.includes("--accent: #8fb0ee"));
+  assert.ok(docsIndex.includes(".hero .btn { color: var(--accent); }"));
+  assert.ok(docsIndex.includes(
+    ".hero .btn-primary { background: var(--surface); "
+    + "border-color: transparent; color: var(--accent); }"
+  ));
+});
+
 test("ページツリーは畳まず全枝を最初から開いて1ページに書き出す", () => {
   const html = renderPageTreeHtml(collected);
   assert.ok(!html.includes("page-tree-branch"));
