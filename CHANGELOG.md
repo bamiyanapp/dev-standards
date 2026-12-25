@@ -1,3 +1,10 @@
+# [2.267.0](https://github.com/bamiyanapp/dev-standards/compare/v2.266.0...v2.267.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ページツリーをドキュメント配下だけの階層表示にする ([#2368](https://github.com/bamiyanapp/dev-standards/issues/2368)) ([18413b5](https://github.com/bamiyanapp/dev-standards/commit/18413b58b567f57eb67aae20b4b50f918cbeeff3))
+
 # [2.266.0](https://github.com/bamiyanapp/dev-standards/compare/v2.265.0...v2.266.0) (2026-12-25)
 
 
