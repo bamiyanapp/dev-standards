@@ -527,7 +527,12 @@ ${renderClientScript()}
 // かんたんAI駆動開発ガイド（issue #2293）。内容の正は
 // docs/ai-driven-app-curriculum.mdと各フェーズの文書で、生成時に読み取って
 // Webページとして再構成する。リンク先もこのサイト内のページにし、
-// GitHubへは飛ばない。プロンプトは元の全文を表示し、コピーできる。
+// GitHubへは飛ばない。プロンプトは畳み込みで数行だけ見せ、コピーボタンで
+// 全文をコピーできる。ガイド本文にはプロンプトを重複して載せない。
+// 見た目はshared/ui/bootstrap-theme.cssとcommon-theme.cssの配色・丸み・
+// ボタン押下フィードバックを取り込む。Bootstrap本体はsite生成にバンドル
+// 仕組みが無く、外部CDN読み込みは規約（render-blocking回避）で避けるため、
+// 本体CSSは読み込まない。
 const AI_TITLE = "かんたんAI駆動開発ガイド";
 const AI_LEAD = "私のアプリは、スマホだけで開発してきました。PCも開かず、コードも触っていません。AIと対話すれば、いつでも、どこでも、寝ている間でも開発が進んでいきます。その進め方を、フェーズ0から6まで順にまとめました。";
 const AI_PHASES = [
@@ -597,20 +602,29 @@ function renderInline(text, context) {
 }
 
 let copyBlockCount = 0;
+// プロンプトは畳み込み、表示は冒頭の数行に抑える。全文はdetails内に置き、
+// コピーボタンは畳んだままでも全文をクリップボードへ入れる
 function renderCopyBlock(text) {
   copyBlockCount += 1;
   const id = `copy-${copyBlockCount}`;
-  return `<div class="prompt"><pre id="${id}">${escapeHtml(text)}</pre>`
+  const lines = text.split("\n");
+  const preview = lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n…" : "");
+  return `<div class="prompt"><pre class="prompt-preview" aria-hidden="true">${escapeHtml(preview)}</pre>`
+    + `<details class="prompt-details"><summary>プロンプト全文を見る</summary>`
+    + `<pre id="${id}">${escapeHtml(text)}</pre></details>`
     + `<button type="button" class="btn copy-btn" data-copy="${id}">プロンプトをコピー</button></div>`;
 }
 
-// ガイド文書（Markdown）を、スマホで読めるWebページの本文へ再構成する
+// ガイド文書（Markdown）を、スマホで読めるWebページの本文へ再構成する。
+// ガイド本文（context === "guide"）では、トップページと重複するプロンプトの
+// コードブロックを載せず、コピー先への案内だけ残す
 function renderGuideMarkdown(markdown, context) {
   copyBlockCount = 0;
   const lines = markdown.split("\n");
   const html = [];
   let paragraph = [];
   let list = null;
+  let inPromptSection = false;
   const flushParagraph = () => {
     if (paragraph.length) html.push(`<p>${renderInline(paragraph.join(""), context)}</p>`);
     paragraph = [];
@@ -626,12 +640,17 @@ function renderGuideMarkdown(markdown, context) {
       const block = [];
       i += 1;
       while (i < lines.length && !lines[i].startsWith("```")) { block.push(lines[i]); i += 1; }
-      html.push(renderCopyBlock(block.join("\n")));
+      if (context === "guide" && inPromptSection) {
+        html.push(`<p class="prompt-note">プロンプトは<a href="../">ガイドのトップ</a>の各フェーズからコピーできます。</p>`);
+      } else {
+        html.push(renderCopyBlock(block.join("\n")));
+      }
       continue;
     }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     if (heading) {
       flushParagraph(); flushList();
+      inPromptSection = /のプロンプト\s*$/.test(heading[2]);
       const level = Math.min(heading[1].length + 1, 4);
       html.push(`<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`);
       continue;
@@ -669,26 +688,40 @@ function renderGuideMarkdown(markdown, context) {
 }
 
 const AI_STYLE = `
-  :root { color-scheme: light dark; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 20%, transparent); }
-  @media (prefers-color-scheme: dark) { :root { --accent: #8fb0ee; --accent-text: #0d1b33; } }
+  /* shared/ui/bootstrap-theme.css・common-theme.cssの配色と丸みを取り込む。
+     Bootstrap本体はバンドル仕組みが無く、CDN読み込みは規約で避ける */
+  :root { color-scheme: light dark; --app-bg: #f4f7fb; --app-fg: #213547; --surface: #fff; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 16%, transparent); --shadow: 0 2px 10px rgb(33 53 71 / 8%); }
+  @media (prefers-color-scheme: dark) { :root { --app-bg: #121212; --app-fg: #e4e4e4; --surface: #1e1e1e; --accent: #8fb0ee; --accent-text: #0d1b33; --shadow: none; } }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; max-width: 640px; margin: 0 auto; padding: 1.5rem 1rem 3rem; line-height: 1.7; overflow-wrap: anywhere; }
-  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0; }
-  h2 { font-size: 1.3rem; margin: 1.8rem 0 0.5rem; }
+  body { font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Sans", sans-serif; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
+  .hero { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7fb2d9)); color: var(--accent-text); border-radius: 20px; padding: 1.6rem 1.25rem; box-shadow: var(--shadow); }
+  .hero a { color: inherit; }
+  .hero .btn-primary { background: var(--surface); border-color: transparent; color: var(--accent); }
+  h1 { font-size: 1.9rem; line-height: 1.3; margin: 0; }
+  h2 { font-size: 1.3rem; line-height: 1.4; margin: 1.8rem 0 0.5rem; }
   h3 { font-size: 1.1rem; margin: 1.4rem 0 0.4rem; }
   .lead { margin: 0.9rem 0 0; }
-  .phase { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-top: 1rem; }
+  main > p, main > ul, main > ol { margin: 0.7rem 0; }
+  li { margin: 0.3rem 0; }
+  a { color: var(--accent); text-underline-offset: 0.2em; }
+  .phase { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem; margin-top: 1rem; box-shadow: var(--shadow); }
   .phase h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
   .phase p { margin: 0.5rem 0 0; }
   .prompt-label { font-size: 0.8rem; opacity: 0.7; }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 10px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; }
-  code { font-size: 0.9em; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; background: none; font: inherit; cursor: pointer; }
+  .prompt-note { font-size: 0.9rem; opacity: 0.85; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 12px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.6; }
+  .prompt-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.85; }
+  .prompt-details { margin-top: 0.4rem; }
+  .prompt-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: bold; }
+  code { font-size: 0.9em; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; padding: 0.1em 0.35em; }
+  pre code { background: none; padding: 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 999px; color: inherit; text-decoration: none; background: var(--surface); font: inherit; cursor: pointer; transition: transform 0.2s, opacity 0.2s; }
+  .btn:active { transform: translateY(2px); }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
   .copy-btn { margin-top: 0.5rem; }
-  .table-wrap { overflow-x: auto; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
   table { border-collapse: collapse; font-size: 0.9rem; }
-  th, td { border: 1px solid var(--line); padding: 0.4rem 0.6rem; text-align: left; }
+  th, td { border-bottom: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; }
   footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
 `;
 
@@ -737,7 +770,7 @@ function renderAiLandingHtml() {
   const curriculum = loadGuideDoc("ai-driven-app-curriculum.md");
   const phases = AI_PHASES.map((phase) => {
     const prompt = phase.anchor
-      ? `\n      <p class="prompt-label">プロンプト全文</p>\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
+      ? `\n      <p class="prompt-label">プロンプト（コピーで全文）</p>\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
       : "";
     return `    <section class="phase">
       <h2>${escapeHtml(phase.title)}</h2>
@@ -745,7 +778,7 @@ function renderAiLandingHtml() {
       <p class="phase-links"><a href="${phase.slug}/">このフェーズの詳細を読む</a></p>
     </section>`;
   }).join("\n");
-  const body = `  <header>
+  const body = `  <header class="hero">
     <h1>${AI_TITLE}</h1>
     <p class="lead">${AI_LEAD}</p>
     <p class="lead"><a class="btn btn-primary" href="guide/">ガイド本文を読む</a></p>
@@ -765,7 +798,7 @@ ${phases}
 }
 
 function renderAiGuideHtml() {
-  const body = `  <header>
+  const body = `  <header class="hero">
     <h1>${AI_TITLE}</h1>
     <p class="lead"><a href="../">ガイドのトップへ戻る</a></p>
   </header>
@@ -779,7 +812,7 @@ ${renderGuideMarkdown(loadGuideDoc("ai-driven-app-curriculum.md"), "guide")}
 }
 
 function renderAiPhaseHtml(phase) {
-  const body = `  <header>
+  const body = `  <header class="hero">
     <h1>${escapeHtml(phase.title)}</h1>
     <p class="lead"><a href="../">${AI_TITLE}へ戻る</a></p>
   </header>

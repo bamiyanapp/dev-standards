@@ -38,10 +38,17 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
     assert.ok(html.includes(`フェーズ${phase}：`), `フェーズ${phase}`);
     assert.ok(html.includes(`href="phase${phase}/"`), `phase${phase}リンク`);
   }
-  // プロンプトは要約ではなく全文を表示し、コピーボタンで全文をコピーできる
+  // プロンプトは畳み込みで数行だけ見せ、全文はdetails内に置いて
+  // コピーボタンで全文をコピーできる
   assert.ok(html.includes("まず簡単な実装方針を示してから、実装してほしい。"));
   assert.ok(html.includes("ready-for-auto"));
   assert.equal((html.match(/class="btn copy-btn"/g) || []).length, 6);
+  assert.equal((html.match(/class="prompt-preview"/g) || []).length, 6);
+  assert.equal((html.match(/<details class="prompt-details">/g) || []).length, 6);
+  assert.ok(html.includes("-webkit-line-clamp: 3"));
+  // Bootstrap本体や外部CSSは読み込まず、共通テーマの配色を取り込む
+  assert.ok(html.includes("--app-fg: #213547"));
+  assert.ok(!html.includes("cdn.jsdelivr.net"));
   assert.ok(html.includes("navigator.clipboard.writeText"));
   // リンク先は全てWebで再構成し、GitHubへ飛ばない
   assert.ok(!html.includes("github.com"));
@@ -57,6 +64,10 @@ test("ガイド本文とフェーズ詳細もWebページとして再構成さ�
   assert.ok(guide.includes("かんたんAI駆動開発ガイド"));
   assert.ok(guide.includes('href="../phase0/"'));
   assert.ok(!guide.includes("github.com"));
+  // ガイド本文にはプロンプトを重複して載せず、トップへの案内だけ残す
+  assert.ok(!guide.includes("まず簡単な実装方針を示してから、実装してほしい。"));
+  assert.ok(!guide.includes('class="btn copy-btn"'));
+  assert.ok(guide.includes("ガイドのトップ</a>の各フェーズからコピーできます"));
   for (const phase of AI_PHASES) {
     const html = renderAiPhaseHtml(phase);
     assert.ok(html.includes(phase.title), phase.slug);
