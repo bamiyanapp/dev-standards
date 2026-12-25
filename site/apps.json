@@ -77,6 +77,16 @@
       "id": "cloudformation",
       "name": "CloudFormation",
       "group": "インフラ"
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "group": "バックエンド・AI"
+    },
+    {
+      "id": "github-actions",
+      "name": "GitHub Actions",
+      "group": "インフラ"
     }
   ],
   "apps": [
@@ -232,6 +242,21 @@
         "cloudfront",
         "ecs-fargate",
         "cloudformation"
+      ]
+    },
+    {
+      "id": "dev-standards",
+      "name": "dev-standards",
+      "category": "tech",
+      "description": "アプリ開発の共通ルール・CI・文書の置き場。作ったアプリが、そろって取り込む。",
+      "url": "https://github.com/bamiyanapp/dev-standards/blob/main/README.md",
+      "repoUrl": "https://github.com/bamiyanapp/dev-standards",
+      "loginRequired": false,
+      "note": "「開く」は、リポジトリのREADMEへ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。リンク先がGitHubのため、アイコンは取得せず（noIcon）、頭文字で出す。",
+      "noIcon": true,
+      "tech": [
+        "nodejs",
+        "github-actions"
       ]
     }
   ]

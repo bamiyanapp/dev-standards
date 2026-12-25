@@ -66,6 +66,20 @@ test("apps.jsonに手書きの説明がある場合は引用せず、GitHub API�
   assert.ok(!calls.some(({ url }) => url.startsWith("https://api.github.com/")));
 });
 
+test("noIconのアプリは、リンク先のアイコンを取得しない（概要の取得は、通常どおり）", async () => {
+  const icon = `${PAGE}favicon.png`;
+  const { fetchImpl, calls } = fakeFetch({ [PAGE]: '<link rel="icon" href="favicon.png">', [icon]: PNG });
+  const withIcon = await fetchAll([app], {}, { fetchImpl });
+  assert.equal(withIcon.records.a.icon, "a.png");
+  const skipped = await fetchAll([{ ...app, noIcon: true }], {}, { fetchImpl });
+  assert.equal(skipped.records.a.icon, null);
+  assert.equal(skipped.files.size, 0);
+  // 取得しなかった呼び出しは、ページにも、アイコンにも、1回も行っていない
+  const before = calls.length;
+  await fetchAll([{ ...app, noIcon: true, description: "手書き" }], {}, { fetchImpl });
+  assert.equal(calls.length, before);
+});
+
 test("雛形のままのREADMEは引用しない", async () => {
   const { record } = await fetchOne({
     [REPO_API]: { private: false, description: null },
