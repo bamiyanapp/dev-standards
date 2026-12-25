@@ -4,91 +4,246 @@
       "description": null,
       "descriptionSource": "manual",
       "icon": "karuta.png",
-      "iconSource": "https://d2o6qgma31ysgl.cloudfront.net/favicon.png"
+      "iconSource": "https://d2o6qgma31ysgl.cloudfront.net/favicon.png",
+      "commits": 2498,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "s3",
+        "cloudfront",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "camp-stock": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "camp-stock.png",
-      "iconSource": "https://d2mfi7ve53o8zl.cloudfront.net/apple-touch-icon.png"
+      "iconSource": "https://d2mfi7ve53o8zl.cloudfront.net/apple-touch-icon.png",
+      "commits": 647,
+      "techs": [
+        "react",
+        "vite",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "aws-lambda",
+        "dynamodb",
+        "s3",
+        "cloudfront",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "examination": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "examination.png",
-      "iconSource": "https://d3b80dryg4uis7.cloudfront.net/apple-touch-icon.png"
+      "iconSource": "https://d3b80dryg4uis7.cloudfront.net/apple-touch-icon.png",
+      "commits": 1089,
+      "techs": [
+        "typescript",
+        "javascript",
+        "nodejs",
+        "dynamodb",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "uchi-stock": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "uchi-stock.png",
-      "iconSource": "https://bamiyanapp.github.io/uchi-stock/apple-touch-icon.png"
+      "iconSource": "https://bamiyanapp.github.io/uchi-stock/apple-touch-icon.png",
+      "commits": 1269,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "github-actions"
+      ]
     },
     "kingyo": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "kingyo.png",
-      "iconSource": "https://dmuxvf1bg8ldn.cloudfront.net/apple-touch-icon.png"
+      "iconSource": "https://dmuxvf1bg8ldn.cloudfront.net/apple-touch-icon.png",
+      "commits": 190,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "javascript",
+        "nodejs",
+        "s3",
+        "cloudfront",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "electric-chair-arena": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "electric-chair-arena.png",
-      "iconSource": "https://bamiyanapp.github.io/Electric-Chair-Arena/favicon.ico"
+      "iconSource": "https://bamiyanapp.github.io/Electric-Chair-Arena/favicon.ico",
+      "commits": 613,
+      "techs": [
+        "react",
+        "typescript",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "hanko-master-kentei": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "hanko-master-kentei.png",
-      "iconSource": "https://bamiyanapp.github.io/hanko-master-kentei/apple-touch-icon.png"
+      "iconSource": "https://bamiyanapp.github.io/hanko-master-kentei/apple-touch-icon.png",
+      "commits": 547,
+      "techs": [
+        "react",
+        "typescript",
+        "nodejs",
+        "playwright",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "shock-lab": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "shock-lab.png",
-      "iconSource": "https://bamiyanapp.github.io/shock-lab/apple-touch-icon.png"
+      "iconSource": "https://bamiyanapp.github.io/shock-lab/apple-touch-icon.png",
+      "commits": 654,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "nodejs",
+        "playwright",
+        "github-actions"
+      ]
     },
     "opinion-map": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "opinion-map.png",
-      "iconSource": "https://dq63ds5qh9abj.cloudfront.net/apple-touch-icon.png"
+      "iconSource": "https://dq63ds5qh9abj.cloudfront.net/apple-touch-icon.png",
+      "commits": 141,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "nodejs",
+        "playwright",
+        "github-actions"
+      ]
     },
     "bird-finder": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "bird-finder.png",
-      "iconSource": "https://uchi-stock.github.io/bird-finder/apple-touch-icon.png"
+      "iconSource": "https://uchi-stock.github.io/bird-finder/apple-touch-icon.png",
+      "commits": 217,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "github-actions"
+      ]
     },
     "machiasobi": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "machiasobi.png",
-      "iconSource": "https://d5i46j27t5ydl.cloudfront.net/img/app/apple-touch-icon.png"
+      "iconSource": "https://d5i46j27t5ydl.cloudfront.net/img/app/apple-touch-icon.png",
+      "commits": 396,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "aws-lambda",
+        "dynamodb",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "suku2park": {
       "description": null,
       "descriptionSource": "manual",
       "icon": null,
-      "iconSource": null
+      "iconSource": null,
+      "commits": 72,
+      "techs": [
+        "nodejs",
+        "github-actions"
+      ]
     },
     "mass-controller-frontend": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "mass-controller-frontend.png",
-      "iconSource": "https://bamiyanapp.github.io/Mass_Controller_frontend/logo192.png"
+      "iconSource": "https://bamiyanapp.github.io/Mass_Controller_frontend/logo192.png",
+      "commits": 90,
+      "techs": [
+        "react",
+        "javascript",
+        "nodejs",
+        "github-actions"
+      ]
     },
     "toio-racing-lab": {
       "description": null,
       "descriptionSource": "manual",
       "icon": "toio-racing-lab.png",
-      "iconSource": "https://d30ikm157go1ne.cloudfront.net/icons/apple-touch-icon.png"
+      "iconSource": "https://d30ikm157go1ne.cloudfront.net/icons/apple-touch-icon.png",
+      "commits": 262,
+      "techs": [
+        "react",
+        "typescript",
+        "vite",
+        "python",
+        "gymnasium",
+        "stable-baselines3",
+        "nodejs",
+        "playwright",
+        "aws-lambda",
+        "dynamodb",
+        "s3",
+        "cloudfront",
+        "ecs-fargate",
+        "cloudformation",
+        "github-actions"
+      ]
     },
     "dev-standards": {
       "description": null,
       "descriptionSource": "manual",
       "icon": null,
-      "iconSource": null
+      "iconSource": null,
+      "commits": 1971,
+      "techs": [
+        "react",
+        "javascript",
+        "nodejs",
+        "github-actions"
+      ]
     }
   }
 }
