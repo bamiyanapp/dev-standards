@@ -18,6 +18,7 @@ jobs:
   pickup:
     uses: ./.github/workflows/reusable-claude-pickup.yml
     with:
+      self_ref: ${{ github.sha }}
       node_version: "26"
       setup_command: npm ci
       check_tools: Bash(npm run lint:text:*),Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)

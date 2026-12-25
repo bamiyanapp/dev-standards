@@ -80,6 +80,10 @@ on:
         description: "Claudeに許可する検査のコマンド（カンマ区切り）。二重引用符は使わない"
         type: string
         default: ""
+      breaker_threshold:
+        description: "サーキットブレーカー（#2223）。Claudeの基盤の失敗（利用枠・認証・障害）が、連続でこの回数になったら、翌月1日0時（日本時間）まで、自動の修正を止める"
+        type: string
+        default: "3"
       repick_workflow:
         description: "直しが終わるたびに起動する、拾い直しのworkflowのファイル名。空なら、起動しない。呼び出し側の権限に actions: write が要る（無いときは、警告を出して、続ける）"
         type: string
@@ -169,6 +173,7 @@ jobs:
           sparse-checkout: |
             scripts/pr-watch-judge.js
             scripts/pr-watch-steps.js
+            scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
 
       - name: 見届ける対象のPRか確かめる
@@ -223,6 +228,8 @@ jobs:
     outputs:
       action: ${{ steps.prepare.outputs.action }}
       outcome: ${{ steps.claude.outcome }}
+      # Claudeの実行の結果の分類（ok・infra・unknown）。サーキットブレーカーが使う（#2223）
+      event: ${{ steps.classify.outputs.event }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -236,6 +243,7 @@ jobs:
           sparse-checkout: |
             scripts/pr-watch-judge.js
             scripts/pr-watch-steps.js
+            scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
 
       - name: 状態を読み直し、直すかを決める
@@ -311,6 +319,26 @@ jobs:
             --allowedTools "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit -m:*),Bash(git merge --no-edit origin/${{ github.event.repository.default_branch }}),Bash(git push origin HEAD),Bash(gh pr comment:*),Bash(gh run list:*),Bash(gh run view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
 
+      - name: 結果の分類のスクリプトを取得する
+        if: steps.prepare.outputs.action == 'fix'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-classify
+          sparse-checkout: scripts/claude-breaker.js
+          sparse-checkout-cone-mode: false
+
+      - name: Claudeの実行の結果を分類する（基盤の失敗か）
+        if: steps.prepare.outputs.action == 'fix'
+        id: classify
+        env:
+          REPO: ${{ github.repository }}
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+          OUTCOME: ${{ steps.claude.outcome }}
+        run: node .dev-standards-classify/scripts/claude-breaker.js classify
+
   finish:
     name: "後片付け"
     needs: [watch, fix]
@@ -331,10 +359,22 @@ jobs:
           sparse-checkout: |
             scripts/pr-watch-judge.js
             scripts/pr-watch-steps.js
+            scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
+
+      - name: 基盤の呼び出しの結果を記録する（連続で失敗したら、翌月まで止める）
+        if: needs.fix.outputs.event != ''
+        env:
+          REPO: ${{ github.repository }}
+          EVENT: ${{ needs.fix.outputs.event }}
+          TARGET: ${{ needs.watch.outputs.number }}
+          THRESHOLD: ${{ inputs.breaker_threshold }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node .dev-standards-actions/scripts/claude-breaker.js record
 
       - name: 作業中の印を外し、直しが push されなければ、人の判断に回す
         env:
+          EVENT: ${{ needs.fix.outputs.event }}
           REPO: ${{ github.repository }}
           NUMBER: ${{ needs.watch.outputs.number }}
           ISSUE: ${{ needs.watch.outputs.issue }}

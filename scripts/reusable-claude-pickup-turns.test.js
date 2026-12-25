@@ -65,7 +65,10 @@ test("ターンの上限の既定は、100である", () => {
 test("Claudeのstepの失敗は、次の判定のstepが受け取り、超過を後片付けへ渡す", () => {
   assert.equal(claudeStep.id, "claude");
   assert.equal(claudeStep["continue-on-error"], true);
-  assert.equal(claude.steps.indexOf(judgeStep), claude.steps.indexOf(claudeStep) + 1);
+  // 判定のstepは、Claudeのstepのあとに続く。間に入れてよいのは、結果の分類（サーキットブレーカー・#2223）のstepだけである
+  const between = claude.steps.slice(claude.steps.indexOf(claudeStep) + 1, claude.steps.indexOf(judgeStep));
+  assert.ok(claude.steps.indexOf(judgeStep) > claude.steps.indexOf(claudeStep));
+  assert.ok(between.every((step) => step.name.includes("分類")), between.map((step) => step.name).join(" / "));
   assert.equal(judgeStep.env.OUTCOME, "${{ steps.claude.outcome }}");
   assert.equal(claude.outputs.over_turns, "${{ steps.judge.outputs.over_turns }}");
   assert.equal(finish.env.OVER_TURNS, "${{ needs.claude.outputs.over_turns }}");
@@ -106,7 +109,7 @@ test("判定: 超過ではない失敗は、失敗のままにする", () => {
 });
 
 const cleanup = (env) =>
-  runScript(finish.steps[0].run, { REPO: "o/r", NUMBER: "1", RESULT: "success", OVER_TURNS: "", MAX_TURNS: "100", FAKE_PRS: "1", FAKE_RED: "0", ...env });
+  runScript(finish.steps.find((step) => step.name.startsWith("作業中の印を外し")).run, { REPO: "o/r", NUMBER: "1", RESULT: "success", OVER_TURNS: "", MAX_TURNS: "100", FAKE_PRS: "1", FAKE_RED: "0", ...env });
 
 test("後片付け: 超過しても、PRがあれば成功し、超過をコメントとJob Summaryに残す", () => {
   const { status, log, summary } = cleanup({ OVER_TURNS: "115" });

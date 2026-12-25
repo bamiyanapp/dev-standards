@@ -32,7 +32,7 @@ function cleanup(runs, env = {}) {
     const at = (name) => path.join(dir, name);
     fs.writeFileSync(at("gh"), FAKE_GH, { mode: 0o755 });
     for (const name of ["summary", "log"]) fs.writeFileSync(at(name), "");
-    const { status, stderr } = spawnSync("bash", ["-c", finish.steps[0].run], {
+    const { status, stderr } = spawnSync("bash", ["-c", finish.steps.find((step) => step.name.startsWith("作業中の印を外し")).run], {
       encoding: "utf8",
       env: {
         PATH: `${dir}:${process.env.PATH}`,

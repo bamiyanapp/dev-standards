@@ -201,6 +201,13 @@ jobs:
 
 入力`label`・`daily_limit`は、着手側と同じ値にする。導入の手順は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup.md)を参照する。
 
+## 基盤の失敗が続いたとき
+
+利用枠が尽きる・認証が切れるなど、基盤の失敗が連続3回続いたら、翌月1日0時（日本時間）まで、自動で止める。
+止めた記録は、イシューに残り、閉じると、すぐ再開する。
+基盤の失敗では、イシューを`needs-human`にせず、待機に戻す。
+仕組みと、スマホでの再開の手順は、[サーキットブレーカー](claude-auto-pickup-breaker.md)を参照する。
+
 ## 止まり方の確認の記録
 
 次の2つの止まり方は、2026-12-24の実際の実行で確かめた（[#2026](https://github.com/bamiyanapp/dev-standards/issues/2026)）。

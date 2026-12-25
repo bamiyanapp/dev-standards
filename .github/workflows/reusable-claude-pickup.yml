@@ -27,6 +27,8 @@ name: Reusable Claude Pickup
 #     pickup:
 #       permissions: { contents: write, pull-requests: write, issues: write, id-token: write, actions: write }
 #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@vX.Y.Z
+#       with:
+#         self_ref: vX.Y.Z   # サーキットブレーカー（任意）。基盤の失敗が連続したら、翌月まで止める
 #       secrets:
 #         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 #         CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -65,6 +67,14 @@ on:
         description: "Claudeに許可する検査のコマンド（カンマ区切り。例: Bash(npx --no-install textlint:*),Bash(node --test:*)）。二重引用符は使わない"
         type: string
         default: ""
+      self_ref:
+        description: "dev-standardsのタグ（uses:のrefと同じ値）。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、ブレーカーは動かない（基盤の失敗でも、これまでどおり needs-human を付ける）"
+        type: string
+        default: ""
+      breaker_threshold:
+        description: "サーキットブレーカーが開く、基盤の失敗（利用枠・認証・障害）の連続の回数。開くと、翌月1日0時（日本時間）まで、自動の着手と修正を止める。self_ref が空なら、使わない"
+        type: string
+        default: "3"
       repick_workflow:
         description: "着手が終わるたびに起動する、拾い直しのworkflowのファイル名。空なら、起動しない。呼び出し側の権限に actions: write が要る（無いときは、警告を出して、続ける）"
         type: string
@@ -106,9 +116,21 @@ jobs:
       SENDER_TYPE: ${{ github.event.sender.type }}
       LABEL: ${{ inputs.label }}
       DAILY_LIMIT: ${{ inputs.daily_limit }}
+      SELF_REF: ${{ inputs.self_ref }}
       HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
       HAS_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
+      - name: ブレーカーの判定のスクリプトを取得する
+        if: inputs.self_ref != ''
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-actions
+          sparse-checkout: scripts/claude-breaker.js
+          sparse-checkout-cone-mode: false
+
       - name: 着手してよいかを判定する
         id: decide
         run: |
@@ -162,6 +184,18 @@ jobs:
           $MARK" || echo "::warning::イシューに、コメントを付けられませんでした"
             fi
             deny "$HELP"
+          fi
+
+          # サーキットブレーカー（#2223）。基盤（利用枠・認証・障害）の失敗が続き、止めている間は、着手しない。ラベルは、残す。
+          # 再開の時刻（翌月1日0時）を過ぎるか、記録のイシューを閉じると、再開する。判定の結果は、最後の行のJSONである
+          if [ -n "${SELF_REF:-}" ]; then
+            BREAKER=$(node .dev-standards-actions/scripts/claude-breaker.js check | tail -n 1) || BREAKER='{}'
+            if [ "$(jq -r '.open // false' <<<"$BREAKER" 2>/dev/null || echo false)" = "true" ]; then
+              RESUME=$(jq -r .resumeJst <<<"$BREAKER")
+              TRACK=$(jq -r .issue <<<"$BREAKER")
+              comment "基盤（利用枠・認証・障害）の失敗が続いたため、${RESUME}（日本時間）まで、自動の着手を止めています。ラベル \`$LABEL\` は、残しています。早く再開するには、記録のイシュー #${TRACK} を閉じてください。"
+              deny "サーキットブレーカーが開いています（${RESUME} まで。記録: #${TRACK}）"
+            fi
           fi
 
           # 本文の「依存: #N」の N が、開いている間は、着手しない（拾い直し reusable-claude-repick.yml と、同じ判定）。
@@ -226,6 +260,8 @@ jobs:
       queue: max
     outputs:
       over_turns: ${{ steps.judge.outputs.over_turns }}
+      # Claudeの実行の結果の分類（ok・infra・unknown）。self_ref が空なら、空。サーキットブレーカーが使う（#2223）
+      event: ${{ steps.classify.outputs.event }}
     steps:
       - name: チェックアウト
         uses: actions/checkout@v7
@@ -266,15 +302,42 @@ jobs:
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
             --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
 
+      - name: 結果の分類のスクリプトを取得する
+        if: inputs.self_ref != ''
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-classify
+          sparse-checkout: scripts/claude-breaker.js
+          sparse-checkout-cone-mode: false
+
+      - name: Claudeの実行の結果を分類する（基盤の失敗か）
+        if: inputs.self_ref != ''
+        id: classify
+        env:
+          REPO: ${{ github.repository }}
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+          OUTCOME: ${{ steps.claude.outcome }}
+        run: node .dev-standards-classify/scripts/claude-breaker.js classify
+
       - name: 作業の結果を判定する（ターンの超過は、注意にとどめる）
         id: judge
         env:
+          EVENT: ${{ steps.classify.outputs.event }}
           OUTCOME: ${{ steps.claude.outcome }}
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
           MAX_TURNS: ${{ inputs.max_turns }}
         run: |
           set -euo pipefail
           [ "$OUTCOME" != "success" ] || exit 0
+          # 基盤の失敗は、作業の失敗ではない。後片付けが、待機に戻し、ブレーカーに記録する（#2223）
+          if [ "${EVENT:-}" = "infra" ]; then
+            echo "::warning title=基盤の失敗::APIの呼び出しが1回も通っていません（利用枠・認証・障害の可能性）。作業の失敗には数えず、後片付けで、待機に戻して記録します"
+            echo "基盤の失敗（1ターン以下・費用0・モデルの利用なし）です。待機に戻し、サーキットブレーカーへ記録します" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # 超過は、2通りある。作業を終えたあとの検査での超過（success）と、途中での打ち切り（error_max_turns）
           OVER=$(jq -r --argjson max "$MAX_TURNS" '
             [.[] | select(.type == "result")] | last // {}
@@ -304,7 +367,32 @@ jobs:
       OVER_TURNS: ${{ needs.claude.outputs.over_turns }}
       MAX_TURNS: ${{ inputs.max_turns }}
       WATCH_WORKFLOW: ${{ inputs.watch_workflow }}
+      LABEL: ${{ inputs.label }}
+      # 基盤の失敗（infra）のときは、要判断にせず、待機に戻す（#2223）。self_ref が空なら、空
+      EVENT: ${{ needs.claude.outputs.event }}
     steps:
+      - name: ブレーカーの記録のスクリプトを取得する
+        if: always() && inputs.self_ref != '' && needs.claude.outputs.event != ''
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-actions
+          sparse-checkout: scripts/claude-breaker.js
+          sparse-checkout-cone-mode: false
+
+      - name: 基盤の呼び出しの結果を記録する（連続で失敗したら、翌月まで止める）
+        if: always() && inputs.self_ref != '' && needs.claude.outputs.event != ''
+        env:
+          REPO: ${{ github.repository }}
+          TARGET: ${{ needs.gate.outputs.number }}
+          THRESHOLD: ${{ inputs.breaker_threshold }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # 失敗しても、後片付け（作業中の印を外す）を止めない。記録できなければ、次の判定で、1回分、数えそこなうだけである
+        continue-on-error: true
+        run: node .dev-standards-actions/scripts/claude-breaker.js record
+
       - name: 作業中の印を外し、PRが無ければ要判断にする
         run: |
           set -euo pipefail
@@ -340,6 +428,13 @@ jobs:
               gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
                 -f body="ターンの上限を超えましたが、PRは作られています（${OVER_TURNS}ターン / 上限 ${MAX_TURNS}）。Claudeのコメントの「encountered an error」は、上限の超過による表示です。PRの画面で、内容とCIの結果を確認してください。実行: $RUN_URL"
             fi
+            exit 0
+          fi
+          # 基盤の失敗は、イシューのせいではない。要判断にせず、待機に戻す（GITHUB_TOKENのラベルは、workflowを起動しない）。
+          # 状況の知らせは、ブレーカーの記録が、イシューに書く
+          if [ "${EVENT:-}" = "infra" ]; then
+            gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=$LABEL" --silent
+            echo "基盤の失敗のため、待機に戻しました（$LABEL を付け直し）。needs-human は付けません" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent

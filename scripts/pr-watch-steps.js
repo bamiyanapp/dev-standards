@@ -4,13 +4,15 @@
 // 自動着手のPRのCIが失敗したとき、直しの前後にすること（#2137）。reusable-claude-pr-watch.yml が使う。
 //   target:  見届ける対象のPRかを確かめる（Renovate・目印の無い人のPRは、対象にしない）
 //   giveup:  直す回数を使い切った。人の判断（needs-human）に回す
-//   prepare: 直しの直前に、状態を読み直す。直さないもの（インフラ起因など）を分け、直すなら、目印を付けてログを渡す
+//   prepare: 直しの直前に、状態を読み直す。直さないもの（インフラ起因・ブレーカーが開いている）を分け、直すなら、目印を付けてログを渡す
 //   finish:  作業中の印を外す。直しが push されていなければ、人の判断に回す。待機中のイシューの拾い直しを起動する
+//            Claudeの基盤の失敗（EVENT=infra）のときは、人の判断に回さず、直す回数にも数えない（サーキットブレーカー・#2223）
 // 全チェックの判定は pr-watch-judge.js。承認・マージ・クローズは、しない。
 
 const { execFileSync } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
+const { createBreaker } = require("./claude-breaker.js");
 const { FAILED, judge, marker } = require("./pr-watch-judge.js");
 
 // 自動着手のPRの作成者（claude-code-actionのアプリ）
@@ -197,6 +199,22 @@ function createSteps(env, gh = defaultGh, now = new Date()) {
       return stop("インフラ起因の失敗のため、再実行しました");
     }
 
+    // 基盤（利用枠・認証・障害）の失敗が続き、止めている間は、直さない。needs-human は付けない（再開後に、CIを再実行すると、見届ける）
+    const breaker = createBreaker(env, gh, now).status();
+    if (breaker.open) {
+      const mark = `<!-- claude-breaker-wait:${headSha} -->`;
+      const waiting = getPages(`issues/${number}/comments?per_page=100`)
+        .flat()
+        .some((c) => c.user?.login === "github-actions[bot]" && c.body?.includes(mark));
+      if (!waiting) {
+        comment(
+          number,
+          `CIが失敗しました（失敗: ${names}）。基盤（利用枠・認証・障害）の失敗が続いたため、${breaker.resumeJst}（日本時間）まで、自動の修正を止めています。早く再開するには、記録のイシュー（#${breaker.issue}）を閉じてください。再開したあと、失敗したCIを再実行すると、再び見届けます。\n${mark}`,
+        );
+      }
+      return stop(`サーキットブレーカーが開いているため、直しません（${breaker.resumeJst} まで）`);
+    }
+
     if (env.HAS_AUTH !== "true") {
       handoff(
         `CIが失敗しました（失敗: ${names}）。Claudeの認証情報（ANTHROPIC_API_KEY・CLAUDE_CODE_OAUTH_TOKEN）が未登録のため、自動で直せません。`,
@@ -223,12 +241,24 @@ function createSteps(env, gh = defaultGh, now = new Date()) {
     summary(`直します（${attempts + 1}回目 / 上限 ${maxAttempts}回）`);
   }
 
+  // 基盤の失敗で、直しが動かなかったときは、直す回数に数えない。目印のコメントを消すと、CIの再実行で、再び見届ける
+  function refundAttempt() {
+    const mark = marker("attempt", headSha);
+    const mine = getPages(`issues/${number}/comments?per_page=100`)
+      .flat()
+      .filter((c) => c.user?.login === "github-actions[bot]" && c.body?.includes(mark));
+    mine.forEach((c) => attempt(() => gh(["api", "-X", "DELETE", `${repo}/issues/comments/${c.id}`, "--silent"])));
+    summary("基盤の失敗のため、直せませんでした。直す回数には、数えません（記録と知らせは、サーキットブレーカーが行います）");
+  }
+
   function finish() {
     if (env.ACTION === "none") return;
     attempt(() => gh(["api", "-X", "DELETE", `${repo}/issues/${number}/labels/${RUNNING_LABEL}`, "--silent"]));
     const pr = get(`pulls/${number}`);
     if (pr.head.sha !== headSha) {
       summary(`直しが push されました（${pr.head.sha.slice(0, 7)}）。そのCIの完了を、次の起動で見届けます`);
+    } else if (pr.state === "open" && env.EVENT === "infra") {
+      refundAttempt();
     } else if (pr.state === "open") {
       handoff(
         `CIの失敗を自動で直そうとしましたが、直しが push されませんでした（失敗: ${env.FAILED}。作業の結果: ${env.OUTCOME || "不明"}）。直せない理由が、PRのコメントにあれば、それを確認してください。`,
