@@ -21,6 +21,8 @@ PRをマージする仕組みは、3つある。判定は、互いに独立し�
 上から順に判定する。先に当たったものだけが、結果になる。
 
 <!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
 
 ```mermaid
 flowchart TD
@@ -37,7 +39,10 @@ flowchart TD
     F -- いいえ --> G[自動マージ]
 ```
 
+</details>
 <!-- jscpd:ignore-end -->
+
+![CIの最後の判定 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-1.png)
 
 コードオーナーの承認待ち（F）は、マージを試みたときに、GitHubが拒否して分かる。
 [`templates/CODEOWNERS`](../templates/CODEOWNERS)の対象は、すべて変更パスの判定（E）にも当たる。このため、実際には先にEで止まる。
@@ -91,6 +96,8 @@ flowchart TD
 「人の確認」か「承認待ち」で止まったPRは、内容を確認してから、承認または手動でマージする。
 
 <!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
 
 ```mermaid
 flowchart TD
@@ -102,7 +109,10 @@ flowchart TD
     D -- はい --> G[自動でマージする]
 ```
 
+</details>
 <!-- jscpd:ignore-end -->
+
+![止まったPRをマージする流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-2.png)
 
 - **承認できるのは、作成者以外である**: `claude[bot]`やRenovateのPRは、管理者が承認できる。管理者自身のPRは、手動でマージする（[管理者が1人の場合](repository-security-settings.md#管理者が1人の場合)）
 - **適用リスクがHighで止まったPRは、対象外である**: 図2の目印になるコメントが付かないため、承認しても自動ではマージされない
@@ -114,6 +124,8 @@ flowchart TD
 Renovateは、図1の判定を通らずに、自分でマージする。
 
 <!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
 
 ```mermaid
 flowchart TD
@@ -126,7 +138,10 @@ flowchart TD
     D -- いいえ --> G[Renovateがマージする]
 ```
 
+</details>
 <!-- jscpd:ignore-end -->
+
+![Renovate自身のマージの流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-3.png)
 
 - **`risk: high`でも、Renovateは止まらない**: ラベルや許可リストを見ないためである（[限界](renovate-automerge.md#限界)）
 - **Renovateがマージしない更新も、図1の判定は受ける**: 当たる条件が無ければ、`merge` jobがマージする
