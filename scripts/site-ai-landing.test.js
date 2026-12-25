@@ -53,6 +53,18 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.ok(html.includes('<dialog class="prompt-help" id="prompt-help"'));
   assert.ok(html.includes("Claude Code on the webへ貼って使います"));
   assert.ok(html.includes("showModal()"));
+  // フェーズごとの元の説明（使う場面・要点）も💡モーダルで出す
+  assert.equal((html.match(/💡 このプロンプトの説明/g) || []).length, 6);
+  assert.equal((html.match(/<dialog class="prompt-help" id="prompt-help-phase/g) || []).length, 6);
+  assert.ok(html.includes("アイデアが決まっていないとき、アイデア出しの対話に使う"));
+  assert.ok(html.includes("候補を見て1つに絞ったら"));
+  assert.ok(html.includes("このプロンプトの要点は5つある"));
+  assert.ok(html.includes("技術選定の見直しとモダナイズを明確に分離し"));
+  assert.ok(html.includes("モダナイズを進めるときに使う"));
+  assert.ok(html.includes("設計判断を要するissueに"));
+  assert.ok(html.includes("自動に渡せないイシューを、ラベルを付けずに止めること"));
+  // 説明内のフェーズへのリンクもサイト内ページへ置き換える
+  assert.ok(html.includes('<a href="phase1/">フェーズ1</a>で'));
   // 「全文を見る」はプレビューより上にあり、開くとプレビューが消えて全文に差し替わる
   assert.ok(html.indexOf("プロンプト全文を見る") < html.indexOf('class="prompt-preview"'));
   assert.ok(html.includes(".prompt:has(.prompt-details[open]) .prompt-preview { display: none; }"));

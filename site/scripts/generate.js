@@ -563,6 +563,22 @@ function extractPrompt(curriculum, anchor) {
   return curriculum.slice(curriculum.indexOf("\n", fence) + 1, end).replace(/\n$/, "");
 }
 
+// プロンプト集の各フェーズに付いていた説明（使う場面・要点等）を、
+// コードブロックを除いて段落の配列で取り出す。トップの各フェーズで
+// 💡モーダルとして出す（ガイド本文には重複して載せない）
+function extractPromptNotes(curriculum, anchor) {
+  const start = curriculum.indexOf(`### ${anchor}`);
+  if (start === -1) throw new Error(`プロンプトが見つかりません: ${anchor}`);
+  const rest = curriculum.slice(curriculum.indexOf("\n", start) + 1);
+  const next = rest.search(/^#{2,3} /m);
+  const section = next === -1 ? rest : rest.slice(0, next);
+  return section
+    .replace(/```[\s\S]*?```/g, "")
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\n/g, "").trim())
+    .filter(Boolean);
+}
+
 function headingId(text) {
   return text.replace(/[`*]/g, "").trim().replace(/\s+/g, "-");
 }
@@ -791,13 +807,14 @@ const AI_STYLE = `
 `;
 
 const COPY_SCRIPT = `<script>
-const promptHelp = document.getElementById("prompt-help");
-if (promptHelp) {
-  document.querySelectorAll("[data-prompt-help]").forEach((button) => {
-    button.addEventListener("click", () => promptHelp.showModal());
+document.querySelectorAll("[data-dialog-target]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.getElementById(button.dataset.dialogTarget).showModal();
   });
-  promptHelp.querySelector("[data-prompt-help-close]").addEventListener("click", () => promptHelp.close());
-}
+});
+document.querySelectorAll("dialog.prompt-help").forEach((dialog) => {
+  dialog.querySelector("[data-dialog-close]").addEventListener("click", () => dialog.close());
+});
 document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
     const text = document.getElementById(button.dataset.copy).textContent;
@@ -841,8 +858,19 @@ function renderAiLandingHtml() {
   copyBlockCount = 0;
   const curriculum = loadGuideDoc("ai-driven-app-curriculum.md");
   const phases = AI_PHASES.map((phase) => {
+    const notes = phase.anchor
+      ? extractPromptNotes(curriculum, phase.anchor)
+        .map((paragraph) => `    <p>${renderInline(paragraph, "lp")}</p>`)
+        .join("\n")
+      : "";
     const prompt = phase.anchor
       ? `\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
+        + `\n      <p><button type="button" class="hint-btn" data-dialog-target="prompt-help-${phase.slug}">💡 このプロンプトの説明</button></p>`
+        + `\n      <dialog class="prompt-help" id="prompt-help-${phase.slug}" aria-labelledby="prompt-help-${phase.slug}-title">`
+        + `\n    <h2 id="prompt-help-${phase.slug}-title">💡 ${escapeHtml(phase.title)}のプロンプト</h2>`
+        + `\n${notes}`
+        + `\n    <p><button type="button" class="btn" data-dialog-close>閉じる</button></p>`
+        + `\n      </dialog>`
       : "";
     return `    <section class="phase">
       <h2>${escapeHtml(phase.title)}</h2>
@@ -854,12 +882,12 @@ function renderAiLandingHtml() {
     <h1>${AI_TITLE}</h1>
     <p class="lead">${AI_LEAD}</p>
     <p class="lead"><a class="btn btn-primary" href="guide/">ガイド本文を読む</a></p>
-    <p class="lead"><button type="button" class="hint-btn" data-prompt-help>💡 プロンプトの使い方</button></p>
+    <p class="lead"><button type="button" class="hint-btn" data-dialog-target="prompt-help">💡 プロンプトの使い方</button></p>
   </header>
   <dialog class="prompt-help" id="prompt-help" aria-labelledby="prompt-help-title">
     <h2 id="prompt-help-title">💡 プロンプトの使い方</h2>
     <p>各フェーズのプロンプトをコピーして、Claude Code on the webへ貼って使います。〈 〉の部分は、アプリに合わせて書き換えてください。</p>
-    <p><button type="button" class="btn" data-prompt-help-close>閉じる</button></p>
+    <p><button type="button" class="btn" data-dialog-close>閉じる</button></p>
   </dialog>
   <main>
 ${phases}
