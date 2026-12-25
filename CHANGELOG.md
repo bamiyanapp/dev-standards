@@ -1,3 +1,10 @@
+# [2.259.0](https://github.com/bamiyanapp/dev-standards/compare/v2.258.0...v2.259.0) (2026-12-25)
+
+
+### Features
+
+* **site:** かんたんAI駆動開発ガイドに改題しプロンプト全文コピーとWeb再構成にする ([#2298](https://github.com/bamiyanapp/dev-standards/issues/2298)) ([9b10c66](https://github.com/bamiyanapp/dev-standards/commit/9b10c66145b9ed14b11d2fb811805f5f332b474d))
+
 # [2.258.0](https://github.com/bamiyanapp/dev-standards/compare/v2.257.0...v2.258.0) (2026-12-25)
 
 
