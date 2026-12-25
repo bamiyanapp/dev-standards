@@ -1,3 +1,10 @@
+## [2.251.5](https://github.com/bamiyanapp/dev-standards/compare/v2.251.4...v2.251.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **test:** 入れ子のテンプレート文字列を、sonarjsの規則に合わせて直す（[#2185](https://github.com/bamiyanapp/dev-standards/issues/2185)） ([8e13148](https://github.com/bamiyanapp/dev-standards/commit/8e13148ad0479e51d816d767a2d32a6b603ec822))
+
 ## [2.251.4](https://github.com/bamiyanapp/dev-standards/compare/v2.251.3...v2.251.4) (2026-12-24)
 
 
