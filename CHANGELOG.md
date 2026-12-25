@@ -1,3 +1,10 @@
+# [2.254.0](https://github.com/bamiyanapp/dev-standards/compare/v2.253.0...v2.254.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ハブページをコミット数順に並べ、技術を自動で拾って絞り込めるようにする（[#2228](https://github.com/bamiyanapp/dev-standards/issues/2228)） ([#2235](https://github.com/bamiyanapp/dev-standards/issues/2235)) ([af85af3](https://github.com/bamiyanapp/dev-standards/commit/af85af3f8d1797bb0aa2bda21068810641631ad0))
+
 # [2.253.0](https://github.com/bamiyanapp/dev-standards/compare/v2.252.0...v2.253.0) (2026-12-25)
 
 
