@@ -22,6 +22,10 @@ const {
   renderExampleHtml,
   renderIndexHtml,
   renderAiLandingHtml,
+  buildPageTree,
+  countPageTree,
+  renderPageTreeHtml,
+  loadGroups,
   groupApps,
 } = require("../site/scripts/generate.js");
 
@@ -298,6 +302,57 @@ test("3ページ以上の文書はページングではなく見出し階層で�
   for (const doc of collected.docs.filter((item) => item.parts.length < 3)) {
     assert.equal(doc.tree, null, doc.repoPath);
   }
+});
+
+test("全ページツリーが実構成から作られ、トップから辿れる", () => {
+  const groups = loadGroups();
+  const tree = buildPageTree(groups, collected);
+  const html = renderPageTreeHtml(groups, collected);
+  assert.ok(html.includes(`全${countPageTree(tree)}ページ`));
+  assert.ok(html.includes('aria-label="パンくずリスト"'));
+  // アプリ一覧の分類とショートカット
+  for (const group of groups) {
+    assert.ok(html.includes(`href="../#c=${group.id}"`), group.id);
+    for (const app of group.apps) {
+      assert.ok(html.includes(`href="../go/${app.id}/"`), app.id);
+    }
+  }
+  // AIガイド本文とフェーズ0〜6
+  assert.ok(html.includes('href="../ai/guide/"'));
+  for (let phase = 0; phase <= 6; phase += 1) {
+    assert.ok(html.includes(`href="../ai/phase${phase}/"`), `phase${phase}`);
+  }
+  // ドキュメントの分類・小分類・文書・階層ページ・分割ページ
+  for (const category of collected.categories) {
+    assert.ok(html.includes(`href="../docs/category/${category.slug}/"`), category.slug);
+    for (const sub of category.subgroups) {
+      assert.ok(
+        html.includes(`href="../docs/category/${category.slug}/${sub.slug}/"`),
+        sub.slug
+      );
+    }
+  }
+  for (const doc of collected.docs) {
+    assert.ok(html.includes(`href="../docs/${doc.slug}/"`), doc.slug);
+    if (doc.tree) {
+      for (const node of doc.pages.slice(1)) {
+        assert.ok(html.includes(`href="../docs/${doc.slug}/${node.path}"`), node.path);
+      }
+    } else {
+      for (let part = 2; part <= doc.parts.length; part += 1) {
+        assert.ok(html.includes(`href="../docs/${doc.slug}/${part}/"`), `${doc.slug}/${part}`);
+      }
+    }
+  }
+  // サンプルコードとツリー自体も入る
+  assert.ok(html.includes("サンプルコード"));
+  assert.ok(html.includes('href="./"'));
+  assert.ok(html.includes("tree/"));
+  // トップ（アプリ一覧）の上部にリンクがある
+  const hub = renderIndexHtml(groups);
+  assert.ok(hub.includes('href="tree/"'));
+  assert.ok(hub.indexOf('href="tree/"') < hub.indexOf('id="apps"'), "トップにある");
+  assert.ok(hub.includes("ページツリー"));
 });
 
 test("既存ページの最下部にドキュメント一覧へのボタンがある", () => {

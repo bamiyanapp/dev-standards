@@ -506,7 +506,7 @@ function renderIndexHtml(groups, techGroups = []) {
     </div>
     <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="note">🔒はログインが必要なアプリです。</p>
-    <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a></p>
+    <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a> <a class="btn" href="tree/">ページツリー</a></p>
   </header>
   <nav id="controls" aria-label="用途と技術で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" data-techs="${escapeHtml(JSON.stringify(techFacets))}" data-groups="${escapeHtml(JSON.stringify(groupFacets))}" hidden>
     <div id="tabs" class="tabs"></div>
@@ -1113,6 +1113,13 @@ const AI_STYLE = `
   .breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0; margin: 0; }
   .breadcrumb li + li::before { content: "›"; margin-right: 0.3rem; opacity: 0.6; }
   .breadcrumb [aria-current="page"] { font-weight: bold; }
+  .page-tree, .page-tree ul { list-style: none; padding-left: 1.1rem; margin: 0.3rem 0; }
+  .page-tree { padding-left: 0; }
+  .page-tree ul { border-left: 1px solid var(--line); }
+  .page-tree li { margin: 0.35rem 0; }
+  .page-tree details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 0.4rem; }
+  .page-tree .tree-count { font-size: 0.8rem; opacity: 0.65; }
+  .page-tree .tree-path { font-size: 0.78rem; opacity: 0.6; }
 `;
 
 // 画像タップ時の拡大表示モーダル。各ページに1つ置き、開くときに
@@ -2319,6 +2326,138 @@ ${renderCodeBlock(text.replace(/\n$/, ""), lang)}
   });
 }
 
+// 全ページツリー（issue #2311）。アプリ一覧・AIガイド・ドキュメント・
+// サンプルコード・ショートカットまで、生成する全ページの階層を実構成
+// （apps.jsonの分類とcollectDocsの結果）から組み立てるため、二重管理に
+// ならない。hrefはtree/からの相対パス、pathはサイト内のパス表示
+const PAGE_TREE_TITLE = "ページツリー";
+
+function docPageTreeNode(doc) {
+  const children = doc.tree
+    ? doc.tree.children.map((node) => docTreePageTreeNode(doc, node))
+    : doc.parts.slice(1).map((part, index) => ({
+      title: `${doc.title}（${index + 2} / ${doc.parts.length}）`,
+      href: `../docs/${doc.slug}/${index + 2}/`,
+      path: `docs/${doc.slug}/${index + 2}/`,
+      children: [],
+    }));
+  return {
+    title: doc.title,
+    href: `../docs/${doc.slug}/`,
+    path: `docs/${doc.slug}/`,
+    children,
+  };
+}
+
+function docTreePageTreeNode(doc, node) {
+  return {
+    title: node.title,
+    href: `../docs/${doc.slug}/${node.path}`,
+    path: `docs/${doc.slug}/${node.path}`,
+    children: node.children.map((child) => docTreePageTreeNode(doc, child)),
+  };
+}
+
+function buildPageTree(groups, collected = collectDocs()) {
+  const apps = {
+    title: "アプリ一覧",
+    href: "../",
+    path: "",
+    children: groups.map((group) => ({
+      title: group.name,
+      href: `../#c=${group.id}`,
+      path: `#c=${group.id}`,
+      // アプリ一覧の絞り込み表示で、独立したページではない
+      page: false,
+      children: group.apps.map((app) => ({
+        title: app.name,
+        href: `../go/${app.id}/`,
+        path: `go/${app.id}/`,
+        note: "アプリへのショートカット",
+        children: [],
+      })),
+    })),
+  };
+  const ai = {
+    title: AI_TITLE,
+    href: "../ai/",
+    path: "ai/",
+    children: [
+      { title: "ガイド本文", href: "../ai/guide/", path: "ai/guide/", children: [] },
+      ...AI_PHASES.map((phase) => ({
+        title: phase.title,
+        href: `../ai/${phase.slug}/`,
+        path: `ai/${phase.slug}/`,
+        children: [],
+      })),
+    ],
+  };
+  const docs = {
+    title: DOCS_TITLE,
+    href: "../docs/",
+    path: "docs/",
+    children: collected.categories.map((category) => ({
+      title: category.name,
+      href: `../docs/category/${category.slug}/`,
+      path: `docs/category/${category.slug}/`,
+      children: category.subgroups.length > 0
+        ? category.subgroups.map((sub) => ({
+          title: sub.name,
+          href: `../docs/category/${category.slug}/${sub.slug}/`,
+          path: `docs/category/${category.slug}/${sub.slug}/`,
+          children: sub.docs.map(docPageTreeNode),
+        }))
+        : category.docs.map(docPageTreeNode),
+    })),
+  };
+  return [
+    apps,
+    ai,
+    docs,
+    { title: PAGE_TREE_TITLE, href: "./", path: "tree/", children: [] },
+  ];
+}
+
+function countPageTree(nodes) {
+  return nodes.reduce(
+    (total, node) => total + (node.page === false ? 0 : 1) + countPageTree(node.children),
+    0
+  );
+}
+
+function renderPageTreeNode(node) {
+  const label = `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
+    + (node.path ? ` <span class="tree-path">${escapeHtml(node.path)}</span>` : "")
+    + (node.note ? ` <span class="tree-count">（${escapeHtml(node.note)}）</span>` : "");
+  if (node.children.length === 0) return `<li>${label}</li>`;
+  const count = countPageTree(node.children);
+  return `<li><details class="page-tree-branch"><summary>${label} <span class="tree-count">${count}ページ</span></summary>`
+    + `<ul>${node.children.map(renderPageTreeNode).join("")}</ul></details></li>`;
+}
+
+function renderPageTreeHtml(groups, collected = collectDocs()) {
+  const tree = buildPageTree(groups, collected);
+  const total = countPageTree(tree);
+  const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: PAGE_TREE_TITLE }])}
+  <header class="hero">
+    <h1>${PAGE_TREE_TITLE}</h1>
+    <p class="lead">このサイトの全${total}ページの階層です。アプリ一覧、${AI_TITLE}、${DOCS_TITLE}（サンプルコードを含む）と、アプリへのショートカットまで、生成時の実構成から作っています。枝を開くと下のページが見え、名前を押すとそのページへ行けます。</p>
+  </header>
+  <main>
+    <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>
+  </main>
+  <footer>
+    <p><a href="../">作ったアプリの一覧へ戻る</a></p>
+    <p class="bottom-link"><a class="btn btn-primary" href="../docs/">開発共通ドキュメント一覧</a></p>
+  </footer>`;
+  return renderAiPage({
+    title: PAGE_TREE_TITLE,
+    description: "このサイトの全ページの階層を、生成時の実構成からまとめた一覧です。",
+    body,
+    avatarPrefix: "../",
+  });
+}
+
 // URLを<script>内へJSON文字列として埋めるため、「</script>」で要素を閉じられないよう
 // 「<」はUnicodeエスケープする（href・meta側はescapeHtmlで引用符まで落とす）
 function renderRedirectHtml(app) {
@@ -2449,6 +2588,9 @@ function main() {
       });
     }
   }
+  const treeDir = path.join(distDir, "tree");
+  fs.mkdirSync(treeDir, { recursive: true });
+  fs.writeFileSync(path.join(treeDir, "index.html"), renderPageTreeHtml(groups, collected));
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
 
@@ -2494,6 +2636,10 @@ module.exports = {
   markdownWeight,
   renderDocHtml,
   renderExampleHtml,
+  buildPageTree,
+  countPageTree,
+  renderPageTreeHtml,
+  PAGE_TREE_TITLE,
   DOCS_TITLE,
   AI_TITLE,
   AI_PHASES,
