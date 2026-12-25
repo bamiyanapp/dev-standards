@@ -80,13 +80,15 @@ flowchart TD
 | AIツールの設定・指示書 | `.claude/`・`.cursor/`・`.gemini/`・`.vscode/`・`.mcp.json`・`CLAUDE.md`・`AGENTS.md`・`GEMINI.md`（ルートのもの） |
 | 依存更新の経路 | `renovate.json`・`default.json`・`dev-standards`（サブモジュール） |
 | インフラ・IAM | `infra/`・`serverless*.yml`・`template.yml`（`.yaml`も同じ） |
-| 認証・認可 | パスに`auth`・`login`・`cognito`を含むもの（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)） |
+| 認証・認可 | パスに`auth`・`login`・`cognito`を含むもの。`.md`の文書は除く（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)） |
 | CSP・セキュリティヘッダー | `csp.*` |
 | DB移行 | `migrations/`・`db/migrate/` |
 | 参照側が足したもの | `auto_merge_manual_review_paths`の正規表現 |
 
 - **認証・認可には、漏れがある**: `Login.jsx`・`AuthContext.jsx`のように大文字で始まる名前と、`oauth.js`は、当たらない（[#2201](https://github.com/bamiyanapp/dev-standards/issues/2201)で直す）。それまでは、参照側がパスを足す
-- **文書でも止まることがある**: ファイル名に`auth`や`login`を含むdocsの変更は、認証・認可として扱う
+- **文書は、認証・認可として止めない**: ファイル名に`auth`や`login`を含む`.md`は、止めない（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）。コードは、これまでどおり止める
+- **Renovateの版の数字だけの置き換えは、止めない**（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）: 作成者が`renovate[bot]`のときだけである。対象は、workflowの`uses: bamiyanapp/dev-standards/...@vX.Y.Z`と`self_ref`の版を上げる差分である。同じメジャーの中の、新しい版だけを許す。差分の行を、1行ずつ確かめる。ほかの行が1つでも変わるときは、止める。メジャー更新・ダウングレード・`@main`・SHA・ほかのactionも、止める
+- **版の数字の置き換えも、ルールセットは別に残る**: コードオーナーの承認が必須のままだと、判定を通っても、マージできない。承認なしで入るかは、次のRenovateのPRで確かめ、結果を#2278に書く
 - **確かめられないときは止める**: 正規表現を読めないとき、または変更ファイルが多すぎて全件を見られないときも、人の確認を残す
 
 ## 図2: 止まったPRをマージする
