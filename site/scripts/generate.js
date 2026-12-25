@@ -210,8 +210,8 @@ function renderCard(app) {
       </li>`;
 }
 
-// ブラウザで、用途・技術の絞り込みを足す。ページ送りはせず、用途ごとの
-// 階層（すべて→用途→アプリ）で辿る。JavaScriptが使えないときは、
+// ブラウザで、用途・技術の絞り込みを足す。ページ送りはせず、「すべて」では
+// 全アプリをそのまま表示する。JavaScriptが使えないときも、
 // 用途ごとの見出しの下に全件がそのまま見える
 function renderClientScript() {
   const helpers = [resolveFilter, parseHash, formatHash].map((fn) => fn.toString()).join("\n");
@@ -228,7 +228,6 @@ function renderClientScript() {
   var groupOfTech = {};
   techs.forEach(function (tech) { groupOfTech[tech.id] = tech.group; });
   var sections = Array.prototype.slice.call(list.querySelectorAll("[data-category-group]"));
-  var categoryIndex = document.getElementById("category-index");
   var cards = Array.prototype.slice.call(list.querySelectorAll(".app-card"));
   cards.forEach(function (card) {
     card.techIds = (card.getAttribute("data-tech") || "").split(" ").filter(Boolean);
@@ -305,12 +304,8 @@ function renderClientScript() {
     var state = current();
     var inScope = cards.filter(function (card) { return inCategory(card, state.category); });
     var visible = inScope.filter(function (card) { return matches(card, state); });
-    // 「すべて」で絞り込みが無いときは、用途の索引だけを出し、用途を選んで
-    // その用途のアプリへ降りる。絞り込みがあるときは、用途ごとの見出しの下に
-    // 当てはまる全件を出す（隠さない）
-    var indexOnly = state.category === "all" && !state.group && !state.tech;
-    if (categoryIndex) categoryIndex.hidden = !indexOnly;
-    list.hidden = indexOnly;
+    // 「すべて」では全アプリをそのまま表示する。絞り込みがあるときは、
+    // 用途ごとの見出しの下に当てはまる全件を出す（隠さない）
     cards.forEach(function (card) { card.hidden = visible.indexOf(card) === -1; });
     sections.forEach(function (section) {
       var shown = Array.prototype.some.call(section.querySelectorAll(".app-card"), function (card) { return !card.hidden; });
@@ -328,9 +323,7 @@ function renderClientScript() {
       tag.setAttribute("aria-pressed", tag.getAttribute("data-tech-tag") === state.tech ? "true" : "false");
     });
     var prefix = state.tech ? techName(state.tech) + "を使うアプリ：" : state.group ? groupName(state.group) + "の技術を使うアプリ：" : "";
-    status.textContent = indexOnly
-      ? "用途を選ぶと、その用途のアプリが表示されます（全" + cards.length + "件）"
-      : prefix + visible.length + "件を表示";
+    status.textContent = prefix + visible.length + "件を表示";
     if (scroll && typeof controls.scrollIntoView === "function") controls.scrollIntoView();
   }
   function pickTag(tag) {
@@ -365,10 +358,6 @@ function renderIndexHtml(groups, techGroups = []) {
       </ul>
     </section>`;
   }).join("\n");
-  const categoryCards = groups.map((group) => `      <li class="category-card">
-        <a href="#c=${escapeHtml(group.id)}">${escapeHtml(group.name)}</a>
-        <p>${group.apps.length}件</p>
-      </li>`).join("\n");
   const categories = groups.map((group) => ({ id: group.id, name: group.name, count: group.apps.length }));
   // 絞り込みの技術は、1つ以上のアプリが使うものだけを、語彙の並びで渡す
   const usedTechs = new Map(cards.flatMap((card) => (card.techList || []).map((tech) => [tech.id, tech])));
@@ -426,10 +415,6 @@ function renderIndexHtml(groups, techGroups = []) {
   .tech-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.5rem; }
   .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; width: 100%; }
   .chip-group-name { width: 100%; font-size: 0.75rem; opacity: 0.65; }
-  .category-cards { display: grid; gap: 1rem; }
-  .category-card { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
-  .category-card a { font-size: 1.1rem; font-weight: bold; color: inherit; }
-  .category-card p { margin: 0.25rem 0 0; opacity: 0.75; }
   .app-group-title { font-size: 1.25rem; margin: 1.75rem 0 0.75rem; }
   .status { font-size: 0.85rem; opacity: 0.7; margin: 0.25rem 0 0.75rem; }
   .apps { display: grid; gap: 1rem; }
@@ -492,7 +477,7 @@ function renderIndexHtml(groups, techGroups = []) {
   footer { margin-top: 2rem; font-size: 0.8rem; opacity: 0.6; }
   @media (min-width: 720px) {
     body { max-width: 960px; }
-    .apps, .category-cards { grid-template-columns: 1fr 1fr; }
+    .apps { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
@@ -517,12 +502,6 @@ function renderIndexHtml(groups, techGroups = []) {
     </details>
   </nav>
   <p id="status" class="status" aria-live="polite"></p>
-  <section id="category-index" aria-label="用途から探す" hidden>
-    <h2 class="app-group-title">用途から探す</h2>
-    <ul class="category-cards">
-${categoryCards}
-    </ul>
-  </section>
   <div id="apps">
 ${sections}
   </div>
