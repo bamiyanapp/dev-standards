@@ -647,16 +647,17 @@ function renderInline(text, context) {
 let copyBlockCount = 0;
 // プロンプトは畳み込み、表示は冒頭の数行に抑える。「全文を見る」は
 // プロンプトの上に置き、開いたら頭数行のプレビューを消して全文に差し替える。
-// コピーボタンは畳んだままでも全文をクリップボードへ入れる
+// 「コピー」ボタンはテキストボックス右上に置き、畳んだままでも全文を
+// クリップボードへ入れる
 function renderCopyBlock(text) {
   copyBlockCount += 1;
   const id = `copy-${copyBlockCount}`;
   const lines = text.split("\n");
   const preview = lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n…" : "");
-  return `<div class="prompt"><details class="prompt-details"><summary>プロンプト全文を見る</summary>`
-    + `<pre class="prompt-full" id="${id}">${escapeHtml(text)}</pre></details>`
+  return `<div class="prompt"><details class="prompt-details"><summary>プロンプト全文を見る</summary></details>`
+    + `<div class="prompt-box"><pre class="prompt-full" id="${id}">${escapeHtml(text)}</pre>`
     + `<pre class="prompt-preview" aria-hidden="true">${escapeHtml(preview)}</pre>`
-    + `<button type="button" class="btn copy-btn" data-copy="${id}">プロンプトをコピー</button></div>`;
+    + `<button type="button" class="btn copy-btn" data-copy="${id}">コピー</button></div></div>`;
 }
 
 // ガイド文書（Markdown）を、スマホで読めるWebページの本文へ再構成する。
@@ -786,15 +787,19 @@ const AI_STYLE = `
   .phase p { margin: 0.5rem 0 0; }
   .prompt-note { font-size: 0.9rem; opacity: 0.85; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 12px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.6; }
+  .prompt-box { position: relative; margin-top: 0.35rem; }
+  .prompt-box pre { margin: 0; padding-top: 3.1rem; }
+  .prompt-full { display: none; }
   .prompt-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.85; }
   .prompt:has(.prompt-details[open]) .prompt-preview { display: none; }
+  .prompt:has(.prompt-details[open]) .prompt-full { display: block; }
   .prompt-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: bold; }
   code { font-size: 0.9em; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; padding: 0.1em 0.35em; }
   pre code { background: none; padding: 0; }
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 999px; color: inherit; text-decoration: none; background: var(--surface); font: inherit; cursor: pointer; transition: transform 0.2s, opacity 0.2s; }
   .btn:active { transform: translateY(2px); }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
-  .copy-btn { margin-top: 0.5rem; }
+  .copy-btn { position: absolute; top: 0.35rem; right: 0.35rem; padding: 0 0.9rem; }
   .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
   table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
   th, td { border-bottom: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
@@ -829,7 +834,7 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
       area.remove();
     }
     button.textContent = "コピーしました";
-    setTimeout(() => { button.textContent = "プロンプトをコピー"; }, 2000);
+    setTimeout(() => { button.textContent = "コピー"; }, 2000);
   });
 });
 </script>`;
