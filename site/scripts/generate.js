@@ -708,7 +708,7 @@ function resolveHref(href, context) {
   let anchor = "";
   if (/^https?:\/\//.test(href)) {
     // 自リポジトリの文書へのGitHubリンクは、サイト内のページへ置き換える
-    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/((?:docs\/|\.claude\/)[^#]+|CLAUDE\.md)(#.*)?$/);
+    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/((?:docs\/|\.claude\/|\.clinerules\/)[^#]+|CLAUDE\.md|SECURITY\.md|THIRD_PARTY_NOTICES\.md)(#.*)?$/);
     if (!own) {
       return /^https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(href) ? null : href;
     }
@@ -718,7 +718,7 @@ function resolveHref(href, context) {
     [file, anchor = ""] = href.split("#");
     if (!file) return anchor ? `#${anchor}` : null;
     // docs/・.claude/・CLAUDE.md・README.mdで始まるリンクはリポジトリ直下基準
-    file = /^(docs\/|\.claude\/|CLAUDE\.md$|README\.md$)/.test(file)
+    file = /^(docs\/|\.claude\/|\.clinerules\/|CLAUDE\.md$|README\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$)/.test(file)
       ? path.posix.normalize(decodeURIComponent(file))
       : path.posix.normalize(path.posix.join(ctx.docDir, decodeURIComponent(file)));
   }
@@ -744,6 +744,12 @@ function resolveHref(href, context) {
   if (aiPhase) return `${ctx.rootPrefix}ai/${aiPhase.slug}/${suffix}`;
   if (file === "README.md") return `${ctx.rootPrefix}${suffix}`;
   if (file === "CLAUDE.md") return `${ctx.rootPrefix}docs/claude-md/${docSuffix}`;
+  if (file === "SECURITY.md") return `${ctx.rootPrefix}docs/security/${docSuffix}`;
+  if (file === "THIRD_PARTY_NOTICES.md") {
+    return `${ctx.rootPrefix}docs/third-party-notices/${docSuffix}`;
+  }
+  const clinerule = file.match(/^\.clinerules\/(.+)\.md$/);
+  if (clinerule) return `${ctx.rootPrefix}docs/clinerules/${clinerule[1]}/${docSuffix}`;
   const skill = file.match(/^\.claude\/skills\/([^/]+)\/(.+)$/);
   if (skill) {
     const slug = skill[2] === "SKILL.md"
@@ -1477,7 +1483,8 @@ const DOC_TREE = [
     name: "個人情報・秘密情報", slug: "privacy-ops",
     slugs: [
       "public-repo-no-pii-pattern", "public-repo-secrets-in-actions-pattern",
-      "hardcoded-credential-detection-pattern",
+      "hardcoded-credential-detection-pattern", "security",
+      "third-party-notices",
     ],
   },
   {
@@ -1512,6 +1519,13 @@ const DOC_TREE = [
           "skills/test-driven-development/writing-good-tests",
           "skills/verification-before-completion", "skills/verifier",
           "skills/sandbox-unreachable-investigation",
+        ],
+      },
+      {
+        name: "Cline向けルール", slug: "clinerules",
+        slugs: [
+          "clinerules/01-development-process", "clinerules/02-git-conventions",
+          "clinerules/03-safe-bash-commands",
         ],
       },
       {
@@ -1623,6 +1637,28 @@ function collectDocs() {
   });
   for (const file of walkFiles(path.join(repoRoot, ".claude", "skills"), ".claude/skills")) {
     all.push(skillDoc(file));
+  }
+  // ルート直下とCline向けルールの文書も、Webからアクセスできるようにする。
+  // README.mdはハブ自体、CHANGELOG.mdは自動生成のため対象外
+  for (const [repoPath, slug] of [
+    ["SECURITY.md", "security"],
+    ["THIRD_PARTY_NOTICES.md", "third-party-notices"],
+  ]) {
+    all.push({
+      repoPath, slug, title: docTitle(repoPath),
+      description: firstParagraph(fs.readFileSync(path.join(repoRoot, repoPath), "utf-8")),
+      kind: "doc",
+    });
+  }
+  for (const file of walkFiles(path.join(repoRoot, ".clinerules"), ".clinerules")) {
+    if (!file.endsWith(".md")) continue;
+    all.push({
+      repoPath: file,
+      slug: `clinerules/${path.posix.basename(file, ".md")}`,
+      title: docTitle(file),
+      description: firstParagraph(fs.readFileSync(path.join(repoRoot, file), "utf-8")),
+      kind: "doc",
+    });
   }
   const bySlug = new Map(all.map((doc) => [doc.slug, doc]));
   const assigned = new Set();

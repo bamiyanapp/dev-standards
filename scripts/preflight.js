@@ -59,7 +59,8 @@ function checksFor(rawFiles, exists = fs.existsSync) {
   if (has(/^docs\//) || has(/^README\.md$/)) checks.push(["ドキュメント到達性（README目次）", process.execPath, ["-e", `
     const fs=require("fs");
     const readme=fs.readFileSync("README.md","utf8");
-    const missing=fs.readdirSync("docs").filter((f)=>f.endsWith(".md")&&!readme.includes("docs/"+f));
+    const walk=(d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap((e)=>e.isDirectory()?walk(d+"/"+e.name):[d+"/"+e.name]);
+    const missing=walk("docs").filter((f)=>f.endsWith(".md")&&!f.startsWith("docs/examples/")&&!readme.includes("]("+f+")"));
     if(missing.length){console.error("README目次に無いdocs: "+missing.join(", "));process.exit(1);}
   `]]);
   checks.push(...workflowChecks(has));

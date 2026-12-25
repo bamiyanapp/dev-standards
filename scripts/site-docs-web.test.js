@@ -55,9 +55,10 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   const aiDocs = markdown.filter((file) => /ai-driven-app/.test(file));
   assert.equal(aiDocs.length, 8);
   // サンプルコードは内容ページを作らず、ラインナップ索引とジャンル別文書で示す
+  // CLAUDE.md・SECURITY.md・THIRD_PARTY_NOTICES.md・.clinerules配下3件も対象
   assert.equal(
     collected.docs.length,
-    markdown.length - aiDocs.length + 1 + skills.length
+    markdown.length - aiDocs.length + 1 + skills.length + 5
   );
   const paths = new Set(collected.docs.map((doc) => doc.repoPath));
   for (const file of markdown) {
@@ -66,6 +67,11 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   }
   for (const file of examples) assert.ok(!paths.has(file), file);
   assert.ok(paths.has("CLAUDE.md"));
+  assert.ok(paths.has("SECURITY.md"));
+  assert.ok(paths.has("THIRD_PARTY_NOTICES.md"));
+  for (const file of walk(path.join(repoRoot, ".clinerules"), ".clinerules")) {
+    assert.ok(paths.has(file), file);
+  }
   for (const file of skills) assert.ok(paths.has(file), file);
   // README目次に無い文書（history配下）も落とさない
   assert.ok(collected.docs.some((doc) => doc.repoPath.startsWith("docs/history/")));
