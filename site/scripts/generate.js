@@ -2346,35 +2346,13 @@ ${renderCodeBlock(text.replace(/\n$/, ""), lang)}
 
 // ページツリー（issue #2311）。開発共通ドキュメントのトップから辿り、
 // その配下だけを表現する。ページ名（文書名・見出し名）は出さず、
-// 分類・小分類・文書・見出し階層の全階層と件数だけを、生成時の
-// 実構成（collectDocsの結果）から組み立てるため、二重管理にならない
-// 文書の見出し階層を、名前を出さず階層ごとのページ数で表す
-function headingLevelNode(docs) {
-  const counts = [];
-  const walk = (node, depth) => {
-    counts[depth - 1] = (counts[depth - 1] || 0) + 1;
-    node.children.forEach((child) => walk(child, depth + 1));
-  };
-  docs.filter((doc) => doc.tree)
-    .forEach((doc) => doc.tree.children.forEach((child) => walk(child, 1)));
-  let child = null;
-  for (let depth = counts.length; depth >= 1; depth -= 1) {
-    child = {
-      title: `見出し階層${depth}`,
-      note: `${counts[depth - 1]}ページ`,
-      children: child ? [child] : [],
-    };
-  }
-  return child;
-}
-
+// 分類・小分類・文書の階層と件数だけを、生成時の実構成
+// （collectDocsの結果）から組み立てるため、二重管理にならない
 function docLevelNode(docs) {
-  const hierarchical = docs.filter((doc) => doc.tree).length;
-  const heading = headingLevelNode(docs);
   return {
     title: "文書",
-    note: `${docs.length}件（平坦${docs.length - hierarchical}件・見出し階層あり${hierarchical}件）`,
-    children: heading ? [heading] : [],
+    note: `${docs.length}件`,
+    children: [],
   };
 }
 
@@ -2394,13 +2372,6 @@ function buildPageTree(collected = collectDocs()) {
   }));
 }
 
-function pageTreeDepth(nodes) {
-  return nodes.reduce(
-    (max, node) => Math.max(max, 1 + pageTreeDepth(node.children)),
-    0
-  );
-}
-
 function renderPageTreeNode(node) {
   const label = (node.href
     ? `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
@@ -2414,8 +2385,6 @@ function renderPageTreeNode(node) {
 
 function renderPageTreeHtml(collected = collectDocs()) {
   const tree = buildPageTree(collected);
-  // 開発共通ドキュメント自体を1階層目として数える
-  const depth = 1 + pageTreeDepth(tree);
   const body = `${renderBreadcrumb([
     { label: "アプリ一覧", href: "../../" },
     { label: DOCS_TITLE, href: "../" },
@@ -2423,7 +2392,6 @@ function renderPageTreeHtml(collected = collectDocs()) {
   ])}
   <header class="hero">
     <h1>${PAGE_TREE_TITLE}</h1>
-    <p class="lead">${DOCS_TITLE}の配下だけの階層です。文書全${collected.docs.length}件について、ページ名は出さず、分類・小分類・文書・見出し階層の全階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。全ての枝を最初から開いて1ページに書き出しており、分類・小分類の名前を押すとその一覧へ行けます。</p>
   </header>
   <main>
     <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>
@@ -2433,7 +2401,7 @@ function renderPageTreeHtml(collected = collectDocs()) {
   </footer>`;
   return renderAiPage({
     title: `${PAGE_TREE_TITLE}｜${DOCS_TITLE}`,
-    description: "開発共通ドキュメント配下の階層を、ページ名を除いて生成時の実構成からまとめた一覧です。",
+    description: "開発共通ドキュメント配下の階層一覧です。",
     body,
     avatarPrefix: "../../",
   });
@@ -2613,7 +2581,6 @@ module.exports = {
   renderDocHtml,
   renderExampleHtml,
   buildPageTree,
-  pageTreeDepth,
   renderPageTreeHtml,
   PAGE_TREE_TITLE,
   DOCS_TITLE,
