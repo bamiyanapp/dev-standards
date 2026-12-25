@@ -1,3 +1,10 @@
+# [2.260.0](https://github.com/bamiyanapp/dev-standards/compare/v2.259.0...v2.260.0) (2026-12-25)
+
+
+### Features
+
+* **site:** かんたんAI駆動開発ガイドを見やすくしプロンプトを畳み込む ([#2301](https://github.com/bamiyanapp/dev-standards/issues/2301)) ([e0d0f63](https://github.com/bamiyanapp/dev-standards/commit/e0d0f6348bf598ca6681e6356488f31a06afef08)), closes [#2293](https://github.com/bamiyanapp/dev-standards/issues/2293)
+
 # [2.259.0](https://github.com/bamiyanapp/dev-standards/compare/v2.258.0...v2.259.0) (2026-12-25)
 
 
