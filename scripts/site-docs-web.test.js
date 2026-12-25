@@ -148,7 +148,7 @@ test("長い文書は4スクロール分目安以下に分割され、見出し�
   assert.ok(pages[1].includes(`前へ：${long.title}（1 / ${long.parts.length}）`));
   // 全ページ合わせると元の見出しがすべてある
   const markdown = fs.readFileSync(path.join(repoRoot, "CLAUDE.md"), "utf-8");
-  const headings = [...markdown.matchAll(/^#{2,3}\s+(.+)$/gm)].map((match) => match[1].replace(/[`*]/g, ""));
+  const headings = [...markdown.matchAll(/^#{2,3} ([^\r\n]+)$/gm)].map((match) => match[1].replace(/[`*]/g, ""));
   for (const heading of headings) {
     assert.ok(pages.some((html) => html.includes(heading)), heading);
   }
