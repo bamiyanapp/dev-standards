@@ -1100,15 +1100,18 @@ const AI_STYLE = `
   .breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0; margin: 0; }
   .breadcrumb li + li::before { content: "›"; margin-right: 0.3rem; opacity: 0.6; }
   .breadcrumb [aria-current="page"] { font-weight: bold; }
-  /* 文字色はかんたんAI駆動開発ガイドの本文と同じ --app-fg に固定する。
-     枠線（--line）やリンク色に寄ると薄く見えて読めないため、
-     リンク・件数も含めて明示する。ライト・ダークは --app-fg が切り替わる */
-  .page-tree, .page-tree ul { list-style: none; padding-left: 1.1rem; margin: 0.3rem 0; color: var(--app-fg); }
-  .page-tree { padding-left: 0; }
+  /* ページツリーは畳まず全枝を最初から開いて1ページに書き出す。
+     フォント・文字色・面・丸み・影は開発共通コードのCSS
+     （shared/ui/common-theme.css・bootstrap-theme.css）を踏襲する。
+     共通フォントは 'M PLUS Rounded 1c', sans-serif、文字色は
+     --app-fg（ライト #213547／ダーク #e4e4e4）で、枠線（--line）と
+     同化しないようリンク・件数も含めて明示する */
+  .page-tree, .page-tree ul { list-style: none; padding-left: 1.1rem; margin: 0.3rem 0; color: var(--app-fg); font-family: 'M PLUS Rounded 1c', sans-serif; }
+  .page-tree { padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
   .page-tree ul { border-left: 1px solid var(--line); }
   .page-tree li { margin: 0.35rem 0; color: var(--app-fg); }
+  .page-tree .tree-label { min-height: 44px; display: flex; align-items: center; gap: 0.4rem; color: var(--app-fg); }
   .page-tree a { color: var(--app-fg); font-weight: bold; }
-  .page-tree details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 0.4rem; color: var(--app-fg); }
   .page-tree .tree-count { font-size: 0.8rem; color: var(--app-fg); opacity: 0.8; }
   .page-tree .tree-path { font-size: 0.78rem; color: var(--app-fg); opacity: 0.8; }
 `;
@@ -2403,9 +2406,10 @@ function renderPageTreeNode(node) {
     ? `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
     : escapeHtml(node.title))
     + (node.note ? ` <span class="tree-count">${escapeHtml(node.note)}</span>` : "");
-  if (node.children.length === 0) return `<li>${label}</li>`;
-  return `<li><details class="page-tree-branch"><summary>${label}</summary>`
-    + `<ul>${node.children.map(renderPageTreeNode).join("")}</ul></details></li>`;
+  // 畳み込みは使わず、全枝を最初から開いたツリーとして書き出す
+  if (node.children.length === 0) return `<li><span class="tree-label">${label}</span></li>`;
+  return `<li><span class="tree-label">${label}</span>`
+    + `<ul>${node.children.map(renderPageTreeNode).join("")}</ul></li>`;
 }
 
 function renderPageTreeHtml(collected = collectDocs()) {
@@ -2419,7 +2423,7 @@ function renderPageTreeHtml(collected = collectDocs()) {
   ])}
   <header class="hero">
     <h1>${PAGE_TREE_TITLE}</h1>
-    <p class="lead">${DOCS_TITLE}の配下だけの階層です。文書全${collected.docs.length}件について、ページ名は出さず、分類・小分類・文書・見出し階層の全階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。枝を開くと下の階層が見え、分類・小分類の名前を押すとその一覧へ行けます。</p>
+    <p class="lead">${DOCS_TITLE}の配下だけの階層です。文書全${collected.docs.length}件について、ページ名は出さず、分類・小分類・文書・見出し階層の全階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。全ての枝を最初から開いて1ページに書き出しており、分類・小分類の名前を押すとその一覧へ行けます。</p>
   </header>
   <main>
     <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>

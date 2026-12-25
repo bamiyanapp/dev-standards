@@ -62,17 +62,33 @@ test("ページツリーはドキュメント配下だけをページ名なし�
   assert.ok(!hub.includes("ページツリー"));
 });
 
-test("ページツリーの文字色はガイド本文と同じ色で枠線と同化しない", () => {
+test("ページツリーは畳まず全枝を最初から開いて1ページに書き出す", () => {
+  const html = renderPageTreeHtml(collected);
+  assert.ok(!html.includes("page-tree-branch"));
+  assert.ok(!html.includes("<details"));
+  assert.ok(html.includes("全ての枝を最初から開いて1ページに書き出しており"));
+  // 分類・小分類・文書・見出し階層の全階層が、開かなくても見える形で出る
+  assert.ok(html.includes('<ul class="page-tree">'));
+  assert.ok(html.includes('<span class="tree-label">'));
+  assert.ok(html.includes("見出し階層1"));
+});
+
+test("ページツリーのフォント等は開発共通コードのCSSを踏襲する", () => {
   const html = renderPageTreeHtml(collected);
   // ライト・ダーク両方の本文色（--app-fg）が定義されている
   assert.ok(html.includes("--app-fg: #213547"));
   assert.ok(html.includes("--app-fg: #e4e4e4"));
-  // ツリー本体・リンク・畳み込み見出し・件数すべて本文色を明示する
+  // 共通フォント（shared/ui/common-theme.css）と同じ指定
+  assert.ok(html.includes("font-family: 'M PLUS Rounded 1c', sans-serif; }"));
+  // ツリー本体・リンク・階層名・件数すべて本文色を明示し、枠線と同化しない
   assert.ok(html.includes(".page-tree, .page-tree ul {"));
-  assert.ok(html.includes("color: var(--app-fg); }"));
+  assert.ok(html.includes("color: var(--app-fg);"));
   assert.ok(html.includes(".page-tree a { color: var(--app-fg);"));
-  assert.ok(html.includes(".page-tree details > summary {"));
+  assert.ok(html.includes(".page-tree .tree-label {"));
   assert.ok(html.includes("gap: 0.4rem; color: var(--app-fg); }"));
   assert.ok(html.includes(".page-tree .tree-count {"));
   assert.ok(html.includes("color: var(--app-fg); opacity: 0.8; }"));
+  // 面・丸み・影も共通テーマの取り込み（--surface・16px・--shadow）に揃える
+  assert.ok(html.includes("background: var(--surface);"));
+  assert.ok(html.includes("border-radius: 16px; box-shadow: var(--shadow); }"));
 });
