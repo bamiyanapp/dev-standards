@@ -106,13 +106,17 @@ test("ハブページは用途の順にカードを並べ、アプリの無い�
   assert.deepEqual(tabs.map((tab) => [tab.id, tab.count]), [["play", 1], ["life", 1]]);
 });
 
-test("タイトルは「bamiyanapp Works」で、ヒーロー部と「開く」「ソース」のリンクがある", () => {
+test("タイトルは「bamiyanapp Works」で、アイコン・名前がアプリへのリンクで、ソースはURL枠の右にある", () => {
   const html = renderIndexHtml(groups);
   assert.ok(html.includes("<title>bamiyanapp Works｜作ったアプリの一覧</title>"));
   assert.ok(html.includes("<h1>bamiyanapp Works</h1>"));
   assert.ok(html.includes("暮らし・学び・遊びのための、小さなアプリを作っています。"));
-  assert.ok(html.includes('class="btn btn-primary" href="https://example.com/app/?a=1&amp;b=2">開く</a>'));
-  assert.ok(html.includes('href="https://github.com/example/example">ソース</a>'));
+  // 「開く」ボタンは無く、アイコンとタイトルからアプリへ行ける
+  assert.ok(!html.includes(">開く</a>"));
+  assert.ok(html.includes('class="app-icon-link" href="https://example.com/app/?a=1&amp;b=2"'));
+  assert.ok(html.includes('class="app-name-link" href="https://example.com/app/?a=1&amp;b=2"'));
+  // ソースボタンは下部のURL表示の枠（app-meta）の中の右側にある
+  assert.match(html, /class="app-meta">[\s\S]*?class="app-url"[\s\S]*?class="btn app-source-btn" href="https:\/\/github\.com\/example\/example">ソース<\/a>/);
 });
 
 test("ヘッダーにアバターを載せ、ファビコンとホーム画面アイコンにも同じ画像を使う", () => {
