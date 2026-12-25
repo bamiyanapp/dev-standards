@@ -1,3 +1,10 @@
+## [2.267.1](https://github.com/bamiyanapp/dev-standards/compare/v2.267.0...v2.267.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** ページツリーの文字色をガイド本文と同じ色にする ([#2372](https://github.com/bamiyanapp/dev-standards/issues/2372)) ([8237877](https://github.com/bamiyanapp/dev-standards/commit/8237877a25f01966c6f037ec2c0cd8cce95bf9b2)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 # [2.267.0](https://github.com/bamiyanapp/dev-standards/compare/v2.266.0...v2.267.0) (2026-12-25)
 
 
