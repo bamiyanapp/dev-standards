@@ -47,9 +47,11 @@ test("リポジトリ内のMarkdownは、Web・AIガイド・サンプルコー�
     if (/ai-driven-app/.test(file)) continue; // ai/配下のガイドで公開
     assert.ok(lineup.includes(`\`${file}\``), `到達できないMarkdown: ${file}`);
   }
-  // 文書内リンクからも新規ページへ飛べる
+  // 文書内リンクからも新規ページへ飛べる。階層化された文書は
+  // 見出し階層の全ページを描画して確かめる（issue #2311）
   const external = collected.docs.find((doc) => doc.repoPath === "docs/external-skills.md");
-  const html = external.parts
-    .map((_, index) => renderDocHtml(external, collected, index + 1)).join("\n");
+  const html = (external.tree
+    ? external.pages.map((node) => renderDocHtml(external, collected, node.path))
+    : [renderDocHtml(external, collected)]).join("\n");
   assert.ok(html.includes("docs/third-party-notices/"), "THIRD_PARTY_NOTICESへ飛ぶ");
 });
