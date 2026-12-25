@@ -1,3 +1,10 @@
+## [2.263.4](https://github.com/bamiyanapp/dev-standards/compare/v2.263.3...v2.263.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** 自己参照を$/形式にする引き継ぎパッチと回帰防止テストを追加する（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)） ([#2333](https://github.com/bamiyanapp/dev-standards/issues/2333)) ([40ac7aa](https://github.com/bamiyanapp/dev-standards/commit/40ac7aa43f091b21b0d403690e9c8d0d12839e15))
+
 ## [2.263.3](https://github.com/bamiyanapp/dev-standards/compare/v2.263.2...v2.263.3) (2026-12-25)
 
 
