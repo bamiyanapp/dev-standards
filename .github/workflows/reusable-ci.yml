@@ -25,7 +25,8 @@ on:
         default: false
       auto_merge_allowed_authors:
         description: >-
-          自動マージを許すPR作成者のログイン名（カンマ区切り。例: "bamiyanapp,renovate[bot],github-actions[bot]"）。
+          自動マージを許すPR作成者のログイン名（カンマ区切り。例: "bamiyanapp,renovate[bot],github-actions[bot],claude[bot]"）。
+          自動着手を使うときは、claude[bot]を足す（issue #2180）。
           空（既定）のときは、作成者を制限しない。指定したときは、リストに無いアカウントのPRを、CIが成功しても
           自動マージせず、人の確認を残す（issue #1870、.github/actions/lib/autoMergePolicy.js）
         type: string
