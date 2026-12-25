@@ -2345,39 +2345,9 @@ ${renderCodeBlock(text.replace(/\n$/, ""), lang)}
 }
 
 // ページツリー（issue #2311）。開発共通ドキュメントのトップから辿り、
-// その配下だけを表現する。ページ名（文書名・見出し名）は出さず、
-// 分類・小分類・文書・見出し階層の全階層と件数だけを、生成時の
-// 実構成（collectDocsの結果）から組み立てるため、二重管理にならない
-// 文書の見出し階層を、名前を出さず階層ごとのページ数で表す
-function headingLevelNode(docs) {
-  const counts = [];
-  const walk = (node, depth) => {
-    counts[depth - 1] = (counts[depth - 1] || 0) + 1;
-    node.children.forEach((child) => walk(child, depth + 1));
-  };
-  docs.filter((doc) => doc.tree)
-    .forEach((doc) => doc.tree.children.forEach((child) => walk(child, 1)));
-  let child = null;
-  for (let depth = counts.length; depth >= 1; depth -= 1) {
-    child = {
-      title: `見出し階層${depth}`,
-      note: `${counts[depth - 1]}ページ`,
-      children: child ? [child] : [],
-    };
-  }
-  return child;
-}
-
-function docLevelNode(docs) {
-  const hierarchical = docs.filter((doc) => doc.tree).length;
-  const heading = headingLevelNode(docs);
-  return {
-    title: "文書",
-    note: `${docs.length}件（平坦${docs.length - hierarchical}件・見出し階層あり${hierarchical}件）`,
-    children: heading ? [heading] : [],
-  };
-}
-
+// その配下だけを表現する。ページ名は出さず、分類・小分類の階層と
+// 件数だけを、生成時の実構成（collectDocsの結果）から組み立てるため、
+// 二重管理にならない
 function buildPageTree(collected = collectDocs()) {
   return collected.categories.map((category) => ({
     title: category.name,
@@ -2388,9 +2358,9 @@ function buildPageTree(collected = collectDocs()) {
         title: sub.name,
         href: `../category/${category.slug}/${sub.slug}/`,
         note: `${sub.docs.length}件`,
-        children: [docLevelNode(sub.docs)],
+        children: [],
       }))
-      : [docLevelNode(category.docs)],
+      : [],
   }));
 }
 
@@ -2423,7 +2393,7 @@ function renderPageTreeHtml(collected = collectDocs()) {
   ])}
   <header class="hero">
     <h1>${PAGE_TREE_TITLE}</h1>
-    <p class="lead">${DOCS_TITLE}の配下だけの階層です。文書全${collected.docs.length}件について、ページ名は出さず、分類・小分類・文書・見出し階層の全階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。全ての枝を最初から開いて1ページに書き出しており、分類・小分類の名前を押すとその一覧へ行けます。</p>
+    <p class="lead">${DOCS_TITLE}の配下だけの階層です。ページ名は出さず、分類・小分類の階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。全ての枝を最初から開いて1ページに書き出しており、分類・小分類の名前を押すとその一覧へ行けます。</p>
   </header>
   <main>
     <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>

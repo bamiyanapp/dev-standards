@@ -22,7 +22,6 @@ const collected = collectDocs();
 test("ページツリーはドキュメント配下だけをページ名なしで全階層表す", () => {
   const tree = buildPageTree(collected);
   const html = renderPageTreeHtml(collected);
-  assert.ok(html.includes(`文書全${collected.docs.length}件`));
   assert.ok(html.includes(`最も深い階層は${1 + pageTreeDepth(tree)}階層`));
   assert.ok(html.includes('aria-label="パンくずリスト"'));
   // 分類・小分類は階層名としてリンク付きで出る
@@ -37,9 +36,9 @@ test("ページツリーはドキュメント配下だけをページ名なし�
       assert.ok(html.includes(sub.name), sub.name);
     }
   }
-  // 文書・見出し階層の各階層は件数だけで表し、ページ名は出さない
-  assert.ok(html.includes("文書"));
-  assert.ok(html.includes("見出し階層1"));
+  // 文書と見出し階層の記述は出さず、ページ名も出さない
+  assert.ok(!html.includes("文書"));
+  assert.ok(!html.includes("見出し階層"));
   for (const doc of collected.docs) {
     assert.ok(!html.includes(`href="../${doc.slug}/"`), doc.slug);
     assert.ok(!html.includes(`>${doc.title}</a>`), doc.title);
@@ -67,10 +66,11 @@ test("ページツリーは畳まず全枝を最初から開いて1ページに�
   assert.ok(!html.includes("page-tree-branch"));
   assert.ok(!html.includes("<details"));
   assert.ok(html.includes("全ての枝を最初から開いて1ページに書き出しており"));
-  // 分類・小分類・文書・見出し階層の全階層が、開かなくても見える形で出る
+  // 分類・小分類の階層が、開かなくても見える形で出る
   assert.ok(html.includes('<ul class="page-tree">'));
   assert.ok(html.includes('<span class="tree-label">'));
-  assert.ok(html.includes("見出し階層1"));
+  assert.ok(!html.includes("文書"));
+  assert.ok(!html.includes("見出し階層"));
 });
 
 test("ページツリーのフォント等は開発共通コードのCSSを踏襲する", () => {
