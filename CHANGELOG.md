@@ -1,3 +1,10 @@
+# [2.264.0](https://github.com/bamiyanapp/dev-standards/compare/v2.263.9...v2.264.0) (2026-12-25)
+
+
+### Features
+
+* **site:** 3ページ以上の文書を数値ページングではなく見出し階層で辿れるようにする ([#2357](https://github.com/bamiyanapp/dev-standards/issues/2357)) ([153a291](https://github.com/bamiyanapp/dev-standards/commit/153a291579e66c37485c4db557819a762a4a84ec)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 ## [2.263.9](https://github.com/bamiyanapp/dev-standards/compare/v2.263.8...v2.263.9) (2026-12-25)
 
 
