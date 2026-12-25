@@ -11,19 +11,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const {
-  collectDocs,
-  renderDocsIndexHtml,
-  renderDocsCategoryHtml,
-  renderDocsSubcategoryHtml,
-  DOCS_MAX_CARDS,
-  DOC_PART_WEIGHT,
-  renderDocHtml,
-  renderExampleHtml,
-  renderIndexHtml,
-  renderAiLandingHtml,
-  groupApps,
-} = require("../site/scripts/generate.js");
+const { collectDocs, renderDocsIndexHtml, renderDocsCategoryHtml, renderDocsSubcategoryHtml,
+  DOCS_MAX_CARDS, DOC_PART_WEIGHT, renderDocHtml, renderExampleHtml, renderIndexHtml,
+  renderAiLandingHtml, groupApps } = require("../site/scripts/generate.js");
 
 const repoRoot = path.resolve(__dirname, "..");
 
