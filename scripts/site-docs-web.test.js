@@ -172,6 +172,32 @@ test("文書内のリンクはサイト内ページへ置き換わり、見出�
   assert.ok(/href="(\.\.\/)+docs\/skills\//.test(claudeHtml), "スキルページへ飛ぶ");
 });
 
+test("HTMLコメントの目印は表示されず、画像はタップでモーダル拡大できる", () => {
+  for (const doc of collected.docs) {
+    const pages = doc.kind === "example"
+      ? [renderExampleHtml(doc)]
+      : doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1));
+    for (const html of pages) {
+      assert.ok(!html.includes("jscpd:ignore"), doc.repoPath);
+    }
+  }
+  // コードスパンの中のコメント記法は説明として見せる
+  const timeline = collected.docs.find((item) => item.repoPath === "docs/claude-timeline.md");
+  const timelineHtml = timeline.parts.map((_, index) => renderDocHtml(timeline, collected, index + 1)).join("\n");
+  assert.ok(timelineHtml.includes("<code>&lt;!-- claude-timeline --&gt;</code>"));
+  // 画像はボタンで包まれ、拡大表示モーダルと開閉スクリプトがある
+  const asyncDoc = collected.docs.find((item) => item.repoPath === "docs/async-job-polling-pattern.md");
+  const asyncHtml = asyncDoc.parts.map((_, index) => renderDocHtml(asyncDoc, collected, index + 1)).join("\n");
+  assert.ok(asyncHtml.includes('class="doc-img-btn"'));
+  assert.ok(asyncHtml.includes('を拡大表示">'));
+  assert.ok(asyncHtml.includes('<dialog class="image-modal" id="image-modal"'));
+  assert.ok(asyncHtml.includes("imageModal.showModal()"));
+  // 文字が読めるよう表示幅のおおよそ2倍（元画像が大きい図は最大3倍）まで
+  // 拡大し、はみ出す分はモーダルの中でスクロールして見る
+  assert.ok(asyncHtml.includes('class="image-modal-scroll"'));
+  assert.ok(asyncHtml.includes("Math.max(shown * 2, Math.min(natural, shown * 3))"));
+});
+
 test("既存ページの最下部にドキュメント一覧へのボタンがある", () => {
   const groups = groupApps({
     categories: [{ id: "life", name: "暮らし" }],
