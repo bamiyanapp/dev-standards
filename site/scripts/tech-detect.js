@@ -8,6 +8,7 @@
 //   npm: package.json の依存のパッケージ名
 //   python: requirements系・pyproject.toml の依存のパッケージ名
 //   cfn: CloudFormationのリソース型（"*"は、どれか1つでもあれば）
+//   serverless: serverless.yml の中身の印。"functions"は関数を定義しているとき、"framework"は設定があるとき（"*"は、どれか1つでもあれば）
 //   languages: GitHubの言語の内訳（全体の10%以上を占めるもの）
 //   paths: ファイルまたはディレクトリ（末尾が"/"ならディレクトリの下）の置き場
 // 語彙に無い技術は、出さない。
@@ -15,10 +16,17 @@
 // 読みに行くファイルの深さ（"a/b.json"は2）と、種類ごとの件数の上限
 const MAX_DEPTH = 2;
 const MAX_CFN_DEPTH = 3;
-const MAX_FILES = { npm: 6, python: 6, cfn: 8 };
+const MAX_FILES = { npm: 6, python: 6, cfn: 12, serverless: 8 };
+const MAX_SERVERLESS_DEPTH = 3;
 // 言語の内訳は、全体のこの割合以上のものだけを使う（設定ファイルのわずかなコードを除く）
 const LANGUAGE_MIN_SHARE = 0.1;
+// インフラ定義の置き場。1階層目がこの名前のとき、yaml・jsonを読む
 const CFN_DIRECTORIES = new Set(["infra", "cloudformation", "cfn", "template"]);
+// アプリの置き場とも兼ねる名前。yamlだけを読む（jsonはアプリのデータが多い）
+const CFN_YAML_DIRECTORIES = new Set(["backend", "deploy", "aws", "iac", "stacks"]);
+// インフラ定義ではないJSON。読む枠を使い切らないよう、除く
+const NON_DEFINITION_JSON = /^(package(-lock)?|npm-shrinkwrap|tsconfig[\w.-]*|jsconfig[\w.-]*)\.json$/;
+const SERVERLESS_FILE = /^serverless\.ya?ml$/;
 
 function baseName(filePath) {
   return filePath.slice(filePath.lastIndexOf("/") + 1);
@@ -71,6 +79,26 @@ function parseCfnTypes(text) {
   return [...types];
 }
 
+// serverless.yml の中身。"framework"は設定（service・provider）があるとき、
+// "functions"は関数を定義しているとき（functions: に handler か image があるか、別ファイルから読むとき）。
+// S3・CloudFrontだけを定義するものは、Lambdaではないので、"functions"にしない
+function parseServerless(text) {
+  const body = String(text || "")
+    .split("\n")
+    .filter((line) => !/^\s*#/.test(line))
+    .join("\n");
+  const tokens = [];
+  if (/^(service|provider)\s*:/m.test(body)) tokens.push("framework");
+  const functions = /^functions\s*:[ \t]*(.*)$/m.exec(body);
+  if (functions) {
+    const inline = functions[1].replace(/\s+#.*$/, "").trim();
+    const rest = body.slice(functions.index + functions[0].length);
+    const hasInline = inline !== "" && !/^(\{\s*\}|\[\s*\])$/.test(inline);
+    if (hasInline || /^[ \t]+(handler|image)\s*:/m.test(rest)) tokens.push("functions");
+  }
+  return tokens;
+}
+
 // GitHubの言語の内訳（言語名→バイト数）を、割合の一覧にする
 function languageShares(bytesByLanguage) {
   const entries = Object.entries(bytesByLanguage || {});
@@ -90,9 +118,17 @@ function selectFiles(paths) {
     ),
     cfn: pick((filePath) => {
       if (!/\.(ya?ml|json)$/.test(filePath) || depthOf(filePath) > MAX_CFN_DEPTH) return false;
-      if (CFN_DIRECTORIES.has(filePath.split("/")[0])) return true;
-      return /^template\.(ya?ml|json)$/.test(baseName(filePath)) && depthOf(filePath) <= MAX_DEPTH;
+      const name = baseName(filePath);
+      if (SERVERLESS_FILE.test(name) || NON_DEFINITION_JSON.test(name)) return false;
+      const top = filePath.split("/")[0];
+      if (CFN_DIRECTORIES.has(top)) return true;
+      if (CFN_YAML_DIRECTORIES.has(top) && /\.ya?ml$/.test(filePath)) return true;
+      return /^template\.(ya?ml|json)$/.test(name) && depthOf(filePath) <= MAX_DEPTH;
     }, MAX_FILES.cfn),
+    serverless: pick(
+      (filePath) => SERVERLESS_FILE.test(baseName(filePath)) && depthOf(filePath) <= MAX_SERVERLESS_DEPTH,
+      MAX_FILES.serverless
+    ),
   };
 }
 
@@ -101,11 +137,12 @@ function matchesPath(entry, filePath) {
   return filePath === entry || filePath.endsWith(`/${entry}`);
 }
 
-// evidence: { npm: [], python: [], cfn: [], languages: [{name, share}], paths: [] }。語彙の並びのまま、idを返す
+// evidence: { npm: [], python: [], cfn: [], serverless: [], languages: [{name, share}], paths: [] }。語彙の並びのまま、idを返す
 function detectTechs(techs, evidence) {
   const npm = new Set(evidence.npm || []);
   const python = new Set((evidence.python || []).map(normalizePythonName));
   const cfn = new Set(evidence.cfn || []);
+  const serverless = new Set(evidence.serverless || []);
   const languages = new Set((evidence.languages || []).filter((item) => item.share >= LANGUAGE_MIN_SHARE).map((item) => item.name));
   const paths = evidence.paths || [];
   return techs
@@ -115,6 +152,7 @@ function detectTechs(techs, evidence) {
         (detect.npm || []).some((name) => npm.has(name)) ||
         (detect.python || []).some((name) => python.has(normalizePythonName(name))) ||
         (detect.cfn || []).some((type) => (type === "*" ? cfn.size > 0 : cfn.has(type))) ||
+        (detect.serverless || []).some((token) => (token === "*" ? serverless.size > 0 : serverless.has(token))) ||
         (detect.languages || []).some((name) => languages.has(name)) ||
         (detect.paths || []).some((entry) => paths.some((filePath) => matchesPath(entry, filePath)))
       );
@@ -126,6 +164,7 @@ module.exports = {
   parseNpmPackages,
   parsePythonPackages,
   parseCfnTypes,
+  parseServerless,
   languageShares,
   selectFiles,
   detectTechs,
