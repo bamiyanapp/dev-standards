@@ -126,20 +126,19 @@ test("ヘッダーにアバターを載せ、ファビコンとホーム画面�
   assert.equal(fs.readFileSync(file).subarray(1, 4).toString(), "PNG");
 });
 
-test("アプリ一覧はページ送りせず、用途ごとの階層で全件をHTMLに書く", () => {
+test("アプリ一覧はページ送りせず、「すべて」で全件をそのままHTMLに書く", () => {
   const many = Array.from({ length: 14 }, (_, index) => ({
     ...app, id: `a${index}`, name: `a${index}`, category: index < 7 ? "play" : "life",
   }));
   const html = renderIndexHtml(groupApps({ categories, apps: many }));
   assert.equal(html.split('<li class="app-card"').length - 1, 14);
-  // 用途の索引カードと、用途ごとの見出し・まとまりがある
-  assert.equal(html.split('<li class="category-card">').length - 1, 2);
+  // 「用途から探す」索引は無く、用途ごとの見出し・まとまりの下に全件がある
+  assert.ok(!html.includes("category-index") && !html.includes("用途から探す"));
   assert.ok(html.includes('data-category-group="play"') && html.includes('data-category-group="life"'));
   assert.ok(html.includes("遊び・ゲーム（7件）") && html.includes("暮らし &amp; 実用（7件）"));
   // ページ送りの部品は無い
   assert.ok(!html.includes('id="pager"') && !html.includes("data-page-size") && !html.includes("ページ送り"));
   assert.match(html, /<nav id="controls"[^>]* hidden>/);
-  assert.match(html, /<section id="category-index"[^>]* hidden>/);
   // 表示の切り替えは、JSが付ける。HTMLの時点で、隠れているカードは無い
   assert.ok(!/<li class="app-card"[^>]*hidden/.test(html));
   // 外部のスクリプト・CSS・フォントを読み込まない
@@ -151,7 +150,7 @@ test("埋め込むscriptは、構文が正しく、script要素を閉じる文�
   const body = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(() => new Function(body));
   assert.ok(!body.includes("</"));
-  assert.ok(body.includes("function parseHash") && body.includes("category-index"));
+  assert.ok(body.includes("function parseHash") && !body.includes("category-index"));
   assert.ok(!body.includes("function paginate") && !body.includes("pager"));
 });
 
