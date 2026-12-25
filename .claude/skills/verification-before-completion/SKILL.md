@@ -1,120 +1,120 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+description: 作業が完了した、修正できた、合格したと主張しようとするとき、コミットやPR作成の前に使う。成功を主張する前に検証コマンドを実行し、出力を確認することを要求する。常に主張より証拠を優先する
 ---
 
-# Verification Before Completion
+# 完了前の検証
 
-## Overview
+## 概要
 
-**Core principle:** Evidence before claims, always.
+**中核原則:** 常に主張より証拠を優先する。
 
-**Violating the letter of this rule is violating the spirit of this rule.**
+**このルールの文言に違反することは、このルールの精神に違反することである。**
 
-## The Iron Law
-
-```
-NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
-```
-
-If you haven't run the verification command in this message, you cannot claim it passes.
-
-## The Gate Function
+## 鉄則
 
 ```
-BEFORE claiming any status or expressing satisfaction:
-
-1. IDENTIFY: What command proves this claim?
-2. RUN: Execute the FULL command (fresh, complete)
-3. READ: Full output, check exit code, count failures
-4. VERIFY: Does output confirm the claim?
-   - If NO: State actual status with evidence
-   - If YES: State claim WITH evidence
-5. ONLY THEN: Make the claim
-
-Skip any step = lying, not verifying
+新しい検証の証拠なしに完了を主張しない
 ```
 
-## Common Failures
+このメッセージで検証コマンドを実行していないなら、合格したと主張できない。
 
-| Claim | Requires | Not Sufficient |
+## ゲート関数
+
+```
+状態を主張したり満足感を表明したりする前に:
+
+1. 特定する: どのコマンドがこの主張を証明するか
+2. 実行する: コマンド全体を実行する（新規に、完全に）
+3. 読む: 出力全体を読み、終了コードを確認し、失敗数を数える
+4. 検証する: 出力は主張を裏付けているか
+   - いいえの場合: 証拠とともに実際の状態を述べる
+   - はいの場合: 証拠とともに主張を述べる
+5. その後にのみ: 主張を行う
+
+いずれかの手順を省略することは、検証ではなく嘘である
+```
+
+## よくある失敗
+
+| 主張 | 必要なもの | 不十分なもの |
 |-------|----------|----------------|
-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
-| Linter clean | Linter output: 0 errors | Partial check, extrapolation |
-| Build succeeds | Build command: exit 0 | Linter passing, logs look good |
-| Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
-| Regression test works | Red-green cycle verified | Test passes once |
-| Agent completed | VCS diff shows changes | Agent reports "success" |
-| Requirements met | Line-by-line checklist | Tests passing |
+| テストが合格する | テストコマンドの出力: 失敗0件 | 前回の実行、「合格するはず」 |
+| Linterがクリーンである | Linterの出力: エラー0件 | 部分的な確認、外挿 |
+| ビルドが成功する | ビルドコマンド: 終了コード0 | Linterの合格、ログが良さそうに見えること |
+| バグが修正できた | 元の症状のテスト: 合格する | コードを変更した、修正できたと推測した |
+| リグレッションテストが機能する | Red-Greenサイクルを検証済み | テストが一度合格すること |
+| エージェントが完了した | VCSのdiffが変更を示す | エージェントが「成功」と報告すること |
+| 要件を満たした | 行ごとのチェックリスト | テストが合格すること |
 
-## Red Flags - STOP
+## 危険信号 - 止まる
 
-- Using "should", "probably", "seems to"
-- Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.)
-- About to commit/push/PR without verification
-- Trusting agent success reports
-- Relying on partial verification
-- Thinking "just this once"
-- Tired and wanting work over
-- **ANY wording implying success without having run verification**
+- 「はずである」「おそらく」「ように見える」を使う
+- 検証の前に満足感を表明する（「素晴らしい」「完璧である」「完了である」など）
+- 検証なしにコミット、push、PRを行おうとする
+- エージェントの成功報告を信頼する
+- 部分的な検証に頼る
+- 「今回だけ」と考える
+- 疲れていて作業を終わらせたい
+- **検証せずに成功を示唆するあらゆる表現**
 
-## Rationalization Prevention
+## 合理化の防止
 
-| Excuse | Reality |
+| 言い訳 | 実態 |
 |--------|---------|
-| "Should work now" | RUN the verification |
-| "I'm confident" | Confidence ≠ evidence |
-| "Just this once" | No exceptions |
-| "Linter passed" | Linter ≠ compiler |
-| "Agent said success" | Verify independently |
-| "I'm tired" | Exhaustion ≠ excuse |
-| "Partial check is enough" | Partial proves nothing |
-| "Different words so rule doesn't apply" | Spirit over letter |
+| 「今度は動作するはずである」 | 検証を実行する |
+| 「自信がある」 | 自信は証拠ではない |
+| 「今回だけ」 | 例外はない |
+| 「Linterが合格した」 | Linterはコンパイラではない |
+| 「エージェントが成功と言った」 | 独立して検証する |
+| 「疲れている」 | 疲労は言い訳にならない |
+| 「部分的な確認で十分である」 | 部分的な確認は何も証明しない |
+| 「言葉が違うのでルールは適用されない」 | 文言より精神を優先する |
 
-## Key Patterns
+## 主要なパターン
 
-**Tests:**
+**テスト:**
 ```
-✅ [Run test command] [See: 34/34 pass] "All tests pass"
-❌ "Should pass now" / "Looks correct"
-```
-
-**Regression tests (TDD Red-Green):**
-```
-✅ Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
-❌ "I've written a regression test" (without red-green verification)
+✅ [テストコマンドを実行する] [確認: 34件中34件合格] 「すべてのテストが合格する」
+❌ 「今度は合格するはずである」「正しく見える」
 ```
 
-**Build:**
+**リグレッションテスト（TDDのRed-Green）:**
 ```
-✅ [Run build] [See: exit 0] "Build passes"
-❌ "Linter passed" (linter doesn't check compilation)
-```
-
-**Requirements:**
-```
-✅ Re-read plan → Create checklist → Verify each → Report gaps or completion
-❌ "Tests pass, phase complete"
+✅ 書く → 実行する（合格） → 修正を戻す → 実行する（失敗しなければならない） → 復元する → 実行する（合格）
+❌ 「リグレッションテストを書いた」（Red-Green検証なし）
 ```
 
-**Agent delegation:**
+**ビルド:**
 ```
-✅ Agent reports success → Check VCS diff → Verify changes → Report actual state
-❌ Trust agent report
+✅ [ビルドを実行する] [確認: 終了コード0] 「ビルドが合格する」
+❌ 「Linterが合格した」（Linterはコンパイルを確認しない）
 ```
 
-## When To Apply
+**要件:**
+```
+✅ 計画を読み直す → チェックリストを作成する → それぞれを検証する → 不足または完了を報告する
+❌ 「テストが合格した。フェーズ完了である」
+```
 
-**ALWAYS before:**
-- ANY variation of success/completion claims
-- ANY expression of satisfaction
-- ANY positive statement about work state
-- Committing, PR creation, task completion
-- Moving to next task
-- Delegating to agents
+**エージェントへの委任:**
+```
+✅ エージェントが成功を報告する → VCSのdiffを確認する → 変更を検証する → 実際の状態を報告する
+❌ エージェントの報告を信頼する
+```
 
-**Rule applies to:**
-- Exact phrases
-- Paraphrases and synonyms
-- Implications of success
-- ANY communication suggesting completion/correctness
+## 適用すべきとき
+
+**常に以下の前に適用する:**
+- 成功や完了の主張のあらゆるバリエーション
+- 満足感のあらゆる表明
+- 作業状態に関するあらゆる肯定的な発言
+- コミット、PR作成、タスク完了
+- 次のタスクへの移行
+- エージェントへの委任
+
+**ルールが適用される対象:**
+- 正確なフレーズ
+- 言い換えや同義語
+- 成功の含意
+- 完了や正しさを示唆するあらゆるコミュニケーション

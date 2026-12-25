@@ -1,283 +1,285 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
+description: バグ、テスト失敗、予期しない挙動に遭遇したとき、修正案を出す前に使う
 ---
 
-# Systematic Debugging
+# 体系的なデバッグ
 
-## Overview
+## 概要
 
-**Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
+**中核原則:** 修正を試みる前に、必ず根本原因を見つける。症状への修正は失敗である。
 
-**Violating the letter of this process is violating the spirit of debugging.**
+**この手順の文面に反することは、デバッグの精神に反することである。**
 
-## The Iron Law
+## 鉄則
 
 ```
-NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
+根本原因の調査なしに修正しない
 ```
 
-If you haven't completed Phase 1, you cannot propose fixes.
+フェーズ1を終えていなければ、修正案を出せない。
 
-## When to Use
+## 使う場面
 
-Use for ANY technical issue:
-- Test failures
-- Bugs in production
-- Unexpected behavior
-- Performance problems
-- Build failures
-- Integration issues
+あらゆる技術的問題に使う。
+- テスト失敗
+- 本番環境のバグ
+- 予期しない挙動
+- 性能問題
+- ビルド失敗
+- 統合の問題
 
-**Use this ESPECIALLY when:**
-- Under time pressure (emergencies make guessing tempting)
-- "Just one quick fix" seems obvious
-- You've already tried multiple fixes
-- Previous fix didn't work
-- You don't fully understand the issue
+**特に次の場面で使う。**
+- 時間的圧力があるとき（緊急時は推測したくなる）
+- 「手早く1件直すだけ」で済みそうに見えるとき
+- すでに複数回の修正を試したとき
+- 前回の修正が効かなかったとき
+- 問題を完全には理解していないとき
 
-**Don't skip when:**
-- Issue seems simple (simple bugs have root causes too)
-- You're in a hurry (rushing guarantees rework)
-- Manager wants it fixed NOW (systematic is faster than thrashing)
+**次の場面でも省略しない。**
+- 問題が単純に見えるとき（単純なバグにも根本原因がある）
+- 急いでいるとき（急ぐとやり直しが保証される）
+- 管理者が今すぐ直すよう求めるとき（体系的手法は場当たりより速い）
 
-## The Four Phases
+## 4つのフェーズ
 
-You MUST complete each phase before proceeding to the next.
+各フェーズを終えてから次へ進む。
 
-### Phase 1: Root Cause Investigation
+### フェーズ1: 根本原因の調査
 
-**BEFORE attempting ANY fix:**
+**いかなる修正も試みる前に行う。**
 
-1. **Read Error Messages Carefully**
-   - Don't skip past errors or warnings
-   - They often contain the exact solution
-   - Read stack traces completely
-   - Note line numbers, file paths, error codes
+1. **エラーメッセージを注意深く読む**
+   - エラーや警告を読み飛ばさない
+   - 正確な解決策が含まれていることが多い
+   - スタックトレースを最後まで読む
+   - 行番号、ファイルパス、エラーコードを控える
 
-2. **Reproduce Consistently**
-   - Can you trigger it reliably?
-   - What are the exact steps?
-   - Does it happen every time?
-   - If not reproducible → gather more data, don't guess
+2. **一貫して再現する**
+   - 確実に発生させられるかを確認する
+   - 正確な手順を確認する
+   - 毎回発生するかを確認する
+   - 再現できない場合はデータをさらに集め、推測しない
 
-3. **Check Recent Changes**
-   - What changed that could cause this?
-   - Git diff, recent commits
-   - New dependencies, config changes
-   - Environmental differences
+3. **最近の変更を確認する**
+   - 原因になり得る変更を確認する
+   - gitの差分、最近のコミットを確認する
+   - 新しい依存関係、設定変更を確認する
+   - 環境の差異を確認する
 
-4. **Gather Evidence in Multi-Component Systems**
+4. **複数コンポーネントのシステムで証拠を集める**
 
-   **WHEN system has multiple components (CI → build → signing, API → service → database):**
+   **システムに複数コンポーネントがある場合に使う。**
+   例はCI、ビルド、署名の連なりや、API、サービス、データベースの連なりである。
 
-   **BEFORE proposing fixes, add diagnostic instrumentation:**
+   **修正案を出す前に、診断用の計装を追加する。**
    ```
-   For EACH component boundary:
-     - Log what data enters component
-     - Log what data exits component
-     - Verify environment/config propagation
-     - Check state at each layer
+   コンポーネント境界ごとに次を行う:
+     - コンポーネントへ入るデータを記録する
+     - コンポーネントから出るデータを記録する
+     - 環境と設定の伝播を検証する
+     - 各層の状態を確認する
 
-   Run once to gather evidence showing WHERE it breaks
-   THEN analyze evidence to identify failing component
-   THEN investigate that specific component
+   どこで壊れるかを示す証拠を集めるため、1回実行する
+   次に証拠を分析し、失敗しているコンポーネントを特定する
+   次にそのコンポーネントを調査する
    ```
 
-   **Example (multi-layer system):**
+   **例（多層システム）:**
    ```bash
-   # Layer 1: Workflow
-   echo "=== Secrets available in workflow: ==="
+   # 層1: ワークフロー
+   echo "=== ワークフローで利用できるシークレット: ==="
    echo "IDENTITY: $([ -n "${IDENTITY:-}" ] && echo SET || echo UNSET)"
 
-   # Layer 2: Build script
-   echo "=== Env vars in build script: ==="
-   printenv IDENTITY >/dev/null 2>&1 && echo "IDENTITY in environment" || echo "IDENTITY not in environment"
+   # 層2: ビルドスクリプト
+   echo "=== ビルドスクリプト内の環境変数: ==="
+   printenv IDENTITY >/dev/null 2>&1 && echo "IDENTITYは環境にある" || echo "IDENTITYは環境にない"
 
-   # Layer 3: Signing script
-   echo "=== Keychain state: ==="
+   # 層3: 署名スクリプト
+   echo "=== キーチェーンの状態: ==="
    security list-keychains
    security find-identity -v
 
-   # Layer 4: Actual signing
+   # 層4: 実際の署名
    codesign --sign "$IDENTITY" --verbose=4 "$APP"
    ```
 
-   **This reveals:** Which layer fails (secrets → workflow ✓, workflow → build ✗)
+   **これで分かること:** どの層で失敗するかを示す。
+   例として、シークレットからワークフローは成功し、ワークフローからビルドは失敗する。
 
-5. **Trace Data Flow**
+5. **データの流れを追う**
 
-   **WHEN error is deep in call stack:**
+   **エラーがコールスタックの深部にある場合に使う。**
 
-   See `root-cause-tracing.md` in this directory for the complete backward tracing technique.
+   完全な逆向き追跡の技法は、このディレクトリの [`root-cause-tracing.md`](root-cause-tracing.md) を参照する。
 
-   **Quick version:**
-   - Where does bad value originate?
-   - What called this with bad value?
-   - Keep tracing up until you find the source
-   - Fix at source, not at symptom
+   **簡略版:**
+   - 不正な値はどこで生まれるかを確認する
+   - 不正な値でこれを呼んだのは何かを確認する
+   - 出所が見つかるまで上向きに追い続ける
+   - 症状ではなく出所で直す
 
-### Phase 2: Pattern Analysis
+### フェーズ2: パターン分析
 
-**Find the pattern before fixing:**
+**直す前にパターンを見つける。**
 
-1. **Find Working Examples**
-   - Locate similar working code in same codebase
-   - What works that's similar to what's broken?
+1. **動いている例を見つける**
+   - 同じコードベースで似た動いているコードを探す
+   - 壊れているものに似て動いているものを確認する
 
-2. **Compare Against References**
-   - If implementing pattern, read reference implementation COMPLETELY
-   - Don't skim - read every line
-   - Understand the pattern fully before applying
+2. **参照と比較する**
+   - パターンを実装する場合は、参照実装を最後まで読む
+   - 流し読みせず、全行を読む
+   - 適用前にパターンを完全に理解する
 
-3. **Identify Differences**
-   - What's different between working and broken?
-   - List every difference, however small
-   - Don't assume "that can't matter"
+3. **差異を特定する**
+   - 動いているものと壊れているものの違いを確認する
+   - どんなに小さくても全ての差異を挙げる
+   - 「関係ないはずだ」と決めつけない
 
-4. **Understand Dependencies**
-   - What other components does this need?
-   - What settings, config, environment?
-   - What assumptions does it make?
+4. **依存関係を理解する**
+   - 他に必要なコンポーネントを確認する
+   - 設定、構成、環境を確認する
+   - 前提としていることを確認する
 
-### Phase 3: Hypothesis and Testing
+### フェーズ3: 仮説と検証
 
-**Scientific method:**
+**科学的手法を使う。**
 
-1. **Form Single Hypothesis**
-   - State clearly: "I think X is the root cause because Y"
-   - Write it down
-   - Be specific, not vague
+1. **単一の仮説を立てる**
+   - 「Yのため、Xが根本原因だと考える」と明確に述べる
+   - 書き留める
+   - 曖昧にせず具体的にする
 
-2. **Test Minimally**
-   - Make the SMALLEST possible change to test hypothesis
-   - One variable at a time
-   - Don't fix multiple things at once
+2. **最小限に検証する**
+   - 仮説を検証するため、可能な限り小さい変更をする
+   - 一度に1つの変数だけを変える
+   - 複数のものを同時に直さない
 
-3. **Verify Before Continuing**
-   - Did it work? Yes → Phase 4
-   - Didn't work? Form NEW hypothesis
-   - DON'T add more fixes on top
+3. **続ける前に検証する**
+   - 効いた場合はフェーズ4へ進む
+   - 効かなかった場合は新しい仮説を立てる
+   - 修正をさらに積み重ねない
 
-4. **When You Don't Know**
-   - Say "I don't understand X"
-   - Don't pretend to know
-   - Ask for help
-   - Research more
+4. **分からないとき**
+   - 「Xを理解していない」と言う
+   - 分かっているふりをしない
+   - 助けを求める
+   - さらに調べる
 
-### Phase 4: Implementation
+### フェーズ4: 実装
 
-**Fix the root cause, not the symptom:**
+**症状ではなく根本原因を直す。**
 
-1. **Create Failing Test Case**
-   - Simplest possible reproduction
-   - Automated test if possible
-   - One-off test script if no framework
-   - MUST have before fixing
-   - Use the `superpowers:test-driven-development` skill for writing proper failing tests
+1. **失敗するテストケースを作る**
+   - 可能な限り単純な再現を用意する
+   - 可能なら自動テストにする
+   - フレームワークがなければ単発のテストスクリプトにする
+   - 直す前に必ず用意する
+   - 適切な失敗テストの書き方には `superpowers:test-driven-development` スキルを使う
 
-2. **Implement Single Fix**
-   - Address the root cause identified
-   - ONE change at a time
-   - No "while I'm here" improvements
-   - No bundled refactoring
+2. **単一の修正を実装する**
+   - 特定した根本原因に対処する
+   - 一度に1つの変更だけを行う
+   - 「ついでに」の改善をしない
+   - リファクタリングを束ねない
 
-3. **Verify Fix**
-   - Test passes now?
-   - No other tests broken?
-   - Issue actually resolved?
-   - Use the `superpowers:verification-before-completion` skill before claiming success
+3. **修正を検証する**
+   - テストが今は通るかを確認する
+   - 他のテストが壊れていないかを確認する
+   - 問題が実際に解消したかを確認する
+   - 成功を主張する前に `superpowers:verification-before-completion` スキルを使う
 
-4. **If Fix Doesn't Work**
-   - STOP
-   - Count: How many fixes have you tried?
-   - If < 3: Return to Phase 1, re-analyze with new information
-   - **If ≥ 3: STOP and question the architecture (step 5 below)**
-   - DON'T attempt Fix #4 without architectural discussion
+4. **修正が効かない場合**
+   - 止まる
+   - 試した修正の回数を数える
+   - 3回未満ならフェーズ1へ戻り、新しい情報で再分析する
+   - **3回以上なら止まり、アーキテクチャを疑う（下記手順5）**
+   - アーキテクチャの議論なしに4回目の修正を試みない
 
-5. **If 3+ Fixes Failed: Question Architecture**
+5. **3回以上の修正が失敗した場合: アーキテクチャを疑う**
 
-   **Pattern indicating architectural problem:**
-   - Each fix reveals new shared state/coupling/problem in different place
-   - Fixes require "massive refactoring" to implement
-   - Each fix creates new symptoms elsewhere
+   **アーキテクチャ上の問題を示すパターン:**
+   - 修正のたびに別の場所で新しい共有状態、結合、問題が現れる
+   - 修正に大規模なリファクタリングが必要になる
+   - 修正のたびに別の場所で新しい症状が生まれる
 
-   **STOP and question fundamentals:**
-   - Is this pattern fundamentally sound?
-   - Are we "sticking with it through sheer inertia"?
-   - Should we refactor architecture vs. continue fixing symptoms?
+   **止まって根本を疑う。**
+   - このパターンは根本的に健全かを確認する
+   - 惰性でしがみついていないかを確認する
+   - 症状の修正を続けるより、アーキテクチャを直すべきかを確認する
 
-   **Discuss with your human partner before attempting more fixes**
+   **さらなる修正を試みる前に、人間のパートナーと議論する。**
 
-   This is NOT a failed hypothesis - this is a wrong architecture.
+   これは失敗した仮説ではなく、誤ったアーキテクチャである。
 
-## Red Flags - STOP and Follow Process
+## 赤信号 - 止まって手順に従う
 
-If you catch yourself thinking:
-- "Quick fix for now, investigate later"
-- "Just try changing X and see if it works"
-- "Add multiple changes, run tests"
-- "Skip the test, I'll manually verify"
-- "It's probably X, let me fix that"
-- "I don't fully understand but this might work"
-- "Pattern says X but I'll adapt it differently"
-- "Here are the main problems: [lists fixes without investigation]"
-- Proposing solutions before tracing data flow
-- **"One more fix attempt" (when already tried 2+)**
-- **Each fix reveals new problem in different place**
+次のように考えていることに気づいたら注意する。
+- 「今は手早く直し、調査は後にする」
+- 「Xを変えて効くか試すだけにする」
+- 「複数の変更を加え、テストを実行する」
+- 「テストを省略し、手動で検証する」
+- 「おそらくXなので、それを直す」
+- 「完全には理解していないが、これで効くはずである」
+- 「パターンではXだが、違う形に適応させる」
+- 「主な問題は次の通りである」と調査なしに修正を並べる
+- データの流れを追う前に解決策を提案する
+- **「もう1回だけ修正を試す」（すでに2回以上試した場合）**
+- **修正のたびに別の場所で新しい問題が現れる**
 
-**ALL of these mean: STOP. Return to Phase 1.**
+**これら全ては、止まってフェーズ1へ戻る合図である。**
 
-**If 3+ fixes failed:** Question the architecture (see Phase 4.5)
+**3回以上の修正が失敗した場合:** アーキテクチャを疑う（フェーズ4.5を参照）。
 
-## your human partner's Signals You're Doing It Wrong
+## 人間のパートナーが示す、進め方の誤りの合図
 
-**Watch for these redirections:**
-- "Is that not happening?" - You assumed without verifying
-- "Will it show us...?" - You should have added evidence gathering
-- "Stop guessing" - You're proposing fixes without understanding
-- "Ultra-think this" - Question fundamentals, not just symptoms
-- "We're stuck?" (frustrated) - Your approach isn't working
+**次の軌道修正に注意する。**
+- 「それは起きていないのではないか」と言われたら、検証せずに決めつけた
+- 「それを見せてくれるか」と言われたら、証拠集めを追加すべきだった
+- 「推測をやめる」と言われたら、理解せずに修正案を出している
+- 「徹底的に考える」と言われたら、症状だけでなく根本を疑う
+- 「行き詰まっている」と苛立たれたら、進め方が効いていない
 
-**When you see these:** STOP. Return to Phase 1.
+**これらを見たら、止まってフェーズ1へ戻る。**
 
-## Common Rationalizations
+## よくある合理化
 
-| Excuse | Reality |
+| 言い訳 | 実態 |
 |--------|---------|
-| "Issue is simple, don't need process" | Simple issues have root causes too. Process is fast for simple bugs. |
-| "Emergency, no time for process" | Systematic debugging is FASTER than guess-and-check thrashing. |
-| "Just try this first, then investigate" | First fix sets the pattern. Do it right from the start. |
-| "I'll write test after confirming fix works" | Untested fixes don't stick. Test first proves it. |
-| "Multiple fixes at once saves time" | Can't isolate what worked. Causes new bugs. |
-| "Reference too long, I'll adapt the pattern" | Partial understanding guarantees bugs. Read it completely. |
-| "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
-| "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, don't fix again. |
+| 「問題は単純で、手順は不要である」 | 単純な問題にも根本原因がある。単純なバグでは手順は速い。 |
+| 「緊急で、手順の時間がない」 | 体系的なデバッグは、推測と確認の繰り返しより速い。 |
+| 「まずこれを試し、その後で調査する」 | 最初の修正が型を決める。最初から正しく行う。 |
+| 「修正が効くと確認してからテストを書く」 | 未検証の修正は定着しない。先にテストすれば証明できる。 |
+| 「複数修正を同時に行うと時間を節約できる」 | 何が効いたか切り分けられない。新しいバグを生む。 |
+| 「参照が長すぎるので、パターンを適用する」 | 部分的な理解はバグを保証する。最後まで読む。 |
+| 「問題が見えるので、直す」 | 症状が見えることは、根本原因の理解とは異なる。 |
+| 「もう1回だけ修正を試す」（2回以上失敗した後） | 3回以上の失敗はアーキテクチャの問題である。パターンを疑い、再修正しない。 |
 
-## Quick Reference
+## 早見表
 
-| Phase | Key Activities | Success Criteria |
+| フェーズ | 主な活動 | 成功基準 |
 |-------|---------------|------------------|
-| **1. Root Cause** | Read errors, reproduce, check changes, gather evidence | Understand WHAT and WHY |
-| **2. Pattern** | Find working examples, compare | Identify differences |
-| **3. Hypothesis** | Form theory, test minimally | Confirmed or new hypothesis |
-| **4. Implementation** | Create test, fix, verify | Bug resolved, tests pass |
+| **1. 根本原因** | エラーを読む、再現する、変更を確認する、証拠を集める | 何が起き、なぜ起きるかを理解する |
+| **2. パターン** | 動いている例を見つけ、比較する | 差異を特定する |
+| **3. 仮説** | 理論を立て、最小限に検証する | 確認できるか、新しい仮説を立てる |
+| **4. 実装** | テストを作り、直し、検証する | バグが解消し、テストが通る |
 
-## When Process Reveals "No Root Cause"
+## 手順で「根本原因なし」と分かった場合
 
-If systematic investigation reveals issue is truly environmental, timing-dependent, or external:
+体系的な調査で、問題が本当に環境、タイミング依存、外部要因だと分かる場合がある。
 
-1. You've completed the process
-2. Document what you investigated
-3. Implement appropriate handling (retry, timeout, error message)
-4. Add monitoring/logging for future investigation
+1. 手順を終えている
+2. 調査した内容を文書化する
+3. 適切な処理を実装する（再試行、タイムアウト、エラーメッセージ）
+4. 将来の調査のため監視と記録を追加する
 
-**But:** 95% of "no root cause" cases are incomplete investigation.
+**ただし:** 「根本原因なし」の95%は調査不足である。
 
-## Supporting Techniques
+## 補助技法
 
-These techniques are part of systematic debugging and available in this directory:
+これらの技法は体系的なデバッグの一部であり、このディレクトリで利用できる。
 
-- **`root-cause-tracing.md`** - Trace bugs backward through call stack to find original trigger
-- **`defense-in-depth.md`** - Add validation at multiple layers after finding root cause
-- **`condition-based-waiting.md`** - Replace arbitrary timeouts with condition polling
+- **[`root-cause-tracing.md`](root-cause-tracing.md)** - コールスタックを逆向きにたどり、元のきっかけを見つける
+- **[`defense-in-depth.md`](defense-in-depth.md)** - 根本原因を見つけた後、複数層に検証を追加する
+- **[`condition-based-waiting.md`](condition-based-waiting.md)** - 任意のタイムアウトを条件ポーリングに置き換える

@@ -4,8 +4,8 @@
 // ハッシュは、スキルのディレクトリ内の全ファイルを、相対パス（/区切り）の昇順に並べ、
 // ファイルごとに「相対パス → 内容」の順でSHA-256へ流し込んだ値。単一ファイル（SKILL.mdだけ）のスキルでは、
 // 「SKILL.md + 内容」のSHA-256になる（既存の planning-and-task-breakdown の値と一致する）。
-// 外部のスキルは、無改変でコピーする（上流との差を、このハッシュで検知するため）。上流を更新したら、
-// ファイルを入れ替え、`node scripts/skills-lock.js hash <名前>` の値を、skills-lock.jsonへ書く。
+// 外部のスキルは、日本語に翻訳して取り込む（翻訳後の内容を、このハッシュで固定するため）。上流を更新したら、
+// 変更分を翻訳して反映し、`node scripts/skills-lock.js hash <名前>` の値を、skills-lock.jsonへ書く。
 //
 // 使い方:
 //   node scripts/skills-lock.js check          lockの全エントリのハッシュを、ファイルと照合する（既定）
@@ -51,7 +51,7 @@ function checkSkillsLock(root = repoRoot) {
     }
     const actual = computeSkillHash(dir);
     if (actual !== entry.computedHash) {
-      problems.push(`skills-lock.jsonの${name}のハッシュが、ファイルと一致しません（記録: ${entry.computedHash.slice(0, 12)}…、実際: ${actual.slice(0, 12)}…）。外部のスキルは、無改変で取り込むこと。上流を更新したときは、skills-lock.jsonを更新する`);
+      problems.push(`skills-lock.jsonの${name}のハッシュが、ファイルと一致しません（記録: ${entry.computedHash.slice(0, 12)}…、実際: ${actual.slice(0, 12)}…）。翻訳後の内容を変更したときは、skills-lock.jsonを更新する`);
     }
   }
   return problems;

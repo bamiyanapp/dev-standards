@@ -1,74 +1,76 @@
-# Root Cause Tracing
+# 根本原因の追跡
 
-## Overview
+## 概要
 
-Bugs often manifest deep in the call stack (git init in wrong directory, file created in wrong location, database opened with wrong path). Your instinct is to fix where the error appears, but that's treating a symptom.
+バグはコールスタックの深部に現れることが多い。
+例として、誤ったディレクトリでのgit init、誤った場所でのファイル作成、誤ったパスでのデータベース開放がある。
+直感ではエラーが現れる場所を直したくなるが、それは症状への対処である。
 
-**Core principle:** Trace backward through the call chain until you find the original trigger, then fix at the source.
+**中核原則:** 元のきっかけが見つかるまで呼び出し連鎖を逆向きにたどり、出所で直す。
 
-## When to Use
+## 使う場面
 
 ```dot
 digraph when_to_use {
-    "Bug appears deep in stack?" [shape=diamond];
-    "Can trace backwards?" [shape=diamond];
-    "Fix at symptom point" [shape=box];
-    "Trace to original trigger" [shape=box];
-    "BETTER: Also add defense-in-depth" [shape=box];
+    "スタック深部でバグが現れる" [shape=diamond];
+    "逆向きにたどれる" [shape=diamond];
+    "症状の地点で直す" [shape=box];
+    "元のきっかけまでたどる" [shape=box];
+    "より良い方法: 多層防御も追加する" [shape=box];
 
-    "Bug appears deep in stack?" -> "Can trace backwards?" [label="yes"];
-    "Can trace backwards?" -> "Trace to original trigger" [label="yes"];
-    "Can trace backwards?" -> "Fix at symptom point" [label="no - dead end"];
-    "Trace to original trigger" -> "BETTER: Also add defense-in-depth";
+    "スタック深部でバグが現れる" -> "逆向きにたどれる" [label="はい"];
+    "逆向きにたどれる" -> "元のきっかけまでたどる" [label="はい"];
+    "逆向きにたどれる" -> "症状の地点で直す" [label="いいえ - 行き止まり"];
+    "元のきっかけまでたどる" -> "より良い方法: 多層防御も追加する";
 }
 ```
 
-**Use when:**
-- Error happens deep in execution (not at entry point)
-- Stack trace shows long call chain
-- Unclear where invalid data originated
-- Need to find which test/code triggers the problem
+**次の場合に使う。**
+- エラーが実行の深部で起きる（入口ではない）
+- スタックトレースに長い呼び出し連鎖が示される
+- 不正なデータの出所が不明である
+- 問題を引き起こすテストやコードを見つける必要がある
 
-## The Tracing Process
+## 追跡の手順
 
-### 1. Observe the Symptom
+### 1. 症状を観察する
 ```
-Error: git init failed in ~/project/packages/core
+エラー: ~/project/packages/core で git init に失敗した
 ```
 
-### 2. Find Immediate Cause
-**What code directly causes this?**
+### 2. 直接の原因を見つける
+**これを直接引き起こすコードを確認する。**
 ```typescript
 await execFileAsync('git', ['init'], { cwd: projectDir });
 ```
 
-### 3. Ask: What Called This?
+### 3. 呼んだものを問う
 ```typescript
 WorktreeManager.createSessionWorktree(projectDir, sessionId)
-  → called by Session.initializeWorkspace()
-  → called by Session.create()
-  → called by test at Project.create()
+  → Session.initializeWorkspace() が呼ぶ
+  → Session.create() が呼ぶ
+  → Project.create() のテストが呼ぶ
 ```
 
-### 4. Keep Tracing Up
-**What value was passed?**
-- `projectDir = ''` (empty string!)
-- Empty string as `cwd` resolves to `process.cwd()`
-- That's the source code directory!
+### 4. 上向きにたどり続ける
+**渡された値を確認する。**
+- `projectDir = ''`（空文字列である）
+- `cwd` としての空文字列は `process.cwd()` に解決される
+- それはソースコードのディレクトリである
 
-### 5. Find Original Trigger
-**Where did empty string come from?**
+### 5. 元のきっかけを見つける
+**空文字列の出所を確認する。**
 ```typescript
-const context = setupCoreTest(); // Returns { tempDir: '' }
-Project.create('name', context.tempDir); // Accessed before beforeEach!
+const context = setupCoreTest(); // { tempDir: '' } を返す
+Project.create('name', context.tempDir); // beforeEach の前にアクセスされた
 ```
 
-## Adding Stack Traces
+## スタックトレースの追加
 
-When you can't trace manually, add instrumentation:
+手動でたどれなければ、計装を追加する。
 
 ```typescript
-// Before the problematic operation
+// 問題のある操作の前
 async function gitInit(directory: string) {
   const stack = new Error().stack;
   console.error('DEBUG git init:', {
@@ -82,88 +84,88 @@ async function gitInit(directory: string) {
 }
 ```
 
-**Critical:** Use `console.error()` in tests (not logger - may not show)
+**重要:** テストでは `console.error()` を使う（ロガーでは表示されない場合がある）。
 
-**Run and capture:**
+**実行して捕捉する。**
 ```bash
 npm test 2>&1 | grep 'DEBUG git init'
 ```
 
-**Analyze stack traces:**
-- Look for test file names
-- Find the line number triggering the call
-- Identify the pattern (same test? same parameter?)
+**スタックトレースを分析する。**
+- テストファイル名を探す
+- 呼び出しを引き起こす行番号を見つける
+- パターンを特定する（同じテストか、同じ引数かを確認する）
 
-## Finding Which Test Causes Pollution
+## 汚染を引き起こすテストの特定
 
-If something appears during tests but you don't know which test:
+テスト中に何かが現れるが、どのテストか分からない場合に使う。
 
-Use the bisection script `find-polluter.sh` in this directory:
+このディレクトリの二分探索スクリプト `find-polluter.sh` を使う。
 
 ```bash
 bash ./find-polluter.sh '.git' 'src/**/*.test.ts'
 ```
 
-Runs tests one-by-one, stops at first polluter. See script for usage.
+テストを1件ずつ実行し、最初の汚染源で止まる。使い方はスクリプトを参照する。
 
-## Real Example: Empty projectDir
+## 実例: 空のprojectDir
 
-**Symptom:** `.git` created in `packages/core/` (source code)
+**症状:** `packages/core/`（ソースコード）に `.git` が作成された。
 
-**Trace chain:**
-1. `git init` runs in `process.cwd()` ← empty cwd parameter
-2. WorktreeManager called with empty projectDir
-3. Session.create() passed empty string
-4. Test accessed `context.tempDir` before beforeEach
-5. setupCoreTest() returns `{ tempDir: '' }` initially
+**追跡の連鎖:**
+1. 空のcwd引数のため、`git init` が `process.cwd()` で実行される
+2. 空のprojectDirでWorktreeManagerが呼ばれる
+3. Session.create()が空文字列を渡す
+4. テストがbeforeEachの前に `context.tempDir` へアクセスする
+5. setupCoreTest()が初期値として `{ tempDir: '' }` を返す
 
-**Root cause:** Top-level variable initialization accessing empty value
+**根本原因:** トップレベルの変数初期化が空の値へアクセスする。
 
-**Fix:** Made tempDir a getter that throws if accessed before beforeEach
+**修正:** beforeEachの前にアクセスされると例外を投げるゲッターにtempDirを変えた。
 
-**Also added defense-in-depth:**
-- Layer 1: Project.create() validates directory
-- Layer 2: WorkspaceManager validates not empty
-- Layer 3: NODE_ENV guard refuses git init outside tmpdir
-- Layer 4: Stack trace logging before git init
+**多層防御も追加した。**
+- 層1: Project.create()がディレクトリを検証する
+- 層2: WorkspaceManagerが空でないことを検証する
+- 層3: NODE_ENVガードがtmpdir外でのgit initを拒否する
+- 層4: git initの前にスタックトレースを記録する
 
-## Key Principle
+## 中核原則
 
 ```dot
 digraph principle {
-    "Found immediate cause" [shape=ellipse];
-    "Can trace one level up?" [shape=diamond];
-    "Trace backwards" [shape=box];
-    "Is this the source?" [shape=diamond];
-    "Fix at source" [shape=box];
-    "Add validation at each layer" [shape=box];
-    "Bug impossible" [shape=doublecircle];
-    "NEVER fix just the symptom" [shape=octagon, style=filled, fillcolor=red, fontcolor=white];
+    "直接の原因を見つけた" [shape=ellipse];
+    "1段上へたどれる" [shape=diamond];
+    "逆向きにたどる" [shape=box];
+    "これが出所である" [shape=diamond];
+    "出所で直す" [shape=box];
+    "各層に検証を追加する" [shape=box];
+    "バグが不可能になる" [shape=doublecircle];
+    "症状だけを決して直さない" [shape=octagon, style=filled, fillcolor=red, fontcolor=white];
 
-    "Found immediate cause" -> "Can trace one level up?";
-    "Can trace one level up?" -> "Trace backwards" [label="yes"];
-    "Can trace one level up?" -> "NEVER fix just the symptom" [label="no"];
-    "Trace backwards" -> "Is this the source?";
-    "Is this the source?" -> "Trace backwards" [label="no - keeps going"];
-    "Is this the source?" -> "Fix at source" [label="yes"];
-    "Fix at source" -> "Add validation at each layer";
-    "Add validation at each layer" -> "Bug impossible";
+    "直接の原因を見つけた" -> "1段上へたどれる";
+    "1段上へたどれる" -> "逆向きにたどる" [label="はい"];
+    "1段上へたどれる" -> "症状だけを決して直さない" [label="いいえ"];
+    "逆向きにたどる" -> "これが出所である";
+    "これが出所である" -> "逆向きにたどる" [label="いいえ - さらに続ける"];
+    "これが出所である" -> "出所で直す" [label="はい"];
+    "出所で直す" -> "各層に検証を追加する";
+    "各層に検証を追加する" -> "バグが不可能になる";
 }
 ```
 
-**NEVER fix just where the error appears.** Trace back to find the original trigger.
+**エラーが現れる場所だけを決して直さない。** 元のきっかけを見つけるため逆向きにたどる。
 
-## Stack Trace Tips
+## スタックトレースの要点
 
-**In tests:** Use `console.error()` not logger - logger may be suppressed
-**Before operation:** Log before the dangerous operation, not after it fails
-**Include context:** Directory, cwd, environment variables, timestamps
-**Capture stack:** `new Error().stack` shows complete call chain
+**テストでは:** ロガーではなく `console.error()` を使う。ロガーは抑制される場合がある。
+**操作の前に:** 失敗した後ではなく、危険な操作の前に記録する。
+**文脈を含める:** ディレクトリ、cwd、環境変数、タイムスタンプを含める。
+**スタックを捕捉する:** `new Error().stack` が完全な呼び出し連鎖を示す。
 
-## Real-World Impact
+## 実世界での影響
 
-From debugging session (2025-10-03):
-- Found root cause through 5-level trace
-- Fixed at source (getter validation)
-- Added 4 layers of defense
-- 1847 tests passed, zero pollution
+デバッグ作業（2025-10-03）から得た結果を示す。
+- 5段の追跡で根本原因を見つけた
+- 出所で直した（ゲッターの検証）
+- 4層の防御を追加した
+- 1847件のテストが通り、汚染はゼロだった

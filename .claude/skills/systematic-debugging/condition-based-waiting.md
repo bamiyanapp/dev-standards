@@ -1,63 +1,63 @@
-# Condition-Based Waiting
+# 条件ベースの待機
 
-## Overview
+## 概要
 
-Flaky tests often guess at timing with arbitrary delays. This creates race conditions where tests pass on fast machines but fail under load or in CI.
+不安定なテストは、任意の遅延でタイミングを推測することが多い。これにより競合状態が生じる。高速なマシンでは合格しても、負荷時や CI では失敗する。
 
-**Core principle:** Wait for the actual condition you care about, not a guess about how long it takes.
+**中心原則:** 所要時間の推測ではなく、実際に気にする条件を待つ。
 
-## When to Use
+## 使う場面
 
 ```dot
 digraph when_to_use {
-    "Test uses setTimeout/sleep?" [shape=diamond];
-    "Testing timing behavior?" [shape=diamond];
-    "Document WHY timeout needed" [shape=box];
-    "Use condition-based waiting" [shape=box];
+    "テストで setTimeout/sleep を使うか" [shape=diamond];
+    "タイミングの挙動をテストするか" [shape=diamond];
+    "タイムアウトが必要な理由を記録する" [shape=box];
+    "条件ベースの待機を使う" [shape=box];
 
-    "Test uses setTimeout/sleep?" -> "Testing timing behavior?" [label="yes"];
-    "Testing timing behavior?" -> "Document WHY timeout needed" [label="yes"];
-    "Testing timing behavior?" -> "Use condition-based waiting" [label="no"];
+    "テストで setTimeout/sleep を使うか" -> "タイミングの挙動をテストするか" [label="はい"];
+    "タイミングの挙動をテストするか" -> "タイムアウトが必要な理由を記録する" [label="はい"];
+    "タイミングの挙動をテストするか" -> "条件ベースの待機を使う" [label="いいえ"];
 }
 ```
 
-**Use when:**
-- Tests have arbitrary delays (`setTimeout`, `sleep`, `time.sleep()`)
-- Tests are flaky (pass sometimes, fail under load)
-- Tests timeout when run in parallel
-- Waiting for async operations to complete
+**使う場合:**
+- テストに任意の遅延がある（`setTimeout`、`sleep`、`time.sleep()`）
+- テストが不安定である（ときどき合格し、負荷時に失敗する）
+- 並列実行時にテストがタイムアウトする
+- 非同期処理の完了を待つ
 
-**Don't use when:**
-- Testing actual timing behavior (debounce, throttle intervals)
-- Always document WHY if using arbitrary timeout
+**使わない場合:**
+- 実際のタイミングの挙動をテストする（デバウンス、スロットル間隔）
+- 任意のタイムアウトを使う場合は、常に理由を記録する
 
-## Core Pattern
+## 基本パターン
 
 ```typescript
-// ❌ BEFORE: Guessing at timing
+// ❌ 変更前: タイミングを推測する
 await new Promise(r => setTimeout(r, 50));
 const result = getResult();
 expect(result).toBeDefined();
 
-// ✅ AFTER: Waiting for condition
+// ✅ 変更後: 条件を待つ
 await waitFor(() => getResult() !== undefined);
 const result = getResult();
 expect(result).toBeDefined();
 ```
 
-## Quick Patterns
+## 簡易パターン
 
-| Scenario | Pattern |
+| 状況 | パターン |
 |----------|---------|
-| Wait for event | `waitFor(() => events.find(e => e.type === 'DONE'))` |
-| Wait for state | `waitFor(() => machine.state === 'ready')` |
-| Wait for count | `waitFor(() => items.length >= 5)` |
-| Wait for file | `waitFor(() => fs.existsSync(path))` |
-| Complex condition | `waitFor(() => obj.ready && obj.value > 10)` |
+| イベントを待つ | `waitFor(() => events.find(e => e.type === 'DONE'))` |
+| 状態を待つ | `waitFor(() => machine.state === 'ready')` |
+| 件数を待つ | `waitFor(() => items.length >= 5)` |
+| ファイルを待つ | `waitFor(() => fs.existsSync(path))` |
+| 複雑な条件 | `waitFor(() => obj.ready && obj.value > 10)` |
 
-## Implementation
+## 実装
 
-Generic polling function:
+汎用的なポーリング関数は、次のとおりである。
 ```typescript
 async function waitFor<T>(
   condition: () => T | undefined | null | false,
@@ -71,45 +71,45 @@ async function waitFor<T>(
     if (result) return result;
 
     if (Date.now() - startTime > timeoutMs) {
-      throw new Error(`Timeout waiting for ${description} after ${timeoutMs}ms`);
+      throw new Error(`${description} の待機が ${timeoutMs}ms でタイムアウトした`);
     }
 
-    await new Promise(r => setTimeout(r, 10)); // Poll every 10ms
+    await new Promise(r => setTimeout(r, 10)); // 10ms ごとにポーリングする。
   }
 }
 ```
 
-See `condition-based-waiting-example.ts` in this directory for complete implementation with domain-specific helpers (`waitForEvent`, `waitForEventCount`, `waitForEventMatch`) from actual debugging session.
+完全な実装は、このディレクトリの `condition-based-waiting-example.ts` を参照する。実際のデバッグセッションから得た、ドメイン固有のヘルパーを含む。ヘルパーは `waitForEvent`、`waitForEventCount`、`waitForEventMatch` である。
 
-## Common Mistakes
+## よくある誤り
 
-**❌ Polling too fast:** `setTimeout(check, 1)` - wastes CPU
-**✅ Fix:** Poll every 10ms
+**❌ ポーリングが速すぎる:** `setTimeout(check, 1)` は CPU を浪費する。
+**✅ 修正:** 10ms ごとにポーリングする。
 
-**❌ No timeout:** Loop forever if condition never met
-**✅ Fix:** Always include timeout with clear error
+**❌ タイムアウトがない:** 条件が満たされなければ永久にループする。
+**✅ 修正:** 明確なエラー付きのタイムアウトを常に含める。
 
-**❌ Stale data:** Cache state before loop
-**✅ Fix:** Call getter inside loop for fresh data
+**❌ 古いデータ:** ループ前に状態をキャッシュする。
+**✅ 修正:** 新しいデータを得るため、ループ内でゲッターを呼ぶ。
 
-## When Arbitrary Timeout IS Correct
+## 任意のタイムアウトが正しい場合
 
 ```typescript
-// Tool ticks every 100ms - need 2 ticks to verify partial output
-await waitForEvent(manager, 'TOOL_STARTED'); // First: wait for condition
-await new Promise(r => setTimeout(r, 200));   // Then: wait for timed behavior
-// 200ms = 2 ticks at 100ms intervals - documented and justified
+// ツールは 100ms ごとに刻む。部分出力を確認するには 2 回の刻みが必要である
+await waitForEvent(manager, 'TOOL_STARTED'); // まず条件を待つ
+await new Promise(r => setTimeout(r, 200));   // 次に時間依存の挙動を待つ
+// 200ms は 100ms 間隔で 2 回の刻みに等しい。記録し、正当化されている
 ```
 
-**Requirements:**
-1. First wait for triggering condition
-2. Based on known timing (not guessing)
-3. Comment explaining WHY
+**要件:**
+1. まずトリガー条件を待つ
+2. 既知のタイミングに基づく（推測しない）
+3. 理由を説明するコメントを書く
 
-## Real-World Impact
+## 実世界での効果
 
-From debugging session (2025-10-03):
-- Fixed 15 flaky tests across 3 files
-- Pass rate: 60% → 100%
-- Execution time: 40% faster
-- No more race conditions
+デバッグセッション（2025-10-03）からの実例である。
+- 3 ファイルにわたる不安定なテスト 15 件を修正した
+- 合格率: 60% → 100%
+- 実行時間: 40% 高速化した
+- 競合状態がなくなった

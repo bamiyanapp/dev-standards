@@ -1,137 +1,141 @@
 ---
 name: test-driven-development
-description: Use when implementing any feature or bugfix, before writing implementation code
+description: 機能やバグ修正を実装するときに、実装コードを書く前に使う
 ---
 
-# Test-Driven Development (TDD)
+# テスト駆動開発（TDD）
 
-## Overview
+## 概要
 
-Write the test first. Watch it fail. Write minimal code to pass.
+まずテストを書く。失敗する様子を見る。合格する最小限のコードを書く。
 
-**Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
+**中核原則：** テストの失敗を見ていないなら、正しい対象をテストしているか分からない。
 
-**Violating the letter of the rules is violating the spirit of the rules.**
+**規則の文面に違反することは、規則の精神に違反することである。**
 
-## When to Use
+## 使う場面
 
-**Always:**
-- New features
-- Bug fixes
-- Refactoring
-- Behavior changes
+**常に使う場面：**
+- 新機能
+- バグ修正
+- リファクタリング
+- 振る舞いの変更
 
-**Exceptions (ask your human partner):**
-- Throwaway prototypes
-- Generated code
-- Configuration files
+**例外（人間のパートナーに確認する）：**
+- 使い捨てのプロトタイプ
+- 生成されたコード
+- 設定ファイル
 
-Thinking "skip TDD just this once"? Stop. That's rationalization.
+「今回だけTDDを省く」と考えているなら止まる。それは正当化である。
 
-## The Iron Law
+## 鉄則
 
 ```
-NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+失敗するテストが先にない本番コードは書かない
 ```
 
-Write code before the test? Delete it. Start over.
+テストより先にコードを書いたら削除する。最初からやり直す。
 
-**No exceptions:**
-- Don't keep it as "reference"
-- Don't "adapt" it while writing tests
-- Don't look at it
-- Delete means delete
+**例外はない：**
+- 「参考」として残さない
+- テストを書く間に「適応」させない
+- 見ない
+- 削除とは削除することである
 
-Implement fresh from tests. Period.
+テストから新しく実装する。以上である。
 
 ## Red-Green-Refactor
 
 ```dot
 digraph tdd_cycle {
     rankdir=LR;
-    red [label="RED\nWrite failing test", shape=box, style=filled, fillcolor="#ffcccc"];
-    verify_red [label="Verify fails\ncorrectly", shape=diamond];
-    green [label="GREEN\nMinimal code", shape=box, style=filled, fillcolor="#ccffcc"];
-    verify_green [label="Verify passes\nAll green", shape=diamond];
-    refactor [label="REFACTOR\nClean up", shape=box, style=filled, fillcolor="#ccccff"];
-    next [label="Next", shape=ellipse];
+    red [label="RED\n失敗するテストを書く", shape=box, style=filled, fillcolor="#ffcccc"];
+    verify_red [label="正しく失敗するか\n確認する", shape=diamond];
+    green [label="GREEN\n最小限のコード", shape=box, style=filled, fillcolor="#ccffcc"];
+    verify_green [label="合格するか確認する\nすべて緑", shape=diamond];
+    refactor [label="REFACTOR\n整理する", shape=box, style=filled, fillcolor="#ccccff"];
+    next [label="次へ", shape=ellipse];
 
     red -> verify_red;
-    verify_red -> green [label="yes"];
-    verify_red -> red [label="wrong\nfailure"];
+    verify_red -> green [label="はい"];
+    verify_red -> red [label="誤った\n失敗"];
     green -> verify_green;
-    verify_green -> refactor [label="yes"];
-    verify_green -> green [label="no"];
-    refactor -> verify_green [label="stay\ngreen"];
+    verify_green -> refactor [label="はい"];
+    verify_green -> green [label="いいえ"];
+    refactor -> verify_green [label="緑を\n保つ"];
     verify_green -> next;
     next -> red;
 }
 ```
 
-### RED - Write Failing Test
+### RED - 失敗するテストを書く
 
-Write one minimal test showing what should happen.
+起きるべきことを示す最小限のテストを1つ書く。
 
 <Good>
+
 ```typescript
-test('retries failed operations 3 times', async () => {
+test('失敗した操作を3回再試行する', async () => {
   let attempts = 0;
   const operation = () => {
     attempts++;
-    if (attempts < 3) throw new Error('fail');
-    return 'success';
+    if (attempts < 3) throw new Error('失敗');
+    return '成功';
   };
 
   const result = await retryOperation(operation);
 
-  expect(result).toBe('success');
+  expect(result).toBe('成功');
   expect(attempts).toBe(3);
 });
 ```
-Clear name, tests real behavior, one thing
+
+明確な名前で、実際の振る舞いを1つテストする。
 </Good>
 
 <Bad>
+
 ```typescript
-test('retry works', async () => {
+test('再試行が動く', async () => {
   const mock = jest.fn()
     .mockRejectedValueOnce(new Error())
     .mockRejectedValueOnce(new Error())
-    .mockResolvedValueOnce('success');
+    .mockResolvedValueOnce('成功');
   await retryOperation(mock);
   expect(mock).toHaveBeenCalledTimes(3);
 });
 ```
-Vague name, tests mock not code
+曖昧な名前で、コードではなくモックをテストする。
 </Bad>
 
-**Requirements:**
-- One behavior
-- Clear name
-- Real code (no mocks unless unavoidable)
+**要件：**
+- 振る舞いは1つ
+- 明確な名前
+- 実際のコード（避けられない場合を除きモックを使わない）
 
-### Verify RED - Watch It Fail
+### REDの確認 - 失敗を見る
 
-**MANDATORY. Never skip.**
+**必須である。決して省かない。**
 
 ```bash
 npm test path/to/test.test.ts
 ```
 
-Confirm:
-- Test fails (not errors)
-- Failure message is expected
-- Fails because feature missing (not typos)
+次を確認する。
+- テストが失敗する（エラーではない）
+- 失敗メッセージが想定どおりである
+- 機能不足で失敗する（タイプミスではない）
 
-**Test passes?** You're testing existing behavior. Fix test.
+**テストが合格する場合は、** 既存の振る舞いをテストしている。テストを直す。
 
-**Test errors?** Fix error, re-run until it fails correctly.
+**テストがエラーになる場合は、** エラーを直す。正しく失敗するまで再実行する。
 
-### GREEN - Minimal Code
+### GREEN - 最小限のコード
 
-Write simplest code to pass the test.
+テストに合格する最も単純なコードを書く。
 
 <Good>
+
 ```typescript
 async function retryOperation<T>(fn: () => Promise<T>): Promise<T> {
   for (let i = 0; i < 3; i++) {
@@ -141,13 +145,14 @@ async function retryOperation<T>(fn: () => Promise<T>): Promise<T> {
       if (i === 2) throw e;
     }
   }
-  throw new Error('unreachable');
+  throw new Error('到達不能');
 }
 ```
-Just enough to pass
+合格するのに十分なだけである。
 </Good>
 
 <Bad>
+
 ```typescript
 async function retryOperation<T>(
   fn: () => Promise<T>,
@@ -160,171 +165,172 @@ async function retryOperation<T>(
   // YAGNI
 }
 ```
-Over-engineered
+過剰に設計されている。
 </Bad>
 
-Don't add features, refactor other code, or "improve" beyond the test.
+機能を追加しない。他のコードをリファクタリングしない。テストを超えて「改善」しない。
 
-### Verify GREEN - Watch It Pass
+### GREENの確認 - 合格を見る
 
-**MANDATORY.**
+**必須である。**
 
 ```bash
 npm test path/to/test.test.ts
 ```
 
-Confirm:
-- Test passes
-- Other tests still pass
-- Output pristine (no errors, warnings)
+次を確認する。
+- テストが合格する
+- 他のテストも合格し続ける
+- 出力がきれいである（エラーや警告がない）
 
-**Test fails?** Fix code, not test.
+**テストが失敗する場合は、** テストではなくコードを直す。
 
-**Other tests fail?** Fix now.
+**他のテストが失敗する場合は、** 今すぐ直す。
 
-**"Other tests" means the project's suite, not just your file.** A
-green run of the test you wrote is not a green suite. Before you call
-the change done, run the project's test command (bare `pytest`,
-`npm test`, `cargo test` — whatever the repo uses) even when your task
-named only one test file. A scope statement in your task bounds the
-deliverable, not your verification. Any failure that run shows —
-including one you didn't cause — goes in your report by name; a red
-test you watched scroll past and didn't mention is a report falsified
-by omission.
+**「他のテスト」とは、自分のファイルだけでなくプロジェクトのスイートを指す。**
+書いたテストが緑でも、スイートが緑とは限らない。
+変更を完了とする前に、プロジェクトのテストコマンドを実行する。
+`pytest`、`npm test`、`cargo test`など、リポジトリが使うものを実行する。
+タスクで1つのテストファイルだけが指定されていても実行する。
+タスクの範囲指定は成果物を区切るもので、検証を区切るものではない。
+その実行で出た失敗は、自分が起こしたものでなくても名前を挙げて報告する。
+流れて行くのを見た赤いテストを言わない報告は、省略による虚偽である。
 
-### REFACTOR - Clean Up
+### REFACTOR - 整理する
 
-After green only:
-- Remove duplication
-- Improve names
-- Extract helpers
+緑になった後にだけ行う。
+- 重複を取り除く
+- 名前を改善する
+- ヘルパーを抽出する
 
-Keep tests green. Don't add behavior.
+テストを緑に保つ。振る舞いを追加しない。
 
-### Repeat
+### 繰り返す
 
-Next failing test for next feature.
+次の機能について、次の失敗するテストを書く。
 
-## Good Tests
+## 良いテスト
 
-| Quality | Good | Bad |
+| 品質 | 良い | 悪い |
 |---------|------|-----|
-| **Minimal** | One thing. "and" in name? Split it. | `test('validates email and domain and whitespace')` |
-| **Clear** | Name describes behavior | `test('test1')` |
-| **Shows intent** | Demonstrates desired API | Obscures what code should do |
+| **最小限** | 1つのこと。名前に「と」があるなら分ける。 | `test('メールとドメインと空白を検証する')` |
+| **明確** | 名前が振る舞いを説明する | `test('test1')` |
+| **意図を示す** | 望ましいAPIを示す | コードがすべきことを隠す |
 
-When writing or changing any test, read [writing-good-tests.md](writing-good-tests.md) for the rules that keep tests honest:
-- Name the production change that would make the test fail — before writing it
-- Assert on real behavior, never on mock behavior
-- Keep test-only code in test utilities, out of production classes
-- Understand a dependency's side effects before mocking it
+テストを書くときや変えるときは、[writing-good-tests.md](writing-good-tests.md)を読む。
+テストを正直に保つ規則が書かれている。
+- テストを書く前に、そのテストを失敗させる本番側の変更を名指しする
+- モックの振る舞いではなく、実際の振る舞いを検証する
+- テスト専用コードは本番クラスではなくテストユーティリティに置く
+- モックする前に、依存先の副作用を理解する
 
-## Common Rationalizations
+## よくある正当化
 
-| Excuse | Reality |
-|--------|---------|
-| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
-| "I'll test after" | Tests written after pass immediately — which proves nothing. They may test the wrong thing, test the implementation instead of the behavior, or miss the edge case you forgot. You never watched it fail, so you never proved it can catch the bug. Test-first forces that failure. |
-| "Tests after achieve same goals (spirit not ritual)" | Tests-after answer "what does this do?"; tests-first answer "what should this do?" Tests written after are biased by the code you already wrote — you verify the cases you remembered, not the ones you'd have discovered. Coverage without proof the tests work. |
-| "Already manually tested" | Manual testing is ad-hoc: no record of what you covered, no way to re-run it when the code changes, easy to forget cases under pressure. "Worked when I tried it" ≠ comprehensive. Automated tests run the same way every time. |
-| "Deleting X hours is wasteful" | Sunk cost fallacy — that time is already spent either way. The real choice: rewrite with TDD (high confidence) vs. keep it and bolt tests on after (low confidence, likely bugs). Keeping code you can't trust is the waste. |
-| "Keep as reference, write tests first" | You'll adapt it. That's testing after. Delete means delete. |
-| "Need to explore first" | Fine. Throw away exploration, start with TDD. |
-| "Test hard = design unclear" | Listen to test. Hard to test = hard to use. |
-| "TDD will slow me down" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production — slower, not faster. |
-| "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
-| "Existing code has no tests" | You're improving it. Add tests for existing code. |
+| 言い訳 | 実態 |
+|--------|------|
+| 「テストするには単純すぎる」 | 単純なコードも壊れる。テストは30秒で済む。 |
+| 「後でテストする」 | 後で書いたテストはすぐ合格し、何も証明しない。間違った対象をテストする恐れがある。振る舞いではなく実装をテストする恐れがある。忘れた境界ケースを見逃す恐れがある。失敗を見ていないため、バグを捕まえられると証明していない。テストを先に書くことで、その失敗を強制する。 |
+| 「後のテストでも同じ目的を果たす（儀式ではなく精神）」 | 後のテストは「これは何をするか」に答える。先のテストは「これは何をすべきか」に答える。後で書いたテストは、すでに書いたコードに偏る。覚えていたケースを検証するだけで、発見できたはずのケースは検証しない。テストが働く証明のないカバレッジである。 |
+| 「すでに手動でテストした」 | 手動テストは場当たり的である。何をカバーしたかの記録がない。コードが変わったときに再実行できない。圧力の下でケースを忘れやすい。「試したら動いた」は網羅的であることと等しくない。自動テストは毎回同じように実行される。 |
+| 「X時間分を削除するのは無駄である」 | サンクコストの誤謬である。その時間はどちらでもすでに使われている。本当の選択は、TDDで書き直すか、残して後からテストを付けるかである。前者は信頼が高く、後者は信頼が低くバグの可能性が高い。信頼できないコードを残すことが無駄である。 |
+| 「参考として残し、テストを先に書く」 | それを適用することになる。それは後のテストである。削除とは削除することである。 |
+| 「まず探索が必要である」 | よい。探索を捨て、TDDから始める。 |
+| 「テストが難しいことは設計が不明瞭なことである」 | テストの声を聞く。テストしにくいものは使いにくい。 |
+| 「TDDは遅くなる」 | TDDこそ実用的な道である。コミット前にバグを捕まえる。リグレッションを防ぐ。恐れずにリファクタリングできる。「実用的」な近道は本番でのデバッグを意味し、速くはなく遅い。 |
+| 「手動テストの方が速い」 | 手動では境界ケースを証明できない。変更のたびに再テストすることになる。 |
+| 「既存コードにテストがない」 | それを改善している。既存コードにテストを追加する。 |
 
-## Red Flags - STOP and Start Over
+## 赤信号 - 止まって最初からやり直す
 
-- Code before test
-- Test after implementation
-- Test passes immediately
-- Can't explain why test failed
-- Tests added "later"
-- Rationalizing "just this once"
-- "I already manually tested it"
-- "Tests after achieve the same purpose"
-- "It's about spirit not ritual"
-- "Keep as reference" or "adapt existing code"
-- "Already spent X hours, deleting is wasteful"
-- "TDD is dogmatic, I'm being pragmatic"
-- "This is different because..."
+- テストより先のコード
+- 実装後のテスト
+- すぐに合格するテスト
+- テストが失敗した理由を説明できない
+- 「後で」追加されるテスト
+- 「今回だけ」という正当化
+- 「すでに手動でテストした」
+- 「後のテストでも同じ目的を果たす」
+- 「儀式ではなく精神である」
+- 「参考として残す」または「既存コードを適用する」
+- 「すでにX時間使ったので、削除は無駄である」
+- 「TDDは教条的で、私は実用的である」
+- 「これは違う。理由は別にある」
 
-**All of these mean: Delete code. Start over with TDD.**
+**これらはすべて、コードを削除し、TDDで最初からやり直すことを意味する。**
 
-## Example: Bug Fix
+## 例：バグ修正
 
-**Bug:** Empty email accepted
+**バグ：** 空のメールが受け付けられる。
 
 **RED**
 ```typescript
-test('rejects empty email', async () => {
+test('空のメールを拒否する', async () => {
   const result = await submitForm({ email: '' });
-  expect(result.error).toBe('Email required');
+  expect(result.error).toBe('メールが必要です');
 });
 ```
 
-**Verify RED**
+**REDの確認**
 ```bash
 $ npm test
-FAIL: expected 'Email required', got undefined
+FAIL: expected 'メールが必要です', got undefined
 ```
 
 **GREEN**
 ```typescript
 function submitForm(data: FormData) {
   if (!data.email?.trim()) {
-    return { error: 'Email required' };
+    return { error: 'メールが必要です' };
   }
   // ...
 }
 ```
 
-**Verify GREEN**
+**GREENの確認**
 ```bash
 $ npm test
 PASS
 ```
 
 **REFACTOR**
-Extract validation for multiple fields if needed.
+必要なら、複数フィールドの検証を抽出する。
 
-## Verification Checklist
+## 検証チェックリスト
 
-Before marking work complete:
+作業を完了とする前に確認する。
 
-- [ ] Every new function/method has a test
-- [ ] Watched each test fail before implementing
-- [ ] Each test failed for expected reason (feature missing, not typo)
-- [ ] Wrote minimal code to pass each test
-- [ ] All tests pass
-- [ ] Output pristine (no errors, warnings)
-- [ ] Tests use real code (mocks only if unavoidable)
-- [ ] Edge cases and errors covered
+- [ ] 新しい関数やメソッドごとにテストがある
+- [ ] 実装前に各テストの失敗を見た
+- [ ] 各テストが想定した理由で失敗した（タイプミスではなく機能不足）
+- [ ] 各テストに合格する最小限のコードを書いた
+- [ ] すべてのテストが合格する
+- [ ] 出力がきれいである（エラーや警告がない）
+- [ ] テストが実際のコードを使う（モックは避けられない場合だけ）
+- [ ] 境界ケースとエラーがカバーされている
 
-Can't check all boxes? You skipped TDD. Start over.
+すべての箱にチェックできないなら、TDDを省いている。最初からやり直す。
 
-## When Stuck
+## 行き詰まったとき
 
-| Problem | Solution |
-|---------|----------|
-| Don't know how to test | Write wished-for API. Write assertion first. Ask your human partner. |
-| Test too complicated | Design too complicated. Simplify interface. |
-| Must mock everything | Code too coupled. Use dependency injection. |
-| Test setup huge | Extract helpers. Still complex? Simplify design. |
+| 問題 | 解決策 |
+|------|--------|
+| テスト方法が分からない | 望むAPIを書く。まず検証を書く。人間のパートナーに聞く。 |
+| テストが複雑すぎる | 設計が複雑すぎる。インターフェースを単純化する。 |
+| すべてをモックしなければならない | コードの結合が強すぎる。依存性注入を使う。 |
+| テストの準備が大きい | ヘルパーを抽出する。それでも複雑なら設計を単純化する。 |
 
-## Debugging Integration
+## デバッグとの統合
 
-Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix and prevents regression.
+バグを見つけたら、それを再現する失敗するテストを書く。TDDサイクルに従う。
+テストは修正を証明し、リグレッションを防ぐ。
 
-Never fix bugs without a test.
+テストなしにバグを直さない。
 
-## Final Rule
+## 最終規則
 
 ```
-Production code → test exists and failed first
-Otherwise → not TDD
+本番コード → テストが存在し、先に失敗した
+そうでなければ → TDDではない
 ```
 
-No exceptions without your human partner's permission.
+人間のパートナーの許可なしに例外はない。

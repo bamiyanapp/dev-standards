@@ -1,122 +1,122 @@
-# Defense-in-Depth Validation
+# 多層防御による検証
 
-## Overview
+## 概要
 
-When you fix a bug caused by invalid data, adding validation at one place feels sufficient. But that single check can be bypassed by different code paths, refactoring, or mocks.
+無効なデータが原因のバグを修正するとき、1 か所に検証を追加すれば十分に感じる。しかし、その単一のチェックは回避され得る。異なるコード経路、リファクタリング、モックが原因となる。
 
-**Core principle:** Validate at EVERY layer data passes through. Make the bug structurally impossible.
+**中心原則:** データが通るすべての層で検証する。バグを構造的に不可能にする。
 
-## Why Multiple Layers
+## 複数の層が必要な理由
 
-Single validation: "We fixed the bug"
-Multiple layers: "We made the bug impossible"
+単一の検証:「バグを修正した」
+複数の層:「バグを不可能にした」
 
-Different layers catch different cases:
-- Entry validation catches most bugs
-- Business logic catches edge cases
-- Environment guards prevent context-specific dangers
-- Debug logging helps when other layers fail
+異なる層は異なるケースを捉える。
+- 入口の検証は、ほとんどのバグを捉える
+- ビジネスロジックは、エッジケースを捉える
+- 環境ガードは、文脈固有の危険を防ぐ
+- デバッグログは、他の層が失敗したときに役立つ
 
-## The Four Layers
+## 4 つの層
 
-### Layer 1: Entry Point Validation
-**Purpose:** Reject obviously invalid input at API boundary
+### 層 1: 入口での検証
+**目的:** API 境界で明らかに無効な入力を拒否する。
 
 ```typescript
 function createProject(name: string, workingDirectory: string) {
   if (!workingDirectory || workingDirectory.trim() === '') {
-    throw new Error('workingDirectory cannot be empty');
+    throw new Error('workingDirectory は空にできない');
   }
   if (!existsSync(workingDirectory)) {
-    throw new Error(`workingDirectory does not exist: ${workingDirectory}`);
+    throw new Error(`workingDirectory が存在しない: ${workingDirectory}`);
   }
   if (!statSync(workingDirectory).isDirectory()) {
-    throw new Error(`workingDirectory is not a directory: ${workingDirectory}`);
+    throw new Error(`workingDirectory はディレクトリではない: ${workingDirectory}`);
   }
-  // ... proceed
+  // ... 続行する
 }
 ```
 
-### Layer 2: Business Logic Validation
-**Purpose:** Ensure data makes sense for this operation
+### 層 2: ビジネスロジックでの検証
+**目的:** この処理にとってデータが妥当であることを保証する。
 
 ```typescript
 function initializeWorkspace(projectDir: string, sessionId: string) {
   if (!projectDir) {
-    throw new Error('projectDir required for workspace initialization');
+    throw new Error('ワークスペース初期化には projectDir が必要である');
   }
-  // ... proceed
+  // ... 続行する
 }
 ```
 
-### Layer 3: Environment Guards
-**Purpose:** Prevent dangerous operations in specific contexts
+### 層 3: 環境ガード
+**目的:** 特定の文脈で危険な処理を防ぐ。
 
 ```typescript
 async function gitInit(directory: string) {
-  // In tests, refuse git init outside temp directories
+  // テストでは、一時ディレクトリ外での git init を拒否する
   if (process.env.NODE_ENV === 'test') {
     const normalized = normalize(resolve(directory));
     const tmpDir = normalize(resolve(tmpdir()));
 
     if (!normalized.startsWith(tmpDir)) {
       throw new Error(
-        `Refusing git init outside temp dir during tests: ${directory}`
+        `テスト中に一時ディレクトリ外で git init を拒否する: ${directory}`
       );
     }
   }
-  // ... proceed
+  // ... 続行する
 }
 ```
 
-### Layer 4: Debug Instrumentation
-**Purpose:** Capture context for forensics
+### 層 4: デバッグ計装
+**目的:** 調査のために文脈を記録する。
 
 ```typescript
 async function gitInit(directory: string) {
   const stack = new Error().stack;
-  logger.debug('About to git init', {
+  logger.debug('git init を実行しようとしている', {
     directory,
     cwd: process.cwd(),
     stack,
   });
-  // ... proceed
+  // ... 続行する
 }
 ```
 
-## Applying the Pattern
+## パターンの適用
 
-When you find a bug:
+バグを見つけたら、次のようにする。
 
-1. **Trace the data flow** - Where does bad value originate? Where used?
-2. **Map all checkpoints** - List every point data passes through
-3. **Add validation at each layer** - Entry, business, environment, debug
-4. **Test each layer** - Try to bypass layer 1, verify layer 2 catches it
+1. **データの流れを追う** - 不正な値はどこで生じるか。どこで使われるか。
+2. **すべてのチェックポイントを把握する** - データが通るすべての地点を列挙する
+3. **各層に検証を追加する** - 入口、ビジネス、環境、デバッグ
+4. **各層をテストする** - 層 1 の回避を試み、層 2 が捉えることを確認する
 
-## Example from Session
+## セッションからの例
 
-Bug: Empty `projectDir` caused `git init` in source code
+バグ: 空の `projectDir` により、ソースコード内で `git init` が実行された。
 
-**Data flow:**
-1. Test setup → empty string
+**データの流れ:**
+1. テストのセットアップ → 空文字列
 2. `Project.create(name, '')`
 3. `WorkspaceManager.createWorkspace('')`
-4. `git init` runs in `process.cwd()`
+4. `git init` が `process.cwd()` で実行される
 
-**Four layers added:**
-- Layer 1: `Project.create()` validates not empty/exists/writable
-- Layer 2: `WorkspaceManager` validates projectDir not empty
-- Layer 3: `WorktreeManager` refuses git init outside tmpdir in tests
-- Layer 4: Stack trace logging before git init
+**追加した 4 つの層:**
+- 層 1: `Project.create()` が空でないこと、存在すること、書き込み可能であることを検証する
+- 層 2: `WorkspaceManager` が projectDir が空でないことを検証する
+- 層 3: `WorktreeManager` がテスト中に tmpdir 外での git init を拒否する
+- 層 4: git init 前のスタックトレースのログ記録
 
-**Result:** All 1847 tests passed, bug impossible to reproduce
+**結果:** 全 1847 件のテストが合格し、バグを再現できなくなった。
 
-## Key Insight
+## 重要な洞察
 
-All four layers were necessary. During testing, each layer caught bugs the others missed:
-- Different code paths bypassed entry validation
-- Mocks bypassed business logic checks
-- Edge cases on different platforms needed environment guards
-- Debug logging identified structural misuse
+4 つの層はすべて必要だった。テスト中、各層は他の層が見逃したバグを捉えた。
+- 異なるコード経路が入口の検証を回避した
+- モックがビジネスロジックのチェックを回避した
+- 異なるプラットフォームのエッジケースには環境ガードが必要だった
+- デバッグログが構造的な誤用を特定した
 
-**Don't stop at one validation point.** Add checks at every layer.
+**1 か所の検証で止めない。** すべての層にチェックを追加する。

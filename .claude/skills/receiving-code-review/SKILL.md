@@ -1,205 +1,205 @@
 ---
 name: receiving-code-review
-description: Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation
+description: コードレビューのフィードバックを受け取ったとき、提案を実装する前に使う。特にフィードバックが不明瞭な場合や技術的に疑問がある場合に使う。迎合的な同意や盲目的な実装ではなく、技術的な厳密さと検証を要求する
 ---
 
-# Code Review Reception
+# コードレビューの受け取り方
 
-## Overview
+## 概要
 
-Code review requires technical evaluation, not emotional performance.
+コードレビューには、感情的な振る舞いではなく技術的な評価が必要である。
 
-**Core principle:** Verify before implementing. Ask before assuming. Technical correctness over social comfort.
+**中核原則:** 実装する前に検証する。推測する前に質問する。社会的な居心地のよさより技術的な正しさを優先する。
 
-## The Response Pattern
-
-```
-WHEN receiving code review feedback:
-
-1. READ: Complete feedback without reacting
-2. UNDERSTAND: Restate requirement in own words (or ask)
-3. VERIFY: Check against codebase reality
-4. EVALUATE: Technically sound for THIS codebase?
-5. RESPOND: Technical acknowledgment or reasoned pushback
-6. IMPLEMENT: One item at a time, test each
-```
-
-## Forbidden Responses
-
-**NEVER:**
-- "You're absolutely right!" (explicit instruction-file violation)
-- "Great point!" / "Excellent feedback!" (performative)
-- "Let me implement that now" (before verification)
-
-**INSTEAD:**
-- Restate the technical requirement
-- Ask clarifying questions
-- Push back with technical reasoning if wrong
-- Just start working (actions > words)
-
-## Handling Unclear Feedback
+## 対応のパターン
 
 ```
-IF any item is unclear:
-  STOP - do not implement anything yet
-  ASK for clarification on unclear items
+コードレビューのフィードバックを受け取ったとき:
 
-WHY: Items may be related. Partial understanding = wrong implementation.
+1. 読む: 反応せずにフィードバックを最後まで読む
+2. 理解する: 要件を自分の言葉で言い直す（または質問する）
+3. 検証する: コードベースの実態と照合する
+4. 評価する: このコードベースにとって技術的に妥当か
+5. 応答する: 技術的な確認、または理由を示した反論を行う
+6. 実装する: 一つずつ実装し、それぞれをテストする
 ```
 
-**Example:**
-```
-your human partner: "Fix 1-6"
-You understand 1,2,3,6. Unclear on 4,5.
+## 禁止する応答
 
-❌ WRONG: Implement 1,2,3,6 now, ask about 4,5 later
-✅ RIGHT: "I understand items 1,2,3,6. Need clarification on 4 and 5 before proceeding."
-```
+**決してしないこと:**
+- 「その通りです」（指示ファイルへの明確な違反）
+- 「良い指摘です」「素晴らしいフィードバックです」（迎合的な振る舞い）
+- 「今すぐ実装します」（検証の前に言う）
 
-## Source-Specific Handling
+**代わりにすること:**
+- 技術的な要件を言い直す
+- 明確化のための質問をする
+- 誤っている場合は技術的な理由を示して反論する
+- そのまま作業を始める（言葉より行動）
 
-### From your human partner
-- **Trusted** - implement after understanding
-- **Still ask** if scope unclear
-- **No performative agreement**
-- **Skip to action** or technical acknowledgment
-
-### From External Reviewers
-```
-BEFORE implementing:
-  1. Check: Technically correct for THIS codebase?
-  2. Check: Breaks existing functionality?
-  3. Check: Reason for current implementation?
-  4. Check: Works on all platforms/versions?
-  5. Check: Does reviewer understand full context?
-
-IF suggestion seems wrong:
-  Push back with technical reasoning
-
-IF can't easily verify:
-  Say so: "I can't verify this without [X]. Should I [investigate/ask/proceed]?"
-
-IF conflicts with your human partner's prior decisions:
-  Stop and discuss with your human partner first
-```
-
-**your human partner's rule:** "External feedback - be skeptical, but check carefully"
-
-## YAGNI Check for "Professional" Features
+## 不明瞭なフィードバックの扱い
 
 ```
-IF reviewer suggests "implementing properly":
-  grep codebase for actual usage
+不明瞭な項目が一つでもある場合:
+  止まる - まだ何も実装しない
+  不明瞭な項目について明確化を求める
 
-  IF unused: "This endpoint isn't called. Remove it (YAGNI)?"
-  IF used: Then implement properly
+理由: 項目同士が関連している場合がある。部分的な理解は誤った実装につながる。
 ```
 
-**your human partner's rule:** "You and reviewer both report to me. If we don't need this feature, don't add it."
-
-## Implementation Order
-
+**例:**
 ```
-FOR multi-item feedback:
-  1. Clarify anything unclear FIRST
-  2. Then implement in this order:
-     - Blocking issues (breaks, security)
-     - Simple fixes (typos, imports)
-     - Complex fixes (refactoring, logic)
-  3. Test each fix individually
-  4. Verify no regressions
+あなたの人間のパートナー: 「1から6を修正して」
+1、2、3、6は理解している。4と5が不明瞭である。
+
+❌ 誤り: 1、2、3、6を今実装し、4と5は後で質問する
+✅ 正しい: 「1、2、3、6は理解しました。進める前に4と5の明確化が必要です」
 ```
 
-## When To Push Back
+## 情報源ごとの扱い
 
-Push back when:
-- Suggestion breaks existing functionality
-- Reviewer lacks full context
-- Violates YAGNI (unused feature)
-- Technically incorrect for this stack
-- Legacy/compatibility reasons exist
-- Conflicts with your human partner's architectural decisions
+### あなたの人間のパートナーから
+- **信頼する** - 理解したうえで実装する
+- 範囲が不明瞭な場合は**それでも質問する**
+- **迎合的な同意をしない**
+- **行動へ移る**か、技術的に確認する
 
-**How to push back:**
-- Use technical reasoning, not defensiveness
-- Ask specific questions
-- Reference working tests/code
-- Involve your human partner if architectural
-
-**If you're uncomfortable pushing back out loud:** Name that tension, then tell your partner about the issue you've seen. They'll appreciate your honesty.
-
-## Acknowledging Correct Feedback
-
-When feedback IS correct:
+### 外部のレビュアーから
 ```
-✅ "Fixed. [Brief description of what changed]"
-✅ "Good catch - [specific issue]. Fixed in [location]."
-✅ [Just fix it and show in the code]
+実装する前に:
+  1. 確認する: このコードベースにとって技術的に正しいか
+  2. 確認する: 既存の機能を壊さないか
+  3. 確認する: 現在の実装には理由があるか
+  4. 確認する: すべてのプラットフォームやバージョンで動作するか
+  5. 確認する: レビュアーは全体の文脈を理解しているか
 
-❌ "You're absolutely right!"
-❌ "Great point!"
-❌ "Thanks for catching that!"
-❌ "Thanks for [anything]"
-❌ ANY gratitude expression
+提案が誤っているように見える場合:
+  技術的な理由を示して反論する
+
+容易に検証できない場合:
+  その旨を述べる: 「[X]なしでは検証できません。[調査／質問／進行]すべきでしょうか」
+
+あなたの人間のパートナーの過去の決定と矛盾する場合:
+  止まって、まずあなたの人間のパートナーと議論する
 ```
 
-**Why no thanks:** Actions speak. Just fix it. The code itself shows you heard the feedback.
+**あなたの人間のパートナーのルール:** 「外部のフィードバックは懐疑的に受け止めるが、慎重に確認する」
 
-**If you catch yourself about to write "Thanks":** DELETE IT. State the fix instead.
+## 「プロフェッショナル」な機能に対するYAGNI確認
 
-## Gracefully Correcting Your Pushback
-
-If you pushed back and were wrong:
 ```
-✅ "You were right - I checked [X] and it does [Y]. Implementing now."
-✅ "Verified this and you're correct. My initial understanding was wrong because [reason]. Fixing."
+レビュアーが「きちんと実装する」ことを提案した場合:
+  コードベースで実際の使用箇所をgrepする
 
-❌ Long apology
-❌ Defending why you pushed back
-❌ Over-explaining
+  未使用の場合: 「このエンドポイントは呼ばれていません。削除しますか（YAGNI）」
+  使用中の場合: そのうえできちんと実装する
 ```
 
-State the correction factually and move on.
+**あなたの人間のパートナーのルール:** 「あなたもレビュアーも私に報告する立場である。この機能が必要でなければ追加しない」
 
-## Common Mistakes
+## 実装の順序
 
-| Mistake | Fix |
+```
+複数項目のフィードバックの場合:
+  1. まず不明瞭な点をすべて明確化する
+  2. 次に以下の順序で実装する:
+     - ブロッキングな問題（破壊、セキュリティ）
+     - 単純な修正（タイプミス、import）
+     - 複雑な修正（リファクタリング、ロジック）
+  3. 各修正を個別にテストする
+  4. リグレッションがないことを検証する
+```
+
+## 反論すべきとき
+
+以下の場合に反論する。
+- 提案が既存の機能を壊す
+- レビュアーが全体の文脈を把握していない
+- YAGNIに違反する（未使用の機能）
+- このスタックにとって技術的に誤っている
+- レガシーや互換性の理由が存在する
+- あなたの人間のパートナーのアーキテクチャ上の決定と矛盾する
+
+**反論の方法:**
+- 防衛的にならず、技術的な理由を使う
+- 具体的な質問をする
+- 動作するテストやコードを参照する
+- アーキテクチャに関わる場合はあなたの人間のパートナーを巻き込む
+
+**声に出して反論することに抵抗がある場合:** その緊張を言葉にし、気づいた問題をパートナーに伝える。パートナーはその正直さを評価する。
+
+## 正しいフィードバックへの応答
+
+フィードバックが正しい場合は、次のようにする。
+```
+✅ 「修正しました。[変更内容の簡単な説明]」
+✅ 「良い指摘です - [具体的な問題]。[場所]で修正しました」
+✅ [そのまま修正し、コードで示す]
+
+❌ 「その通りです」
+❌ 「良い指摘です」
+❌ 「気づいてくれてありがとうございます」
+❌ 「[何か]ありがとうございます」
+❌ あらゆる感謝の表現
+```
+
+**感謝を述べない理由:** 行動が物語る。そのまま修正する。コード自体が、フィードバックを受け取ったことを示す。
+
+**「ありがとう」と書きそうになった場合:** 削除する。代わりに修正内容を述べる。
+
+## 自分の反論を穏やかに訂正する
+
+反論して誤っていた場合は、次のようにする。
+```
+✅ 「あなたの言う通りでした - [X]を確認し、[Y]であることが分かりました。今実装します」
+✅ 「検証した結果、あなたの言う通りでした。私の当初の理解は[理由]により誤っていました。修正します」
+
+❌ 長い謝罪
+❌ 反論した理由の弁明
+❌ 過剰な説明
+```
+
+訂正を事実として述べ、先へ進む。
+
+## よくある間違い
+
+| 間違い | 修正 |
 |---------|-----|
-| Performative agreement | State requirement or just act |
-| Blind implementation | Verify against codebase first |
-| Batch without testing | One at a time, test each |
-| Assuming reviewer is right | Check if breaks things |
-| Avoiding pushback | Technical correctness > comfort |
-| Partial implementation | Clarify all items first |
-| Can't verify, proceed anyway | State limitation, ask for direction |
+| 迎合的な同意 | 要件を述べるか、そのまま行動する |
+| 盲目的な実装 | まずコードベースと照合して検証する |
+| テストなしの一括処理 | 一つずつ行い、それぞれをテストする |
+| レビュアーが正しいと推測する | 何かを壊さないか確認する |
+| 反論を避ける | 技術的な正しさは居心地のよさより優先する |
+| 部分的な実装 | まず全項目を明確化する |
+| 検証できないのに進める | 制約を述べ、方向性の指示を求める |
 
-## Real Examples
+## 実例
 
-**Performative Agreement (Bad):**
+**迎合的な同意（悪い例）:**
 ```
-Reviewer: "Remove legacy code"
-❌ "You're absolutely right! Let me remove that..."
-```
-
-**Technical Verification (Good):**
-```
-Reviewer: "Remove legacy code"
-✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?"
+レビュアー: 「レガシーコードを削除して」
+❌ 「その通りです。今すぐ削除します……」
 ```
 
-**YAGNI (Good):**
+**技術的な検証（良い例）:**
 ```
-Reviewer: "Implement proper metrics tracking with database, date filters, CSV export"
-✅ "Grepped codebase - nothing calls this endpoint. Remove it (YAGNI)? Or is there usage I'm missing?"
-```
-
-**Unclear Item (Good):**
-```
-your human partner: "Fix items 1-6"
-You understand 1,2,3,6. Unclear on 4,5.
-✅ "Understand 1,2,3,6. Need clarification on 4 and 5 before implementing."
+レビュアー: 「レガシーコードを削除して」
+✅ 「確認中……ビルド対象は10.15以降で、このAPIには13以降が必要です。後方互換性のためにレガシーが必要です。現在の実装はbundle IDが誤っています。修正しますか、それとも13未満のサポートを打ち切りますか」
 ```
 
-## GitHub Thread Replies
+**YAGNI（良い例）:**
+```
+レビュアー: 「データベース、日付フィルタ、CSVエクスポートを備えた適切なメトリクス追跡を実装して」
+✅ 「コードベースをgrepしました。このエンドポイントを呼ぶものはありません。削除しますか（YAGNI）。それとも見落としている使用箇所がありますか」
+```
 
-When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`), not as a top-level PR comment.
+**不明瞭な項目（良い例）:**
+```
+あなたの人間のパートナー: 「項目1から6を修正して」
+1、2、3、6は理解している。4と5が不明瞭である。
+✅ 「1、2、3、6は理解しました。実装する前に4と5の明確化が必要です」
+```
+
+## GitHubスレッドへの返信
+
+GitHubのインラインレビューコメントに返信するときは、コメントスレッドに返信する。PRのトップレベルコメントには返信しない（`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`）。
