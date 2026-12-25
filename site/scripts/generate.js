@@ -3,7 +3,8 @@
 
 // site/apps.json（単一ソース）から、ハブページ（dist/index.html）・アプリごとの
 // リダイレクトページ（dist/go/<id>/index.html）・AI駆動開発のランディングページ
-// （dist/ai/index.html、issue #2293）・README.mdの「参照側アプリ一覧」
+// （dist/ai/index.html、issue #2293）・ドキュメント全量（dist/docs/、issue #2311）・
+// README.mdの「参照側アプリ一覧」
 // セクションを生成する（bamiyanapp/dev-standards issue #636）。
 //
 // 概要とアイコンは、fetch-apps.jsが取り込んだ site/fetched.json・site/icons/ を使う。
@@ -519,6 +520,7 @@ function renderIndexHtml(groups, techGroups = []) {
   <nav id="pager" class="pager" aria-label="ページ送り" hidden></nav>
   <footer>
     <p>このページは<code>site/apps.json</code>から自動生成されています（<a href="https://github.com/bamiyanapp/dev-standards">bamiyanapp/dev-standards</a>）。</p>
+    <p style="text-align:center"><a class="btn btn-primary" href="docs/">開発共通ドキュメント一覧</a></p>
   </footer>
 <script>
 ${renderClientScript()}
@@ -579,65 +581,136 @@ function extractPromptNotes(curriculum, anchor) {
     .filter(Boolean);
 }
 
+// 文書内のアンカーリンク（GitHub形式のslug）と一致させる
 function headingId(text) {
-  return text.replace(/[`*]/g, "").trim().replace(/\s+/g, "-");
+  return text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[`*~]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_\- ]/gu, "")
+    .replace(/\s+/g, "-");
 }
 
 // 文書へのリンクを、このサイト内のページへ置き換える。対応するページが無い
-// 文書やGitHubへのリンクは、リンクにせず文字だけ残す（GitHubへ飛ばない）
-function guideHref(href, context) {
-  if (href.startsWith("#")) return href;
-  if (/^https?:\/\//.test(href)) {
-    return /^https?:\/\/([^/]*\.)?github\.com\//.test(href) ? null : href;
+// リンクやGitHubへのリンクは、リンクにせず文字だけ残す（GitHubへ飛ばない）。
+// contextは文字列（lp/guide/phase）か、{ type, docDir, rootPrefix }。
+// docDirはリンク元文書のリポジトリ内ディレクトリ、rootPrefixは生成ページから
+// サイトのルートへ戻る相対パス
+function normalizeContext(context) {
+  if (context && typeof context === "object") return context;
+  if (context === "lp") return { type: "lp", docDir: "docs", rootPrefix: "../" };
+  return { type: context, docDir: "docs", rootPrefix: "../../" };
+}
+
+function docSlug(repoPath) {
+  return repoPath.replace(/^docs\//, "").replace(/\.md$/, "");
+}
+
+function exampleSlug(repoPath) {
+  return repoPath.replace(/^docs\//, "").replace(/\.[^.]+$/, "");
+}
+
+const docTitleCache = new Map();
+function docTitle(repoPath) {
+  if (!docTitleCache.has(repoPath)) {
+    let title = path.basename(repoPath);
+    try {
+      const first = fs.readFileSync(path.join(repoRoot, repoPath), "utf-8").match(/^#\s+(.+)$/m);
+      if (first) title = first[1].replace(/[`*]/g, "").trim();
+    } catch { /* 読めない文書はファイル名のまま */ }
+    docTitleCache.set(repoPath, title);
   }
-  const [file, anchor] = href.split("#");
-  const base = path.basename(file);
-  const prefix = context === "lp" ? "" : "../";
-  let target = null;
-  if (base === "ai-driven-app-curriculum.md") target = `${prefix}guide/`;
-  const phase = AI_PHASES.find((item) => item.doc === base);
-  if (phase) target = `${prefix}${phase.slug}/`;
-  if (!target) return null;
-  return anchor ? `${target}#${encodeURIComponent(anchor)}` : target;
+  return docTitleCache.get(repoPath);
+}
+
+function resolveHref(href, context) {
+  const ctx = normalizeContext(context);
+  if (href.startsWith("#")) return href;
+  let file = href;
+  let anchor = "";
+  if (/^https?:\/\//.test(href)) {
+    // 自リポジトリの文書へのGitHubリンクは、サイト内のページへ置き換える
+    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/(docs\/[^#]+)(#.*)?$/);
+    if (!own) {
+      return /^https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(href) ? null : href;
+    }
+    file = own[1];
+    anchor = own[2] ? own[2].slice(1) : "";
+  } else {
+    [file, anchor = ""] = href.split("#");
+    if (!file) return anchor ? `#${anchor}` : null;
+    file = path.posix.normalize(path.posix.join(ctx.docDir, decodeURIComponent(file)));
+  }
+  const suffix = anchor ? `#${encodeURIComponent(decodeURIComponent(anchor))}` : "";
+  // AI駆動開発ガイド配下では、ガイド本文とフェーズ詳細はai/配下のページへ
+  if (ctx.type === "lp" || ctx.type === "guide" || ctx.type === "phase") {
+    const prefix = ctx.type === "lp" ? "" : "../";
+    if (file === "docs/ai-driven-app-curriculum.md") return `${prefix}guide/${suffix}`;
+    const phase = AI_PHASES.find((item) => `docs/${item.doc}` === file);
+    if (phase) return `${prefix}${phase.slug}/${suffix}`;
+  }
+  if (file === "README.md") return `${ctx.rootPrefix}${suffix}`;
+  if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${suffix}`;
+  if (/^docs\/examples\/.+$/.test(file)) return `${ctx.rootPrefix}docs/${exampleSlug(file)}/${suffix}`;
+  return null;
+}
+
+function guideHref(href, context) {
+  return resolveHref(href, context);
 }
 
 // 関連ドキュメントの項目は、Webページとしてリンクできるものだけ残し、
-// マークダウンファイル名の表示は適切なタイトルへ直す。リンクできない
+// マークダウンファイル名の表示は文書のタイトルへ直す。リンクできない
 // 項目は削除する（nullを返す）
 function relatedDocumentItem(item, context) {
+  const ctx = normalizeContext(context);
   let linked = false;
-  let titled = false;
   const transformed = item.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
-    if (!guideHref(href, context)) return "";
+    if (!resolveHref(href, ctx)) return "";
     linked = true;
-    const base = path.basename(href.split("#")[0]);
-    const phase = AI_PHASES.find((entry) => entry.doc === base);
-    const title = phase ? phase.title
-      : base === "ai-driven-app-curriculum.md" ? AI_TITLE
-        : label.replace(/`/g, "");
-    if (phase || base === "ai-driven-app-curriculum.md") titled = true;
+    const file = href.split("#")[0];
+    const repoPath = /^https?:/.test(file) ? file : path.posix.normalize(path.posix.join(ctx.docDir, file));
+    const phase = AI_PHASES.find((entry) => `docs/${entry.doc}` === repoPath);
+    const title = phase && ctx.type !== "doc" ? phase.title
+      : repoPath === "docs/ai-driven-app-curriculum.md" && ctx.type !== "doc" ? AI_TITLE
+        : /^docs\/.+\.md$/.test(repoPath) ? docTitle(repoPath)
+          : label.replace(/`/g, "");
     return `[${title}](${href})`;
   });
   if (!linked) return null;
-  const cleaned = transformed.replace(/^[・\s]+/, "").replace(/・\s*:/, ":").trim();
-  // タイトル自体が内容を表す場合は、重なる説明を付けない
-  return titled ? cleaned.replace(/:\s*.*$/, "") : cleaned;
+  return transformed.replace(/^[・\s]+/, "").replace(/・\s*:/, ":").trim();
 }
 
 function renderInline(text, context) {
-  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*/g;
+  const pattern = /`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|~~([^~]+)~~|\*([^*]+)\*|<(https?:\/\/[^>\s]+)>|<br\s*\/>/g;
   let html = "";
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     html += escapeHtml(text.slice(last, match.index));
     if (match[1] !== undefined) {
-      const href = guideHref(match[2], context);
-      const label = renderInline(match[1], context);
+      html += `<code>${escapeHtml(match[1])}</code>`;
+    } else if (match[2] !== undefined) {
+      // 図（mermaidのレンダリング画像）はそのまま表示し、代替テキストを添える。
+      // プレースホルダーの画像記法は文字だけ残す
+      html += /^https?:\/\//.test(match[3]) && !match[3].includes("<")
+        ? `<img class="doc-img" src="${escapeHtml(match[3])}" alt="${escapeHtml(match[2].replace(/ \(rendered\)$/, ""))}" loading="lazy">`
+        : escapeHtml(match[2]);
+    } else if (match[4] !== undefined) {
+      const href = resolveHref(match[5], context);
+      const label = renderInline(match[4], context);
       html += href ? `<a href="${escapeHtml(href)}">${label}</a>` : label;
-    } else if (match[3] !== undefined) {
-      html += `<code>${escapeHtml(match[3])}</code>`;
+    } else if (match[6] !== undefined) {
+      html += `<strong>${renderInline(match[6], context)}</strong>`;
+    } else if (match[7] !== undefined) {
+      html += `<del>${renderInline(match[7], context)}</del>`;
+    } else if (match[8] !== undefined) {
+      html += `<em>${renderInline(match[8], context)}</em>`;
+    } else if (match[9] !== undefined) {
+      const href = resolveHref(match[9], context);
+      html += href ? `<a href="${escapeHtml(href)}">${escapeHtml(match[9])}</a>` : escapeHtml(match[9]);
     } else {
-      html += `<strong>${escapeHtml(match[4])}</strong>`;
+      html += "<br>";
     }
     last = match.index + match[0].length;
   }
@@ -647,23 +720,40 @@ function renderInline(text, context) {
 let copyBlockCount = 0;
 // プロンプトは畳み込み、表示は冒頭の数行に抑える。「全文を見る」は
 // プロンプトの上に置き、開いたら頭数行のプレビューを消して全文に差し替える。
-// 「コピー」ボタンはテキストボックス右上に置き、畳んだままでも全文を
-// クリップボードへ入れる
+// コピーボタンは畳んだままでも全文をクリップボードへ入れる
 function renderCopyBlock(text) {
   copyBlockCount += 1;
   const id = `copy-${copyBlockCount}`;
   const lines = text.split("\n");
   const preview = lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n…" : "");
-  return `<div class="prompt"><details class="prompt-details"><summary>プロンプト全文を見る</summary></details>`
-    + `<div class="prompt-box"><pre class="prompt-full" id="${id}">${escapeHtml(text)}</pre>`
+  return `<div class="prompt"><details class="prompt-details"><summary>プロンプト全文を見る</summary>`
+    + `<pre class="prompt-full" id="${id}">${escapeHtml(text)}</pre></details>`
     + `<pre class="prompt-preview" aria-hidden="true">${escapeHtml(preview)}</pre>`
-    + `<button type="button" class="btn copy-btn" data-copy="${id}">コピー</button></div></div>`;
+    + `<button type="button" class="btn copy-btn" data-copy="${id}">プロンプトをコピー</button></div>`;
+}
+
+// ドキュメント本文のコードは、短いものはそのまま、長いものは畳み込みで
+// 数行だけ見せ、「コピー」で全文をクリップボードへ入れる
+function renderCodeBlock(text, lang) {
+  copyBlockCount += 1;
+  const id = `copy-${copyBlockCount}`;
+  const lines = text.split("\n");
+  const label = lang ? `<span class="code-lang">${escapeHtml(lang)}</span>` : "";
+  const button = `<button type="button" class="btn copy-btn code-copy-btn" data-copy="${id}">コピー</button>`;
+  if (lines.length <= 15) {
+    return `<div class="code-box">${label}${button}<pre id="${id}">${escapeHtml(text)}</pre></div>`;
+  }
+  const preview = lines.slice(0, 5).join("\n") + "\n…";
+  return `<div class="prompt code-box">${label}`
+    + `<details class="prompt-details"><summary>コード全文を見る（${lines.length}行）</summary></details>`
+    + `<pre class="prompt-full" id="${id}">${escapeHtml(text)}</pre>`
+    + `<pre class="prompt-preview" aria-hidden="true">${escapeHtml(preview)}</pre>${button}</div>`;
 }
 
 // ガイド文書（Markdown）を、スマホで読めるWebページの本文へ再構成する。
 // ガイド本文（context === "guide"）では、トップページと重複するプロンプトの
 // コードブロックを載せず、コピー先への案内だけ残す
-function renderGuideMarkdown(markdown, context) {
+function renderGuideMarkdown(markdown, context, options = {}) {
   copyBlockCount = 0;
   const lines = markdown.split("\n");
   const html = [];
@@ -673,14 +763,27 @@ function renderGuideMarkdown(markdown, context) {
   let skipPromptCollection = false;
   let inRelatedSection = false;
   let pendingRelatedHeading = null;
+  let quote = false;
   const flushParagraph = () => {
-    if (paragraph.length) html.push(`<p>${renderInline(paragraph.join(""), context)}</p>`);
+    if (paragraph.length) {
+      const inner = renderInline(paragraph.join(""), context);
+      html.push(quote ? `<blockquote><p>${inner}</p></blockquote>` : `<p>${inner}</p>`);
+    }
     paragraph = [];
+    quote = false;
   };
   const flushList = () => {
-    if (list) html.push(`<${list.tag}>${list.items.map((item) => `<li>${renderInline(item, context)}</li>`).join("")}</${list.tag}>`);
+    if (list) {
+      const items = list.items.map((item) => {
+        const check = item.checked === null ? "" : `<input type="checkbox" disabled${item.checked ? " checked" : ""}> `;
+        const style = item.depth > 0 ? ` style="margin-left:${item.depth * 1.2}em"` : "";
+        return `<li${style}>${check}${renderInline(item.text, context)}</li>`;
+      }).join("");
+      html.push(`<${list.tag}>${items}</${list.tag}>`);
+    }
     list = null;
   };
+  let titleSkipped = false;
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     // ガイド本文ではプロンプト集（説明と各フェーズの見出し）を載せない。
@@ -692,17 +795,25 @@ function renderGuideMarkdown(markdown, context) {
     }
     if (line.startsWith("```")) {
       flushParagraph(); flushList();
+      const lang = line.slice(3).trim().split(/\s+/)[0];
       const block = [];
       i += 1;
       while (i < lines.length && !lines[i].startsWith("```")) { block.push(lines[i]); i += 1; }
       if (context === "guide" && inPromptSection) {
         html.push(`<p class="prompt-note">プロンプトは<a href="../">ガイドのトップ</a>の各フェーズからコピーできます。</p>`);
+      } else if (normalizeContext(context).type === "doc") {
+        html.push(renderCodeBlock(block.join("\n"), lang));
       } else {
         html.push(renderCopyBlock(block.join("\n")));
       }
       continue;
     }
-    const heading = line.match(/^(#{1,4})\s+(.*)$/);
+    // 畳み込み（details/summary）はそのままWebの畳み込みとして出す
+    if (/^<details>\s*$/.test(line.trim())) { flushParagraph(); flushList(); html.push('<details class="doc-details">'); continue; }
+    if (/^<\/details>\s*$/.test(line.trim())) { flushParagraph(); flushList(); html.push("</details>"); continue; }
+    const summary = line.trim().match(/^<summary>(.*)<\/summary>$/);
+    if (summary) { flushParagraph(); flushList(); html.push(`<summary>${renderInline(summary[1], context)}</summary>`); continue; }
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
       flushParagraph(); flushList();
       inPromptSection = /のプロンプト\s*$/.test(heading[2]);
@@ -712,7 +823,16 @@ function renderGuideMarkdown(markdown, context) {
         skipPromptCollection = true;
         continue;
       }
-      const level = Math.min(heading[1].length + 1, 4);
+      // ドキュメントページでは、文書タイトル（H1）はヒーローに出すため本文では省く
+      if (options.skipTitle && !titleSkipped && heading[1].length === 1) {
+        titleSkipped = true;
+        continue;
+      }
+      const isDoc = normalizeContext(context).type === "doc";
+      const level = isDoc ? Math.max(2, heading[1].length) : Math.min(heading[1].length + 1, 6);
+      if (options.headings && heading[1].length >= 2 && heading[1].length <= 3) {
+        options.headings.push({ level: heading[1].length, text: heading[2].replace(/[`*]/g, ""), id: headingId(heading[2]) });
+      }
       const headingHtml = `<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`;
       // 関連ドキュメントは、リンクできる項目が残る場合だけ見出しも出す
       if (inRelatedSection) pendingRelatedHeading = headingHtml;
@@ -739,10 +859,11 @@ function renderGuideMarkdown(markdown, context) {
         + `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${renderInline(cell, context)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }
-    const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+    const item = line.match(/^(\s*)(?:[-*]|\d+\.)\s+(.*)$/);
     if (item) {
       flushParagraph();
-      let text = item[1].replace(/^\[[ x]\]\s*/, "");
+      const check = item[2].match(/^\[([ x])\]\s*/);
+      let text = item[2].replace(/^\[[ x]\]\s*/, "");
       if (inRelatedSection) {
         text = relatedDocumentItem(text, context);
         if (!text) continue;
@@ -750,16 +871,28 @@ function renderGuideMarkdown(markdown, context) {
       }
       const tag = /^\s*\d+\./.test(line) ? "ol" : "ul";
       if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
-      list.items.push(text);
+      list.items.push({
+        text,
+        depth: Math.min(3, Math.floor(item[1].length / 2)),
+        checked: check ? check[1] === "x" : null,
+      });
       continue;
     }
     if (/^\s{2,}\S/.test(line) && list) {
-      list.items[list.items.length - 1] += line.trim();
+      list.items[list.items.length - 1].text += line.trim();
       continue;
     }
-    if (!line.trim() || /^---+$/.test(line.trim())) { flushParagraph(); flushList(); continue; }
+    if (!line.trim()) { flushParagraph(); flushList(); continue; }
+    if (/^---+$/.test(line.trim())) { flushParagraph(); flushList(); html.push("<hr>"); continue; }
     flushList();
-    paragraph.push(line.replace(/^>\s?/, ""));
+    if (/^>\s?/.test(line)) {
+      if (paragraph.length && !quote) flushParagraph();
+      quote = true;
+      paragraph.push(line.replace(/^>\s?/, ""));
+    } else {
+      if (quote) flushParagraph();
+      paragraph.push(line);
+    }
   }
   flushParagraph(); flushList();
   return html.join("\n");
@@ -787,19 +920,15 @@ const AI_STYLE = `
   .phase p { margin: 0.5rem 0 0; }
   .prompt-note { font-size: 0.9rem; opacity: 0.85; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 12px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.6; }
-  .prompt-box { position: relative; margin-top: 0.35rem; }
-  .prompt-box pre { margin: 0; padding-top: 3.1rem; }
-  .prompt-full { display: none; }
   .prompt-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.85; }
   .prompt:has(.prompt-details[open]) .prompt-preview { display: none; }
-  .prompt:has(.prompt-details[open]) .prompt-full { display: block; }
   .prompt-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: bold; }
   code { font-size: 0.9em; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; padding: 0.1em 0.35em; }
   pre code { background: none; padding: 0; }
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 999px; color: inherit; text-decoration: none; background: var(--surface); font: inherit; cursor: pointer; transition: transform 0.2s, opacity 0.2s; }
   .btn:active { transform: translateY(2px); }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
-  .copy-btn { position: absolute; top: 0.35rem; right: 0.35rem; padding: 0 0.9rem; }
+  .copy-btn { margin-top: 0.5rem; }
   .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
   table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
   th, td { border-bottom: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
@@ -809,6 +938,23 @@ const AI_STYLE = `
   dialog.prompt-help::backdrop { background: rgb(0 0 0 / 45%); }
   dialog.prompt-help h2 { margin-top: 0; }
   footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
+  .doc-img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  blockquote { margin: 0.8rem 0; padding: 0.2rem 0 0.2rem 1rem; border-left: 4px solid var(--accent); opacity: 0.92; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 1.6rem 0; }
+  .doc-details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 1rem; margin: 0.8rem 0; }
+  .doc-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: bold; color: var(--accent); }
+  .code-box { position: relative; margin: 0.8rem 0; }
+  .code-box pre { padding-top: 3.1rem; }
+  .code-lang { position: absolute; top: 0.75rem; left: 0.85rem; font-size: 0.75rem; opacity: 0.65; }
+  .code-copy-btn { position: absolute; top: 0.35rem; right: 0.35rem; }
+  .chip { display: inline-block; font-size: 0.75rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .search { width: 100%; min-height: 48px; font: inherit; padding: 0 1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--app-fg); margin-top: 1rem; }
+  .doc-list { list-style: none; padding: 0; margin: 0.6rem 0 0; display: grid; gap: 0.7rem; }
+  .doc-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 0.95rem 1.05rem; box-shadow: var(--shadow); }
+  .doc-card a { font-weight: bold; text-decoration: none; font-size: 1.02rem; }
+  .doc-card p { margin: 0.3rem 0 0; font-size: 0.88rem; opacity: 0.82; }
+  .doc-pager { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+  .bottom-link { margin-top: 2.2rem; text-align: center; }
 `;
 
 const COPY_SCRIPT = `<script>
@@ -834,7 +980,7 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
       area.remove();
     }
     button.textContent = "コピーしました";
-    setTimeout(() => { button.textContent = "コピー"; }, 2000);
+    setTimeout(() => { button.textContent = "プロンプトをコピー"; }, 2000);
   });
 });
 </script>`;
@@ -899,6 +1045,7 @@ ${phases}
   </main>
   <footer>
     <p><a href="../">作ったアプリの一覧へ戻る</a></p>
+    <p class="bottom-link"><a class="btn btn-primary" href="../docs/">開発共通ドキュメント一覧</a></p>
   </footer>`;
   return renderAiPage({
     title: AI_TITLE,
@@ -918,6 +1065,7 @@ ${renderGuideMarkdown(loadGuideDoc("ai-driven-app-curriculum.md"), "guide")}
   </main>
   <footer>
     <p><a href="../../">作ったアプリの一覧へ戻る</a></p>
+    <p class="bottom-link"><a class="btn btn-primary" href="../../docs/">開発共通ドキュメント一覧</a></p>
   </footer>`;
   return renderAiPage({ title: AI_TITLE, description: AI_LEAD, body, avatarPrefix: "../../" });
 }
@@ -932,8 +1080,194 @@ ${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
   </main>
   <footer>
     <p><a href="../guide/">ガイド本文を読む</a>・<a href="../../">作ったアプリの一覧へ戻る</a></p>
+    <p class="bottom-link"><a class="btn btn-primary" href="../../docs/">開発共通ドキュメント一覧</a></p>
   </footer>`;
   return renderAiPage({ title: `${phase.title}｜${AI_TITLE}`, description: phase.summary, body, avatarPrefix: "../../" });
+}
+
+// 開発共通ドキュメント全量のWeb再構成（issue #2311）。内容の正はdocs/配下の
+// Markdownで、生成時に読み取ってWebページとして再構成する（二重管理しない）。
+// 一覧の分類と説明はREADMEのドキュメント目次から取り、目次に無い文書も
+// 落とさず載せる。docs/generated/のJSONは生成データのため対象外
+const DOCS_TITLE = "開発共通ドキュメント";
+
+function walkDocs(dir, base = "docs") {
+  const found = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const repoPath = `${base}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (repoPath !== "docs/generated") found.push(...walkDocs(path.join(dir, entry.name), repoPath));
+    } else {
+      found.push(repoPath);
+    }
+  }
+  return found;
+}
+
+function firstParagraph(markdown) {
+  const body = markdown.replace(/^#\s+.+$/m, "");
+  const paragraph = body.split(/\n\s*\n/).map((part) => part.trim())
+    .find((part) => part && !/^[#>|`-]/.test(part) && !part.startsWith("<"));
+  return paragraph ? paragraph.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").replace(/\n/g, "") : "";
+}
+
+function collectDocs() {
+  const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf-8");
+  const toc = readme.slice(readme.indexOf("## ドキュメント目次"), readme.indexOf("## 参照側アプリ一覧"));
+  const categories = [];
+  const listed = new Map();
+  let current = null;
+  for (const line of toc.split("\n")) {
+    const heading = line.match(/^###\s+(.+)$/);
+    if (heading) {
+      current = { name: heading[1].trim(), docs: [] };
+      categories.push(current);
+      continue;
+    }
+    const item = line.match(/^- \[`[^`]+`\]\((docs\/[^)]+\.md)\):\s*(.+)$/);
+    if (item && current) {
+      const doc = { repoPath: item[1], slug: docSlug(item[1]), title: docTitle(item[1]), description: item[2].trim(), category: current.name };
+      current.docs.push(doc);
+      listed.set(item[1], doc);
+    }
+  }
+  const files = walkDocs(path.join(repoRoot, "docs"));
+  const unlisted = files
+    .filter((file) => file.endsWith(".md") && !listed.has(file))
+    .map((file) => ({
+      repoPath: file,
+      slug: docSlug(file),
+      title: docTitle(file),
+      description: firstParagraph(fs.readFileSync(path.join(repoRoot, file), "utf-8")),
+      category: "その他",
+    }));
+  if (unlisted.length > 0) categories.push({ name: "その他", docs: unlisted });
+  const examples = files
+    .filter((file) => file.startsWith("docs/examples/"))
+    .map((file) => ({ repoPath: file, slug: exampleSlug(file), title: path.basename(file), category: "例示ファイル" }));
+  categories.push({ name: "例示ファイル", docs: examples });
+  const docs = categories.flatMap((category) => category.docs);
+  return { categories, docs, examples };
+}
+
+const DOCS_SEARCH_SCRIPT = `<script>
+(function () {
+  var input = document.getElementById("doc-search");
+  var status = document.getElementById("doc-status");
+  if (!input) return;
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".doc-card"));
+  var sections = Array.prototype.slice.call(document.querySelectorAll("[data-doc-section]"));
+  input.addEventListener("input", function () {
+    var query = input.value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (card) {
+      var hit = !query || card.getAttribute("data-search").toLowerCase().indexOf(query) !== -1;
+      card.hidden = !hit;
+      if (hit) shown += 1;
+    });
+    sections.forEach(function (section) {
+      section.hidden = !section.querySelector(".doc-card:not([hidden])");
+    });
+    status.textContent = query ? shown + "件が見つかりました" : "";
+  });
+})();
+</script>`;
+
+function renderDocsIndexHtml(collected = collectDocs()) {
+  const sections = collected.categories.map((category) => {
+    const cards = category.docs.map((doc) => `      <li class="doc-card" data-search="${escapeHtml(`${doc.title} ${doc.description || ""} ${category.name} ${doc.repoPath}`)}">
+        <a href="${escapeHtml(doc.slug)}/">${escapeHtml(doc.title)}</a>${doc.description ? `
+        <p>${escapeHtml(doc.description)}</p>` : ""}
+      </li>`).join("\n");
+    return `  <section data-doc-section>
+    <h2>${escapeHtml(category.name)}（${category.docs.length}件）</h2>
+    <ul class="doc-list">
+${cards}
+    </ul>
+  </section>`;
+  }).join("\n");
+  const body = `  <header class="hero">
+    <h1>${DOCS_TITLE}</h1>
+    <p class="lead">開発共通のドキュメント全${collected.docs.length}件を、スマホで読みやすく再構成しました。元の文書を生成時に読み取るため、内容は常に最新です。</p>
+    <p class="lead"><a class="btn btn-primary" href="../ai/">${AI_TITLE}</a></p>
+  </header>
+  <main>
+    <input class="search" id="doc-search" type="search" placeholder="タイトル・説明で絞り込む" aria-label="ドキュメントを絞り込む">
+    <p id="doc-status" class="prompt-note" aria-live="polite"></p>
+${sections}
+  </main>
+  <footer>
+    <p class="bottom-link"><a class="btn btn-primary" href="../">作ったアプリの一覧へ戻る</a></p>
+  </footer>
+${DOCS_SEARCH_SCRIPT}`;
+  return renderAiPage({
+    title: DOCS_TITLE,
+    description: "開発共通のドキュメント全量を、スマホで読みやすく再構成した一覧です。",
+    body,
+    avatarPrefix: "../",
+  });
+}
+
+function docContext(doc) {
+  const depth = doc.slug.split("/").length + 1;
+  return { type: "doc", docDir: path.posix.dirname(doc.repoPath), rootPrefix: "../".repeat(depth) };
+}
+
+function renderDocHtml(doc, collected = collectDocs()) {
+  const markdown = fs.readFileSync(path.join(repoRoot, doc.repoPath), "utf-8");
+  const headings = [];
+  const content = renderGuideMarkdown(markdown, docContext(doc), { skipTitle: true, headings });
+  const toc = headings.length > 1
+    ? `    <details class="doc-details"><summary>目次</summary><ul>${headings.map((heading) =>
+      `<li${heading.level === 3 ? ' style="margin-left:1.2em"' : ""}><a href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a></li>`).join("")}</ul></details>\n`
+    : "";
+  const ordered = collected.docs;
+  const index = ordered.findIndex((item) => item.repoPath === doc.repoPath);
+  const rootPrefix = docContext(doc).rootPrefix;
+  const pagerLink = (item, label) => item
+    ? `<a class="btn" href="${rootPrefix}docs/${escapeHtml(item.slug)}/">${label}：${escapeHtml(item.title)}</a>` : "";
+  const body = `  <header class="hero">
+    <p><span class="chip">${escapeHtml(doc.category)}</span></p>
+    <h1>${escapeHtml(doc.title)}</h1>
+    <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
+  </header>
+  <main>
+${toc}${content}
+    <nav class="doc-pager" aria-label="前後のドキュメント">${pagerLink(ordered[index - 1], "前へ")}${pagerLink(ordered[index + 1], "次へ")}</nav>
+  </main>
+  <footer>
+    <p class="bottom-link"><a class="btn btn-primary" href="${rootPrefix}docs/">開発共通ドキュメント一覧</a></p>
+  </footer>`;
+  return renderAiPage({
+    title: `${doc.title}｜${DOCS_TITLE}`,
+    description: doc.description || firstParagraph(markdown),
+    body,
+    avatarPrefix: rootPrefix,
+  });
+}
+
+function renderExampleHtml(example) {
+  const text = fs.readFileSync(path.join(repoRoot, example.repoPath), "utf-8");
+  copyBlockCount = 0;
+  const lang = path.extname(example.repoPath).slice(1);
+  const rootPrefix = docContext(example).rootPrefix;
+  const body = `  <header class="hero">
+    <p><span class="chip">例示ファイル</span></p>
+    <h1>${escapeHtml(example.title)}</h1>
+    <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
+  </header>
+  <main>
+${renderCodeBlock(text.replace(/\n$/, ""), lang)}
+  </main>
+  <footer>
+    <p class="bottom-link"><a class="btn btn-primary" href="${rootPrefix}docs/">開発共通ドキュメント一覧</a></p>
+  </footer>`;
+  return renderAiPage({
+    title: `${example.title}｜${DOCS_TITLE}`,
+    description: `${example.title}の例示ファイルです。`,
+    body,
+    avatarPrefix: rootPrefix,
+  });
 }
 
 // URLを<script>内へJSON文字列として埋めるため、「</script>」で要素を閉じられないよう
@@ -1030,6 +1364,16 @@ function main() {
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, "index.html"), renderAiPhaseHtml(phase));
   }
+  const collected = collectDocs();
+  const docsDir = path.join(distDir, "docs");
+  fs.mkdirSync(docsDir, { recursive: true });
+  fs.writeFileSync(path.join(docsDir, "index.html"), renderDocsIndexHtml(collected));
+  for (const doc of collected.docs) {
+    const docDir = path.join(docsDir, doc.slug);
+    fs.mkdirSync(docDir, { recursive: true });
+    const html = doc.category === "例示ファイル" ? renderExampleHtml(doc) : renderDocHtml(doc, collected);
+    fs.writeFileSync(path.join(docDir, "index.html"), html);
+  }
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
 
@@ -1043,7 +1387,7 @@ function main() {
   const readmeContent = fs.readFileSync(readmePath, "utf-8");
   fs.writeFileSync(readmePath, replaceReadmeSection(readmeContent, groups));
 
-  console.log(`site/dist/ とREADME.mdを${apps.length}件のアプリ情報で生成しました`);
+  console.log(`site/dist/ とREADME.mdを${apps.length}件のアプリ情報と${collected.docs.length}件のドキュメントで生成しました`);
 }
 
 if (require.main === module) {
@@ -1061,6 +1405,11 @@ module.exports = {
   renderAiLandingHtml,
   renderAiGuideHtml,
   renderAiPhaseHtml,
+  collectDocs,
+  renderDocsIndexHtml,
+  renderDocHtml,
+  renderExampleHtml,
+  DOCS_TITLE,
   AI_TITLE,
   AI_PHASES,
   renderRedirectHtml,
