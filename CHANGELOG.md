@@ -1,3 +1,10 @@
+# [2.252.0](https://github.com/bamiyanapp/dev-standards/compare/v2.251.5...v2.252.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ハブページをポートフォリオ風に整理する（[#2120](https://github.com/bamiyanapp/dev-standards/issues/2120)） ([#2224](https://github.com/bamiyanapp/dev-standards/issues/2224)) ([3ff7c2c](https://github.com/bamiyanapp/dev-standards/commit/3ff7c2c07de8b99e34bdcccf731cd4cf608d73b7))
+
 ## [2.251.5](https://github.com/bamiyanapp/dev-standards/compare/v2.251.4...v2.251.5) (2026-12-25)
 
 
