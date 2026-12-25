@@ -106,17 +106,13 @@ test("ハブページは用途の順にカードを並べ、アプリの無い�
   assert.deepEqual(tabs.map((tab) => [tab.id, tab.count]), [["play", 1], ["life", 1]]);
 });
 
-test("タイトルは「bamiyanapp Works」で、アイコン・名前がアプリへのリンクで、ソースはURL枠の右にある", () => {
+test("タイトルは「bamiyanapp Works」で、ヒーロー部と「開く」「ソース」のリンクがある", () => {
   const html = renderIndexHtml(groups);
   assert.ok(html.includes("<title>bamiyanapp Works｜作ったアプリの一覧</title>"));
   assert.ok(html.includes("<h1>bamiyanapp Works</h1>"));
   assert.ok(html.includes("暮らし・学び・遊びのための、小さなアプリを作っています。"));
-  // 「開く」ボタンは無く、アイコンとタイトルからアプリへ行ける
-  assert.ok(!html.includes(">開く</a>"));
-  assert.ok(html.includes('class="app-icon-link" href="https://example.com/app/?a=1&amp;b=2"'));
-  assert.ok(html.includes('class="app-name-link" href="https://example.com/app/?a=1&amp;b=2"'));
-  // ソースボタンは下部のURL表示の枠（app-meta）の中の右側にある
-  assert.match(html, /class="app-meta">[\s\S]*?class="app-url"[\s\S]*?class="btn app-source-btn" href="https:\/\/github\.com\/example\/example">ソース<\/a>/);
+  assert.ok(html.includes('class="btn btn-primary" href="https://example.com/app/?a=1&amp;b=2">開く</a>'));
+  assert.ok(html.includes('href="https://github.com/example/example">ソース</a>'));
 });
 
 test("ヘッダーにアバターを載せ、ファビコンとホーム画面アイコンにも同じ画像を使う", () => {
@@ -348,6 +344,10 @@ test("ハブページは、使われている技術のある区分だけを、�
   const techFacets = JSON.parse(html.match(/data-techs="([^"]*)"/)[1].replace(/&quot;/g, '"'));
   assert.deepEqual(techFacets.map((facet) => facet.group), ["frontend", "infra"]);
   assert.ok(html.includes('<summary id="tech-summary">区分・技術で絞り込む</summary>'));
+  // 「技術：指定なし」は出さず、区分を選ぶまでは詳細技術を出さない
+  assert.ok(!html.includes("技術：指定なし"));
+  assert.ok(html.includes('var pickedGroup = state.group || (state.tech ? groupOfTech[state.tech] : "");'));
+  assert.ok(html.includes("if (pickedGroup) {"));
   // 使われていない区分（backend）は、出さない
   assert.ok(!html.includes("バックエンド"));
   // 区分の一覧を渡さないときも、生成できる（区分の名前は、idで代える）
