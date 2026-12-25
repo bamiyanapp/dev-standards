@@ -1,3 +1,10 @@
+# [2.258.0](https://github.com/bamiyanapp/dev-standards/compare/v2.257.0...v2.258.0) (2026-12-25)
+
+
+### Features
+
+* **site:** 「あなたもAI駆動開発しよう」LPを生成しハブと相互リンクする ([#2294](https://github.com/bamiyanapp/dev-standards/issues/2294)) ([4d0ea3b](https://github.com/bamiyanapp/dev-standards/commit/4d0ea3bea73861a77713a6dae6dbe65204db1c5c)), closes [#2293](https://github.com/bamiyanapp/dev-standards/issues/2293) [#2293](https://github.com/bamiyanapp/dev-standards/issues/2293)
+
 # [2.257.0](https://github.com/bamiyanapp/dev-standards/compare/v2.256.0...v2.257.0) (2026-12-25)
 
 
