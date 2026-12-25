@@ -1,3 +1,10 @@
+## [2.254.1](https://github.com/bamiyanapp/dev-standards/compare/v2.254.0...v2.254.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** 技術の自動取得で、Lambda（Serverless Framework）の拾い漏れを直す（[#2241](https://github.com/bamiyanapp/dev-standards/issues/2241)） ([#2242](https://github.com/bamiyanapp/dev-standards/issues/2242)) ([d61093c](https://github.com/bamiyanapp/dev-standards/commit/d61093cb4481c76d17d20e6c945e8687f21748db))
+
 # [2.254.0](https://github.com/bamiyanapp/dev-standards/compare/v2.253.0...v2.254.0) (2026-12-25)
 
 
