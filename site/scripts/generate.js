@@ -121,16 +121,15 @@ function renderIcon(app) {
   return `<span class="app-icon app-icon-initial" aria-hidden="true">${escapeHtml(initial)}</span>`;
 }
 
-// ハブページの名前・紹介・1ページの件数。名前は、ここだけを直せば差し替えられる（issue #2120）
+// ハブページの名前・紹介。名前は、ここだけを直せば差し替えられる（issue #2120）
 const SITE_TITLE = "bamiyanapp Works";
 const SITE_SUBTITLE = "作ったアプリの一覧";
 const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリを作っています。";
 // アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
 const AVATAR_FILE = "avatar.png";
-const PAGE_SIZE = 9;
 const MAX_TECH_TAGS = 6;
 
-// 以下の4関数は、ブラウザへそのまま埋め込む（Function#toString）。外の変数に頼らず、単体で動くように書く
+// 以下の3関数は、ブラウザへそのまま埋め込む（Function#toString）。外の変数に頼らず、単体で動くように書く
 
 // 区分と技術の組み合わせを整える。知らない値は捨てる。技術を選んでいるときは技術を優先し、その技術が属さない区分は捨てる。
 // groupOfTech は、技術のid→区分のid
@@ -143,43 +142,34 @@ function resolveFilter(group, tech, techIds, groupOfTech) {
   return { group: group, tech: tech };
 }
 
-// URLのハッシュから、選んだ用途・区分・技術・ページを読む。形式は「#c=play&g=infra&t=dynamodb&p=2」（gとtは任意）。
-// 以前の「#play-2」も読む。分からない値は、「すべて」の1ページ目に戻す。
+// URLのハッシュから、選んだ用途・区分・技術を読む。形式は「#c=play&g=infra&t=dynamodb」（gとtは任意）。
+// ページ送りは廃止し、用途ごとの階層で辿る。以前の「p=ページ」と「#play-2」は、
+// 公開済みリンクのため読み取るが、ページ指定は無視して用途・技術の絞り込みだけを生かす。
+// 分からない値は、「すべて」に戻す。
 function parseHash(hash, categoryIds, techIds, groupOfTech) {
-  var fallback = { category: "all", group: "", tech: "", page: 1 };
+  var fallback = { category: "all", group: "", tech: "" };
   var text = (hash || "").replace(/^#/, "");
   var category;
   var group = "";
   var tech = "";
-  var page;
   var legacy = /^([a-z0-9]+)(?:-([0-9]+))?$/.exec(text);
   if (text.indexOf("=") !== -1) {
     var params = new URLSearchParams(text);
     category = params.get("c") || "all";
     group = params.get("g") || "";
     tech = params.get("t") || "";
-    page = parseInt(params.get("p"), 10);
   } else if (legacy) {
     category = legacy[1];
-    page = legacy[2] ? parseInt(legacy[2], 10) : 1;
   } else {
     return fallback;
   }
   if (category !== "all" && categoryIds.indexOf(category) === -1) return fallback;
   var picked = resolveFilter(group, tech, techIds, groupOfTech);
-  return { category: category, group: picked.group, tech: picked.tech, page: page >= 1 ? page : 1 };
+  return { category: category, group: picked.group, tech: picked.tech };
 }
 
-function formatHash(category, tech, page, group) {
-  return "#c=" + category + (group ? "&g=" + group : "") + (tech ? "&t=" + tech : "") + (page > 1 ? "&p=" + page : "");
-}
-
-// 件数・ページ・1ページの件数から、表示する範囲を求める。範囲外のページは、端に寄せる
-function paginate(total, page, size) {
-  var pageCount = Math.max(1, Math.ceil(total / size));
-  var current = Math.min(Math.max(1, page), pageCount);
-  var start = (current - 1) * size;
-  return { page: current, pageCount: pageCount, start: start, end: Math.min(total, start + size) };
+function formatHash(category, tech, group) {
+  return "#c=" + category + (group ? "&g=" + group : "") + (tech ? "&t=" + tech : "");
 }
 
 function renderTechTags(app) {
@@ -220,9 +210,11 @@ function renderCard(app) {
       </li>`;
 }
 
-// ブラウザで、用途・技術の絞り込みとページ送りを足す。JavaScriptが使えないときは、全件がそのまま見える
+// ブラウザで、用途・技術の絞り込みを足す。ページ送りはせず、用途ごとの
+// 階層（すべて→用途→アプリ）で辿る。JavaScriptが使えないときは、
+// 用途ごとの見出しの下に全件がそのまま見える
 function renderClientScript() {
-  const helpers = [resolveFilter, parseHash, formatHash, paginate].map((fn) => fn.toString()).join("\n");
+  const helpers = [resolveFilter, parseHash, formatHash].map((fn) => fn.toString()).join("\n");
   return `${helpers}
 (function () {
   var list = document.getElementById("apps");
@@ -235,8 +227,9 @@ function renderClientScript() {
   var groups = JSON.parse(controls.getAttribute("data-groups") || "[]");
   var groupOfTech = {};
   techs.forEach(function (tech) { groupOfTech[tech.id] = tech.group; });
-  var size = parseInt(list.getAttribute("data-page-size"), 10) || ${PAGE_SIZE};
-  var cards = Array.prototype.slice.call(list.children);
+  var sections = Array.prototype.slice.call(list.querySelectorAll("[data-category-group]"));
+  var categoryIndex = document.getElementById("category-index");
+  var cards = Array.prototype.slice.call(list.querySelectorAll(".app-card"));
   cards.forEach(function (card) {
     card.techIds = (card.getAttribute("data-tech") || "").split(" ").filter(Boolean);
     card.groupIds = card.techIds.map(function (id) { return groupOfTech[id]; }).filter(Boolean);
@@ -245,7 +238,6 @@ function renderClientScript() {
   var filter = document.getElementById("tech-filter");
   var summary = document.getElementById("tech-summary");
   var chips = document.getElementById("tech-chips");
-  var pager = document.getElementById("pager");
   var status = document.getElementById("status");
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
   function current() { return parseHash(location.hash, categoryIds, techIds, groupOfTech); }
@@ -263,13 +255,6 @@ function renderClientScript() {
     a.textContent = label;
     if (selected) a.setAttribute("aria-current", mark);
     return a;
-  }
-  function inactive(label) {
-    var span = document.createElement("span");
-    span.className = "disabled";
-    span.setAttribute("aria-disabled", "true");
-    span.textContent = label;
-    return span;
   }
   function hasTech(card, tech) { return !tech || card.techIds.indexOf(tech) !== -1; }
   function hasGroup(card, group) { return !group || card.groupIds.indexOf(group) !== -1; }
@@ -290,14 +275,14 @@ function renderClientScript() {
     clear(chips);
     // 区分の行。選ぶと、下の技術は、その区分のものだけになる
     var groupBox = chipBox("区分");
-    groupBox.appendChild(link("指定なし", formatHash(state.category, "", 1, ""), !state.group, "true"));
+    groupBox.appendChild(link("指定なし", formatHash(state.category, "", ""), !state.group, "true"));
     groups.forEach(function (group) {
       var count = inScope.filter(function (card) { return hasGroup(card, group.id); }).length;
       if (count === 0 && group.id !== state.group) return;
-      groupBox.appendChild(link(group.name + "（" + count + "）", formatHash(state.category, "", 1, group.id), group.id === state.group, "true"));
+      groupBox.appendChild(link(group.name + "（" + count + "）", formatHash(state.category, "", group.id), group.id === state.group, "true"));
     });
     // 技術の行
-    chips.appendChild(link("技術：指定なし", formatHash(state.category, "", 1, state.group), !state.tech, "true"));
+    chips.appendChild(link("技術：指定なし", formatHash(state.category, "", state.group), !state.tech, "true"));
     var current = "";
     var box = null;
     techs.forEach(function (tech) {
@@ -308,7 +293,7 @@ function renderClientScript() {
         current = tech.group;
         box = chipBox(groupName(current));
       }
-      box.appendChild(link(tech.name + "（" + count + "）", formatHash(state.category, tech.id, 1, state.group), tech.id === state.tech, "true"));
+      box.appendChild(link(tech.name + "（" + count + "）", formatHash(state.category, tech.id, state.group), tech.id === state.tech, "true"));
     });
     var picked = [];
     if (state.group) picked.push(groupName(state.group));
@@ -320,31 +305,32 @@ function renderClientScript() {
     var state = current();
     var inScope = cards.filter(function (card) { return inCategory(card, state.category); });
     var visible = inScope.filter(function (card) { return matches(card, state); });
-    var view = paginate(visible.length, state.page, size);
-    cards.forEach(function (card) { card.hidden = true; });
-    visible.slice(view.start, view.end).forEach(function (card) { card.hidden = false; });
+    // 「すべて」で絞り込みが無いときは、用途の索引だけを出し、用途を選んで
+    // その用途のアプリへ降りる。絞り込みがあるときは、用途ごとの見出しの下に
+    // 当てはまる全件を出す（隠さない）
+    var indexOnly = state.category === "all" && !state.group && !state.tech;
+    if (categoryIndex) categoryIndex.hidden = !indexOnly;
+    list.hidden = indexOnly;
+    cards.forEach(function (card) { card.hidden = visible.indexOf(card) === -1; });
+    sections.forEach(function (section) {
+      var shown = Array.prototype.some.call(section.querySelectorAll(".app-card"), function (card) { return !card.hidden; });
+      section.hidden = !shown;
+    });
     clear(tabs);
     var total = cards.filter(function (card) { return matches(card, state); }).length;
-    tabs.appendChild(link("すべて（" + total + "）", formatHash("all", state.tech, 1, state.group), state.category === "all", "true"));
+    tabs.appendChild(link("すべて（" + total + "）", formatHash("all", state.tech, state.group), state.category === "all", "true"));
     categories.forEach(function (category) {
       var count = cards.filter(function (card) { return inCategory(card, category.id) && matches(card, state); }).length;
-      tabs.appendChild(link(category.name + "（" + count + "）", formatHash(category.id, state.tech, 1, state.group), state.category === category.id, "true"));
+      tabs.appendChild(link(category.name + "（" + count + "）", formatHash(category.id, state.tech, state.group), state.category === category.id, "true"));
     });
     renderChips(state, inScope);
     Array.prototype.forEach.call(list.querySelectorAll("[data-tech-tag]"), function (tag) {
       tag.setAttribute("aria-pressed", tag.getAttribute("data-tech-tag") === state.tech ? "true" : "false");
     });
-    clear(pager);
-    pager.hidden = view.pageCount <= 1;
-    if (view.pageCount > 1) {
-      pager.appendChild(view.page > 1 ? link("前へ", formatHash(state.category, state.tech, view.page - 1, state.group)) : inactive("前へ"));
-      for (var number = 1; number <= view.pageCount; number++) {
-        pager.appendChild(link(String(number), formatHash(state.category, state.tech, number, state.group), number === view.page, "page"));
-      }
-      pager.appendChild(view.page < view.pageCount ? link("次へ", formatHash(state.category, state.tech, view.page + 1, state.group)) : inactive("次へ"));
-    }
     var prefix = state.tech ? techName(state.tech) + "を使うアプリ：" : state.group ? groupName(state.group) + "の技術を使うアプリ：" : "";
-    status.textContent = prefix + visible.length + "件中 " + (visible.length === 0 ? 0 : view.start + 1) + "〜" + view.end + "件を表示";
+    status.textContent = indexOnly
+      ? "用途を選ぶと、その用途のアプリが表示されます（全" + cards.length + "件）"
+      : prefix + visible.length + "件を表示";
     if (scroll && typeof controls.scrollIntoView === "function") controls.scrollIntoView();
   }
   function pickTag(tag) {
@@ -352,7 +338,7 @@ function renderClientScript() {
     var id = tag.getAttribute("data-tech-tag");
     // 区分を選んでいるときは、その区分の技術のタグを選ぶ間だけ、区分を保つ
     var keep = state.group && (id === state.tech || groupOfTech[id] === state.group) ? state.group : "";
-    location.hash = formatHash(state.category, id === state.tech ? "" : id, 1, keep);
+    location.hash = formatHash(state.category, id === state.tech ? "" : id, keep);
   }
   Array.prototype.forEach.call(list.querySelectorAll("[data-tech-tag]"), function (tag) {
     tag.setAttribute("role", "button");
@@ -369,8 +355,20 @@ function renderClientScript() {
 }
 
 function renderIndexHtml(groups, techGroups = []) {
-  // 全体も、用途ごとも、コミット数の多い順（用途のタブの中は、この並びから絞る）
-  const cards = sortApps(groups.flatMap((group) => group.apps.map((app) => ({ ...app, categoryName: group.name }))));
+  // 用途ごとの階層で出す。用途の中はコミット数の多い順で、ページ送りはしない
+  const cards = groups.flatMap((group) => sortApps(group.apps).map((app) => ({ ...app, categoryName: group.name })));
+  const sections = groups.map((group) => {
+    const groupCards = sortApps(group.apps).map((app) => ({ ...app, categoryName: group.name }));
+    return `    <section class="app-group" data-category-group="${escapeHtml(group.id)}">
+      <h2 class="app-group-title">${escapeHtml(group.name)}（${groupCards.length}件）</h2>
+      <ul class="apps">${groupCards.map(renderCard).join("\n")}
+      </ul>
+    </section>`;
+  }).join("\n");
+  const categoryCards = groups.map((group) => `      <li class="category-card">
+        <a href="#c=${escapeHtml(group.id)}">${escapeHtml(group.name)}</a>
+        <p>${group.apps.length}件</p>
+      </li>`).join("\n");
   const categories = groups.map((group) => ({ id: group.id, name: group.name, count: group.apps.length }));
   // 絞り込みの技術は、1つ以上のアプリが使うものだけを、語彙の並びで渡す
   const usedTechs = new Map(cards.flatMap((card) => (card.techList || []).map((tech) => [tech.id, tech])));
@@ -409,7 +407,7 @@ function renderIndexHtml(groups, techGroups = []) {
   .note { font-size: 0.85rem; opacity: 0.7; margin: 0.5rem 0 0; }
   ul { list-style: none; padding: 0; margin: 0; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0.5rem; }
-  .tabs a, .pager a, .pager .disabled, .tech-chips a {
+  .tabs a, .tech-chips a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -422,14 +420,17 @@ function renderIndexHtml(groups, techGroups = []) {
     text-decoration: none;
     box-sizing: border-box;
   }
-  .tabs a[aria-current], .pager a[aria-current], .tech-chips a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
+  .tabs a[aria-current], .tech-chips a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
   .tech-filter { margin: 0.25rem 0 0.5rem; }
   .tech-filter summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
   .tech-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.5rem; }
   .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; width: 100%; }
   .chip-group-name { width: 100%; font-size: 0.75rem; opacity: 0.65; }
-  .pager { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin: 1.25rem 0 0; }
-  .pager .disabled { opacity: 0.4; }
+  .category-cards { display: grid; gap: 1rem; }
+  .category-card { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+  .category-card a { font-size: 1.1rem; font-weight: bold; color: inherit; }
+  .category-card p { margin: 0.25rem 0 0; opacity: 0.75; }
+  .app-group-title { font-size: 1.25rem; margin: 1.75rem 0 0.75rem; }
   .status { font-size: 0.85rem; opacity: 0.7; margin: 0.25rem 0 0.75rem; }
   .apps { display: grid; gap: 1rem; }
   .app-card { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
@@ -491,7 +492,7 @@ function renderIndexHtml(groups, techGroups = []) {
   footer { margin-top: 2rem; font-size: 0.8rem; opacity: 0.6; }
   @media (min-width: 720px) {
     body { max-width: 960px; }
-    .apps { grid-template-columns: 1fr 1fr; }
+    .apps, .category-cards { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
@@ -516,9 +517,15 @@ function renderIndexHtml(groups, techGroups = []) {
     </details>
   </nav>
   <p id="status" class="status" aria-live="polite"></p>
-  <ul id="apps" class="apps" data-page-size="${PAGE_SIZE}">${cards.map(renderCard).join("\n")}
-  </ul>
-  <nav id="pager" class="pager" aria-label="ページ送り" hidden></nav>
+  <section id="category-index" aria-label="用途から探す" hidden>
+    <h2 class="app-group-title">用途から探す</h2>
+    <ul class="category-cards">
+${categoryCards}
+    </ul>
+  </section>
+  <div id="apps">
+${sections}
+  </div>
   <footer>
     <p>このページは<code>site/apps.json</code>から自動生成されています（<a href="https://github.com/bamiyanapp/dev-standards">bamiyanapp/dev-standards</a>）。</p>
     <p style="text-align:center"><a class="btn btn-primary" href="docs/">開発共通ドキュメント一覧</a></p>
@@ -661,7 +668,7 @@ function docTitle(repoPath) {
   return docTitleCache.get(repoPath);
 }
 
-// 文書の見出しが分割後の何ページ目にあるか。リンク先のページを決める
+// 文書の見出しが階層のどのページにあるか。リンク先のページを決める
 const DOC_ANCHOR_PARTS = new Map();
 // 文書内のアンカー表記ゆれ（ハイフンの有無）を、実際の見出しidへ寄せる
 function findAnchorId(anchorParts, anchor) {
@@ -684,23 +691,18 @@ function anchorPartSegment(repoPath, anchor) {
   }
   const id = findAnchorId(DOC_ANCHOR_PARTS.get(repoPath).anchorParts, anchor);
   const target = id ? DOC_ANCHOR_PARTS.get(repoPath).anchorParts.get(id) : null;
-  if (typeof target === "string") return target;
-  return target && target > 1 ? `${target}/` : "";
+  return typeof target === "string" ? target : "";
 }
 
 function resolveHref(href, context) {
   const ctx = normalizeContext(context);
   if (href.startsWith("#")) {
-    // 分割した文書では、見出しのあるページへ飛ぶ
+    // 階層化した文書では、見出しのあるページへ飛ぶ
     const id = ctx.anchorParts && findAnchorId(ctx.anchorParts, href.slice(1));
     const target = id ? ctx.anchorParts.get(id) : null;
     if (typeof target === "string" && target !== (ctx.currentPath || "")) {
       const depth = (ctx.currentPath || "").split("/").filter(Boolean).length;
       return `${"../".repeat(depth)}${target}#${encodeURIComponent(id)}`;
-    }
-    if (typeof target === "number" && target !== ctx.currentPart) {
-      const base = target === 1 ? "../" : (ctx.currentPart === 1 ? `${target}/` : `../${target}/`);
-      return `${base}#${encodeURIComponent(id)}`;
     }
     return id ? `#${encodeURIComponent(id)}` : href;
   }
@@ -1360,7 +1362,6 @@ ${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
 // 目安以下になるよう、見出し単位で分割する
 const DOCS_TITLE = "開発共通ドキュメント";
 const DOCS_MAX_CARDS = 11;
-const DOCS_PAGE_SIZE = DOCS_MAX_CARDS;
 // スマホ画面4スクロール分の目安（表示行数換算）。ヒーローとパンくずの分を
 // 差し引いて、本文はこの重さ以下に分割する
 const DOC_PART_WEIGHT = 105;
@@ -1706,8 +1707,9 @@ function collectDocs() {
     doc.parts = doc.kind === "doc"
       ? splitDocParts(markdown)
       : [{ markdown: "", weight: 0, headings: [] }];
-    // 3ページ以上になる文書は、数値のページ送りではなく見出し階層で辿る
-    doc.tree = doc.parts.length >= 3 ? buildDocTree(doc.title, markdown) : null;
+    // 分割が必要になる文書（2ページ以上）は、数値のページ送りではなく
+    // 見出し階層で辿る。1ページに収まる文書だけを平坦に出す
+    doc.tree = doc.parts.length >= 2 ? buildDocTree(doc.title, markdown) : null;
     doc.pages = doc.tree ? flattenDocTree(doc.tree) : null;
     doc.anchorParts = buildAnchorParts(markdown, doc.parts, doc.tree);
     DOC_ANCHOR_PARTS.set(doc.repoPath, { slug: doc.slug, anchorParts: doc.anchorParts });
@@ -1840,7 +1842,7 @@ function splitDocParts(markdown) {
 }
 
 
-// 3ページ以上になる長い文書は、平坦なページ送りではなく見出しの階層で
+// 分割が必要になる文書は、平坦なページ送りではなく見出しの階層で
 // 辿る。文書トップ→節（11件超は節グループ）→小節・葉ページとし、
 // どの索引ページもカード11件以下、葉ページは4スクロール分目安以下にする
 function cleanHeadingTitle(text) {
@@ -1995,7 +1997,7 @@ function flattenDocTree(node) {
 
 function buildAnchorParts(markdown, parts = splitDocParts(markdown), tree = null) {
   const anchorParts = new Map();
-  if (parts.length >= 3) {
+  if (parts.length >= 2) {
     const root = tree || buildDocTree("", markdown);
     for (const node of flattenDocTree(root)) {
       let inFence = false;
@@ -2009,15 +2011,17 @@ function buildAnchorParts(markdown, parts = splitDocParts(markdown), tree = null
     }
     return anchorParts;
   }
-  parts.forEach((part, index) => {
+  for (const part of parts) {
     for (const heading of part.headings) {
-      if (!anchorParts.has(heading.id)) anchorParts.set(heading.id, index + 1);
+      if (!anchorParts.has(heading.id)) anchorParts.set(heading.id, "");
     }
-  });
+  }
   return anchorParts;
 }
 
-// 検索は全件の索引データから、結果カードを11件まで表示する
+// 検索は全件の索引データから、結果を分類・小分類ごとにまとめて全件表示する。
+// 先頭だけに切り捨てたりページ送りしたりせず、分類の階層で辿れるようにする。
+// 分類・小分類はそれぞれ11件以下なので、1つのまとまりも11件以下になる
 function renderDocsSearchScript(collected) {
   const data = collected.docs.map((doc) => ({
     t: doc.title, d: doc.description || "",
@@ -2047,13 +2051,22 @@ function renderDocsSearchScript(collected) {
       return (doc.t + " " + doc.d + " " + doc.c).toLowerCase().indexOf(query) !== -1;
     });
     categories.hidden = true;
-    status.textContent = hits.length > ${DOCS_MAX_CARDS}
-      ? hits.length + "件が見つかりました（先頭${DOCS_MAX_CARDS}件を表示）"
-      : hits.length + "件が見つかりました";
-    list.innerHTML = hits.slice(0, ${DOCS_MAX_CARDS}).map(function (doc) {
-      return '<li class="doc-card"><a href="' + escapeHtml(doc.s) + '/">' + escapeHtml(doc.t) + "</a>"
-        + (doc.d ? "<p>" + escapeHtml(doc.d) + "</p>" : "")
-        + '<p><span class="chip">' + escapeHtml(doc.c) + "</span></p></li>";
+    status.textContent = hits.length + "件が見つかりました（分類ごとに表示）";
+    var groups = [];
+    hits.forEach(function (doc) {
+      var group = null;
+      for (var index = 0; index < groups.length; index++) {
+        if (groups[index].name === doc.c) group = groups[index];
+      }
+      if (!group) { group = { name: doc.c, docs: [] }; groups.push(group); }
+      group.docs.push(doc);
+    });
+    list.innerHTML = groups.map(function (group) {
+      return "<section><h2>" + escapeHtml(group.name) + "（" + group.docs.length + "件）</h2>"
+        + '<ul class="doc-list">' + group.docs.map(function (doc) {
+          return '<li class="doc-card"><a href="' + escapeHtml(doc.s) + '/">' + escapeHtml(doc.t) + "</a>"
+            + (doc.d ? "<p>" + escapeHtml(doc.d) + "</p>" : "") + "</li>";
+        }).join("") + "</ul></section>";
     }).join("");
   });
 })();
@@ -2083,7 +2096,7 @@ function renderDocsIndexHtml(collected = collectDocs()) {
   <main>
     <input class="search" id="doc-search" type="search" placeholder="タイトル・説明で絞り込む" aria-label="ドキュメントを絞り込む">
     <p id="doc-status" class="prompt-note" aria-live="polite"></p>
-    <ul class="doc-list" id="doc-results"></ul>
+    <div id="doc-results"></div>
     <section id="doc-categories">
     <h2>分類から探す</h2>
     <ul class="doc-list">
@@ -2165,16 +2178,14 @@ ${cards}
   });
 }
 
-function docContext(doc, part = 1) {
-  const nodePath = typeof part === "string" ? part : "";
+function docContext(doc, nodePath = "") {
   const depth = doc.slug.split("/").length + 1
-    + (typeof part === "string" ? nodePath.split("/").filter(Boolean).length : part > 1 ? 1 : 0);
+    + nodePath.split("/").filter(Boolean).length;
   return {
     type: "doc",
     docDir: path.posix.dirname(doc.repoPath),
     rootPrefix: "../".repeat(depth),
     anchorParts: doc.anchorParts,
-    currentPart: typeof part === "number" ? part : 1,
     currentPath: nodePath,
   };
 }
@@ -2198,7 +2209,7 @@ ${cards}
 `;
 }
 
-// 3ページ以上になる文書は、見出し階層の索引から辿る。数値のページ送りは
+// 分割が必要になる文書は、見出し階層の索引から辿る。数値のページ送りは
 // 出さず、パンくずで上位へ戻れるようにする
 function renderDocTreeHtml(doc, collected, nodeOrPath = "") {
   const node = typeof nodeOrPath === "object" && nodeOrPath !== null
@@ -2258,39 +2269,25 @@ ${content}${docNodeCards(node)}    <nav class="doc-pager" aria-label="ドキュ�
   });
 }
 
-// 分割した文書ページ同士の相対リンク（1ページ目は文書トップ）
-function partHref(from, to) {
-  if (to === 1) return from === 1 ? "./" : "../";
-  return from === 1 ? `${to}/` : `../${to}/`;
-}
-
-function renderDocHtml(doc, collected = collectDocs(), part = 1) {
-  if (doc.tree) return renderDocTreeHtml(doc, collected, part === 1 ? "" : part);
-  const total = doc.parts.length;
-  const current = Math.min(Math.max(1, part), total);
-  const context = docContext(doc, current);
+// 1ページに収まる文書だけを平坦に出す。分割が必要な文書は階層側で出す
+function renderDocHtml(doc, collected = collectDocs(), nodePath = "") {
+  if (doc.tree) return renderDocTreeHtml(doc, collected, nodePath);
+  const context = docContext(doc);
   const rootPrefix = context.rootPrefix;
   const headings = [];
-  const content = renderGuideMarkdown(doc.parts[current - 1].markdown, context, { skipTitle: true, headings });
-  const allHeadings = doc.parts.flatMap((item, index) =>
-    item.headings.map((heading) => ({ ...heading, part: index + 1 })));
+  const content = renderGuideMarkdown(doc.parts[0].markdown, context, { skipTitle: true, headings });
+  const allHeadings = doc.parts[0].headings;
   const toc = allHeadings.length > 1
-    ? `    <details class="doc-details"><summary>目次</summary><ul>${allHeadings.map((heading) => {
-      const href = heading.part === current ? `#${heading.id}` : `${partHref(current, heading.part)}#${heading.id}`;
-      return `<li${heading.level === 3 ? ' style="margin-left:1.2em"' : ""}><a href="${escapeHtml(href)}">${escapeHtml(heading.text)}</a></li>`;
-    }).join("")}</ul></details>\n`
+    ? `    <details class="doc-details"><summary>目次</summary><ul>${allHeadings.map((heading) =>
+      `<li${heading.level === 3 ? ' style="margin-left:1.2em"' : ""}><a href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a></li>`
+    ).join("")}</ul></details>\n`
     : "";
   const ordered = collected.docs;
   const index = ordered.findIndex((item) => item.repoPath === doc.repoPath);
   const docLink = (item, label) => item
     ? `<a class="btn" href="${rootPrefix}docs/${escapeHtml(item.slug)}/">${label}：${escapeHtml(item.title)}</a>` : "";
-  const prev = current > 1
-    ? `<a class="btn" href="${partHref(current, current - 1)}">前へ：${escapeHtml(doc.title)}（${current - 1} / ${total}）</a>`
-    : docLink(ordered[index - 1], "前へ");
-  const next = current < total
-    ? `<a class="btn" href="${partHref(current, current + 1)}">次へ：${escapeHtml(doc.title)}（${current + 1} / ${total}）</a>`
-    : docLink(ordered[index + 1], "次へ");
-  const partLabel = total > 1 ? `（${current} / ${total}）` : "";
+  const prev = docLink(ordered[index - 1], "前へ");
+  const next = docLink(ordered[index + 1], "次へ");
   const body = `${renderBreadcrumb([
     { label: "アプリ一覧", href: rootPrefix },
     { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
@@ -2298,13 +2295,11 @@ function renderDocHtml(doc, collected = collectDocs(), part = 1) {
     ...(doc.subcategory
       ? [{ label: doc.subcategory, href: `${rootPrefix}docs/category/${doc.categorySlug}/${doc.subcategorySlug}/` }]
       : []),
-    ...(current > 1
-      ? [{ label: doc.title, href: partHref(current, 1) }, { label: `${current} / ${total}` }]
-      : [{ label: doc.title }]),
+    { label: doc.title },
   ])}
   <header class="hero">
     <p><span class="chip">${escapeHtml(doc.subcategory || doc.category)}</span></p>
-    <h1>${escapeHtml(doc.title)}${partLabel}</h1>
+    <h1>${escapeHtml(doc.title)}</h1>
     <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
   </header>
   <main>
@@ -2315,7 +2310,7 @@ ${toc}${content}
     <p class="bottom-link"><a class="btn btn-primary" href="${rootPrefix}docs/">開発共通ドキュメント一覧</a></p>
   </footer>`;
   return renderAiPage({
-    title: `${doc.title}${partLabel}｜${DOCS_TITLE}`,
+    title: `${doc.title}｜${DOCS_TITLE}`,
     description: doc.description || firstParagraph(doc.parts[0].markdown),
     body,
     avatarPrefix: rootPrefix,
@@ -2478,11 +2473,7 @@ function main() {
         fs.writeFileSync(path.join(nodeDir, "index.html"), renderDocHtml(doc, collected, node.path));
       }
     } else {
-      doc.parts.forEach((part, index) => {
-        const partDir = index === 0 ? docDir : path.join(docDir, String(index + 1));
-        fs.mkdirSync(partDir, { recursive: true });
-        fs.writeFileSync(path.join(partDir, "index.html"), renderDocHtml(doc, collected, index + 1));
-      });
+      fs.writeFileSync(path.join(docDir, "index.html"), renderDocHtml(doc, collected));
     }
   }
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
@@ -2521,7 +2512,6 @@ module.exports = {
   renderDocsCategoryHtml,
   renderDocsSubcategoryHtml,
   renderBreadcrumb,
-  DOCS_PAGE_SIZE,
   DOCS_MAX_CARDS,
   DOC_PART_WEIGHT,
   splitDocParts,
@@ -2539,8 +2529,6 @@ module.exports = {
   shortenUrl,
   parseHash,
   formatHash,
-  paginate,
-  PAGE_SIZE,
   MAX_TECH_TAGS,
   AVATAR_FILE,
   README_START_MARKER,
