@@ -549,7 +549,7 @@ const AI_PHASES = [
   { slug: "phase3", title: "フェーズ3：構成のリファクタリング", summary: "方向性が固まったら、ログインや配信先などの技術構成を見直します。", doc: "ai-driven-app-phase3-refactoring.md", anchor: "フェーズ3のプロンプト" },
   { slug: "phase4", title: "フェーズ4：モダナイズ", summary: "構成が安定したら、テストやlintなどの品質基準を観点ごとに適用します。", doc: "ai-driven-app-phase4-modernize.md", anchor: "フェーズ4のプロンプト" },
   { slug: "phase5", title: "フェーズ5：品質課題の棚卸し", summary: "機械的な基準では検知できない品質課題を棚卸しし、イシューにして改善します。", doc: "ai-driven-app-inventory-phase.md", anchor: "フェーズ5のプロンプト" },
-  { slug: "phase6", title: "フェーズ6：イシューの自動消化", summary: "自動実行の仕組みがまだ無いとき、AIに初期設定をしてもらいます。", doc: "ai-driven-app-phase6-auto-pickup.md", anchor: "フェーズ6のプロンプト" },
+  { slug: "phase6", title: "フェーズ6：イシューの自動消化", summary: "イシューを自動で着手できる形に整え、着手フラグを付けて消化します。", doc: "ai-driven-app-phase6-auto-pickup.md", anchor: "フェーズ6のプロンプト" },
 ];
 
 // AI駆動開発ガイド側（ai/配下）で既に公開している文書。ドキュメント一覧側では
@@ -725,6 +725,9 @@ function resolveHref(href, context) {
   }
   if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${docSuffix}`;
   if (/^docs\/examples\/.+$/.test(file)) return `${ctx.rootPrefix}docs/${exampleSlug(file)}/${suffix}`;
+  if (SAMPLE_CODE_SLUGS.has(file)) {
+    return `${ctx.rootPrefix}docs/${SAMPLE_CODE_SLUGS.get(file)}/${suffix}`;
+  }
   return null;
 }
 
@@ -1328,6 +1331,34 @@ const DOCS_PAGE_SIZE = DOCS_MAX_CARDS;
 // 差し引いて、本文はこの重さ以下に分割する
 const DOC_PART_WEIGHT = 105;
 
+// docs/examples/以外で、参照側へコピー・継承・symlinkして使うサンプルコード。
+// 共通CSS・共通設定・雛形が該当する。shared/の共有ライブラリ本体は
+// ドキュメント側で説明する共通部品のため、ここには入れない
+const SAMPLE_CODE_FILES = [
+  { repoPath: "shared/ui/common-theme.css", slug: "examples/shared-ui-common-theme" },
+  { repoPath: "shared/ui/bootstrap-theme.css", slug: "examples/shared-ui-bootstrap-theme" },
+  { repoPath: "shared/ui/theme-init.js", slug: "examples/shared-ui-theme-init" },
+  { repoPath: "shared/config/eslint.config.shared.js", slug: "examples/shared-config-eslint" },
+  { repoPath: "shared/config/eslint.shared-rules.js", slug: "examples/shared-config-eslint-rules" },
+  { repoPath: "shared/config/oxlintrc.base.json", slug: "examples/shared-config-oxlintrc" },
+  { repoPath: "shared/config/tsconfig.app.base.json", slug: "examples/shared-config-tsconfig-app" },
+  { repoPath: "shared/config/tsconfig.node.base.json", slug: "examples/shared-config-tsconfig-node" },
+  { repoPath: "shared/e2e/playwright.config.base.js", slug: "examples/shared-e2e-playwright-config" },
+  { repoPath: "default.json", slug: "examples/renovate-preset-default" },
+  { repoPath: "templates/CODEOWNERS", slug: "examples/templates-codeowners" },
+  { repoPath: "templates/SECURITY.md", slug: "examples/templates-security" },
+  { repoPath: ".github/ISSUE_TEMPLATE/auto-pickup.md", slug: "examples/templates-issue-auto-pickup" },
+  {
+    repoPath: ".github/actions/github-pages-migration-page/templates/index.html",
+    slug: "examples/templates-github-pages-migration-index",
+  },
+  {
+    repoPath: ".github/actions/github-pages-migration-page/templates/sw.js",
+    slug: "examples/templates-github-pages-migration-sw",
+  },
+];
+const SAMPLE_CODE_SLUGS = new Map(SAMPLE_CODE_FILES.map((item) => [item.repoPath, item.slug]));
+
 // 階層構造の正。文書はslugで分類・小分類へ割り当て、どのページもカード
 // 11件以下になるよう組み直してある。割り当ての無い文書は「その他」へ
 // 落ちるため、文書が増えても抜け漏れにはならない
@@ -1511,6 +1542,36 @@ const DOC_TREE = [
         ],
       },
       {
+        name: "共通CSS・テーマ", slug: "shared-css",
+        slugs: [
+          "examples/shared-ui-common-theme",
+          "examples/shared-ui-bootstrap-theme",
+          "examples/shared-ui-theme-init",
+        ],
+      },
+      {
+        name: "共通設定", slug: "shared-config",
+        slugs: [
+          "examples/shared-config-eslint",
+          "examples/shared-config-eslint-rules",
+          "examples/shared-config-oxlintrc",
+          "examples/shared-config-tsconfig-app",
+          "examples/shared-config-tsconfig-node",
+          "examples/shared-e2e-playwright-config",
+          "examples/renovate-preset-default",
+        ],
+      },
+      {
+        name: "雛形・テンプレート", slug: "templates",
+        slugs: [
+          "examples/templates-codeowners",
+          "examples/templates-security",
+          "examples/templates-issue-auto-pickup",
+          "examples/templates-github-pages-migration-index",
+          "examples/templates-github-pages-migration-sw",
+        ],
+      },
+      {
         name: "その他のサンプルコード", slug: "other-examples",
         slugs: [
           "examples/pwa-initial-loading-indicator",
@@ -1597,6 +1658,12 @@ function collectDocs() {
         kind: "doc",
       });
     }
+  }
+  for (const sample of SAMPLE_CODE_FILES) {
+    all.push({
+      repoPath: sample.repoPath, slug: sample.slug,
+      title: path.basename(sample.repoPath), description: "", kind: "example",
+    });
   }
   const claudeMarkdown = fs.readFileSync(path.join(repoRoot, "CLAUDE.md"), "utf-8");
   all.push({
@@ -2202,6 +2269,7 @@ module.exports = {
   renderBreadcrumb,
   DOCS_PAGE_SIZE,
   DOCS_MAX_CARDS,
+  SAMPLE_CODE_FILES,
   DOC_PART_WEIGHT,
   splitDocParts,
   markdownWeight,

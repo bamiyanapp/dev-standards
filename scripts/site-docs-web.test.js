@@ -17,6 +17,7 @@ const {
   renderDocsCategoryHtml,
   renderDocsSubcategoryHtml,
   DOCS_MAX_CARDS,
+  SAMPLE_CODE_FILES,
   DOC_PART_WEIGHT,
   renderDocHtml,
   renderExampleHtml,
@@ -54,6 +55,7 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   assert.equal(
     collected.docs.length,
     markdown.length + examples.length - aiDocs.length + 1 + skills.length
+      + SAMPLE_CODE_FILES.length
   );
   const paths = new Set(collected.docs.map((doc) => doc.repoPath));
   for (const file of [...markdown, ...examples]) {
@@ -62,6 +64,17 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   }
   assert.ok(paths.has("CLAUDE.md"));
   for (const file of skills) assert.ok(paths.has(file), file);
+  // docs/examples/のYAMLだけでなく、共通CSS・共通設定・雛形もサンプルコードに入る
+  for (const sample of SAMPLE_CODE_FILES) assert.ok(paths.has(sample.repoPath), sample.repoPath);
+  assert.ok(paths.has("shared/ui/common-theme.css"));
+  assert.ok(paths.has("shared/ui/bootstrap-theme.css"));
+  const sampleCategory = collected.categories.find((category) => category.name === "サンプルコード");
+  assert.deepEqual(
+    sampleCategory.subgroups.map((sub) => sub.name),
+    ["ブルーグリーン運用", "共通CSS・テーマ", "共通設定", "雛形・テンプレート",
+      "その他のサンプルコード"]
+  );
+  assert.equal(sampleCategory.docs.length, examples.length + SAMPLE_CODE_FILES.length);
   // README目次に無い文書（history配下）も落とさない
   assert.ok(collected.docs.some((doc) => doc.repoPath.startsWith("docs/history/")));
   assert.deepEqual(
