@@ -1,3 +1,10 @@
+# [2.262.0](https://github.com/bamiyanapp/dev-standards/compare/v2.261.0...v2.262.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ドキュメント一覧を分類ページへ階層化し、AI駆動の重複を除いてパンくずを付ける ([#2316](https://github.com/bamiyanapp/dev-standards/issues/2316)) ([603180e](https://github.com/bamiyanapp/dev-standards/commit/603180ec64aa54a230fe61b2e667db69328148df)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 # [2.261.0](https://github.com/bamiyanapp/dev-standards/compare/v2.260.4...v2.261.0) (2026-12-25)
 
 
