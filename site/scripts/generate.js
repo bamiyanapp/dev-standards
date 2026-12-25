@@ -1050,7 +1050,9 @@ const AI_STYLE = `
   dialog.image-modal::backdrop { background: rgb(0 0 0 / 70%); }
   /* 図中の文字が読めるよう、表示幅のおおよそ2倍まで拡大し、
      はみ出す分はモーダルの中でスクロールして見る */
-  .image-modal-scroll { overflow: auto; max-height: calc(92dvh - 7rem); border-radius: 8px; touch-action: pan-x pan-y pinch-zoom; }
+  /* 1本指はスクロール、2本指のピンチはスクリプトで画像幅を変える。
+     ブラウザ側のピンチ拡大を許可すると競合するため許可しない */
+  .image-modal-scroll { overflow: auto; max-height: calc(92dvh - 7rem); border-radius: 8px; touch-action: pan-x pan-y; }
   dialog.image-modal img { display: block; max-width: none; height: auto; border-radius: 8px; }
   dialog.image-modal p { margin: 0.6rem 0 0; font-size: 0.9rem; line-height: 1.6; }
   dialog.image-modal .btn { margin-top: 0.6rem; }
@@ -1098,6 +1100,11 @@ const imageModal = document.getElementById("image-modal");
 if (imageModal) {
   const modalImg = document.getElementById("image-modal-img");
   const modalCaption = document.getElementById("image-modal-caption");
+  const modalScroll = imageModal.querySelector(".image-modal-scroll");
+  // ピンチズームの基準。開いた直後の幅を基準に、画面に収まる幅から
+  // 基準の4倍まで調整できる
+  let baseWidth = 0;
+  let currentWidth = 0;
   document.querySelectorAll(".doc-img-btn").forEach((button) => {
     button.addEventListener("click", () => {
       const img = button.querySelector("img");
@@ -1108,15 +1115,64 @@ if (imageModal) {
       // 元画像が大きい図は実寸に寄せて最大3倍まで広げる
       const shown = button.clientWidth || img.clientWidth;
       const natural = img.naturalWidth || shown * 2;
-      modalImg.style.width = Math.max(shown * 2, Math.min(natural, shown * 3)) + "px";
+      baseWidth = Math.max(shown * 2, Math.min(natural, shown * 3));
+      currentWidth = baseWidth;
+      modalImg.style.width = currentWidth + "px";
       imageModal.showModal();
-      imageModal.querySelector(".image-modal-scroll").scrollTo(0, 0);
+      modalScroll.scrollTo(0, 0);
     });
   });
   imageModal.querySelector("[data-image-modal-close]").addEventListener("click", () => imageModal.close());
   imageModal.addEventListener("click", (event) => {
     if (event.target === imageModal) imageModal.close();
   });
+  // 2本指のピンチで画像幅を変える。指の中点を中心に拡大・縮小し、
+  // 見ていた場所がずれないようスクロール位置も追随させる
+  const pointers = new Map();
+  let pinchStartDistance = 0;
+  let pinchStartWidth = 0;
+  const pointerDistance = () => {
+    const points = [...pointers.values()];
+    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+  };
+  modalScroll.addEventListener("pointerdown", (event) => {
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 2) {
+      pinchStartDistance = pointerDistance();
+      pinchStartWidth = currentWidth;
+    }
+  });
+  modalScroll.addEventListener("pointermove", (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size !== 2 || pinchStartDistance === 0) return;
+    event.preventDefault();
+    const points = [...pointers.values()];
+    const midX = (points[0].x + points[1].x) / 2;
+    const midY = (points[0].y + points[1].y) / 2;
+    const rect = modalScroll.getBoundingClientRect();
+    const contentX = modalScroll.scrollLeft + (midX - rect.left);
+    const contentY = modalScroll.scrollTop + (midY - rect.top);
+    const minWidth = Math.min(baseWidth, modalScroll.clientWidth);
+    const nextWidth = Math.min(
+      baseWidth * 4,
+      Math.max(minWidth, pinchStartWidth * (pointerDistance() / pinchStartDistance)),
+    );
+    const ratio = nextWidth / currentWidth;
+    currentWidth = nextWidth;
+    modalImg.style.width = currentWidth + "px";
+    modalScroll.scrollLeft = contentX * ratio - (midX - rect.left);
+    modalScroll.scrollTop = contentY * ratio - (midY - rect.top);
+  });
+  const releasePointer = (event) => {
+    pointers.delete(event.pointerId);
+    if (pointers.size < 2) pinchStartDistance = 0;
+  };
+  modalScroll.addEventListener("pointerup", releasePointer);
+  modalScroll.addEventListener("pointercancel", releasePointer);
+  // Safariはピンチでページ自体を拡大しようとするため、モーダル内では止める
+  imageModal.addEventListener("gesturestart", (event) => event.preventDefault());
+  imageModal.addEventListener("gesturechange", (event) => event.preventDefault());
 }
 document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
