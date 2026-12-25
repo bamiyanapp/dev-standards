@@ -62,6 +62,34 @@
       }
     },
     {
+      "id": "nextjs",
+      "name": "Next.js",
+      "group": "フロントエンド",
+      "detect": {
+        "npm": [
+          "next"
+        ]
+      }
+    },
+    {
+      "id": "pwa",
+      "name": "PWA",
+      "group": "フロントエンド",
+      "detect": {
+        "paths": [
+          "manifest.webmanifest",
+          "public/manifest.json",
+          "sw.js",
+          "service-worker.js"
+        ],
+        "npm": [
+          "vite-plugin-pwa",
+          "next-pwa",
+          "workbox-window"
+        ]
+      }
+    },
+    {
       "id": "python",
       "name": "Python",
       "group": "バックエンド・AI",
@@ -98,6 +126,29 @@
       "detect": {
         "paths": [
           "package.json"
+        ]
+      }
+    },
+    {
+      "id": "edge-ai",
+      "name": "エッジAI",
+      "group": "バックエンド・AI",
+      "detect": {
+        "npm": [
+          "onnxruntime-web",
+          "onnxruntime-node",
+          "@huggingface/transformers",
+          "@tensorflow/tfjs",
+          "@mediapipe/tasks-vision",
+          "ml5"
+        ],
+        "python": [
+          "onnxruntime",
+          "tflite-runtime"
+        ],
+        "text": [
+          "@huggingface/transformers",
+          "onnxruntime"
         ]
       }
     },
@@ -212,6 +263,159 @@
       "detect": {
         "paths": [
           ".github/workflows/"
+        ]
+      }
+    },
+    {
+      "id": "line",
+      "name": "LINE",
+      "group": "インフラ",
+      "detect": {
+        "npm": [
+          "@line/bot-sdk",
+          "@line/liff"
+        ],
+        "text": [
+          "LINE_CHANNEL",
+          "api.line.me",
+          "liff.init"
+        ]
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "group": "Google",
+      "detect": {
+        "npm": [
+          "@google/generative-ai",
+          "@google/genai"
+        ],
+        "python": [
+          "google-generativeai",
+          "google-genai"
+        ],
+        "text": [
+          "generativelanguage.googleapis.com",
+          "GEMINI_API_KEY"
+        ]
+      }
+    },
+    {
+      "id": "google-maps",
+      "name": "Googleマップ",
+      "group": "Google",
+      "detect": {
+        "npm": [
+          "@googlemaps/js-api-loader",
+          "@googlemaps/google-maps-services-js",
+          "@react-google-maps/api",
+          "@vis.gl/react-google-maps",
+          "@types/google.maps"
+        ],
+        "text": [
+          "maps.googleapis.com",
+          "google.maps."
+        ]
+      }
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase",
+      "group": "Google",
+      "detect": {
+        "npm": [
+          "firebase",
+          "firebase-admin"
+        ]
+      }
+    },
+    {
+      "id": "cognito",
+      "name": "Cognito",
+      "group": "認証",
+      "detect": {
+        "cfn": [
+          "AWS::Cognito::UserPool"
+        ],
+        "npm": [
+          "amazon-cognito-identity-js",
+          "@aws-sdk/client-cognito-identity-provider"
+        ]
+      }
+    },
+    {
+      "id": "google-login",
+      "name": "Googleログイン",
+      "group": "認証",
+      "detect": {
+        "npm": [
+          "@react-oauth/google",
+          "google-auth-library"
+        ],
+        "text": [
+          "accounts.google.com/gsi",
+          "GOOGLE_CLIENT_ID"
+        ]
+      }
+    },
+    {
+      "id": "ble",
+      "name": "BLE",
+      "group": "デバイス・センサー",
+      "detect": {
+        "python": [
+          "bleak"
+        ],
+        "text": [
+          "navigator.bluetooth"
+        ]
+      }
+    },
+    {
+      "id": "voice",
+      "name": "音声",
+      "group": "デバイス・センサー",
+      "detect": {
+        "npm": [
+          "@aws-sdk/client-polly"
+        ],
+        "text": [
+          "SpeechRecognition",
+          "SpeechSynthesisUtterance",
+          "speechSynthesis",
+          "PollyClient"
+        ]
+      }
+    },
+    {
+      "id": "motion-sensor",
+      "name": "加速度・傾き",
+      "group": "デバイス・センサー",
+      "detect": {
+        "text": [
+          "DeviceMotionEvent",
+          "DeviceOrientationEvent"
+        ]
+      }
+    },
+    {
+      "id": "camera",
+      "name": "カメラ",
+      "group": "デバイス・センサー",
+      "detect": {
+        "text": [
+          "facingMode"
+        ]
+      }
+    },
+    {
+      "id": "geolocation",
+      "name": "位置情報",
+      "group": "デバイス・センサー",
+      "detect": {
+        "text": [
+          "navigator.geolocation"
         ]
       }
     }
@@ -361,6 +565,7 @@
         "typescript",
         "vite",
         "python",
+        "ble",
         "gymnasium",
         "stable-baselines3",
         "aws-lambda",

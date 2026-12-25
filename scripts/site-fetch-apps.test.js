@@ -116,6 +116,40 @@ test("公開リポジトリの技術は、依存・言語・置き場から、�
   assert.ok(calls.some(({ url }) => url === `${REPO_API}/contents/package.json`));
 });
 
+test("本文の手がかり: 配備のworkflowとソースを読み、READMEとテストは読まない。件数は16件まで（#2282）", async () => {
+  const textVocabulary = [
+    { id: "line", name: "LINE", group: "基盤", detect: { text: ["LINE_CHANNEL"] } },
+    { id: "voice", name: "音声", group: "基盤", detect: { text: ["SpeechRecognition"] } },
+    { id: "gemini", name: "Gemini", group: "基盤", detect: { text: ["GEMINI_API_KEY"] } },
+  ];
+  const tree = (paths) => ({ tree: paths.map((path) => ({ path, type: "blob" })) });
+  const contents = (path) => `${REPO_API}/contents/${path}`;
+  const found = await fetchOne(
+    {
+      [REPO_API]: publicRepo,
+      [TREE_API]: tree([
+        ".github/workflows/cd.yml", ".github/workflows/agent.yml", "src/hooks/useSpeechRecognition.ts",
+        "src/hooks/useSpeechRecognition.test.ts", "README.md", "docs/line.js",
+      ]),
+      [contents(".github/workflows/cd.yml")]: "env:\n  LINE_CHANNEL_SECRET: x",
+      [contents(".github/workflows/agent.yml")]: "env:\n  GEMINI_API_KEY: x",
+      [contents("src/hooks/useSpeechRecognition.ts")]: "new window.SpeechRecognition()",
+      [contents("src/hooks/useSpeechRecognition.test.ts")]: "GEMINI_API_KEY",
+      [LANGUAGES_API]: {},
+    },
+    { techs: textVocabulary }
+  );
+  assert.deepEqual(found.record.techs, ["line", "voice"], "開発用のAI・テストの語は、証拠にしない");
+  const read = found.calls.map(({ url }) => url);
+  assert.ok(!read.includes(contents(".github/workflows/agent.yml")));
+  assert.ok(!read.includes(contents("src/hooks/useSpeechRecognition.test.ts")));
+  assert.ok(!read.includes(contents("README.md")));
+
+  const many = Array.from({ length: 40 }, (_, index) => `src/speech_${index}.ts`);
+  const capped = await fetchOne({ [REPO_API]: publicRepo, [TREE_API]: tree(many), [LANGUAGES_API]: {} }, { techs: textVocabulary });
+  assert.equal(capped.calls.filter(({ url }) => url.includes("/contents/")).length, 16, "本文を読むのは、16件まで");
+});
+
 test("backend/のserverless.ymlは、関数の定義でLambda、中のリソース型でDynamoDBを拾う。関数の無いものは、Lambdaにしない（#2241）", async () => {
   const lambdaVocabulary = [
     { id: "lambda", name: "AWS Lambda", group: "基盤", detect: { cfn: ["AWS::Lambda::Function"], serverless: ["functions"] } },

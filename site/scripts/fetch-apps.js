@@ -207,16 +207,21 @@ async function fetchTechs(app, options) {
   const files = selectFiles(paths);
   const collect = async (list, parse) => (await Promise.all(list.map(async (filePath) => parse(await read(filePath))))).flat();
 
-  // serverless.yml は、中のCloudFormationの型（resources）と、関数の定義の両方を読む
+  // serverless.yml は、中のCloudFormationの型（resources）と、関数の定義の両方を読む。
+  // インフラ定義と合わせて、本文の手がかり（text）にも使う（読み直さない）
   const serverlessTexts = await Promise.all(files.serverless.map(read));
+  const cfnTexts = await Promise.all(files.cfn.map(read));
+  // 配備のworkflowと、名前に手がかりのあるソース。件数の上限は selectFiles が決める（issue #2282）
+  const sourceTexts = await Promise.all(files.text.map(read));
   const languagesResponse = await request(`${apiUrl}/languages`, { fetchImpl, headers: githubHeaders(token) });
   return detectTechs(techs, {
     npm: await collect(files.npm, parseNpmPackages),
     python: await collect(files.python, parsePythonPackages),
-    cfn: [...(await collect(files.cfn, parseCfnTypes)), ...serverlessTexts.flatMap(parseCfnTypes)],
+    cfn: [...cfnTexts.flatMap(parseCfnTypes), ...serverlessTexts.flatMap(parseCfnTypes)],
     serverless: serverlessTexts.flatMap(parseServerless),
     languages: languageShares(languagesResponse ? await languagesResponse.json() : {}),
     paths,
+    text: [...serverlessTexts, ...cfnTexts, ...sourceTexts],
   });
 }
 

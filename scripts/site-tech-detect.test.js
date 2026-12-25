@@ -159,3 +159,103 @@ test("Lambdaは、serverless.ymlの関数・CloudFormationの型・Lambda向け�
   assert.deepEqual(detectTechs(vocabulary, { npm: ["serverless"] }), ["sls"]);
   assert.deepEqual(detectTechs(vocabulary, { paths: ["docs/serverless.yml.md", "my-serverless.yml"] }), []);
 });
+
+// ---- 本文の手がかり（text）: issue #2282 ----
+const { selectTextFiles } = require("../site/scripts/tech-detect.js");
+const realVocabulary = JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "site", "apps.json"), "utf8")).techs;
+const detectReal = (evidence) => detectTechs(realVocabulary, evidence);
+
+test("本文を読むファイル: 配備のworkflowを先に、ファイル名に手がかりのあるソースを選ぶ", () => {
+  const paths = [
+    ".github/workflows/cd.yml", ".github/workflows/api-deploy.yml", ".github/workflows/ci.yml",
+    "src/hooks/useSpeechRecognition.ts", "src/lib/bluetooth.ts", "src/Timeline.tsx", "src/App.tsx",
+  ];
+  assert.deepEqual(selectTextFiles(paths), [
+    ".github/workflows/api-deploy.yml", ".github/workflows/cd.yml",
+    "src/hooks/useSpeechRecognition.ts", "src/lib/bluetooth.ts",
+  ]);
+  assert.deepEqual(selectFiles(paths).text, selectTextFiles(paths));
+});
+
+test("本文を読まないもの: 開発用のAI・評価のworkflow、テスト・文書・変更履歴・README・生成物", () => {
+  const paths = [
+    ".github/workflows/agent.yml", ".github/workflows/eval-deploy.yml", ".github/workflows/gemini-eval.yml",
+    "src/speech.test.ts", "src/speech.spec.js", "src/Speech.stories.tsx", "tests/voice.js", "e2e/voice.js", "docs/speech.js",
+    "dist/speech.js", "node_modules/x/speech.js", "README.md", "CHANGELOG.md", "src/changelog.js", "src/readme.js",
+  ];
+  assert.deepEqual(selectTextFiles(paths), []);
+});
+
+test("本文を読むソースは、ファイル名の語で選ぶ。ディレクトリ名だけの設定ファイルや、timeline の line は選ばない", () => {
+  const paths = [
+    "app/line-link/src/App.tsx", "app/line-link/vite.config.ts", "app/voice-practice/src/main.tsx",
+    "src/timeline.js", "src/deadline.js", "src/table.js", "src/enable.js",
+    "src/liffGuard.ts", "src/LineNotify.tsx", "src/maps.js", "src/hooks.ts",
+  ];
+  assert.deepEqual(selectTextFiles(paths).sort(), ["src/LineNotify.tsx", "src/hooks.ts", "src/liffGuard.ts", "src/maps.js"]);
+});
+
+test("本文を読む件数は16件まで。1つの語（line）のファイルが多くても、ほかの語（voice）のファイルを選ぶ", () => {
+  const lineFiles = Array.from({ length: 30 }, (_, index) => `infra/functions/line_${index}.js`);
+  const picked = selectTextFiles([...lineFiles, "app/voice-practice/src/pages/VoicePractice.tsx", "src/geolocation.ts"]);
+  assert.equal(picked.length, MAX_FILES.text);
+  assert.equal(MAX_FILES.text, 16);
+  assert.ok(picked.includes("app/voice-practice/src/pages/VoicePractice.tsx"));
+  assert.ok(picked.includes("src/geolocation.ts"));
+  const workflows = Array.from({ length: 12 }, (_, index) => `.github/workflows/d${index}-deploy.yml`);
+  const withWorkflows = selectTextFiles([...workflows, ...lineFiles]);
+  assert.equal(withWorkflows.length, MAX_FILES.text);
+  assert.equal(withWorkflows.filter((filePath) => filePath.startsWith(".github/")).length, 6);
+});
+
+test("本文の語は、そのまま（部分一致）で拾う。語が無ければ拾わない", () => {
+  const vocabulary = [{ id: "ble", name: "BLE", group: "g", detect: { text: ["navigator.bluetooth"] } }];
+  assert.deepEqual(detectTechs(vocabulary, { text: ["if (!navigator.bluetooth) return;"] }), ["ble"]);
+  assert.deepEqual(detectTechs(vocabulary, { text: ["navigator", "bluetooth"] }), []);
+  assert.deepEqual(detectTechs(vocabulary, { text: [] }), []);
+  assert.deepEqual(detectTechs(vocabulary, {}), []);
+});
+
+test("語彙（apps.json）: 本文の手がかりから、新しい技術を拾う", () => {
+  const cases = [
+    ["line", { text: ["secrets.LINE_CHANNEL_SECRET"] }],
+    ["line", { npm: ["@line/bot-sdk"] }],
+    ["gemini", { text: ["https://generativelanguage.googleapis.com/v1beta"] }],
+    ["gemini", { npm: ["@google/generative-ai"] }],
+    ["google-maps", { text: ["https://maps.googleapis.com/maps/api/js"] }],
+    ["firebase", { npm: ["firebase-admin"] }],
+    ["google-login", { text: ["<script src='https://accounts.google.com/gsi/client'>"] }],
+    ["cognito", { cfn: ["AWS::Cognito::UserPool"] }],
+    ["voice", { text: ["new window.webkitSpeechRecognition()"] }],
+    ["voice", { text: ["window.speechSynthesis.speak(u)"] }],
+    ["voice", { text: ["new PollyClient({})"] }],
+    ["motion-sensor", { text: ["window.addEventListener('devicemotion'); DeviceMotionEvent.requestPermission"] }],
+    ["ble", { text: ["navigator.bluetooth.requestDevice"] }],
+    ["ble", { python: ["bleak"] }],
+    ["camera", { text: ["{ video: { facingMode: 'environment' } }"] }],
+    ["geolocation", { text: ["navigator.geolocation.watchPosition"] }],
+    ["edge-ai", { npm: ["onnxruntime-web"] }],
+    ["edge-ai", { python: ["onnxruntime"] }],
+    ["nextjs", { npm: ["next"] }],
+    ["pwa", { paths: ["frontend/public/sw.js"] }],
+    ["pwa", { paths: ["frontend/public/manifest.json"] }],
+    ["pwa", { npm: ["vite-plugin-pwa"] }],
+  ];
+  for (const [id, evidence] of cases) assert.ok(detectReal(evidence).includes(id), `${id} を拾う: ${JSON.stringify(evidence)}`);
+});
+
+test("語彙（apps.json）: 効果音（AudioContext）は音声にしない。開発用のAI・名前だけの語は、拾わない", () => {
+  assert.deepEqual(detectReal({ text: ["const ctx = new AudioContext(); ctx.createOscillator()"] }), []);
+  assert.ok(!detectReal({ text: ["getUserMedia({ audio: true })"] }).includes("camera"));
+  assert.ok(!detectReal({ text: ["gemini-1.5"] }).includes("gemini"));
+  assert.ok(!detectReal({ npm: ["react"] }).includes("nextjs"));
+  assert.ok(!detectReal({ paths: ["manifest.json"] }).includes("pwa"));
+  assert.ok(!detectReal({ paths: ["src/manifest.test.ts"] }).includes("pwa"));
+});
+
+test("語彙（apps.json）: 区分ごとに、連続して並ぶ（チップの区分が分断されない）", () => {
+  const order = [];
+  for (const tech of realVocabulary) if (order[order.length - 1] !== tech.group) order.push(tech.group);
+  assert.equal(new Set(order).size, order.length, `区分が分断されている: ${order.join(" > ")}`);
+  for (const group of ["Google", "認証", "デバイス・センサー"]) assert.ok(order.includes(group), group);
+});
