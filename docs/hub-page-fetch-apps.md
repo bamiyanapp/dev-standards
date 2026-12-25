@@ -1,6 +1,6 @@
-# ハブページのアプリの概要・アイコンを取得し直す
+# ハブページのアプリの概要・アイコン・コミット数・技術を取得し直す
 
-[ハブページ](https://bamiyanapp.github.io/dev-standards/)に載せる概要とアイコンは、各アプリから取得した結果を使う。
+[ハブページ](https://bamiyanapp.github.io/dev-standards/)に載せる概要・アイコン・並び順・技術は、各アプリから取得した結果を使う。
 取得は、workflow「Fetch Apps」（`.github/workflows/fetch-apps.yml`）が行う（[#2083](https://github.com/bamiyanapp/dev-standards/issues/2083)）。
 
 ## 動くとき
@@ -31,5 +31,23 @@
 - 概要は、`site/apps.json`の手書きの説明を優先する。無いときだけ、GitHubの説明・READMEから引用する
 - 非公開リポジトリの説明は、取り込まない
 - READMEの「参照側アプリ一覧」も、同じPRで作り直す
+- リンク先がGitHubなどの汎用のページのアプリは、`apps.json`で`noIcon: true`にする。そのサイトのアイコンを拾わず、頭文字で出す
+
+## コミット数と技術（#2228）
+
+- **コミット数**: 各リポジトリのコミットの数である。ハブページの並び順（多い順）にだけ使い、画面には出さない。非公開リポジトリも、数だけは数える
+- **技術**: 公開リポジトリだけを読み、`site/apps.json`の`techs`（語彙）に載せた技術を、自動で拾う。非公開リポジトリは読まず、手書きの`tech`だけを使う
+- **拾う元**は、次の5つである
+  - `package.json`の依存
+  - `pyproject.toml`・`requirements.txt`の依存
+  - `infra/`などのCloudFormationのリソース型
+  - GitHubの言語の内訳（全体の10%以上）
+  - ファイルの置き場
+- **語彙の`detect`**: 技術ごとに、拾うための印を持つ。`npm`・`python`・`cfn`・`languages`・`paths`のどれかが当てはまれば、その技術を出す
+- **手書きとの合成**: 拾った技術に、アプリの`tech`を足す。拾った技術を外したいときは、`techExclude`に書く
+- **取得に失敗したとき**: コミット数と技術だけ、前回の値を保つ。概要とアイコンは、そのまま取り込む
+- **新しい技術を足す**: `techs`に、`id`・`name`・`group`・`detect`を足す。語彙に無い技術は、画面に出ない
+
+ハブページは、技術のチップで絞り込める。用途のタブと重ねると、両方に当てはまるアプリだけが残る。
 
 `BOT_TOKEN`が無いときも、PRは出るが、CIが起動しない。PRを一度閉じて開き直すと、起動する。`BOT_TOKEN`の有無の確かめ方は、[`bot-token-setup.md`](bot-token-setup.md)を参照する。

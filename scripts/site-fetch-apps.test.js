@@ -22,12 +22,15 @@ const REPO_API = "https://api.github.com/repos/o/r";
 const PAGE = "https://app.example/x/";
 const app = { id: "a", url: PAGE, repoUrl: "https://github.com/o/r" };
 
+const withHeaders = (body, headers) => ({ __withHeaders: true, body, headers });
+
 // routesに無いURLは404を返す。呼ばれたURLとヘッダーをcallsへ残す
 function fakeFetch(routes) {
   const calls = [];
   const fetchImpl = async (url, { headers }) => {
     calls.push({ url, headers });
     const body = routes[url];
+    if (body?.__withHeaders) return new Response(JSON.stringify(body.body), { headers: body.headers });
     if (typeof body === "number") return new Response("", { status: body });
     if (body === undefined) return new Response("not found", { status: 404 });
     return new Response(Buffer.isBuffer(body) || typeof body === "string" ? body : JSON.stringify(body));
@@ -37,7 +40,7 @@ function fakeFetch(routes) {
 
 async function fetchOne(routes, options = {}) {
   const { fetchImpl, calls } = fakeFetch({ [PAGE]: "<html></html>", ...routes });
-  const result = await fetchAll([app], options.previous || {}, { fetchImpl, token: options.token });
+  const result = await fetchAll([app], options.previous || {}, { fetchImpl, token: options.token, techs: options.techs });
   return { ...result, record: result.records.a, calls };
 }
 
@@ -52,7 +55,7 @@ test("概要は GitHubの説明 → README → 手書き の順に選び、引�
   assert.deepEqual([manual.record.description, manual.record.descriptionSource], [null, "manual"]);
 });
 
-test("apps.jsonに手書きの説明がある場合は引用せず、GitHub APIも読みに行かない", async () => {
+test("apps.jsonに手書きの説明がある場合は、GitHubの説明もREADMEも、引用しに行かない", async () => {
   const { fetchImpl, calls } = fakeFetch({
     [PAGE]: "<html></html>",
     [REPO_API]: { private: false, description: "Aboutの説明" },
@@ -63,7 +66,7 @@ test("apps.jsonに手書きの説明がある場合は引用せず、GitHub API�
     [result.records.a.description, result.records.a.descriptionSource],
     [null, "manual"],
   );
-  assert.ok(!calls.some(({ url }) => url.startsWith("https://api.github.com/")));
+  assert.ok(!calls.some(({ url }) => url.endsWith("/readme")));
 });
 
 test("noIconのアプリは、リンク先のアイコンを取得しない（概要の取得は、通常どおり）", async () => {
@@ -71,13 +74,73 @@ test("noIconのアプリは、リンク先のアイコンを取得しない（�
   const { fetchImpl, calls } = fakeFetch({ [PAGE]: '<link rel="icon" href="favicon.png">', [icon]: PNG });
   const withIcon = await fetchAll([app], {}, { fetchImpl });
   assert.equal(withIcon.records.a.icon, "a.png");
+  const before = calls.length;
   const skipped = await fetchAll([{ ...app, noIcon: true }], {}, { fetchImpl });
   assert.equal(skipped.records.a.icon, null);
   assert.equal(skipped.files.size, 0);
-  // 取得しなかった呼び出しは、ページにも、アイコンにも、1回も行っていない
-  const before = calls.length;
-  await fetchAll([{ ...app, noIcon: true, description: "手書き" }], {}, { fetchImpl });
-  assert.equal(calls.length, before);
+  // 取得しなかった実行は、ページにも、アイコンにも、1回も行っていない
+  assert.ok(!calls.slice(before).some(({ url }) => url.startsWith(PAGE)));
+});
+
+const COMMITS_API = `${REPO_API}/commits?per_page=1`;
+const TREE_API = `${REPO_API}/git/trees/main?recursive=1`;
+const LANGUAGES_API = `${REPO_API}/languages`;
+const vocabulary = [
+  { id: "react", name: "React", group: "画面", detect: { npm: ["react"] } },
+  { id: "python", name: "Python", group: "裏側", detect: { languages: ["Python"] } },
+  { id: "actions", name: "GitHub Actions", group: "基盤", detect: { paths: [".github/workflows/"] } },
+];
+const publicRepo = { private: false, default_branch: "main", description: "説明" };
+const LAST_PAGE_LINK =
+  '<https://api.github.com/repositories/1/commits?per_page=1&page=2>; rel="next", <https://api.github.com/repositories/1/commits?per_page=1&page=345>; rel="last"';
+
+test("コミット数は、Linkヘッダーの最終ページの番号。無ければ返った件数。見つからなければnull", async () => {
+  const counted = await fetchOne({ [REPO_API]: publicRepo, [COMMITS_API]: withHeaders([{}], { link: LAST_PAGE_LINK }) });
+  assert.equal(counted.record.commits, 345);
+  assert.equal((await fetchOne({ [REPO_API]: publicRepo, [COMMITS_API]: [{ sha: "x" }] })).record.commits, 1);
+  assert.equal((await fetchOne({ [REPO_API]: publicRepo, [COMMITS_API]: [] })).record.commits, 0);
+  assert.equal((await fetchOne({ [REPO_API]: publicRepo })).record.commits, null);
+});
+
+test("公開リポジトリの技術は、依存・言語・置き場から、語彙に当てはまるものだけを拾う", async () => {
+  const { record, calls } = await fetchOne(
+    {
+      [REPO_API]: publicRepo,
+      [TREE_API]: { tree: [{ path: "package.json", type: "blob" }, { path: ".github/workflows/ci.yml", type: "blob" }, { path: "src", type: "tree" }] },
+      [`${REPO_API}/contents/package.json`]: '{"dependencies":{"react":"19","left-pad":"1"}}',
+      [LANGUAGES_API]: { Python: 900, Shell: 100 },
+    },
+    { techs: vocabulary }
+  );
+  assert.deepEqual(record.techs, ["react", "python", "actions"]);
+  assert.ok(calls.some(({ url }) => url === `${REPO_API}/contents/package.json`));
+});
+
+test("非公開リポジトリは、技術を拾わず（読みにも行かず）、コミット数だけを数える", async () => {
+  const { record, calls } = await fetchOne(
+    { [REPO_API]: { ...publicRepo, private: true }, [COMMITS_API]: withHeaders([{}], { link: LAST_PAGE_LINK }), [TREE_API]: { tree: [] } },
+    { techs: vocabulary, token: "t" }
+  );
+  assert.equal(record.commits, 345);
+  assert.equal(record.techs, null);
+  assert.ok(!calls.some(({ url }) => url.includes("/git/trees/") || url.includes("/contents/") || url.endsWith("/languages")));
+});
+
+test("コミット数・技術の取得が失敗しても、概要は取り込み、その2つだけ前回の値を保つ", async () => {
+  const previous = { a: { description: "前回", descriptionSource: "github", icon: null, iconSource: null, commits: 7, techs: ["react"] } };
+  const { record, errors } = await fetchOne({ [REPO_API]: publicRepo, [COMMITS_API]: 500 }, { previous, techs: vocabulary });
+  assert.equal(record.description, "説明");
+  assert.deepEqual([record.commits, record.techs], [7, ["react"]]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /コミット数・技術/);
+});
+
+test("リポジトリの情報は、1回の実行で、1リポジトリにつき1回だけ読む", async () => {
+  const { calls } = await fetchOne(
+    { [REPO_API]: publicRepo, [TREE_API]: { tree: [] }, [COMMITS_API]: [{}] },
+    { techs: vocabulary }
+  );
+  assert.equal(calls.filter(({ url }) => url === REPO_API).length, 1);
 });
 
 test("雛形のままのREADMEは引用しない", async () => {

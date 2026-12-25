@@ -10,7 +10,15 @@
 
 const fs = require("fs");
 const path = require("path");
-const { loadApps } = require("./generate.js");
+const { loadApps, loadTechs } = require("./generate.js");
+const {
+  parseNpmPackages,
+  parsePythonPackages,
+  parseCfnTypes,
+  languageShares,
+  selectFiles,
+  detectTechs,
+} = require("./tech-detect.js");
 
 const siteRoot = path.resolve(__dirname, "..");
 const TIMEOUT_MS = 30000;
@@ -110,20 +118,39 @@ async function request(url, { fetchImpl, headers, missing = [404, 410] }) {
   throw new Error(`${url} の取得に失敗しました（${response.status}）`);
 }
 
-async function fetchDescription(app, { fetchImpl, token }) {
+function repoPathOf(app) {
+  return new URL(app.repoUrl).pathname.replace(/^\/|\/$/g, "");
+}
+
+function githubHeaders(token, accept = "application/vnd.github+json") {
+  return { Accept: accept, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+}
+
+// リポジトリの情報は、概要・コミット数・技術の3か所で使う。1回の実行で、1リポジトリにつき1回だけ読む
+function fetchRepo(app, { fetchImpl, token, cache }) {
+  if (!cache.has(app.repoUrl)) {
+    cache.set(
+      app.repoUrl,
+      (async () => {
+        const response = await request(`https://api.github.com/repos/${repoPathOf(app)}`, {
+          fetchImpl,
+          headers: githubHeaders(token),
+        });
+        return response && (await response.json());
+      })()
+    );
+  }
+  return cache.get(app.repoUrl);
+}
+
+async function fetchDescription(app, options) {
+  const { fetchImpl, token } = options;
   const manual = { description: null, descriptionSource: "manual" };
   // apps.jsonに手書きの説明があるアプリは、それを正本として引用しない。
   // 生成側（generate.js）が apps.json の description をそのまま表示する
   if (app.description?.trim()) return manual;
-  const repoPath = new URL(app.repoUrl).pathname.replace(/^\/|\/$/g, "");
-  const apiUrl = `https://api.github.com/repos/${repoPath}`;
-  const authorization = token ? { Authorization: `Bearer ${token}` } : {};
-
-  const repoResponse = await request(apiUrl, {
-    fetchImpl,
-    headers: { Accept: "application/vnd.github+json", ...authorization },
-  });
-  const repo = repoResponse && (await repoResponse.json());
+  const apiUrl = `https://api.github.com/repos/${repoPathOf(app)}`;
+  const repo = await fetchRepo(app, options);
   if (!repo || repo.private !== false) return manual;
 
   const about = repo.description?.trim();
@@ -131,13 +158,62 @@ async function fetchDescription(app, { fetchImpl, token }) {
 
   const readmeResponse = await request(`${apiUrl}/readme`, {
     fetchImpl,
-    headers: { Accept: "application/vnd.github.raw+json", ...authorization },
+    headers: githubHeaders(token, "application/vnd.github.raw+json"),
   });
   const paragraph = readmeResponse && extractFirstParagraph(await readmeResponse.text());
   if (paragraph && !TEMPLATE_README.test(paragraph)) {
     return { description: paragraph, descriptionSource: "readme" };
   }
   return manual;
+}
+
+// コミット数。1件だけ取り、Linkヘッダーの最終ページの番号を数とする（issue #2228）。
+// 数は、並べ替えにだけ使い、画面には出さない。非公開リポジトリも、数だけは数える
+async function fetchCommitCount(app, { fetchImpl, token }) {
+  const response = await request(`https://api.github.com/repos/${repoPathOf(app)}/commits?per_page=1`, {
+    fetchImpl,
+    headers: githubHeaders(token),
+    missing: [404, 409, 410],
+  });
+  if (!response) return null;
+  const last = /<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(response.headers.get("link") || "");
+  if (last) return Number(last[1]);
+  const commits = await response.json();
+  return Array.isArray(commits) ? commits.length : null;
+}
+
+// 技術。公開と確認できたリポジトリだけを読む（概要を引用しない決まりと同じ）。読めなければnull
+async function fetchTechs(app, options) {
+  const { fetchImpl, token, techs } = options;
+  if (techs.length === 0) return null;
+  const repo = await fetchRepo(app, options);
+  if (!repo || repo.private !== false) return null;
+  const apiUrl = `https://api.github.com/repos/${repoPathOf(app)}`;
+
+  const treeResponse = await request(`${apiUrl}/git/trees/${encodeURIComponent(repo.default_branch || "HEAD")}?recursive=1`, {
+    fetchImpl,
+    headers: githubHeaders(token),
+    missing: [404, 409, 410],
+  });
+  if (!treeResponse) return null;
+  const paths = ((await treeResponse.json()).tree || []).filter((entry) => entry.type === "blob").map((entry) => entry.path);
+
+  const read = async (filePath) => {
+    const url = `${apiUrl}/contents/${filePath.split("/").map(encodeURIComponent).join("/")}`;
+    const response = await request(url, { fetchImpl, headers: githubHeaders(token, "application/vnd.github.raw+json") });
+    return response ? response.text() : "";
+  };
+  const files = selectFiles(paths);
+  const collect = async (list, parse) => (await Promise.all(list.map(async (filePath) => parse(await read(filePath))))).flat();
+
+  const languagesResponse = await request(`${apiUrl}/languages`, { fetchImpl, headers: githubHeaders(token) });
+  return detectTechs(techs, {
+    npm: await collect(files.npm, parseNpmPackages),
+    python: await collect(files.python, parsePythonPackages),
+    cfn: await collect(files.cfn, parseCfnTypes),
+    languages: languageShares(languagesResponse ? await languagesResponse.json() : {}),
+    paths,
+  });
 }
 
 async function fetchIcon(app, { fetchImpl }) {
@@ -154,23 +230,34 @@ async function fetchIcon(app, { fetchImpl }) {
   return null;
 }
 
-// 戻り値のfilesは、アイコンのファイル名→中身。取得に失敗したアプリは前回の結果を保つ
+// 戻り値のfilesは、アイコンのファイル名→中身。取得に失敗したアプリは前回の結果を保つ。
+// コミット数と技術は、失敗しても、概要とアイコンの取得を止めない（その2つだけ前回の値を保つ）
 async function fetchAll(apps, previous, options) {
   const records = {};
   const files = new Map();
   const errors = [];
+  const shared = { techs: [], ...options, cache: new Map() };
   for (const app of apps) {
     try {
-      const description = await fetchDescription(app, options);
+      const description = await fetchDescription(app, shared);
       // noIcon: リンク先がGitHubなどの汎用のページで、そのサイトのアイコンを拾ってしまうアプリは、取得しない
-      const icon = app.noIcon ? null : await fetchIcon(app, options);
+      const icon = app.noIcon ? null : await fetchIcon(app, shared);
       const fileName = icon && `${app.id}.${icon.extension}`;
       if (icon) files.set(fileName, icon.buffer);
       records[app.id] = { ...description, icon: fileName, iconSource: icon && icon.url };
     } catch (error) {
       errors.push(`${app.id}: ${error.message}`);
       if (previous[app.id]) records[app.id] = previous[app.id];
+      continue;
     }
+    const stats = { commits: previous[app.id]?.commits ?? null, techs: previous[app.id]?.techs ?? null };
+    try {
+      stats.commits = await fetchCommitCount(app, shared);
+      stats.techs = await fetchTechs(app, shared);
+    } catch (error) {
+      errors.push(`${app.id}（コミット数・技術）: ${error.message}`);
+    }
+    records[app.id] = { ...records[app.id], ...stats };
   }
   return { records, files, errors };
 }
@@ -192,10 +279,11 @@ async function main() {
   const result = await fetchAll(loadApps(), previous, {
     fetchImpl: fetch,
     token: process.env.GH_TOKEN || process.env.GITHUB_TOKEN,
+    techs: loadTechs(),
   });
   save(siteRoot, result);
   for (const [id, record] of Object.entries(result.records)) {
-    console.log(`${id}: 概要=${record.descriptionSource} アイコン=${record.iconSource || "頭文字"}`);
+    console.log(`${id}: 概要=${record.descriptionSource} アイコン=${record.iconSource || "頭文字"} 技術=${record.techs ? record.techs.join(",") || "なし" : "未取得"}`);
   }
   if (result.errors.length > 0) {
     console.error(`取得に失敗したアプリは、前回の結果を保ちました:\n${result.errors.join("\n")}`);
