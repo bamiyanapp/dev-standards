@@ -43,6 +43,12 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.ok(html.includes("まず簡単な実装方針を示してから、実装してほしい。"));
   assert.ok(html.includes("ready-for-auto"));
   assert.equal((html.match(/class="btn copy-btn"/g) || []).length, 6);
+  // コピーボタンは「コピー」に短縮し、テキストボックス右上に置く
+  assert.equal((html.match(/class="btn copy-btn" data-copy="copy-\d+">コピー<\/button>/g) || []).length, 6);
+  assert.ok(!html.includes(">プロンプトをコピー</button>"));
+  assert.ok(html.includes('<div class="prompt-box">'));
+  assert.ok(html.includes(".prompt-box { position: relative;"));
+  assert.ok(html.includes(".copy-btn { position: absolute; top: 0.35rem; right: 0.35rem;"));
   assert.equal((html.match(/class="prompt-preview"/g) || []).length, 6);
   assert.equal((html.match(/<details class="prompt-details">/g) || []).length, 6);
   assert.ok(html.includes("-webkit-line-clamp: 3"));
@@ -68,6 +74,7 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   // 「全文を見る」はプレビューより上にあり、開くとプレビューが消えて全文に差し替わる
   assert.ok(html.indexOf("プロンプト全文を見る") < html.indexOf('class="prompt-preview"'));
   assert.ok(html.includes(".prompt:has(.prompt-details[open]) .prompt-preview { display: none; }"));
+  assert.ok(html.includes(".prompt:has(.prompt-details[open]) .prompt-full { display: block; }"));
   // 表の項目列が縦に潰れないよう、最初の列に幅を確保する
   assert.ok(html.includes("th:first-child, td:first-child { width: 34%; min-width: 7em; }"));
   // Bootstrap本体や外部CSSは読み込まず、共通テーマの配色を取り込む
