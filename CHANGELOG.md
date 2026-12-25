@@ -1,3 +1,10 @@
+## [2.260.2](https://github.com/bamiyanapp/dev-standards/compare/v2.260.1...v2.260.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** プロンプトのタイトルとガイド表の列を外し、説明を💡モーダルへ移す ([#2305](https://github.com/bamiyanapp/dev-standards/issues/2305)) ([c0c7599](https://github.com/bamiyanapp/dev-standards/commit/c0c759996cdd64f5e82f60905d581abcac8b6fcc)), closes [#2293](https://github.com/bamiyanapp/dev-standards/issues/2293)
+
 ## [2.260.1](https://github.com/bamiyanapp/dev-standards/compare/v2.260.0...v2.260.1) (2026-12-25)
 
 
