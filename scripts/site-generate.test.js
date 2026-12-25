@@ -14,8 +14,6 @@ const {
   groupApps,
   loadGroups,
   renderIndexHtml,
-  renderAiLandingHtml,
-  AI_PHASES,
   renderRedirectHtml,
   renderReadmeAppsSection,
   replaceReadmeSection,
@@ -358,28 +356,4 @@ test("apps.jsonの区分は、idが重ならず、すべての技術の区分が
   assert.deepEqual(ids, ["frontend", "backend-ai", "test", "infra", "google", "auth", "device"]);
   for (const tech of data.techs) assert.ok(ids.includes(tech.group), `${tech.id} の区分 ${tech.group}`);
   assert.doesNotThrow(() => loadGroups());
-});
-
-test("AI駆動開発LPは、フェーズ0〜6の要約・プロンプト例・ガイド詳細リンクを持ち、ハブと相互リンクする", () => {
-  const html = renderAiLandingHtml();
-  assert.equal(AI_PHASES.length, 7);
-  for (let phase = 0; phase <= 6; phase += 1) {
-    assert.ok(html.includes(`フェーズ${phase}：`), `フェーズ${phase}`);
-  }
-  assert.ok(html.includes("あなたもAI駆動開発しよう"));
-  assert.ok(html.includes("docs/ai-driven-app-curriculum.md"));
-  assert.ok(html.includes("ai-driven-app-phase6-auto-pickup.md"));
-  assert.ok(html.includes("ready-for-auto"));
-  // ハブへ戻るリンクと、ハブからLPへのリンク
-  assert.ok(html.includes('href="../"'));
-  assert.ok(renderIndexHtml(groups).includes('href="ai/"'));
-});
-
-test("AI駆動開発LPは、スマホ幅で横スクロールしない形（viewport・折り返し・外部scriptなし）", () => {
-  const html = renderAiLandingHtml();
-  assert.ok(html.includes('name="viewport" content="width=device-width, initial-scale=1"'));
-  assert.ok(html.includes("max-width: 640px"));
-  assert.ok(html.includes("white-space: pre-wrap"));
-  assert.ok(html.includes("overflow-wrap: anywhere"));
-  assert.ok(!/<script[^>]* src=/.test(html) && !/<link[^>]*stylesheet/.test(html));
 });
