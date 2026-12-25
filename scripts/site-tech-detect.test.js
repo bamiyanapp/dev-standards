@@ -257,5 +257,5 @@ test("語彙（apps.json）: 区分ごとに、連続して並ぶ（チップの
   const order = [];
   for (const tech of realVocabulary) if (order[order.length - 1] !== tech.group) order.push(tech.group);
   assert.equal(new Set(order).size, order.length, `区分が分断されている: ${order.join(" > ")}`);
-  for (const group of ["Google", "認証", "デバイス・センサー"]) assert.ok(order.includes(group), group);
+  for (const group of ["google", "auth", "device"]) assert.ok(order.includes(group), group);
 });

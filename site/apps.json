@@ -17,11 +17,41 @@
       "name": "技術・AI"
     }
   ],
+  "techGroups": [
+    {
+      "id": "frontend",
+      "name": "フロントエンド"
+    },
+    {
+      "id": "backend-ai",
+      "name": "バックエンド・AI"
+    },
+    {
+      "id": "test",
+      "name": "テスト"
+    },
+    {
+      "id": "infra",
+      "name": "インフラ"
+    },
+    {
+      "id": "google",
+      "name": "Google"
+    },
+    {
+      "id": "auth",
+      "name": "認証"
+    },
+    {
+      "id": "device",
+      "name": "デバイス・センサー"
+    }
+  ],
   "techs": [
     {
       "id": "react",
       "name": "React",
-      "group": "フロントエンド",
+      "group": "frontend",
       "detect": {
         "npm": [
           "react"
@@ -31,7 +61,7 @@
     {
       "id": "typescript",
       "name": "TypeScript",
-      "group": "フロントエンド",
+      "group": "frontend",
       "detect": {
         "npm": [
           "typescript"
@@ -44,7 +74,7 @@
     {
       "id": "vite",
       "name": "Vite",
-      "group": "フロントエンド",
+      "group": "frontend",
       "detect": {
         "npm": [
           "vite"
@@ -54,7 +84,7 @@
     {
       "id": "javascript",
       "name": "JavaScript",
-      "group": "フロントエンド",
+      "group": "frontend",
       "detect": {
         "languages": [
           "JavaScript"
@@ -64,7 +94,7 @@
     {
       "id": "nextjs",
       "name": "Next.js",
-      "group": "フロントエンド",
+      "group": "frontend",
       "detect": {
         "npm": [
           "next"
@@ -74,7 +104,7 @@
     {
       "id": "pwa",
       "name": "PWA",
-      "group": "フロントエンド",
+      "group": "frontend",
       "detect": {
         "paths": [
           "manifest.webmanifest",
@@ -92,7 +122,7 @@
     {
       "id": "python",
       "name": "Python",
-      "group": "バックエンド・AI",
+      "group": "backend-ai",
       "detect": {
         "languages": [
           "Python"
@@ -102,7 +132,7 @@
     {
       "id": "gymnasium",
       "name": "Gymnasium",
-      "group": "バックエンド・AI",
+      "group": "backend-ai",
       "detect": {
         "python": [
           "gymnasium"
@@ -112,7 +142,7 @@
     {
       "id": "stable-baselines3",
       "name": "Stable-Baselines3",
-      "group": "バックエンド・AI",
+      "group": "backend-ai",
       "detect": {
         "python": [
           "stable-baselines3"
@@ -122,7 +152,7 @@
     {
       "id": "nodejs",
       "name": "Node.js",
-      "group": "バックエンド・AI",
+      "group": "backend-ai",
       "detect": {
         "paths": [
           "package.json"
@@ -132,7 +162,7 @@
     {
       "id": "edge-ai",
       "name": "エッジAI",
-      "group": "バックエンド・AI",
+      "group": "backend-ai",
       "detect": {
         "npm": [
           "onnxruntime-web",
@@ -155,7 +185,7 @@
     {
       "id": "playwright",
       "name": "Playwright",
-      "group": "テスト",
+      "group": "test",
       "detect": {
         "npm": [
           "@playwright/test",
@@ -166,7 +196,7 @@
     {
       "id": "aws-lambda",
       "name": "AWS Lambda",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "cfn": [
           "AWS::Lambda::Function",
@@ -193,7 +223,7 @@
     {
       "id": "serverless-framework",
       "name": "Serverless Framework",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "paths": [
           "serverless.yml",
@@ -207,7 +237,7 @@
     {
       "id": "dynamodb",
       "name": "DynamoDB",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "cfn": [
           "AWS::DynamoDB::Table",
@@ -218,7 +248,7 @@
     {
       "id": "s3",
       "name": "S3",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "cfn": [
           "AWS::S3::Bucket"
@@ -228,7 +258,7 @@
     {
       "id": "cloudfront",
       "name": "CloudFront",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "cfn": [
           "AWS::CloudFront::Distribution"
@@ -238,7 +268,7 @@
     {
       "id": "ecs-fargate",
       "name": "ECS Fargate",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "cfn": [
           "AWS::ECS::Cluster",
@@ -249,7 +279,7 @@
     {
       "id": "cloudformation",
       "name": "CloudFormation",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "cfn": [
           "*"
@@ -259,7 +289,7 @@
     {
       "id": "github-actions",
       "name": "GitHub Actions",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "paths": [
           ".github/workflows/"
@@ -269,7 +299,7 @@
     {
       "id": "line",
       "name": "LINE",
-      "group": "インフラ",
+      "group": "infra",
       "detect": {
         "npm": [
           "@line/bot-sdk",
@@ -285,7 +315,7 @@
     {
       "id": "gemini",
       "name": "Gemini",
-      "group": "Google",
+      "group": "google",
       "detect": {
         "npm": [
           "@google/generative-ai",
@@ -304,7 +334,7 @@
     {
       "id": "google-maps",
       "name": "Googleマップ",
-      "group": "Google",
+      "group": "google",
       "detect": {
         "npm": [
           "@googlemaps/js-api-loader",
@@ -322,7 +352,7 @@
     {
       "id": "firebase",
       "name": "Firebase",
-      "group": "Google",
+      "group": "google",
       "detect": {
         "npm": [
           "firebase",
@@ -333,7 +363,7 @@
     {
       "id": "cognito",
       "name": "Cognito",
-      "group": "認証",
+      "group": "auth",
       "detect": {
         "cfn": [
           "AWS::Cognito::UserPool"
@@ -347,7 +377,7 @@
     {
       "id": "google-login",
       "name": "Googleログイン",
-      "group": "認証",
+      "group": "auth",
       "detect": {
         "npm": [
           "@react-oauth/google",
@@ -362,7 +392,7 @@
     {
       "id": "ble",
       "name": "BLE",
-      "group": "デバイス・センサー",
+      "group": "device",
       "detect": {
         "python": [
           "bleak"
@@ -375,7 +405,7 @@
     {
       "id": "voice",
       "name": "音声",
-      "group": "デバイス・センサー",
+      "group": "device",
       "detect": {
         "npm": [
           "@aws-sdk/client-polly"
@@ -391,7 +421,7 @@
     {
       "id": "motion-sensor",
       "name": "加速度・傾き",
-      "group": "デバイス・センサー",
+      "group": "device",
       "detect": {
         "text": [
           "DeviceMotionEvent",
@@ -402,7 +432,7 @@
     {
       "id": "camera",
       "name": "カメラ",
-      "group": "デバイス・センサー",
+      "group": "device",
       "detect": {
         "text": [
           "facingMode"
@@ -412,7 +442,7 @@
     {
       "id": "geolocation",
       "name": "位置情報",
-      "group": "デバイス・センサー",
+      "group": "device",
       "detect": {
         "text": [
           "navigator.geolocation"
