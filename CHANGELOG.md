@@ -1,3 +1,10 @@
+## [2.263.8](https://github.com/bamiyanapp/dev-standards/compare/v2.263.7...v2.263.8) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** 依存更新PRのriskラベルを、判定のたびに最新の結果へ付け替える（[#2284](https://github.com/bamiyanapp/dev-standards/issues/2284)） ([aa0fabe](https://github.com/bamiyanapp/dev-standards/commit/aa0fabe9b86d18f5cdb78c47f727bd51650b3035))
+
 ## [2.263.7](https://github.com/bamiyanapp/dev-standards/compare/v2.263.6...v2.263.7) (2026-12-25)
 
 
