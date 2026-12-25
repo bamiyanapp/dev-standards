@@ -1,3 +1,10 @@
+# [2.272.0](https://github.com/bamiyanapp/dev-standards/compare/v2.271.0...v2.272.0) (2026-12-25)
+
+
+### Features
+
+* **site:** トップのユーザーアイコンからGitHubアカウントへ飛べるようにする ([#2391](https://github.com/bamiyanapp/dev-standards/issues/2391)) ([d0fb8bd](https://github.com/bamiyanapp/dev-standards/commit/d0fb8bd138bcb1a98b55eefd6a2f2bf258edf632)), closes [#1977](https://github.com/bamiyanapp/dev-standards/issues/1977)
+
 # [2.271.0](https://github.com/bamiyanapp/dev-standards/compare/v2.270.0...v2.271.0) (2026-12-25)
 
 
