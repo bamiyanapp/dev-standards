@@ -38,6 +38,14 @@ function testFilesFor(files, exists = fs.existsSync) {
   return { nodeTests, vitestTests };
 }
 
+// workflowと依存の変更で走らせる検査。道具の版は、CIがnpxで固定した版が、lockfileとずれていないかを調べる（#2254）
+function workflowChecks(has) {
+  const checks = [];
+  if (has(/\.ya?ml$/)) checks.push(["workflow lint", process.execPath, ["scripts/check-workflows.js"]]);
+  if (has(/\.ya?ml$/) || has(/^package(-lock)?\.json$/)) checks.push(["道具の版", process.execPath, ["scripts/check-tool-versions.js"]]);
+  return checks;
+}
+
 function checksFor(rawFiles, exists = fs.existsSync) {
   const files = rawFiles.map(normalize);
   const all = files.length === 0;
@@ -54,7 +62,7 @@ function checksFor(rawFiles, exists = fs.existsSync) {
     const missing=fs.readdirSync("docs").filter((f)=>f.endsWith(".md")&&!readme.includes("docs/"+f));
     if(missing.length){console.error("README目次に無いdocs: "+missing.join(", "));process.exit(1);}
   `]]);
-  if (has(/\.ya?ml$/)) checks.push(["workflow lint", process.execPath, ["scripts/check-workflows.js"]]);
+  checks.push(...workflowChecks(has));
   if (has(/\.css$/) || has(/^stylelint\.config\.cjs$/)) checks.push(["stylelint", "npx", ["stylelint", "--config", "stylelint.config.cjs", "shared/ui/*.css"]]);
   if (has(/\.(js|cjs|mjs|jsx|json)$/)) {
     checks.push(["validate", process.execPath, ["scripts/validate.js"]]);

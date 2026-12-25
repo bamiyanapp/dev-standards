@@ -2212,7 +2212,9 @@ jobs:
             echo "text_lint_paths is empty; nothing to lint."
             exit 0
           fi
-          npx --yes -p textlint@15.8.0 -p textlint-rule-preset-ja-technical-writing@12.0.2 \
+          # issue #2254: 版は、package-lock.jsonと同じにする（ローカルで通った文章が、CIの旧版のルールで落ちた・#2118）。
+          # 食い違いは、scripts/check-tool-versions.jsが、テストとpreflightで検出する。版を上げるときは、lockfileと、ここを、一緒に直す
+          npx --yes -p textlint@16.2.1 -p textlint-rule-preset-ja-technical-writing@12.1.0 \
             textlint --rulesdir textlint-rules --config textlint.config.cjs "${targets[@]}"
         env:
           INPUTS_TEXT_LINT_PATHS: ${{ inputs.text_lint_paths }}

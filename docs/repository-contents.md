@@ -43,6 +43,7 @@
 - `scripts/check-agent-config.js`: PRによるAI設定ファイルの変更を検知する（[`docs/repository-security-settings.md`](repository-security-settings.md)、#1753）。`reusable-ci.yml`の`enable_agent_config_check`で使う。変更の一覧を、警告として出す。追加された行にhooksや権限のバイパス等があれば、失敗にする。
 - `.github/actions/generate-dev-standards-version-doc/`: 採用中バージョンをREADME等へ表示する複合action（issue #1197）。`.github/workflows/*.yml`内の`uses:`参照を走査する。対象Markdownファイル内のマーカー（`<!-- dev-standards-version:start -->`〜`<!-- dev-standards-version:end -->`）間へ書き込む。`markdown-path`（既定`README.md`）・`workflows-dir`（既定`.github/workflows`）を入力に取る。バージョンが複数混在する場合は不一致の旨を明示する。karuta issue #1898/#1899の実装を一般化したものである。
 - `scripts/preflight.js`: PRを出す前に、変更ファイルに関係する検査だけをローカルで実行する。文章チェック・README目次の到達性・workflow lint・対応テスト等をまとめて走らせる。使い方は`node scripts/preflight.js [変更ファイル...]`である。省略時は全体を実行する
+- `scripts/check-tool-versions.js`: CIが`npx -p <名前>@<版>`で固定した道具の版を、`package-lock.json`の版と比べる（[#2254](https://github.com/bamiyanapp/dev-standards/issues/2254)）。完全に固定した道具は版の一致、メジャーだけを固定した道具はメジャーの一致を求める。`package.json`に無い道具は、比べない。テストと`preflight.js`が走らせる
 - `scripts/validate.js`: `CLAUDE.md`・`commitlint.config.cjs`・`.claude/skills/*/SKILL.md`の整合を検証する。CLAUDE.mdのSkills節と実ディレクトリのドリフトも検知する
 - `eslint.config.mjs` / `scripts/lint-js.js`: dev-standards自身のJSをESLintで検査する（`npm run lint:js`、#2106）。参照側と共有する設定は`shared/config/eslint.config.shared.js`である。詳細は[`eslint-shared-config.md`](eslint-shared-config.md)を参照する
 - `scripts/check-workflows.js`: `.github/workflows/`配下をactionlintで検証する。`uses:`と`self_ref:`のバージョン一致も確かめる。参照側から実行した場合は、参照側自身のworkflowを対象にする
