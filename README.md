@@ -56,6 +56,7 @@
 - [`post-merge-workflows-pattern.md`](docs/post-merge-workflows-pattern.md): 自動マージの後に、配信などのworkflowを起動する設定。`BOT_TOKEN`が無いときに必要な権限（#1748）
 - [`bot-token-setup.md`](docs/bot-token-setup.md): `BOT_TOKEN`が無いと動かない機能の一覧と、有無の確かめ方・登録・リンクを手で足す手順（#2107）
 - [`hub-page-fetch-apps.md`](docs/hub-page-fetch-apps.md): ハブページに載せるアプリの概要・アイコンを、定期・手動で取得し直すworkflowの動かし方（スマホから動かす手順）
+- [`hub-page-add-product.md`](docs/hub-page-add-product.md): プロダクトをハブページに載せ、技術タグを付け・直す手順（スマホで完結）
 - [`repository-contents.md`](docs/repository-contents.md): このリポジトリに含まれるファイル・ディレクトリの一覧
 - [`documentation-format-conventions.md`](docs/documentation-format-conventions.md): ドキュメントの表現形式（文章・表・mermaid図）の選び方
 - [`product-readme-structure-guideline.md`](docs/product-readme-structure-guideline.md): 参照側リポジトリ（アプリ本体）のトップレベルREADME.mdが備えるべき記載観点（必須項目・該当時のみ記載する項目）
