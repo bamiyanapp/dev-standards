@@ -1,3 +1,10 @@
+## [2.260.1](https://github.com/bamiyanapp/dev-standards/compare/v2.260.0...v2.260.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** 表の項目列の幅を確保しプロンプト全文表示を差し替えにする ([#2303](https://github.com/bamiyanapp/dev-standards/issues/2303)) ([88cc25a](https://github.com/bamiyanapp/dev-standards/commit/88cc25ac0fa6e7aa56c6df2b8eab9c4c0040cd99)), closes [#2293](https://github.com/bamiyanapp/dev-standards/issues/2293)
+
 # [2.260.0](https://github.com/bamiyanapp/dev-standards/compare/v2.259.0...v2.260.0) (2026-12-25)
 
 
