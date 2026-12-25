@@ -3,7 +3,8 @@
 
 // site/apps.json（単一ソース）から、ハブページ（dist/index.html）・アプリごとの
 // リダイレクトページ（dist/go/<id>/index.html）・AI駆動開発のランディングページ
-// （dist/ai/index.html、issue #2293）・ドキュメント全量（dist/docs/、issue #2311）・
+// （dist/ai/index.html、issue #2293）・ドキュメント（dist/docs/、issue #2311。
+// AI駆動開発の文書はai/側と重複するため除き、分類ページへ階層化）・
 // README.mdの「参照側アプリ一覧」
 // セクションを生成する（bamiyanapp/dev-standards issue #636）。
 //
@@ -551,6 +552,13 @@ const AI_PHASES = [
   { slug: "phase6", title: "フェーズ6：イシューの自動消化", summary: "イシューを自動で着手できる形に整え、着手フラグを付けて消化します。", doc: "ai-driven-app-phase6-auto-pickup.md", anchor: "フェーズ6のプロンプト" },
 ];
 
+// AI駆動開発ガイド側（ai/配下）で既に公開している文書。ドキュメント一覧側では
+// 重複するため載せず、文書内リンクはai/配下のページへ置き換える
+const AI_DOC_PATHS = new Set([
+  "docs/ai-driven-app-curriculum.md",
+  ...AI_PHASES.map((phase) => `docs/${phase.doc}`),
+]);
+
 function loadGuideDoc(doc) {
   return fs.readFileSync(path.join(repoRoot, "docs", doc), "utf-8");
 }
@@ -650,6 +658,9 @@ function resolveHref(href, context) {
     const phase = AI_PHASES.find((item) => `docs/${item.doc}` === file);
     if (phase) return `${prefix}${phase.slug}/${suffix}`;
   }
+  if (file === "docs/ai-driven-app-curriculum.md") return `${ctx.rootPrefix}ai/guide/${suffix}`;
+  const aiPhase = AI_PHASES.find((item) => `docs/${item.doc}` === file);
+  if (aiPhase) return `${ctx.rootPrefix}ai/${aiPhase.slug}/${suffix}`;
   if (file === "README.md") return `${ctx.rootPrefix}${suffix}`;
   if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${suffix}`;
   if (/^docs\/examples\/.+$/.test(file)) return `${ctx.rootPrefix}docs/${exampleSlug(file)}/${suffix}`;
@@ -672,8 +683,8 @@ function relatedDocumentItem(item, context) {
     const file = href.split("#")[0];
     const repoPath = /^https?:/.test(file) ? file : path.posix.normalize(path.posix.join(ctx.docDir, file));
     const phase = AI_PHASES.find((entry) => `docs/${entry.doc}` === repoPath);
-    const title = phase && ctx.type !== "doc" ? phase.title
-      : repoPath === "docs/ai-driven-app-curriculum.md" && ctx.type !== "doc" ? AI_TITLE
+    const title = phase ? phase.title
+      : repoPath === "docs/ai-driven-app-curriculum.md" ? AI_TITLE
         : /^docs\/.+\.md$/.test(repoPath) ? docTitle(repoPath)
           : label.replace(/`/g, "");
     return `[${title}](${href})`;
@@ -960,6 +971,10 @@ const AI_STYLE = `
   .doc-card p { margin: 0.3rem 0 0; font-size: 0.88rem; opacity: 0.82; }
   .doc-pager { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
   .bottom-link { margin-top: 2.2rem; text-align: center; }
+  .breadcrumb { margin: 0 0 0.8rem; font-size: 0.85rem; }
+  .breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0; margin: 0; }
+  .breadcrumb li + li::before { content: "›"; margin-right: 0.3rem; opacity: 0.6; }
+  .breadcrumb [aria-current="page"] { font-weight: bold; }
 `;
 
 const COPY_SCRIPT = `<script>
@@ -989,6 +1004,14 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   });
 });
 </script>`;
+
+// ヘッダのパンくずリスト。最後の項目は現在ページ（リンクなし）
+function renderBreadcrumb(items) {
+  const lis = items.map((item, index) => (index === items.length - 1 || !item.href
+    ? `<li aria-current="page">${escapeHtml(item.label)}</li>`
+    : `<li><a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a></li>`)).join("");
+  return `  <nav class="breadcrumb" aria-label="パンくずリスト"><ol>${lis}</ol></nav>`;
+}
 
 function renderAiPage({ title, description, body, avatarPrefix }) {
   return `<!DOCTYPE html>
@@ -1034,7 +1057,8 @@ function renderAiLandingHtml() {
       <p class="phase-links"><a href="${phase.slug}/">このフェーズの詳細を読む</a></p>
     </section>`;
   }).join("\n");
-  const body = `  <header class="hero">
+  const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: AI_TITLE }])}
+  <header class="hero">
     <h1>${AI_TITLE}</h1>
     <p class="lead">${AI_LEAD}</p>
     <p class="lead"><a class="btn btn-primary" href="guide/">ガイド本文を読む</a></p>
@@ -1061,7 +1085,12 @@ ${phases}
 }
 
 function renderAiGuideHtml() {
-  const body = `  <header class="hero">
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: "../../" },
+    { label: AI_TITLE, href: "../" },
+    { label: "ガイド本文" },
+  ])}
+  <header class="hero">
     <h1>${AI_TITLE}</h1>
     <p class="lead"><a href="../">ガイドのトップへ戻る</a></p>
   </header>
@@ -1076,7 +1105,12 @@ ${renderGuideMarkdown(loadGuideDoc("ai-driven-app-curriculum.md"), "guide")}
 }
 
 function renderAiPhaseHtml(phase) {
-  const body = `  <header class="hero">
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: "../../" },
+    { label: AI_TITLE, href: "../" },
+    { label: phase.title },
+  ])}
+  <header class="hero">
     <h1>${escapeHtml(phase.title)}</h1>
     <p class="lead"><a href="../">${AI_TITLE}へ戻る</a></p>
   </header>
@@ -1095,6 +1129,18 @@ ${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
 // 一覧の分類と説明はREADMEのドキュメント目次から取り、目次に無い文書も
 // 落とさず載せる。docs/generated/のJSONは生成データのため対象外
 const DOCS_TITLE = "開発共通ドキュメント";
+// 1ページのカードは20件以下を目安に、分類ページを分割する
+const DOCS_PAGE_SIZE = 20;
+const CATEGORY_SLUGS = {
+  "索引・導入": "intro",
+  "フロントエンド": "frontend",
+  "インフラ・認証": "infra-auth",
+  "バックエンド実装パターン": "backend",
+  "CI/CD・運用": "ci-cd",
+  "個人情報・リポジトリ運用": "privacy-ops",
+  "その他": "other",
+  "例示ファイル": "examples",
+};
 
 function walkDocs(dir, base = "docs") {
   const found = [];
@@ -1130,7 +1176,8 @@ function collectDocs() {
       continue;
     }
     const item = line.match(/^- \[`[^`]+`\]\((docs\/[^)]+\.md)\):\s*(.+)$/);
-    if (item && current) {
+    // AI駆動開発ガイド側と重複する文書は、ドキュメント一覧には載せない
+    if (item && current && !AI_DOC_PATHS.has(item[1])) {
       const doc = { repoPath: item[1], slug: docSlug(item[1]), title: docTitle(item[1]), description: item[2].trim(), category: current.name };
       current.docs.push(doc);
       listed.set(item[1], doc);
@@ -1138,7 +1185,7 @@ function collectDocs() {
   }
   const files = walkDocs(path.join(repoRoot, "docs"));
   const unlisted = files
-    .filter((file) => file.endsWith(".md") && !listed.has(file))
+    .filter((file) => file.endsWith(".md") && !listed.has(file) && !AI_DOC_PATHS.has(file))
     .map((file) => ({
       repoPath: file,
       slug: docSlug(file),
@@ -1151,65 +1198,132 @@ function collectDocs() {
     .filter((file) => file.startsWith("docs/examples/"))
     .map((file) => ({ repoPath: file, slug: exampleSlug(file), title: path.basename(file), category: "例示ファイル" }));
   categories.push({ name: "例示ファイル", docs: examples });
+  categories.forEach((category, index) => {
+    category.slug = CATEGORY_SLUGS[category.name] || `category-${index + 1}`;
+  });
   const docs = categories.flatMap((category) => category.docs);
   return { categories, docs, examples };
 }
 
-const DOCS_SEARCH_SCRIPT = `<script>
+// 検索は全件の索引データから、結果カードを20件まで表示する
+function renderDocsSearchScript(collected) {
+  const data = collected.docs.map((doc) => ({
+    t: doc.title, d: doc.description || "", c: doc.category, s: doc.slug,
+  }));
+  return `<script>
 (function () {
+  var docs = ${JSON.stringify(data).replace(/</g, "\\u003c")};
   var input = document.getElementById("doc-search");
   var status = document.getElementById("doc-status");
+  var list = document.getElementById("doc-results");
+  var categories = document.getElementById("doc-categories");
   if (!input) return;
-  var cards = Array.prototype.slice.call(document.querySelectorAll(".doc-card"));
-  var sections = Array.prototype.slice.call(document.querySelectorAll("[data-doc-section]"));
+  function escapeHtml(value) {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
   input.addEventListener("input", function () {
     var query = input.value.trim().toLowerCase();
-    var shown = 0;
-    cards.forEach(function (card) {
-      var hit = !query || card.getAttribute("data-search").toLowerCase().indexOf(query) !== -1;
-      card.hidden = !hit;
-      if (hit) shown += 1;
+    if (!query) {
+      list.innerHTML = "";
+      status.textContent = "";
+      categories.hidden = false;
+      return;
+    }
+    var hits = docs.filter(function (doc) {
+      return (doc.t + " " + doc.d + " " + doc.c).toLowerCase().indexOf(query) !== -1;
     });
-    sections.forEach(function (section) {
-      section.hidden = !section.querySelector(".doc-card:not([hidden])");
-    });
-    status.textContent = query ? shown + "件が見つかりました" : "";
+    categories.hidden = true;
+    status.textContent = hits.length > ${20}
+      ? hits.length + "件が見つかりました（先頭20件を表示）"
+      : hits.length + "件が見つかりました";
+    list.innerHTML = hits.slice(0, ${20}).map(function (doc) {
+      return '<li class="doc-card"><a href="' + escapeHtml(doc.s) + '/">' + escapeHtml(doc.t) + "</a>"
+        + (doc.d ? "<p>" + escapeHtml(doc.d) + "</p>" : "")
+        + '<p><span class="chip">' + escapeHtml(doc.c) + "</span></p></li>";
+    }).join("");
   });
 })();
 </script>`;
+}
 
+// 一覧トップは分類カードだけを出し、文書カードは分類ページへ階層化する。
+// 1ページのカードは20件以下を目安にする
 function renderDocsIndexHtml(collected = collectDocs()) {
-  const sections = collected.categories.map((category) => {
-    const cards = category.docs.map((doc) => `      <li class="doc-card" data-search="${escapeHtml(`${doc.title} ${doc.description || ""} ${category.name} ${doc.repoPath}`)}">
-        <a href="${escapeHtml(doc.slug)}/">${escapeHtml(doc.title)}</a>${doc.description ? `
-        <p>${escapeHtml(doc.description)}</p>` : ""}
+  const cards = collected.categories.map((category) => `      <li class="doc-card">
+        <a href="category/${escapeHtml(category.slug)}/">${escapeHtml(category.name)}</a>
+        <p>${category.docs.length}件</p>
       </li>`).join("\n");
-    return `  <section data-doc-section>
-    <h2>${escapeHtml(category.name)}（${category.docs.length}件）</h2>
-    <ul class="doc-list">
-${cards}
-    </ul>
-  </section>`;
-  }).join("\n");
-  const body = `  <header class="hero">
+  const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: DOCS_TITLE }])}
+  <header class="hero">
     <h1>${DOCS_TITLE}</h1>
-    <p class="lead">開発共通のドキュメント全${collected.docs.length}件を、スマホで読みやすく再構成しました。元の文書を生成時に読み取るため、内容は常に最新です。</p>
+    <p class="lead">開発共通のドキュメント全${collected.docs.length}件を、スマホで読みやすく再構成しました。元の文書を生成時に読み取るため、内容は常に最新です。AI駆動開発の文書は<a href="../ai/">${AI_TITLE}</a>にまとめています。</p>
     <p class="lead"><a class="btn btn-primary" href="../ai/">${AI_TITLE}</a></p>
   </header>
   <main>
     <input class="search" id="doc-search" type="search" placeholder="タイトル・説明で絞り込む" aria-label="ドキュメントを絞り込む">
     <p id="doc-status" class="prompt-note" aria-live="polite"></p>
-${sections}
+    <ul class="doc-list" id="doc-results"></ul>
+    <section id="doc-categories">
+    <h2>分類から探す</h2>
+    <ul class="doc-list">
+${cards}
+    </ul>
+    </section>
   </main>
   <footer>
     <p class="bottom-link"><a class="btn btn-primary" href="../">作ったアプリの一覧へ戻る</a></p>
   </footer>
-${DOCS_SEARCH_SCRIPT}`;
+${renderDocsSearchScript(collected)}`;
   return renderAiPage({
     title: DOCS_TITLE,
     description: "開発共通のドキュメント全量を、スマホで読みやすく再構成した一覧です。",
     body,
     avatarPrefix: "../",
+  });
+}
+
+// 分類ページ。カードは1ページ20件以下に分割し、ページ番号で辿れる
+function renderDocsCategoryHtml(category, page = 1) {
+  const pageCount = Math.max(1, Math.ceil(category.docs.length / DOCS_PAGE_SIZE));
+  const current = Math.min(Math.max(1, page), pageCount);
+  const prefix = current === 1 ? "../../" : "../../../";
+  const pageHref = (target) => (target === 1
+    ? (current === 1 ? "./" : "../")
+    : (current === 1 ? `${target}/` : `../${target}/`));
+  const cards = category.docs
+    .slice((current - 1) * DOCS_PAGE_SIZE, current * DOCS_PAGE_SIZE)
+    .map((doc) => `      <li class="doc-card">
+        <a href="${prefix}${escapeHtml(doc.slug)}/">${escapeHtml(doc.title)}</a>${doc.description ? `
+        <p>${escapeHtml(doc.description)}</p>` : ""}
+      </li>`).join("\n");
+  const pager = pageCount > 1
+    ? `    <nav class="doc-pager" aria-label="ページ送り">${Array.from({ length: pageCount }, (_, index) => index + 1)
+      .map((target) => (target === current
+        ? `<span class="btn" aria-current="page">${target}</span>`
+        : `<a class="btn" href="${pageHref(target)}">${target}</a>`)).join("")}</nav>\n`
+    : "";
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: `${prefix}../` },
+    { label: DOCS_TITLE, href: `${prefix}` },
+    { label: category.name },
+  ])}
+  <header class="hero">
+    <h1>${escapeHtml(category.name)}</h1>
+    <p class="lead">${category.docs.length}件${pageCount > 1 ? `（${current} / ${pageCount}ページ）` : ""}</p>
+  </header>
+  <main>
+    <ul class="doc-list">
+${cards}
+    </ul>
+${pager}  </main>
+  <footer>
+    <p class="bottom-link"><a class="btn btn-primary" href="${prefix}">開発共通ドキュメント一覧</a></p>
+  </footer>`;
+  return renderAiPage({
+    title: `${category.name}｜${DOCS_TITLE}`,
+    description: `${category.name}のドキュメント一覧です。`,
+    body,
+    avatarPrefix: `${prefix}../`,
   });
 }
 
@@ -1231,7 +1345,14 @@ function renderDocHtml(doc, collected = collectDocs()) {
   const rootPrefix = docContext(doc).rootPrefix;
   const pagerLink = (item, label) => item
     ? `<a class="btn" href="${rootPrefix}docs/${escapeHtml(item.slug)}/">${label}：${escapeHtml(item.title)}</a>` : "";
-  const body = `  <header class="hero">
+  const category = collected.categories.find((item) => item.name === doc.category);
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: rootPrefix },
+    { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
+    ...(category ? [{ label: category.name, href: `${rootPrefix}docs/category/${category.slug}/` }] : []),
+    { label: doc.title },
+  ])}
+  <header class="hero">
     <p><span class="chip">${escapeHtml(doc.category)}</span></p>
     <h1>${escapeHtml(doc.title)}</h1>
     <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
@@ -1256,7 +1377,13 @@ function renderExampleHtml(example) {
   copyBlockCount = 0;
   const lang = path.extname(example.repoPath).slice(1);
   const rootPrefix = docContext(example).rootPrefix;
-  const body = `  <header class="hero">
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: rootPrefix },
+    { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
+    { label: "例示ファイル", href: `${rootPrefix}docs/category/examples/` },
+    { label: example.title },
+  ])}
+  <header class="hero">
     <p><span class="chip">例示ファイル</span></p>
     <h1>${escapeHtml(example.title)}</h1>
     <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
@@ -1373,6 +1500,16 @@ function main() {
   const docsDir = path.join(distDir, "docs");
   fs.mkdirSync(docsDir, { recursive: true });
   fs.writeFileSync(path.join(docsDir, "index.html"), renderDocsIndexHtml(collected));
+  for (const category of collected.categories) {
+    const pageCount = Math.max(1, Math.ceil(category.docs.length / DOCS_PAGE_SIZE));
+    for (let page = 1; page <= pageCount; page += 1) {
+      const categoryDir = page === 1
+        ? path.join(docsDir, "category", category.slug)
+        : path.join(docsDir, "category", category.slug, String(page));
+      fs.mkdirSync(categoryDir, { recursive: true });
+      fs.writeFileSync(path.join(categoryDir, "index.html"), renderDocsCategoryHtml(category, page));
+    }
+  }
   for (const doc of collected.docs) {
     const docDir = path.join(docsDir, doc.slug);
     fs.mkdirSync(docDir, { recursive: true });
@@ -1412,6 +1549,9 @@ module.exports = {
   renderAiPhaseHtml,
   collectDocs,
   renderDocsIndexHtml,
+  renderDocsCategoryHtml,
+  renderBreadcrumb,
+  DOCS_PAGE_SIZE,
   renderDocHtml,
   renderExampleHtml,
   DOCS_TITLE,
