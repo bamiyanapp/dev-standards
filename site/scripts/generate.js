@@ -602,16 +602,17 @@ function renderInline(text, context) {
 }
 
 let copyBlockCount = 0;
-// プロンプトは畳み込み、表示は冒頭の数行に抑える。全文はdetails内に置き、
+// プロンプトは畳み込み、表示は冒頭の数行に抑える。「全文を見る」は
+// プロンプトの上に置き、開いたら頭数行のプレビューを消して全文に差し替える。
 // コピーボタンは畳んだままでも全文をクリップボードへ入れる
 function renderCopyBlock(text) {
   copyBlockCount += 1;
   const id = `copy-${copyBlockCount}`;
   const lines = text.split("\n");
   const preview = lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n…" : "");
-  return `<div class="prompt"><pre class="prompt-preview" aria-hidden="true">${escapeHtml(preview)}</pre>`
-    + `<details class="prompt-details"><summary>プロンプト全文を見る</summary>`
-    + `<pre id="${id}">${escapeHtml(text)}</pre></details>`
+  return `<div class="prompt"><details class="prompt-details"><summary>プロンプト全文を見る</summary>`
+    + `<pre class="prompt-full" id="${id}">${escapeHtml(text)}</pre></details>`
+    + `<pre class="prompt-preview" aria-hidden="true">${escapeHtml(preview)}</pre>`
     + `<button type="button" class="btn copy-btn" data-copy="${id}">プロンプトをコピー</button></div>`;
 }
 
@@ -711,7 +712,7 @@ const AI_STYLE = `
   .prompt-note { font-size: 0.9rem; opacity: 0.85; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 12px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.6; }
   .prompt-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.85; }
-  .prompt-details { margin-top: 0.4rem; }
+  .prompt:has(.prompt-details[open]) .prompt-preview { display: none; }
   .prompt-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: bold; }
   code { font-size: 0.9em; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; padding: 0.1em 0.35em; }
   pre code { background: none; padding: 0; }
@@ -720,8 +721,9 @@ const AI_STYLE = `
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
   .copy-btn { margin-top: 0.5rem; }
   .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
-  table { border-collapse: collapse; font-size: 0.9rem; }
-  th, td { border-bottom: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; }
+  table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
+  th, td { border-bottom: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  th:first-child, td:first-child { width: 34%; min-width: 7em; }
   footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
 `;
 
