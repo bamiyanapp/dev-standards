@@ -1,3 +1,10 @@
+## [2.263.7](https://github.com/bamiyanapp/dev-standards/compare/v2.263.6...v2.263.7) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** 大文字で始まる認証ファイル（Login.jsx等）を、自動マージの「人の確認」の対象にする（[#2201](https://github.com/bamiyanapp/dev-standards/issues/2201)） ([fdd030f](https://github.com/bamiyanapp/dev-standards/commit/fdd030f800665b3e2933657f7e97ae941148357b))
+
 ## [2.263.6](https://github.com/bamiyanapp/dev-standards/compare/v2.263.5...v2.263.6) (2026-12-25)
 
 
