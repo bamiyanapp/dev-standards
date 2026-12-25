@@ -127,6 +127,9 @@ const SITE_SUBTITLE = "作ったアプリの一覧";
 const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリを作っています。";
 // アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
 const AVATAR_FILE = "avatar.png";
+// トップのユーザーアイコンのリンク先。GitHubアカウントのプロフィールで、
+// contribution graph（芝）が見えるページへ飛ぶ
+const GITHUB_PROFILE_URL = "https://github.com/bamiyanapp";
 const MAX_TECH_TAGS = 6;
 // 共通フォントはかるたと同じ丸みのある「M PLUS Rounded 1c」（400・700）。
 // shared/ui/common-theme.cssはfont-familyの指定のみで読み込みは利用側の責務のため、
@@ -311,20 +314,18 @@ function renderClientScript() {
       if (count === 0 && group.id !== state.group) return;
       groupBox.appendChild(link(group.name + "（" + count + "）", formatHash(state.category, "", group.id), group.id === state.group, "true"));
     });
-    // 技術の行
-    chips.appendChild(link("技術：指定なし", formatHash(state.category, "", state.group), !state.tech, "true"));
-    var current = "";
-    var box = null;
-    techs.forEach(function (tech) {
-      if (state.group && tech.group !== state.group) return;
-      var count = inScope.filter(function (card) { return hasTech(card, tech.id); }).length;
-      if (count === 0 && tech.id !== state.tech) return;
-      if (tech.group !== current || !box) {
-        current = tech.group;
-        box = chipBox(groupName(current));
-      }
-      box.appendChild(link(tech.name + "（" + count + "）", formatHash(state.category, tech.id, state.group), tech.id === state.tech, "true"));
-    });
+    // 技術の行。区分を選ぶまでは詳細技術を出さず、選んだ区分の技術だけを出す。
+    // 技術だけが選ばれているときは、その技術の区分を選んだものとして扱う
+    var pickedGroup = state.group || (state.tech ? groupOfTech[state.tech] : "");
+    if (pickedGroup) {
+      var box = chipBox(groupName(pickedGroup));
+      techs.forEach(function (tech) {
+        if (tech.group !== pickedGroup) return;
+        var count = inScope.filter(function (card) { return hasTech(card, tech.id); }).length;
+        if (count === 0 && tech.id !== state.tech) return;
+        box.appendChild(link(tech.name + "（" + count + "）", formatHash(state.category, tech.id, pickedGroup), tech.id === state.tech, "true"));
+      });
+    }
     var picked = [];
     if (state.group) picked.push(groupName(state.group));
     if (state.tech) picked.push(techName(state.tech));
@@ -422,6 +423,7 @@ ${fontStylesheetLink("")}
   }
   .hero { padding: 1.5rem 0 1rem; }
   .hero-head { display: flex; align-items: center; gap: 1rem; }
+  .avatar-link { flex: none; line-height: 0; border-radius: 50%; }
   .avatar { flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); }
   h1 { font-size: 1.9rem; line-height: 1.2; margin: 0; }
   .subtitle { margin: 0.35rem 0 0; font-size: 1.05rem; opacity: 0.8; }
@@ -519,7 +521,7 @@ ${fontStylesheetLink("")}
 <body>
   <header class="hero">
     <div class="hero-head">
-      <img class="avatar" src="${AVATAR_FILE}" alt="${escapeHtml(SITE_TITLE)}のアイコン" width="72" height="72">
+      <a class="avatar-link" href="${GITHUB_PROFILE_URL}" aria-label="GitHubアカウント（bamiyanapp）"><img class="avatar" src="${AVATAR_FILE}" alt="" width="72" height="72"></a>
       <div>
         <h1>${escapeHtml(SITE_TITLE)}</h1>
         <p class="subtitle">${escapeHtml(SITE_SUBTITLE)}</p>
@@ -2628,6 +2630,7 @@ module.exports = {
   formatHash,
   MAX_TECH_TAGS,
   AVATAR_FILE,
+  GITHUB_PROFILE_URL,
   FONT_STYLESHEET,
   copyFontAssets,
   README_START_MARKER,
