@@ -46,11 +46,11 @@ on:
         type: string
         default: "claude-opus-5-6"
       max_turns:
-        description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）。PRのCIの完了を見届けて、失敗を直す分を含む"
+        description: "1件の作業で、Claudeが進めるターンの上限（費用の上限の目安）。PRを作るまでの分である（CIの失敗は、reusable-claude-pr-watch.yml が、別の作業で直す）"
         type: string
         default: "100"
       timeout_minutes:
-        description: "Claudeの作業のjobの時間の上限（分）。PRのCIの完了を待つ時間を含む"
+        description: "Claudeの作業のjobの時間の上限（分）。PRのCIの完了は、待たない"
         type: number
         default: 45
       node_version:
@@ -69,6 +69,10 @@ on:
         description: "着手が終わるたびに起動する、拾い直しのworkflowのファイル名。空なら、起動しない。呼び出し側の権限に actions: write が要る（無いときは、警告を出して、続ける）"
         type: string
         default: "claude-repick.yml"
+      watch_workflow:
+        description: "PRのCIの失敗を直す、見届けのworkflowのファイル名（reusable-claude-pr-watch.yml の呼び出し側）。これが無いリポジトリでは、CIの失敗を、人の判断に回す"
+        type: string
+        default: "claude-pr-watch.yml"
       submodules:
         description: "チェックアウトで、サブモジュールも取得するか。サブモジュールが無いリポジトリでは、何も起きない。非公開のサブモジュールがあり、取得に失敗するときは、false にする"
         type: boolean
@@ -113,14 +117,13 @@ jobs:
           comment() { gh api -X POST "repos/$REPO/issues/$NUMBER/comments" -f body="$1" --silent; }
           deny() {
             echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=着手しない::$1"
+            # 注釈は、改行を %0A にしないと、1行目で切れる
+            echo "::notice title=着手しない::${1//$'\n'/%0A}"
             echo "着手しない: $1" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           }
 
-          if [ "$HAS_API_KEY" != "true" ] && [ "$HAS_OAUTH_TOKEN" != "true" ]; then
-            deny "認証情報がありません。ANTHROPIC_API_KEY か CLAUDE_CODE_OAUTH_TOKEN を、リポジトリのSecretsに登録してください"
-          fi
+          echo "認証情報の有無（値は出さない）: ANTHROPIC_API_KEY=$HAS_API_KEY / CLAUDE_CODE_OAUTH_TOKEN=$HAS_OAUTH_TOKEN"
           [ "$SENDER_TYPE" = "User" ] || deny "ラベルを付けたのが、人ではありません（$SENDER_TYPE）"
           PERM=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq '.permission' 2>/dev/null || echo none)
           # プロジェクトのオーナー（リポジトリの管理者）が付けたラベルだけで、動く。書き込み権限だけの人は、動かさない
@@ -136,6 +139,30 @@ jobs:
           case "$NAMES" in *",$LABEL,"*) ;; *) deny "ラベル $LABEL が、すでに外れています" ;; esac
           case "$NAMES" in *",needs-human,"*) deny "needs-human が付いています（人の判断が先です）" ;; esac
           case "$NAMES" in *",auto-running,"*) deny "すでに作業中です（auto-running）" ;; esac
+
+          # 認証だけが理由で止まるときは、気づけるように、イシューにも書く（#2183）。上の条件を満たさないイシューには、書かない。
+          # 目印のあるコメントが、すでにあれば、重ねて付けない（拾い直しが、毎時、ラベルを付け直すことがある）
+          if [ "$HAS_API_KEY" != "true" ] && [ "$HAS_OAUTH_TOKEN" != "true" ]; then
+            MARK="<!-- claude-pickup-missing-credentials -->"
+            HELP="認証情報がありません。次を確かめてください。
+
+          - 登録先: Settings → Secrets and variables → Actions の Repository secrets（Dependabot・Codespaces・Environment ではない）
+          - 名前: ANTHROPIC_API_KEY か CLAUDE_CODE_OAUTH_TOKEN と、完全に一致する（どちらか1つでよい）
+          - リポジトリ: ラベルを付けたイシューと同じリポジトリ（$REPO）に登録する
+          - 登録したあと: ラベル $LABEL を、一度外して、付け直す
+
+          確認の手順（スマホでできます）: https://github.com/bamiyanapp/dev-standards/blob/main/docs/claude-auto-pickup-missing-credentials.md"
+            if ! POSTED=$(gh api --paginate "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$MARK\"))) | .id"); then
+              echo "::warning::コメントの一覧を読めませんでした。重複を避けるため、イシューには書きません"
+            elif [ -z "$POSTED" ]; then
+              comment "自動の着手を、始められませんでした。$HELP
+
+          実行: $RUN_URL
+          $MARK" || echo "::warning::イシューに、コメントを付けられませんでした"
+            fi
+            deny "$HELP"
+          fi
 
           # 本文の「依存: #N」の N が、開いている間は、着手しない（拾い直し reusable-claude-repick.yml と、同じ判定）。
           # ラベルは、残す。N が閉じたあと、拾い直しが、付け直して着手させる
@@ -176,7 +203,13 @@ jobs:
 
           gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=auto-running" --silent
           gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/$LABEL" --silent
-          comment "自動で着手しました（実行: $RUN_URL）。PRが作られると、このイシューに紐づきます。判断が要る点があれば、ここに質問を書きます。"
+          # 着手の日時を書く。PR作成と追加コミットの日時は、reusable-claude-pr-watch.yml が、目印を頼りに、同じコメントへ書き足す（#2185）
+          comment "自動で着手しました（実行: $RUN_URL）。PRが作られると、このイシューに紐づきます。判断が要る点があれば、ここに質問を書きます。
+
+          <!-- claude-timeline -->
+          **作業の日時（日本時間）**
+
+          - 着手: $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
           echo "go=true" >> "$GITHUB_OUTPUT"
           echo "着手します（本日 $((USED + 1))件目 / 上限 ${DAILY_LIMIT}件）" >> "$GITHUB_STEP_SUMMARY"
 
@@ -186,6 +219,11 @@ jobs:
     if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}
+    # CIの失敗の直し（reusable-claude-pr-watch.yml）と、同時に動かない。待つ分は、取り消さない（#2137）
+    concurrency:
+      group: claude-auto-work-${{ github.repository }}
+      cancel-in-progress: false
+      queue: max
     outputs:
       over_turns: ${{ steps.judge.outputs.over_turns }}
     steps:
@@ -224,9 +262,9 @@ jobs:
           claude_args: >-
             --max-turns ${{ inputs.max_turns }}
             ${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}
-            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh run list:*),Bash(gh run watch:*),Bash(gh run view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
+            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh run list:*),Bash(gh run view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
-            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら、終わりにせず、そのブランチのCIの完了まで見届ける。gh run list --branch で実行を探し、gh run watch --exit-status で待つ（1回10分まで。終わっていなければ繰り返す）。失敗したら、gh run view --log-failed で原因を読み、直して、同じブランチへ push する。直すのは2回まで。2回直しても失敗するときは、gh pr comment で、失敗の内容と、直せなかった理由を書いて終わる。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
+            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
 
       - name: 作業の結果を判定する（ターンの超過は、注意にとどめる）
         id: judge
@@ -265,6 +303,7 @@ jobs:
       # ターンの上限を超えたときだけ、実際のターン数が入る（#2135）
       OVER_TURNS: ${{ needs.claude.outputs.over_turns }}
       MAX_TURNS: ${{ inputs.max_turns }}
+      WATCH_WORKFLOW: ${{ inputs.watch_workflow }}
     steps:
       - name: 作業中の印を外し、PRが無ければ要判断にする
         run: |
@@ -277,7 +316,7 @@ jobs:
             --jq "[.[] | select((.head.ref | startswith(\"claude/issue-${NUMBER}-\")) and .created_at >= \"$SINCE\")] | length")
           if [ "$PRS" -gt 0 ]; then
             echo "PRが作られました（claude/issue-${NUMBER}-）。結果: $RESULT" >> "$GITHUB_STEP_SUMMARY"
-            # CIが赤いまま終わったPRは、人の判断に回す（直す回数を使い切った、または時間・ターンが尽きた）
+            # CIの失敗は、見届けのworkflowが直す。それが無いリポジトリでは、人の判断に回す（#2137）
             BR=$(gh api "repos/$REPO/pulls?state=open&per_page=50&sort=created&direction=desc" --jq "[.[] | select(.head.ref | startswith(\"claude/issue-${NUMBER}-\"))][0].head.sha // empty")
             if [ -n "$BR" ]; then
               # 承認待ち（action_required）の実行は、人が承認するまで動かない。気づけるように、リンクを書く（#2136）
@@ -288,10 +327,12 @@ jobs:
                 echo "CIが承認待ちのため、イシューにコメントしました" >> "$GITHUB_STEP_SUMMARY"
               fi
               RED=$(gh api "repos/$REPO/actions/runs?head_sha=$BR&per_page=30" --jq '[.workflow_runs[] | select(.conclusion=="failure")] | length')
-              if [ "$RED" -gt 0 ]; then
+              if [ "$RED" -gt 0 ] && [ -n "${WATCH_WORKFLOW:-}" ] && gh api "repos/$REPO/actions/workflows/$WATCH_WORKFLOW" --silent 2>/dev/null; then
+                echo "CIが失敗しています（${RED}件）。見届け（$WATCH_WORKFLOW）が直します" >> "$GITHUB_STEP_SUMMARY"
+              elif [ "$RED" -gt 0 ]; then
                 gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
                 gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
-                  -f body="PRは作られましたが、CIが失敗したままです（失敗した実行: ${RED}件）。自動の修正で直らなかったか、時間・ターンが尽きました。PRの画面で、失敗の内容を確認してください。実行: $RUN_URL"
+                  -f body="PRは作られましたが、CIが失敗したままです（失敗した実行: ${RED}件）。失敗を自動で直す仕組み（${WATCH_WORKFLOW:-見届けのworkflow}）が、このリポジトリにありません。PRの画面で、失敗の内容を確認してください。実行: $RUN_URL"
                 echo "CIが失敗したままのため、needs-human を付けました（失敗 ${RED}件）" >> "$GITHUB_STEP_SUMMARY"
               fi
             fi
