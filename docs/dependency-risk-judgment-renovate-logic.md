@@ -271,6 +271,7 @@ karuta#2136（`stylelint` 17→18）・karuta#2138（`eslint-plugin-import-x`の
 
 - `vulnerability_only_high`による救済は、放置（維持リスクHigh）の方が危険な場合に限る（[#690](https://github.com/bamiyanapp/dev-standards/issues/690)）。新旧どちらを選ぶかという比較が成り立たないmajor update・CI失敗・supply chain異常が理由のHighは対象外（[#700](https://github.com/bamiyanapp/dev-standards/issues/700)）。ブラスト半径はMedium止まりのためHighの理由にはならない（[#1040](https://github.com/bamiyanapp/dev-standards/issues/1040)）
 - 上の救済に当たるPRにも、`risk: high`ラベルは付く。そのため、[自動マージ方針](auto-merge-decision.md#条件ごとの扱い)が、`merge` jobの自動マージを止め、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）
+- `risk:`ラベル（`risk: high`・`risk: medium`・`risk: urgent to merge`）は、判定のたびに、最新の結果へ付け替える。古い判定のラベルは、外れる（[#2284](https://github.com/bamiyanapp/dev-standards/issues/2284)）。判定の結果が読めなかった軸は、前のラベルに触らない。`risk:`で始まらないラベルにも触らない。実装は`.github/actions/lib/riskLabels.js`である
 - `enable_dependency_risk_summary`が`false`の場合はrisk_level・stale_risk_level自体が生成されないため、常に従来どおりの動作になる
 
 ## 適用リスクHigh・維持リスクLowのPRの自動クローズ（`enable_dependency_risk_auto_close`）
