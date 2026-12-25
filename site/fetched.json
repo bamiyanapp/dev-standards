@@ -13,6 +13,9 @@
         "javascript",
         "nodejs",
         "playwright",
+        "aws-lambda",
+        "serverless-framework",
+        "dynamodb",
         "s3",
         "cloudfront",
         "cloudformation",
@@ -49,7 +52,11 @@
         "typescript",
         "javascript",
         "nodejs",
+        "aws-lambda",
+        "serverless-framework",
         "dynamodb",
+        "s3",
+        "cloudfront",
         "cloudformation",
         "github-actions"
       ]
@@ -67,6 +74,10 @@
         "javascript",
         "nodejs",
         "playwright",
+        "aws-lambda",
+        "serverless-framework",
+        "dynamodb",
+        "cloudformation",
         "github-actions"
       ]
     },
@@ -82,6 +93,9 @@
         "vite",
         "javascript",
         "nodejs",
+        "aws-lambda",
+        "serverless-framework",
+        "dynamodb",
         "s3",
         "cloudfront",
         "cloudformation",
@@ -100,6 +114,9 @@
         "javascript",
         "nodejs",
         "playwright",
+        "aws-lambda",
+        "serverless-framework",
+        "dynamodb",
         "cloudformation",
         "github-actions"
       ]
@@ -115,6 +132,8 @@
         "typescript",
         "nodejs",
         "playwright",
+        "aws-lambda",
+        "serverless-framework",
         "cloudformation",
         "github-actions"
       ]
@@ -146,6 +165,13 @@
         "vite",
         "nodejs",
         "playwright",
+        "aws-lambda",
+        "serverless-framework",
+        "dynamodb",
+        "s3",
+        "cloudfront",
+        "ecs-fargate",
+        "cloudformation",
         "github-actions"
       ]
     },
@@ -162,6 +188,10 @@
         "javascript",
         "nodejs",
         "playwright",
+        "aws-lambda",
+        "serverless-framework",
+        "dynamodb",
+        "cloudformation",
         "github-actions"
       ]
     },
@@ -179,7 +209,10 @@
         "nodejs",
         "playwright",
         "aws-lambda",
+        "serverless-framework",
         "dynamodb",
+        "s3",
+        "cloudfront",
         "cloudformation",
         "github-actions"
       ]
@@ -237,7 +270,7 @@
       "descriptionSource": "manual",
       "icon": null,
       "iconSource": null,
-      "commits": 1971,
+      "commits": 1976,
       "techs": [
         "react",
         "javascript",
