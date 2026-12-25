@@ -482,6 +482,10 @@ function renderIndexHtml(groups, techGroups = []) {
   }
   code { font-size: 0.85em; }
   .lock { font-size: 0.9em; }
+  .hint-btn { background: none; border: none; padding: 0.5rem 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; }
+  dialog.prompt-help { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--app-fg); max-width: min(92vw, 560px); padding: 1.25rem; line-height: 1.75; }
+  dialog.prompt-help::backdrop { background: rgb(0 0 0 / 45%); }
+  dialog.prompt-help h2 { margin-top: 0; }
   footer { margin-top: 2rem; font-size: 0.8rem; opacity: 0.6; }
   @media (min-width: 720px) {
     body { max-width: 960px; }
@@ -626,6 +630,7 @@ function renderGuideMarkdown(markdown, context) {
   let paragraph = [];
   let list = null;
   let inPromptSection = false;
+  let skipPromptCollection = false;
   const flushParagraph = () => {
     if (paragraph.length) html.push(`<p>${renderInline(paragraph.join(""), context)}</p>`);
     paragraph = [];
@@ -636,6 +641,13 @@ function renderGuideMarkdown(markdown, context) {
   };
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
+    // ガイド本文ではプロンプト集（説明と各フェーズの見出し）を載せない。
+    // 説明はトップの💡モーダル、プロンプト自体はトップの各フェーズにある
+    if (skipPromptCollection) {
+      const next = line.match(/^(#{1,2})\s+/);
+      if (!next) continue;
+      skipPromptCollection = false;
+    }
     if (line.startsWith("```")) {
       flushParagraph(); flushList();
       const block = [];
@@ -652,6 +664,10 @@ function renderGuideMarkdown(markdown, context) {
     if (heading) {
       flushParagraph(); flushList();
       inPromptSection = /のプロンプト\s*$/.test(heading[2]);
+      if (context === "guide" && heading[2] === "プロンプト集") {
+        skipPromptCollection = true;
+        continue;
+      }
       const level = Math.min(heading[1].length + 1, 4);
       html.push(`<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`);
       continue;
@@ -731,10 +747,21 @@ const AI_STYLE = `
   table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
   th, td { border-bottom: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
   th:first-child, td:first-child { width: 34%; min-width: 7em; }
+  .hint-btn { background: none; border: none; padding: 0.5rem 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; }
+  dialog.prompt-help { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--app-fg); max-width: min(92vw, 560px); padding: 1.25rem; line-height: 1.75; }
+  dialog.prompt-help::backdrop { background: rgb(0 0 0 / 45%); }
+  dialog.prompt-help h2 { margin-top: 0; }
   footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
 `;
 
 const COPY_SCRIPT = `<script>
+const promptHelp = document.getElementById("prompt-help");
+if (promptHelp) {
+  document.querySelectorAll("[data-prompt-help]").forEach((button) => {
+    button.addEventListener("click", () => promptHelp.showModal());
+  });
+  promptHelp.querySelector("[data-prompt-help-close]").addEventListener("click", () => promptHelp.close());
+}
 document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
     const text = document.getElementById(button.dataset.copy).textContent;
@@ -791,7 +818,13 @@ function renderAiLandingHtml() {
     <h1>${AI_TITLE}</h1>
     <p class="lead">${AI_LEAD}</p>
     <p class="lead"><a class="btn btn-primary" href="guide/">ガイド本文を読む</a></p>
+    <p class="lead"><button type="button" class="hint-btn" data-prompt-help>💡 プロンプトの使い方</button></p>
   </header>
+  <dialog class="prompt-help" id="prompt-help" aria-labelledby="prompt-help-title">
+    <h2 id="prompt-help-title">💡 プロンプトの使い方</h2>
+    <p>各フェーズのプロンプトをコピーして、Claude Code on the webへ貼って使います。〈 〉の部分は、アプリに合わせて書き換えてください。</p>
+    <p><button type="button" class="btn" data-prompt-help-close>閉じる</button></p>
+  </dialog>
   <main>
 ${phases}
   </main>

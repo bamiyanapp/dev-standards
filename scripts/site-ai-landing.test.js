@@ -48,6 +48,11 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.ok(html.includes("-webkit-line-clamp: 3"));
   // 「プロンプト（コピーで全文）」のタイトルは出さない
   assert.ok(!html.includes("プロンプト（コピーで全文）"));
+  // プロンプト集の説明は💡アイコンからのモーダルで出す
+  assert.ok(html.includes("💡 プロンプトの使い方"));
+  assert.ok(html.includes('<dialog class="prompt-help" id="prompt-help"'));
+  assert.ok(html.includes("Claude Code on the webへ貼って使います"));
+  assert.ok(html.includes("showModal()"));
   // 「全文を見る」はプレビューより上にあり、開くとプレビューが消えて全文に差し替わる
   assert.ok(html.indexOf("プロンプト全文を見る") < html.indexOf('class="prompt-preview"'));
   assert.ok(html.includes(".prompt:has(.prompt-details[open]) .prompt-preview { display: none; }"));
@@ -74,7 +79,11 @@ test("ガイド本文とフェーズ詳細もWebページとして再構成さ�
   // ガイド本文にはプロンプトを重複して載せず、トップへの案内だけ残す
   assert.ok(!guide.includes("まず簡単な実装方針を示してから、実装してほしい。"));
   assert.ok(!guide.includes('class="btn copy-btn"'));
-  assert.ok(guide.includes("ガイドのトップ</a>の各フェーズからコピーできます"));
+  // ガイド本文からはプロンプト集（説明と見出し）を削除する
+  assert.ok(!guide.includes("プロンプト集"));
+  assert.ok(!guide.includes("各フェーズのプロンプトを、ここへ集めた"));
+  assert.ok(!guide.includes("ガイドのトップ</a>の各フェーズからコピーできます"));
+  assert.ok(guide.includes("関連ドキュメント"));
   // フェーズ一覧表のプロンプト列は、飛べないリンクのため列ごと外す
   assert.ok(!guide.includes("<th>プロンプト</th>"));
   assert.ok(!guide.includes("（プロンプトなし）"));
