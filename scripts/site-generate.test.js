@@ -20,8 +20,6 @@ const {
   shortenUrl,
   parseHash,
   formatHash,
-  paginate,
-  PAGE_SIZE,
   MAX_TECH_TAGS,
   AVATAR_FILE,
   README_START_MARKER,
@@ -128,14 +126,20 @@ test("ヘッダーにアバターを載せ、ファビコンとホーム画面�
   assert.equal(fs.readFileSync(file).subarray(1, 4).toString(), "PNG");
 });
 
-test("ページングは、全件をHTMLに書き、1ページの件数と、JSが無いときの操作部の非表示を保つ", () => {
-  const many = Array.from({ length: 14 }, (_, index) => ({ ...app, id: `a${index}`, name: `a${index}` }));
+test("アプリ一覧はページ送りせず、用途ごとの階層で全件をHTMLに書く", () => {
+  const many = Array.from({ length: 14 }, (_, index) => ({
+    ...app, id: `a${index}`, name: `a${index}`, category: index < 7 ? "play" : "life",
+  }));
   const html = renderIndexHtml(groupApps({ categories, apps: many }));
-  assert.equal(PAGE_SIZE, 9);
   assert.equal(html.split('<li class="app-card"').length - 1, 14);
-  assert.ok(html.includes('id="apps" class="apps" data-page-size="9"'));
+  // 用途の索引カードと、用途ごとの見出し・まとまりがある
+  assert.equal(html.split('<li class="category-card">').length - 1, 2);
+  assert.ok(html.includes('data-category-group="play"') && html.includes('data-category-group="life"'));
+  assert.ok(html.includes("遊び・ゲーム（7件）") && html.includes("暮らし &amp; 実用（7件）"));
+  // ページ送りの部品は無い
+  assert.ok(!html.includes('id="pager"') && !html.includes("data-page-size") && !html.includes("ページ送り"));
   assert.match(html, /<nav id="controls"[^>]* hidden>/);
-  assert.match(html, /<nav id="pager"[^>]* hidden><\/nav>/);
+  assert.match(html, /<section id="category-index"[^>]* hidden>/);
   // 表示の切り替えは、JSが付ける。HTMLの時点で、隠れているカードは無い
   assert.ok(!/<li class="app-card"[^>]*hidden/.test(html));
   // 外部のスクリプト・CSS・フォントを読み込まない
@@ -147,44 +151,37 @@ test("埋め込むscriptは、構文が正しく、script要素を閉じる文�
   const body = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(() => new Function(body));
   assert.ok(!body.includes("</"));
-  assert.ok(body.includes("function parseHash") && body.includes("function paginate"));
+  assert.ok(body.includes("function parseHash") && body.includes("category-index"));
+  assert.ok(!body.includes("function paginate") && !body.includes("pager"));
 });
 
-test("ハッシュは、用途・技術・ページを残し、分からない値は戻す。旧形（#用途のid）は、恒久的に読む", () => {
+test("ハッシュは、用途・技術を残し、分からない値は戻す。旧形のページ指定は無視して開く", () => {
   const ids = ["play", "life"];
   const techIds = ["react", "vite"];
   const read = (hash) => parseHash(hash, ids, techIds);
   // 新形
-  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", group: "", tech: "react", page: 2 });
-  assert.deepEqual(read("#c=life"), { category: "life", group: "", tech: "", page: 1 });
-  assert.deepEqual(read("#t=vite"), { category: "all", group: "", tech: "vite", page: 1 });
-  assert.deepEqual(read("#c=play&t=typo&p=3"), { category: "play", group: "", tech: "", page: 3 });
-  assert.deepEqual(read("#c=typo&t=react"), { category: "all", group: "", tech: "", page: 1 });
-  assert.deepEqual(read("#c=play&p=0"), { category: "play", group: "", tech: "", page: 1 });
-  // 旧形。各アプリのリンクが埋めている形なので、読み取りをやめない（公開の約束）
-  assert.deepEqual(read("#play-2"), { category: "play", group: "", tech: "", page: 2 });
-  assert.deepEqual(read("#play"), { category: "play", group: "", tech: "", page: 1 });
-  assert.deepEqual(read("#all-3"), { category: "all", group: "", tech: "", page: 3 });
-  assert.deepEqual(read("#typo-4"), { category: "all", group: "", tech: "", page: 1 });
-  assert.deepEqual(read(""), { category: "all", group: "", tech: "", page: 1 });
-  // 書いた形は、読み戻せる
-  assert.equal(formatHash("all", "", 1), "#c=all");
-  assert.equal(formatHash("play", "react", 2), "#c=play&t=react&p=2");
-  assert.deepEqual(read(formatHash("life", "vite", 3)), { category: "life", group: "", tech: "vite", page: 3 });
+  assert.deepEqual(read("#c=play&t=react"), { category: "play", group: "", tech: "react" });
+  assert.deepEqual(read("#c=life"), { category: "life", group: "", tech: "" });
+  assert.deepEqual(read("#t=vite"), { category: "all", group: "", tech: "vite" });
+  assert.deepEqual(read("#c=play&t=typo"), { category: "play", group: "", tech: "" });
+  assert.deepEqual(read("#c=typo&t=react"), { category: "all", group: "", tech: "" });
+  // ページ送り廃止前に公開されたURLは、ページ指定を無視して絞り込みだけを生かす
+  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", group: "", tech: "react" });
+  assert.deepEqual(read("#play-2"), { category: "play", group: "", tech: "" });
+  assert.deepEqual(read("#play"), { category: "play", group: "", tech: "" });
+  assert.deepEqual(read("#all-3"), { category: "all", group: "", tech: "" });
+  assert.deepEqual(read("#typo-4"), { category: "all", group: "", tech: "" });
+  assert.deepEqual(read(""), { category: "all", group: "", tech: "" });
+  // 書いた形は、読み戻せる。ページ指定は書かない
+  assert.equal(formatHash("all", ""), "#c=all");
+  assert.equal(formatHash("play", "react"), "#c=play&t=react");
+  assert.deepEqual(read(formatHash("life", "vite")), { category: "life", group: "", tech: "vite" });
 });
 
 test("用途のidは、各アプリのリンクが埋める公開の約束で、変えない", () => {
   const { categories } = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "site", "apps.json"), "utf-8"));
   // idを変えると、各アプリが埋めた「#play」のようなリンクが、「すべて」に戻る。変えるときは、約束の破棄として扱う
   assert.deepEqual(categories.map((category) => category.id), ["play", "life", "study", "tech"]);
-});
-
-test("paginateは、9件ごとに区切り、範囲外のページを端に寄せる", () => {
-  assert.deepEqual(paginate(14, 1, 9), { page: 1, pageCount: 2, start: 0, end: 9 });
-  assert.deepEqual(paginate(14, 2, 9), { page: 2, pageCount: 2, start: 9, end: 14 });
-  assert.deepEqual(paginate(14, 9, 9), { page: 2, pageCount: 2, start: 9, end: 14 });
-  assert.deepEqual(paginate(0, 1, 9), { page: 1, pageCount: 1, start: 0, end: 0 });
-  assert.deepEqual(paginate(9, 1, 9), { page: 1, pageCount: 1, start: 0, end: 9 });
 });
 
 const vocabulary = [
@@ -206,9 +203,9 @@ test("アプリは、コミット数の多い順に並べる（数が無いも�
   // 用途の中の並び
   assert.deepEqual(groups.find((group) => group.id === "play").apps.map((item) => item.id), ["c", "e"]);
   assert.deepEqual(groups.find((group) => group.id === "life").apps.map((item) => item.id), ["b", "a", "d"]);
-  // 全体の並び（ハブの「すべて」）は、用途をまたいで同じ基準
+  // ハブは用途ごとの階層で出し、用途の中は同じ基準で並べる
   const html = renderIndexHtml(groups);
-  const order = ["c", "b", "a", "e", "d"].map((id) => html.indexOf(`go/${id}/`));
+  const order = ["c", "e", "b", "a", "d"].map((id) => html.indexOf(`go/${id}/`));
   assert.deepEqual([...order].sort((x, y) => x - y), order);
   assert.ok(order.every((index) => index > 0));
   // 数は、並べる材料にだけ使う
@@ -286,40 +283,41 @@ test("apps.jsonに無い用途を指定したアプリは例外にする", () =>
 // ---- 区分での絞り込み（issue #2283） ----
 const groupOfTech = { react: "frontend", vite: "frontend", lambda: "infra", dynamodb: "infra" };
 
-test("ハッシュの g は、区分のidとして読む。知らない区分は捨て、c・t・p の意味は変えない", () => {
+test("ハッシュの g は、区分のidとして読む。知らない区分は捨て、c・t の意味は変えない", () => {
   const ids = ["play", "life"];
   const techIds = ["react", "vite", "lambda", "dynamodb"];
   const read = (hash) => parseHash(hash, ids, techIds, groupOfTech);
-  assert.deepEqual(read("#c=play&g=infra"), { category: "play", group: "infra", tech: "", page: 1 });
-  assert.deepEqual(read("#c=all&g=frontend&p=2"), { category: "all", group: "frontend", tech: "", page: 2 });
-  assert.deepEqual(read("#g=infra"), { category: "all", group: "infra", tech: "", page: 1 });
+  assert.deepEqual(read("#c=play&g=infra"), { category: "play", group: "infra", tech: "" });
+  // 旧URLのページ指定は無視する
+  assert.deepEqual(read("#c=all&g=frontend&p=2"), { category: "all", group: "frontend", tech: "" });
+  assert.deepEqual(read("#g=infra"), { category: "all", group: "infra", tech: "" });
   // 知らない区分は、無視する（技術の扱いと同じ）
-  assert.deepEqual(read("#c=play&g=typo"), { category: "play", group: "", tech: "", page: 1 });
+  assert.deepEqual(read("#c=play&g=typo"), { category: "play", group: "", tech: "" });
   // 技術を選んでいるときは、技術を優先する。技術が属さない区分は捨て、属す区分は生かす
-  assert.deepEqual(read("#c=play&g=infra&t=react"), { category: "play", group: "", tech: "react", page: 1 });
-  assert.deepEqual(read("#c=play&g=infra&t=dynamodb"), { category: "play", group: "infra", tech: "dynamodb", page: 1 });
-  assert.deepEqual(read("#c=play&g=infra&t=typo"), { category: "play", group: "infra", tech: "", page: 1 });
+  assert.deepEqual(read("#c=play&g=infra&t=react"), { category: "play", group: "", tech: "react" });
+  assert.deepEqual(read("#c=play&g=infra&t=dynamodb"), { category: "play", group: "infra", tech: "dynamodb" });
+  assert.deepEqual(read("#c=play&g=infra&t=typo"), { category: "play", group: "infra", tech: "" });
   // 区分の一覧が渡されないとき（古い呼び出し）は、区分を読まない
-  assert.deepEqual(parseHash("#c=play&g=infra", ids, techIds), { category: "play", group: "", tech: "", page: 1 });
+  assert.deepEqual(parseHash("#c=play&g=infra", ids, techIds), { category: "play", group: "", tech: "" });
   // g が無い既存のURLと、旧形は、変わらずに動く
-  assert.deepEqual(read("#c=all"), { category: "all", group: "", tech: "", page: 1 });
-  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", group: "", tech: "react", page: 2 });
-  assert.deepEqual(read("#play-2"), { category: "play", group: "", tech: "", page: 2 });
-  assert.deepEqual(read("#all-3"), { category: "all", group: "", tech: "", page: 3 });
-  assert.deepEqual(read(""), { category: "all", group: "", tech: "", page: 1 });
+  assert.deepEqual(read("#c=all"), { category: "all", group: "", tech: "" });
+  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", group: "", tech: "react" });
+  assert.deepEqual(read("#play-2"), { category: "play", group: "", tech: "" });
+  assert.deepEqual(read("#all-3"), { category: "all", group: "", tech: "" });
+  assert.deepEqual(read(""), { category: "all", group: "", tech: "" });
 });
 
-test("ハッシュの書き込み: g は c のあとに入れ、無いときは、これまでと同じ形になる。書いた形は読み戻せる", () => {
-  assert.equal(formatHash("play", "", 1, "infra"), "#c=play&g=infra");
-  assert.equal(formatHash("play", "dynamodb", 2, "infra"), "#c=play&g=infra&t=dynamodb&p=2");
-  // g が無いときは、これまでの形（公開の約束）
-  assert.equal(formatHash("all", "", 1), "#c=all");
-  assert.equal(formatHash("play", "react", 2), "#c=play&t=react&p=2");
-  assert.equal(formatHash("play", "react", 2, ""), "#c=play&t=react&p=2");
+test("ハッシュの書き込み: g は c のあとに入れ、ページ指定は書かない。書いた形は読み戻せる", () => {
+  assert.equal(formatHash("play", "", "infra"), "#c=play&g=infra");
+  assert.equal(formatHash("play", "dynamodb", "infra"), "#c=play&g=infra&t=dynamodb");
+  // g が無いときは、用途と技術だけの形になる
+  assert.equal(formatHash("all", ""), "#c=all");
+  assert.equal(formatHash("play", "react"), "#c=play&t=react");
+  assert.equal(formatHash("play", "react", ""), "#c=play&t=react");
   const ids = ["play", "life"];
   const techIds = Object.keys(groupOfTech);
-  for (const [category, tech, page, group] of [["life", "", 3, "frontend"], ["play", "dynamodb", 1, "infra"], ["all", "react", 2, "frontend"]]) {
-    assert.deepEqual(parseHash(formatHash(category, tech, page, group), ids, techIds, groupOfTech), { category, group, tech, page });
+  for (const [category, tech, group] of [["life", "", "frontend"], ["play", "dynamodb", "infra"], ["all", "react", "frontend"]]) {
+    assert.deepEqual(parseHash(formatHash(category, tech, group), ids, techIds, groupOfTech), { category, group, tech });
   }
 });
 
