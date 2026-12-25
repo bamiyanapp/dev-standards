@@ -1,3 +1,10 @@
+# [2.273.0](https://github.com/bamiyanapp/dev-standards/compare/v2.272.0...v2.273.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ドキュメント表紙の最下部をガイドへ向け、shock-labとtoioを学習へ移す ([#2394](https://github.com/bamiyanapp/dev-standards/issues/2394)) ([53fbf49](https://github.com/bamiyanapp/dev-standards/commit/53fbf4953f310e805ace48e5928750b6f127c92c)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311) [#1977](https://github.com/bamiyanapp/dev-standards/issues/1977)
+
 # [2.272.0](https://github.com/bamiyanapp/dev-standards/compare/v2.271.0...v2.272.0) (2026-12-25)
 
 
