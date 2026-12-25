@@ -1492,7 +1492,7 @@ const DOC_TREE = [
     ],
   },
   {
-    name: "例示ファイル", slug: "examples",
+    name: "サンプルコード", slug: "examples",
     subgroups: [
       {
         name: "ブルーグリーン運用", slug: "blue-green",
@@ -1511,7 +1511,7 @@ const DOC_TREE = [
         ],
       },
       {
-        name: "その他の例示", slug: "other-examples",
+        name: "その他のサンプルコード", slug: "other-examples",
         slugs: [
           "examples/pwa-initial-loading-indicator",
           "examples/serverless-spa-import-data-resources",
@@ -2034,7 +2034,7 @@ ${renderCodeBlock(text.replace(/\n$/, ""), lang)}
   </footer>`;
   return renderAiPage({
     title: `${example.title}｜${DOCS_TITLE}`,
-    description: `${example.title}の例示ファイルです。`,
+    description: `${example.title}のサンプルコードです。`,
     body,
     avatarPrefix: rootPrefix,
   });

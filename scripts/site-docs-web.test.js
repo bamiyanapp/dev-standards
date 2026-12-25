@@ -68,7 +68,7 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
     collected.categories.map((category) => category.name),
     ["入門・全体像", "AIエージェント運用", "フロントエンド", "インフラ・認証",
       "バックエンド実装パターン", "CI/CD・品質", "個人情報・秘密情報",
-      "CLAUDE.mdとスキル", "例示ファイル"]
+      "CLAUDE.mdとスキル", "サンプルコード"]
   );
 });
 
