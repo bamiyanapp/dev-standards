@@ -500,7 +500,7 @@ function renderIndexHtml(groups, techGroups = []) {
     </div>
     <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="note">🔒はログインが必要なアプリです。</p>
-    <p class="lead"><a class="btn btn-primary" href="ai/">あなたもAI駆動開発しよう</a></p>
+    <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a></p>
   </header>
   <nav id="controls" aria-label="用途と技術で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" data-techs="${escapeHtml(JSON.stringify(techFacets))}" data-groups="${escapeHtml(JSON.stringify(groupFacets))}" hidden>
     <div id="tabs" class="tabs"></div>
@@ -524,143 +524,272 @@ ${renderClientScript()}
 `;
 }
 
-// AI駆動開発のランディングページ（issue #2293）。内容の正は
-// docs/ai-driven-app-curriculum.md（フェーズ0〜6）で、ここは要約と
-// プロンプト例・詳細リンクだけを持つ（全文の二重管理をしない）。
-const GUIDE_BASE_URL = "https://github.com/bamiyanapp/dev-standards/blob/main/docs";
+// かんたんAI駆動開発ガイド（issue #2293）。内容の正は
+// docs/ai-driven-app-curriculum.mdと各フェーズの文書で、生成時に読み取って
+// Webページとして再構成する。リンク先もこのサイト内のページにし、
+// GitHubへは飛ばない。プロンプトは元の全文を表示し、コピーできる。
+const AI_TITLE = "かんたんAI駆動開発ガイド";
+const AI_LEAD = "私のアプリは、スマホだけで開発してきました。PCも開かず、コードも触っていません。AIと対話すれば、いつでも、どこでも、寝ている間でも開発が進んでいきます。その進め方を、フェーズ0から6まで順にまとめました。";
 const AI_PHASES = [
-  {
-    title: "フェーズ0：環境準備",
-    summary: "スマホから始めるための準備を、チェックリストで確かめます。",
-    prompt: null,
-    doc: "ai-driven-app-phase0-environment.md",
-  },
-  {
-    title: "フェーズ1：アイデアを決める",
-    summary: "何を作るか決まっていない段階で、興味や困りごとから候補を出し、1つに絞ります。",
-    prompt: "アプリを作ってみたいが、何を作るかまだ決まっていない。候補を3つ程度提案してほしい。",
-    doc: "ai-driven-app-phase1-idea.md",
-    anchor: "フェーズ1のプロンプト",
-  },
-  {
-    title: "フェーズ2：アイデアをアプリにする",
-    summary: "最速で動く形にします。最小限のCIと自動マージは最初から入れ、品質基準の厳格化は後回しにします。",
-    prompt: "〈アプリのアイデア〉を試してみたい。最速で動く形にしてほしい。",
-    doc: "ai-driven-app-phase2-minimum-app.md",
-    anchor: "フェーズ2のプロンプト",
-  },
-  {
-    title: "フェーズ3：構成のリファクタリング",
-    summary: "方向性が固まったら、ログインや配信先などの技術構成を見直します。",
-    prompt: "アプリの方向性が固まったので、技術構成を見直したい。",
-    doc: "ai-driven-app-phase3-refactoring.md",
-    anchor: "フェーズ3のプロンプト",
-  },
-  {
-    title: "フェーズ4：モダナイズ",
-    summary: "構成が安定したら、テストやlintなどの品質基準を観点ごとに適用します。",
-    prompt: "アプリの構成が安定したので、dev-standards準拠のモダナイズを進めたい。",
-    doc: "ai-driven-app-phase4-modernize.md",
-    anchor: "フェーズ4のプロンプト",
-  },
-  {
-    title: "フェーズ5：品質課題の棚卸し",
-    summary: "機械的な基準では検知できない品質課題を棚卸しし、イシューにして改善します。",
-    prompt: "プロダクト側の外部品質、内部品質の課題を挙げ、イシューにして。",
-    doc: "ai-driven-app-inventory-phase.md",
-    anchor: "フェーズ5のプロンプト",
-  },
-  {
-    title: "フェーズ6：イシューの自動消化",
-    summary: "イシューを自動で着手できる形に整え、着手フラグを付けて消化します。",
-    prompt: "次のイシューを、自動で着手できる形に整えて。整ったら、ラベル ready-for-auto を付けて。",
-    doc: "ai-driven-app-phase6-auto-pickup.md",
-    anchor: "フェーズ6のプロンプト",
-  },
+  { slug: "phase0", title: "フェーズ0：環境準備", summary: "スマホから始めるための準備を、チェックリストで確かめます。", doc: "ai-driven-app-phase0-environment.md", anchor: null },
+  { slug: "phase1", title: "フェーズ1：アイデアを決める", summary: "何を作るか決まっていない段階で、興味や困りごとから候補を出し、1つに絞ります。", doc: "ai-driven-app-phase1-idea.md", anchor: "フェーズ1のプロンプト" },
+  { slug: "phase2", title: "フェーズ2：アイデアをアプリにする", summary: "最速で動く形にします。最小限のCIと自動マージは最初から入れ、品質基準の厳格化は後回しにします。", doc: "ai-driven-app-phase2-minimum-app.md", anchor: "フェーズ2のプロンプト" },
+  { slug: "phase3", title: "フェーズ3：構成のリファクタリング", summary: "方向性が固まったら、ログインや配信先などの技術構成を見直します。", doc: "ai-driven-app-phase3-refactoring.md", anchor: "フェーズ3のプロンプト" },
+  { slug: "phase4", title: "フェーズ4：モダナイズ", summary: "構成が安定したら、テストやlintなどの品質基準を観点ごとに適用します。", doc: "ai-driven-app-phase4-modernize.md", anchor: "フェーズ4のプロンプト" },
+  { slug: "phase5", title: "フェーズ5：品質課題の棚卸し", summary: "機械的な基準では検知できない品質課題を棚卸しし、イシューにして改善します。", doc: "ai-driven-app-inventory-phase.md", anchor: "フェーズ5のプロンプト" },
+  { slug: "phase6", title: "フェーズ6：イシューの自動消化", summary: "イシューを自動で着手できる形に整え、着手フラグを付けて消化します。", doc: "ai-driven-app-phase6-auto-pickup.md", anchor: "フェーズ6のプロンプト" },
 ];
 
-function renderAiLandingHtml() {
-  const phases = AI_PHASES.map((phase) => {
-    const prompt = phase.prompt
-      ? `\n      <p class="prompt-label">プロンプト例</p>\n      <pre>${escapeHtml(phase.prompt)}</pre>`
-      : "";
-    const promptLink = phase.anchor
-      ? `・<a href="${GUIDE_BASE_URL}/ai-driven-app-curriculum.md#${encodeURIComponent(phase.anchor)}">プロンプト全文</a>`
-      : "";
-    return `    <section class="phase">
-      <h2>${escapeHtml(phase.title)}</h2>
-      <p>${escapeHtml(phase.summary)}</p>${prompt}
-      <p class="phase-links"><a href="${GUIDE_BASE_URL}/${phase.doc}">このフェーズの詳細</a>${promptLink}</p>
-    </section>`;
-  }).join("\n");
+function loadGuideDoc(doc) {
+  return fs.readFileSync(path.join(repoRoot, "docs", doc), "utf-8");
+}
 
-  return `<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>あなたもAI駆動開発しよう｜${escapeHtml(SITE_TITLE)}</title>
-<meta name="description" content="アイデアを決めるところから、アプリ化、モダナイズ、イシューの自動消化まで。AI駆動開発の進め方を、スマホで読みやすくまとめました。">
-<link rel="icon" type="image/png" href="../${AVATAR_FILE}">
-<link rel="apple-touch-icon" href="../${AVATAR_FILE}">
-<style>
+// カリキュラムのプロンプト集から、見出しに対応するコードブロック全文を取り出す
+function extractPrompt(curriculum, anchor) {
+  const start = curriculum.indexOf(`### ${anchor}`);
+  if (start === -1) throw new Error(`プロンプトが見つかりません: ${anchor}`);
+  const fence = curriculum.indexOf("```", start);
+  const end = curriculum.indexOf("```", fence + 3);
+  if (fence === -1 || end === -1) throw new Error(`プロンプトのコードブロックが見つかりません: ${anchor}`);
+  return curriculum.slice(curriculum.indexOf("\n", fence) + 1, end).replace(/\n$/, "");
+}
+
+function headingId(text) {
+  return text.replace(/[`*]/g, "").trim().replace(/\s+/g, "-");
+}
+
+// 文書へのリンクを、このサイト内のページへ置き換える。対応するページが無い
+// 文書やGitHubへのリンクは、リンクにせず文字だけ残す（GitHubへ飛ばない）
+function guideHref(href, context) {
+  if (href.startsWith("#")) return href;
+  if (/^https?:\/\//.test(href)) {
+    return /^https?:\/\/([^/]*\.)?github\.com\//.test(href) ? null : href;
+  }
+  const [file, anchor] = href.split("#");
+  const base = path.basename(file);
+  const prefix = context === "lp" ? "" : "../";
+  let target = null;
+  if (base === "ai-driven-app-curriculum.md") target = `${prefix}guide/`;
+  const phase = AI_PHASES.find((item) => item.doc === base);
+  if (phase) target = `${prefix}${phase.slug}/`;
+  if (!target) return null;
+  return anchor ? `${target}#${encodeURIComponent(anchor)}` : target;
+}
+
+function renderInline(text, context) {
+  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*/g;
+  let html = "";
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    html += escapeHtml(text.slice(last, match.index));
+    if (match[1] !== undefined) {
+      const href = guideHref(match[2], context);
+      const label = renderInline(match[1], context);
+      html += href ? `<a href="${escapeHtml(href)}">${label}</a>` : label;
+    } else if (match[3] !== undefined) {
+      html += `<code>${escapeHtml(match[3])}</code>`;
+    } else {
+      html += `<strong>${escapeHtml(match[4])}</strong>`;
+    }
+    last = match.index + match[0].length;
+  }
+  return html + escapeHtml(text.slice(last));
+}
+
+let copyBlockCount = 0;
+function renderCopyBlock(text) {
+  copyBlockCount += 1;
+  const id = `copy-${copyBlockCount}`;
+  return `<div class="prompt"><pre id="${id}">${escapeHtml(text)}</pre>`
+    + `<button type="button" class="btn copy-btn" data-copy="${id}">プロンプトをコピー</button></div>`;
+}
+
+// ガイド文書（Markdown）を、スマホで読めるWebページの本文へ再構成する
+function renderGuideMarkdown(markdown, context) {
+  copyBlockCount = 0;
+  const lines = markdown.split("\n");
+  const html = [];
+  let paragraph = [];
+  let list = null;
+  const flushParagraph = () => {
+    if (paragraph.length) html.push(`<p>${renderInline(paragraph.join(""), context)}</p>`);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (list) html.push(`<${list.tag}>${list.items.map((item) => `<li>${renderInline(item, context)}</li>`).join("")}</${list.tag}>`);
+    list = null;
+  };
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      flushParagraph(); flushList();
+      const block = [];
+      i += 1;
+      while (i < lines.length && !lines[i].startsWith("```")) { block.push(lines[i]); i += 1; }
+      html.push(renderCopyBlock(block.join("\n")));
+      continue;
+    }
+    const heading = line.match(/^(#{1,4})\s+(.*)$/);
+    if (heading) {
+      flushParagraph(); flushList();
+      const level = Math.min(heading[1].length + 1, 4);
+      html.push(`<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`);
+      continue;
+    }
+    if (/^\|.*\|\s*$/.test(line) && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
+      flushParagraph(); flushList();
+      const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+      const head = cells(line);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i += 1; }
+      i -= 1;
+      html.push(`<div class="table-wrap"><table><thead><tr>${head.map((cell) => `<th>${renderInline(cell, context)}</th>`).join("")}</tr></thead>`
+        + `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${renderInline(cell, context)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      continue;
+    }
+    const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+    if (item) {
+      flushParagraph();
+      const tag = /^\s*\d+\./.test(line) ? "ol" : "ul";
+      if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
+      list.items.push(item[1].replace(/^\[[ x]\]\s*/, ""));
+      continue;
+    }
+    if (/^\s{2,}\S/.test(line) && list) {
+      list.items[list.items.length - 1] += line.trim();
+      continue;
+    }
+    if (!line.trim() || /^---+$/.test(line.trim())) { flushParagraph(); flushList(); continue; }
+    flushList();
+    paragraph.push(line.replace(/^>\s?/, ""));
+  }
+  flushParagraph(); flushList();
+  return html.join("\n");
+}
+
+const AI_STYLE = `
   :root { color-scheme: light dark; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 20%, transparent); }
   @media (prefers-color-scheme: dark) { :root { --accent: #8fb0ee; --accent-text: #0d1b33; } }
   * { box-sizing: border-box; }
-  body {
-    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 3rem;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-  }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; max-width: 640px; margin: 0 auto; padding: 1.5rem 1rem 3rem; line-height: 1.7; overflow-wrap: anywhere; }
   h1 { font-size: 1.9rem; line-height: 1.25; margin: 0; }
+  h2 { font-size: 1.3rem; margin: 1.8rem 0 0.5rem; }
+  h3 { font-size: 1.1rem; margin: 1.4rem 0 0.4rem; }
   .lead { margin: 0.9rem 0 0; }
   .phase { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-top: 1rem; }
   .phase h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
   .phase p { margin: 0.5rem 0 0; }
   .prompt-label { font-size: 0.8rem; opacity: 0.7; }
-  pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-    border-radius: 10px;
-    padding: 0.75rem;
-    margin: 0.35rem 0 0;
-    font-size: 0.9rem;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 1.2rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    color: inherit;
-    text-decoration: none;
-  }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 10px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; }
+  code { font-size: 0.9em; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; background: none; font: inherit; cursor: pointer; }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
+  .copy-btn { margin-top: 0.5rem; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 0.9rem; }
+  th, td { border: 1px solid var(--line); padding: 0.4rem 0.6rem; text-align: left; }
   footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
-</style>
+`;
+
+const COPY_SCRIPT = `<script>
+document.querySelectorAll("[data-copy]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const text = document.getElementById(button.dataset.copy).textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    button.textContent = "コピーしました";
+    setTimeout(() => { button.textContent = "プロンプトをコピー"; }, 2000);
+  });
+});
+</script>`;
+
+function renderAiPage({ title, description, body, avatarPrefix }) {
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}｜${escapeHtml(SITE_TITLE)}</title>
+<meta name="description" content="${escapeHtml(description)}">
+<link rel="icon" type="image/png" href="${avatarPrefix}${AVATAR_FILE}">
+<link rel="apple-touch-icon" href="${avatarPrefix}${AVATAR_FILE}">
+<style>${AI_STYLE}</style>
 </head>
 <body>
-  <header>
-    <h1>あなたもAI駆動開発しよう</h1>
-    <p class="lead">何を作るか決まっていないアイデアを固め、AIとの対話でアプリとして動かし、品質基準を適用して育てる。その進め方を、フェーズ0から6まで順にまとめました。</p>
-    <p class="lead"><a class="btn btn-primary" href="${GUIDE_BASE_URL}/ai-driven-app-curriculum.md">ガイド本文を読む</a></p>
+${body}
+${COPY_SCRIPT}
+</body>
+</html>
+`;
+}
+
+function renderAiLandingHtml() {
+  copyBlockCount = 0;
+  const curriculum = loadGuideDoc("ai-driven-app-curriculum.md");
+  const phases = AI_PHASES.map((phase) => {
+    const prompt = phase.anchor
+      ? `\n      <p class="prompt-label">プロンプト全文</p>\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
+      : "";
+    return `    <section class="phase">
+      <h2>${escapeHtml(phase.title)}</h2>
+      <p>${escapeHtml(phase.summary)}</p>${prompt}
+      <p class="phase-links"><a href="${phase.slug}/">このフェーズの詳細を読む</a></p>
+    </section>`;
+  }).join("\n");
+  const body = `  <header>
+    <h1>${AI_TITLE}</h1>
+    <p class="lead">${AI_LEAD}</p>
+    <p class="lead"><a class="btn btn-primary" href="guide/">ガイド本文を読む</a></p>
   </header>
   <main>
 ${phases}
   </main>
   <footer>
-    <p>内容の正は<a href="${GUIDE_BASE_URL}/ai-driven-app-curriculum.md">AI駆動アプリ開発カリキュラム</a>です。このページは要約とリンクで構成しています。</p>
     <p><a href="../">作ったアプリの一覧へ戻る</a></p>
-  </footer>
-</body>
-</html>
-`;
+  </footer>`;
+  return renderAiPage({
+    title: AI_TITLE,
+    description: "スマホだけで、AIと対話しながらアプリを開発する進め方を、フェーズ0から6までスマホで読みやすくまとめました。",
+    body,
+    avatarPrefix: "../",
+  });
+}
+
+function renderAiGuideHtml() {
+  const body = `  <header>
+    <h1>${AI_TITLE}</h1>
+    <p class="lead"><a href="../">ガイドのトップへ戻る</a></p>
+  </header>
+  <main>
+${renderGuideMarkdown(loadGuideDoc("ai-driven-app-curriculum.md"), "guide")}
+  </main>
+  <footer>
+    <p><a href="../../">作ったアプリの一覧へ戻る</a></p>
+  </footer>`;
+  return renderAiPage({ title: AI_TITLE, description: AI_LEAD, body, avatarPrefix: "../../" });
+}
+
+function renderAiPhaseHtml(phase) {
+  const body = `  <header>
+    <h1>${escapeHtml(phase.title)}</h1>
+    <p class="lead"><a href="../">${AI_TITLE}へ戻る</a></p>
+  </header>
+  <main>
+${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
+  </main>
+  <footer>
+    <p><a href="../guide/">ガイド本文を読む</a>・<a href="../../">作ったアプリの一覧へ戻る</a></p>
+  </footer>`;
+  return renderAiPage({ title: `${phase.title}｜${AI_TITLE}`, description: phase.summary, body, avatarPrefix: "../../" });
 }
 
 // URLを<script>内へJSON文字列として埋めるため、「</script>」で要素を閉じられないよう
@@ -749,6 +878,14 @@ function main() {
   const aiDir = path.join(distDir, "ai");
   fs.mkdirSync(aiDir, { recursive: true });
   fs.writeFileSync(path.join(aiDir, "index.html"), renderAiLandingHtml());
+  const guideDir = path.join(aiDir, "guide");
+  fs.mkdirSync(guideDir, { recursive: true });
+  fs.writeFileSync(path.join(guideDir, "index.html"), renderAiGuideHtml());
+  for (const phase of AI_PHASES) {
+    const phaseDir = path.join(aiDir, phase.slug);
+    fs.mkdirSync(phaseDir, { recursive: true });
+    fs.writeFileSync(path.join(phaseDir, "index.html"), renderAiPhaseHtml(phase));
+  }
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
 
@@ -778,6 +915,9 @@ module.exports = {
   loadGroups,
   renderIndexHtml,
   renderAiLandingHtml,
+  renderAiGuideHtml,
+  renderAiPhaseHtml,
+  AI_TITLE,
   AI_PHASES,
   renderRedirectHtml,
   renderReadmeAppsSection,
