@@ -1,3 +1,10 @@
+## [2.263.2](https://github.com/bamiyanapp/dev-standards/compare/v2.263.1...v2.263.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** 画像モーダルをピンチでズーム調整できるようにする ([#2327](https://github.com/bamiyanapp/dev-standards/issues/2327)) ([5b88d1a](https://github.com/bamiyanapp/dev-standards/commit/5b88d1ab647df5cb0320d1936ac55d434e355fdc))
+
 ## [2.263.1](https://github.com/bamiyanapp/dev-standards/compare/v2.263.0...v2.263.1) (2026-12-25)
 
 
