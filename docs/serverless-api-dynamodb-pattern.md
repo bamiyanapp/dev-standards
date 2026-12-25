@@ -2,7 +2,7 @@
 
 **デプロイツール（AWS SAM）自体は標準索引（[`standard-tech-stack.md`](standard-tech-stack.md)）からは外れた構成**。標準ではバックエンドAPIのデプロイツールをOSLSに統一しており（「3. バックエンドAPI」参照）、本ドキュメントはAWS SAMによる実装例として残している。一方、**「認証パターン（Cognitoを使わない）」節の自社発行セッショントークン方式自体はデプロイツールと独立**している。OSLSベースのバックエンドと組み合わせて使う場合も標準構成として引き続き有効である（[`standard-tech-stack.md`](standard-tech-stack.md)「2. ログイン」参照）。
 
-Cognitoを使わず、初回ログイン時のみGoogle OAuthのIDトークンをバックエンドで検証する。以降はバックエンドが自社発行する長期セッショントークンで認証する、より小規模なプロダクト向けの構成である。Camp-Stock（[bamiyanapp/Camp-Stock](https://github.com/bamiyanapp/Camp-Stock)）で検証済み。
+Cognitoを使わず、初回ログイン時のみGoogle OAuthのIDトークンをバックエンドで検証する。以降はバックエンドが自社発行する長期セッショントークンで認証する、より小規模なプロダクト向けの構成である。
 
 ## アーキテクチャ
 
