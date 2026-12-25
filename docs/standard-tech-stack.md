@@ -72,11 +72,11 @@ React 19 + Vite + TypeScript + Bootstrap 5.3の単一パッケージ構成。詳
 
 ログイン不要なプロダクトは本節を採用しない。必要な場合も、フロントエンド自体は誰でも閲覧できる状態を保ち（トップページ等での案内が必要なため）、API呼び出し単位で認証する。
 
-| 標準構成 | 詳細ドキュメント | 検証済みプロダクト |
-|---|---|---|
-| Firebase Authentication（Google SSO）+ API Gateway + Lambda（OSLS）+ DynamoDB | [`lambda-api-firebase-auth-pattern.md`](lambda-api-firebase-auth-pattern.md) | uchi-stock |
-| Google OAuthのIDトークンをバックエンドで直接検証 + API Gateway + Lambda（OSLS）+ DynamoDB（「3. バックエンドAPI」の標準構成と組み合わせる） | 認証ロジックは[`serverless-api-dynamodb-pattern.md`](serverless-api-dynamodb-pattern.md)「認証パターン（Cognitoを使わない）」を参照（同ドキュメントの実装例自体はAWS SAMだが、認証ロジック自体はデプロイツールと独立している） | Camp-Stock |
-| LINEログイン（LIFF）+ API Gateway + Lambda（OSLS）+ DynamoDB（利用者の経路がLINEの場合） | [`line-login-liff-pattern.md`](line-login-liff-pattern.md) | uchi-stock/machiasobi |
+| 標準構成 | 詳細ドキュメント |
+|---|---|
+| Firebase Authentication（Google SSO）+ API Gateway + Lambda（OSLS）+ DynamoDB | [`lambda-api-firebase-auth-pattern.md`](lambda-api-firebase-auth-pattern.md) |
+| Google OAuthのIDトークンをバックエンドで直接検証 + API Gateway + Lambda（OSLS）+ DynamoDB（「3. バックエンドAPI」の標準構成と組み合わせる） | 認証ロジックは[`serverless-api-dynamodb-pattern.md`](serverless-api-dynamodb-pattern.md)「認証パターン（Cognitoを使わない）」を参照（同ドキュメントの実装例自体はAWS SAMだが、認証ロジック自体はデプロイツールと独立している） |
+| LINEログイン（LIFF）+ API Gateway + Lambda（OSLS）+ DynamoDB（利用者の経路がLINEの場合） | [`line-login-liff-pattern.md`](line-login-liff-pattern.md) |
 
 サイトの閲覧自体（トップページ含め）を非公開にしたい場合は標準構成の対象外。[`serverless-static-site-pattern.md`](serverless-static-site-pattern.md)（Cognito + Lambda@Edgeによる全リクエスト認証ゲート）を個別に検討する。
 

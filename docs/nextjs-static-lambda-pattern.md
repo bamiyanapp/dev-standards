@@ -1,6 +1,6 @@
 # Next.js静的サイト + GitHub Pages + Lambda（ログイン不要構成）パターン
 
-ログインを必要としない小規模なWebプロダクト（不特定多数への公開・大規模スケールは想定しない）を対象とする。[`serverless-static-site-pattern.md`](serverless-static-site-pattern.md)（S3 + CloudFront + Cognito構成）よりも軽量に構築するための構成である。Electric-Chair-Arena（[bamiyanapp/Electric-Chair-Arena](https://github.com/bamiyanapp/Electric-Chair-Arena)）で検証済み。
+ログインを必要としない小規模なWebプロダクト（不特定多数への公開・大規模スケールは想定しない）を対象とする。[`serverless-static-site-pattern.md`](serverless-static-site-pattern.md)（S3 + CloudFront + Cognito構成）よりも軽量に構築するための構成である。
 
 コードそのものの共有（symlink化）ではなく、**技術選定・設計判断の共有**が目的。実際の完全な実装例はElectric-Chair-Arenaのリポジトリ全体を参照する。
 
