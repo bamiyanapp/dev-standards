@@ -90,6 +90,8 @@ flowchart TD
 - **Renovateの版の数字だけの置き換えは、止めない**（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）: 作成者が`renovate[bot]`のときだけである。対象は、workflowの`uses: bamiyanapp/dev-standards/...@vX.Y.Z`と`self_ref`の版を上げる差分である。同じメジャーの中の、新しい版だけを許す。差分の行を、1行ずつ確かめる。ほかの行が1つでも変わるときは、止める。メジャー更新・ダウングレード・`@main`・SHA・ほかのactionも、止める
 - **版の数字の置き換えも、ルールセットは別に残る**: コードオーナーの承認が必須のままだと、判定を通っても、マージできない。承認なしで入るかは、次のRenovateのPRで確かめ、結果を#2278に書く
 - **確かめられないときは止める**: 正規表現を読めないとき、または変更ファイルが多すぎて全件を見られないときも、人の確認を残す
+- **workflowの変更は、報告だけを書き添える**（[#2279](https://github.com/bamiyanapp/dev-standards/issues/2279)・報告だけの段階）: 安全な型だけかを調べ、止まる理由の文に書き添える。判定は、変えない。許可方式で、安全と確かめられた型だけを通す。安全な型は、コメント・ステップ名・ログ文言（変数を含まない`echo`）・dev-standardsの版の数字・`mermaid_doc_paths`への文書の追加の5つである。権限・秘密情報・トリガー・`uses`・取得や実行のコマンド・式・実行環境・検査の弱め方を1行でも含むときは、人の確認を残す。`claude*`・`reusable-claude-*`・`cd`・`reusable-cd`・`release*`・`merge-on-approval*`・`reusable-ci`は、対象外で、常に人の確認を残す
+- **報告から有効化へ**: 実際のworkflowのPRを10件以上、誤判定0件で報告できてから、有効化を決める。誤判定とは、危険な書き換えを「安全な型」と報告することである。有効化は、人の承認で行う
 
 ## 図2: 止まったPRをマージする
 
@@ -181,6 +183,8 @@ flowchart TD
 | --- | --- |
 | 図1の順序 | `.github/workflows/reusable-ci.yml`の`checks-gate`・`merge` job |
 | ラベル・作成者・変更パス | `.github/actions/lib/autoMergePolicy.js` |
+| workflowの差分の読み取り | `.github/actions/lib/workflowDiff.js`（版の数字の判定と共通） |
+| workflowの変更の型の判定 | `.github/actions/lib/workflowChangePolicy.js` |
 | コードスキャン | `.github/actions/lib/codeScanningGate.js` |
 | 承認待ちの見分け方 | `.github/actions/lib/mergePrWithRetry.js`（`merge` jobには、同じ処理を複製している） |
 | 図2 | `.github/actions/lib/mergeOnApproval.js` |
