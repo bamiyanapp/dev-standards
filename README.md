@@ -142,6 +142,11 @@
 ### サンプルコード
 
 - [`sample-code-lineup.md`](docs/sample-code-lineup.md): 参照側へコピー・継承・symlinkして使うサンプルコードのラインナップ
+- [`sample-code/blue-green.md`](docs/sample-code/blue-green.md): ブルーグリーン運用のサンプルコード
+- [`sample-code/css-theme.md`](docs/sample-code/css-theme.md): 共通CSS・テーマのサンプルコード
+- [`sample-code/shared-config.md`](docs/sample-code/shared-config.md): 共通設定のサンプルコード
+- [`sample-code/templates.md`](docs/sample-code/templates.md): 雛形・テンプレートのサンプルコード
+- [`sample-code/other.md`](docs/sample-code/other.md): その他のサンプルコード
 
 ### 個人情報・リポジトリ運用
 

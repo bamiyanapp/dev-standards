@@ -615,12 +615,20 @@ function docSlug(repoPath) {
   return repoPath.replace(/^docs\//, "").replace(/\.md$/, "");
 }
 
-// サンプルコードは内容ページを作らず、ラインナップ文書
-// （docs/sample-code-lineup.md）で何があるかだけを示す。
+// サンプルコードは内容ページを作らず、ラインナップの索引
+// （docs/sample-code-lineup.md）とジャンル別ファイルで何があるかだけを示す。
+// 表のパスのリンクは、ソース（GitHub上のファイル）へ飛ぶ。
 // docs/examples/以外で、参照側へコピー・継承・symlinkして使うものも
 // ラインナップに含める。shared/の共有ライブラリ本体はドキュメント側で
 // 説明する共通部品のため、ここには入れない
 const SAMPLE_CODE_LINEUP_PATH = "docs/sample-code-lineup.md";
+const SAMPLE_CODE_GENRE_PATHS = [
+  "docs/sample-code/blue-green.md",
+  "docs/sample-code/css-theme.md",
+  "docs/sample-code/shared-config.md",
+  "docs/sample-code/templates.md",
+  "docs/sample-code/other.md",
+];
 const SAMPLE_CODE_FILES = [
   "shared/ui/common-theme.css",
   "shared/ui/bootstrap-theme.css",
@@ -745,9 +753,9 @@ function resolveHref(href, context) {
     return `${ctx.rootPrefix}docs/${slug}/${docSuffix}`;
   }
   if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${docSuffix}`;
-  // サンプルコード自体へのリンクは、内容ページではなくラインナップへ飛ぶ
+  // サンプルコード自体へのリンクは、内容ページではなくソースへ飛ぶ
   if (/^docs\/examples\/.+$/.test(file) || SAMPLE_CODE_FILE_SET.has(file)) {
-    return `${ctx.rootPrefix}docs/sample-code-lineup/`;
+    return `https://github.com/bamiyanapp/dev-standards/blob/main/${file}`;
   }
   return null;
 }
@@ -1517,7 +1525,10 @@ const DOC_TREE = [
   },
   {
     name: "サンプルコード", slug: "examples",
-    slugs: ["sample-code-lineup"],
+    slugs: [
+      "sample-code-lineup", "sample-code/blue-green", "sample-code/css-theme",
+      "sample-code/shared-config", "sample-code/templates", "sample-code/other",
+    ],
   },
 ];
 
@@ -1596,7 +1607,8 @@ function collectDocs() {
     }
   }
   // ラインナップに載っていないサンプルコードがあれば生成を止める（抜け漏れ防止）
-  const lineup = fs.readFileSync(path.join(repoRoot, SAMPLE_CODE_LINEUP_PATH), "utf-8");
+  const lineup = [SAMPLE_CODE_LINEUP_PATH, ...SAMPLE_CODE_GENRE_PATHS]
+    .map((file) => fs.readFileSync(path.join(repoRoot, file), "utf-8")).join("\n");
   const samplePaths = [
     ...files.filter((file) => file.startsWith("docs/examples/")),
     ...SAMPLE_CODE_FILES,
