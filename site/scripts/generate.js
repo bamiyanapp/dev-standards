@@ -31,12 +31,18 @@ function loadApps(appsJsonPath = path.join(siteRoot, "apps.json")) {
 }
 
 // 引用した概要が無いアプリは手書きの説明、アイコンが無いアプリは頭文字で補う。
-// 取得前の新しいアプリ（fetched.jsonに載っていない）も、同じ扱いにする
-function groupApps({ categories, apps }, fetchedApps = {}) {
+// 取得前の新しいアプリ（fetched.jsonに載っていない）も、同じ扱いにする。
+// techは、techsの語彙のidで書く。語彙に無いidは、書き間違いとして例外にする（issue #2120）
+function groupApps({ categories, apps, techs = [] }, fetchedApps = {}) {
   const known = new Set(categories.map((category) => category.id));
   const unknown = apps.filter((app) => !known.has(app.category));
   if (unknown.length > 0) {
     throw new Error(`apps.jsonのcategoryが不正です: ${unknown.map((app) => app.id).join(", ")}`);
+  }
+  const techNames = new Map(techs.map((tech) => [tech.id, tech.name]));
+  const badTech = apps.flatMap((app) => (app.tech || []).filter((id) => !techNames.has(id)).map((id) => `${app.id}:${id}`));
+  if (badTech.length > 0) {
+    throw new Error(`apps.jsonのtechが、techsの語彙にありません: ${badTech.join(", ")}`);
   }
   const merged = apps.map((app) => {
     const fetched = fetchedApps[app.id];
@@ -45,6 +51,7 @@ function groupApps({ categories, apps }, fetchedApps = {}) {
       description: fetched?.description || app.description,
       isQuoted: Boolean(fetched?.description),
       icon: fetched?.icon || null,
+      techNames: (app.tech || []).map((id) => techNames.get(id)),
     };
   });
   return categories
@@ -78,44 +85,150 @@ function renderIcon(app) {
   return `<span class="app-icon app-icon-initial" aria-hidden="true">${escapeHtml(initial)}</span>`;
 }
 
+// ハブページの名前・紹介・1ページの件数。名前は、ここだけを直せば差し替えられる（issue #2120）
+const SITE_TITLE = "bamiyanapp Works";
+const SITE_SUBTITLE = "作ったアプリの一覧";
+const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリを作っています。";
+// アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
+const AVATAR_FILE = "avatar.png";
+const PAGE_SIZE = 9;
+const MAX_TECH_TAGS = 6;
+
+// 以下の3関数は、ブラウザへそのまま埋め込む（Function#toString）。外の変数に頼らず、単体で動くように書く
+
+// URLのハッシュ（例: #play-2）から、選んだ用途とページを読む。分からない値は、「すべて」の1ページ目に戻す
+function parseHash(hash, ids) {
+  var match = /^#?([a-z0-9]+)(?:-([0-9]+))?$/.exec(hash || "");
+  if (!match || (match[1] !== "all" && ids.indexOf(match[1]) === -1)) {
+    return { category: "all", page: 1 };
+  }
+  var page = match[2] ? parseInt(match[2], 10) : 1;
+  return { category: match[1], page: page >= 1 ? page : 1 };
+}
+
+function formatHash(category, page) {
+  return "#" + category + (page > 1 ? "-" + page : "");
+}
+
+// 件数・ページ・1ページの件数から、表示する範囲を求める。範囲外のページは、端に寄せる
+function paginate(total, page, size) {
+  var pageCount = Math.max(1, Math.ceil(total / size));
+  var current = Math.min(Math.max(1, page), pageCount);
+  var start = (current - 1) * size;
+  return { page: current, pageCount: pageCount, start: start, end: Math.min(total, start + size) };
+}
+
+function renderTechTags(app) {
+  const names = app.techNames || [];
+  if (names.length === 0) return "";
+  const shown = names.slice(0, MAX_TECH_TAGS).map((name) => `<li class="tech-tag">${escapeHtml(name)}</li>`);
+  if (names.length > MAX_TECH_TAGS) {
+    shown.push(`<li class="tech-tag tech-more" title="${escapeHtml(names.slice(MAX_TECH_TAGS).join("、"))}">+${names.length - MAX_TECH_TAGS}</li>`);
+  }
+  return `
+          <ul class="tech-tags" aria-label="使っている技術">${shown.join("")}</ul>`;
+}
+
 function renderCard(app) {
   const lock = app.loginRequired ? '<span class="lock" title="ログインが必要です">🔒</span> ' : "";
   return `
-      <li class="app-card">
-        <a class="app-link" href="${escapeHtml(app.url)}">
+      <li class="app-card" data-category="${escapeHtml(app.category)}">
+        <div class="app-head">
           ${renderIcon(app)}
-          <span class="app-text">
-            <span class="app-name">${lock}${escapeHtml(app.name)}</span>
-            <span class="app-description">${escapeHtml(app.description)}</span>
-          </span>
-        </a>
+          <div class="app-text">
+            <span class="app-category">${escapeHtml(app.categoryName)}</span>
+            <h2 class="app-name">${lock}${escapeHtml(app.name)}</h2>
+            <p class="app-description">${escapeHtml(app.description)}</p>
+          </div>
+        </div>${renderTechTags(app)}
+        <div class="app-actions">
+          <a class="btn btn-primary" href="${escapeHtml(app.url)}">開く</a>
+          <a class="btn" href="${escapeHtml(app.repoUrl)}">ソース</a>
+        </div>
         <div class="app-meta">
           <span class="app-url">${escapeHtml(shortenUrl(app.url))}</span>
           <span class="app-shortcut">ショートカット: <code>${escapeHtml(`go/${app.id}/`)}</code></span>
-          <a class="app-repo" href="${escapeHtml(app.repoUrl)}">GitHub</a>
         </div>
       </li>`;
 }
 
+// ブラウザで、用途の絞り込みとページ送りを足す。JavaScriptが使えないときは、全件がそのまま見える
+function renderClientScript() {
+  const helpers = [parseHash, formatHash, paginate].map((fn) => fn.toString()).join("\n");
+  return `${helpers}
+(function () {
+  var list = document.getElementById("apps");
+  var controls = document.getElementById("controls");
+  if (!list || !controls) return;
+  var categories = JSON.parse(controls.getAttribute("data-categories"));
+  var ids = categories.map(function (category) { return category.id; });
+  var size = parseInt(list.getAttribute("data-page-size"), 10) || ${PAGE_SIZE};
+  var cards = Array.prototype.slice.call(list.children);
+  var tabs = document.getElementById("tabs");
+  var pager = document.getElementById("pager");
+  var status = document.getElementById("status");
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function link(label, hash, current, mark) {
+    var a = document.createElement("a");
+    a.href = hash;
+    a.textContent = label;
+    if (current) a.setAttribute("aria-current", mark);
+    return a;
+  }
+  function inactive(label) {
+    var span = document.createElement("span");
+    span.className = "disabled";
+    span.setAttribute("aria-disabled", "true");
+    span.textContent = label;
+    return span;
+  }
+  function render(scroll) {
+    var state = parseHash(location.hash, ids);
+    var visible = cards.filter(function (card) {
+      return state.category === "all" || card.getAttribute("data-category") === state.category;
+    });
+    var view = paginate(visible.length, state.page, size);
+    cards.forEach(function (card) { card.hidden = true; });
+    visible.slice(view.start, view.end).forEach(function (card) { card.hidden = false; });
+    clear(tabs);
+    tabs.appendChild(link("すべて（" + cards.length + "）", formatHash("all", 1), state.category === "all", "true"));
+    categories.forEach(function (category) {
+      tabs.appendChild(link(category.name + "（" + category.count + "）", formatHash(category.id, 1), state.category === category.id, "true"));
+    });
+    clear(pager);
+    pager.hidden = view.pageCount <= 1;
+    if (view.pageCount > 1) {
+      pager.appendChild(view.page > 1 ? link("前へ", formatHash(state.category, view.page - 1)) : inactive("前へ"));
+      for (var number = 1; number <= view.pageCount; number++) {
+        pager.appendChild(link(String(number), formatHash(state.category, number), number === view.page, "page"));
+      }
+      pager.appendChild(view.page < view.pageCount ? link("次へ", formatHash(state.category, view.page + 1)) : inactive("次へ"));
+    }
+    status.textContent = visible.length + "件中 " + (visible.length === 0 ? 0 : view.start + 1) + "〜" + view.end + "件を表示";
+    if (scroll && typeof controls.scrollIntoView === "function") controls.scrollIntoView();
+  }
+  controls.hidden = false;
+  window.addEventListener("hashchange", function () { render(true); });
+  render(false);
+})();`;
+}
+
 function renderIndexHtml(groups) {
-  const sections = groups
-    .map(
-      (group) => `  <section aria-labelledby="category-${escapeHtml(group.id)}">
-    <h2 id="category-${escapeHtml(group.id)}">${escapeHtml(group.name)}</h2>
-    <ul>${group.apps.map(renderCard).join("\n")}
-    </ul>
-  </section>`
-    )
-    .join("\n");
+  const cards = groups.flatMap((group) => group.apps.map((app) => ({ ...app, categoryName: group.name })));
+  const categories = groups.map((group) => ({ id: group.id, name: group.name, count: group.apps.length }));
 
   return `<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dev-standards アプリ一覧</title>
+<title>${escapeHtml(SITE_TITLE)}｜${escapeHtml(SITE_SUBTITLE)}</title>
+<link rel="icon" type="image/png" href="${AVATAR_FILE}">
+<link rel="apple-touch-icon" href="${AVATAR_FILE}">
 <style>
-  :root { color-scheme: light dark; }
+  :root { color-scheme: light dark; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 20%, transparent); }
+  @media (prefers-color-scheme: dark) { :root { --accent: #8fb0ee; --accent-text: #0d1b33; } }
+  [hidden] { display: none !important; }
   body {
     font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
     max-width: 640px;
@@ -123,53 +236,115 @@ function renderIndexHtml(groups) {
     padding: 1.5rem 1rem 3rem;
     line-height: 1.6;
   }
-  h1 { font-size: 1.4rem; }
-  h2 { font-size: 1.15rem; margin: 2rem 0 0; }
-  ul { list-style: none; padding: 0; margin: 0.75rem 0 0; }
-  .app-card {
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    border-radius: 12px;
-    padding: 1rem;
-    margin-bottom: 1rem;
+  .hero { padding: 1.5rem 0 1rem; }
+  .hero-head { display: flex; align-items: center; gap: 1rem; }
+  .avatar { flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0; }
+  .subtitle { margin: 0.35rem 0 0; font-size: 1.05rem; opacity: 0.8; }
+  .lead { margin: 0.9rem 0 0; }
+  .note { font-size: 0.85rem; opacity: 0.7; margin: 0.5rem 0 0; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0.5rem; }
+  .tabs a, .pager a, .pager .disabled {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    color: inherit;
+    text-decoration: none;
+    box-sizing: border-box;
   }
-  .app-link { display: flex; align-items: flex-start; gap: 0.85rem; text-decoration: none; color: inherit; }
+  .tabs a[aria-current], .pager a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
+  .pager { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin: 1.25rem 0 0; }
+  .pager .disabled { opacity: 0.4; }
+  .status { font-size: 0.85rem; opacity: 0.7; margin: 0.25rem 0 0.75rem; }
+  .apps { display: grid; gap: 1rem; }
+  .app-card { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+  .app-head { display: flex; align-items: flex-start; gap: 0.85rem; }
   .app-icon { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: contain; }
   .app-icon-initial {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #3b5b8c;
-    color: #fff;
+    background: var(--accent);
+    color: var(--accent-text);
     font-size: 1.6rem;
     font-weight: bold;
   }
   .app-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .app-name { display: block; font-weight: bold; font-size: 1.1rem; }
-  .app-description { display: block; font-size: 0.9rem; opacity: 0.75; margin-top: 0.15rem; }
+  .app-category { display: block; font-size: 0.75rem; opacity: 0.65; }
+  .app-name { font-size: 1.1rem; margin: 0; }
+  .app-description { font-size: 0.9rem; opacity: 0.8; margin: 0.15rem 0 0; }
+  .tech-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.75rem; }
+  .tech-tag {
+    font-size: 0.75rem;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .app-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
   .app-meta {
-    margin-top: 0.6rem;
+    margin-top: 0.75rem;
     padding-top: 0.6rem;
-    border-top: 1px dashed color-mix(in srgb, currentColor 20%, transparent);
+    border-top: 1px dashed var(--line);
     font-size: 0.8rem;
-    opacity: 0.75;
+    opacity: 0.7;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1rem;
+    gap: 0.25rem 1rem;
     overflow-wrap: anywhere;
   }
-  .app-repo { color: inherit; }
   code { font-size: 0.85em; }
   .lock { font-size: 0.9em; }
   footer { margin-top: 2rem; font-size: 0.8rem; opacity: 0.6; }
+  @media (min-width: 720px) {
+    body { max-width: 960px; }
+    .apps { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body>
-  <h1>参照側アプリ一覧</h1>
-  <p>dev-standardsを参照している各アプリへのリンク集です。🔒はログインが必要なアプリです。</p>
-${sections}
+  <header class="hero">
+    <div class="hero-head">
+      <img class="avatar" src="${AVATAR_FILE}" alt="${escapeHtml(SITE_TITLE)}のアイコン" width="72" height="72">
+      <div>
+        <h1>${escapeHtml(SITE_TITLE)}</h1>
+        <p class="subtitle">${escapeHtml(SITE_SUBTITLE)}</p>
+      </div>
+    </div>
+    <p class="lead">${escapeHtml(SITE_LEAD)}</p>
+    <p class="note">🔒はログインが必要なアプリです。</p>
+  </header>
+  <nav id="controls" aria-label="用途で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" hidden>
+    <div id="tabs" class="tabs"></div>
+  </nav>
+  <p id="status" class="status" aria-live="polite"></p>
+  <ul id="apps" class="apps" data-page-size="${PAGE_SIZE}">${cards.map(renderCard).join("\n")}
+  </ul>
+  <nav id="pager" class="pager" aria-label="ページ送り" hidden></nav>
   <footer>
     <p>このページは<code>site/apps.json</code>から自動生成されています（<a href="https://github.com/bamiyanapp/dev-standards">bamiyanapp/dev-standards</a>）。</p>
   </footer>
+<script>
+${renderClientScript()}
+</script>
 </body>
 </html>
 `;
@@ -259,6 +434,7 @@ function main() {
   fs.mkdirSync(distDir, { recursive: true });
   fs.writeFileSync(path.join(distDir, "index.html"), renderIndexHtml(groups));
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
+  fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
 
   for (const app of apps) {
     const goDir = path.join(distDir, "go", app.id);
@@ -286,6 +462,12 @@ module.exports = {
   renderReadmeAppsSection,
   replaceReadmeSection,
   shortenUrl,
+  parseHash,
+  formatHash,
+  paginate,
+  PAGE_SIZE,
+  MAX_TECH_TAGS,
+  AVATAR_FILE,
   README_START_MARKER,
   README_END_MARKER,
 };
