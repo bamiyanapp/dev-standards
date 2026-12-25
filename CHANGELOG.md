@@ -1,3 +1,10 @@
+# [2.271.0](https://github.com/bamiyanapp/dev-standards/compare/v2.270.0...v2.271.0) (2026-12-25)
+
+
+### Features
+
+* **site:** 技術絞り込みは分野を選んだときだけ詳細技術を出す ([#2388](https://github.com/bamiyanapp/dev-standards/issues/2388)) ([c4d3b2e](https://github.com/bamiyanapp/dev-standards/commit/c4d3b2e62f4333a529d8d36905798381e04c4976)), closes [#1977](https://github.com/bamiyanapp/dev-standards/issues/1977)
+
 # [2.270.0](https://github.com/bamiyanapp/dev-standards/compare/v2.269.0...v2.270.0) (2026-12-25)
 
 
