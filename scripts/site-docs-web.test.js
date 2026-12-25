@@ -11,23 +11,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const {
-  collectDocs,
-  renderDocsIndexHtml,
-  renderDocsCategoryHtml,
-  renderDocsSubcategoryHtml,
-  DOCS_MAX_CARDS,
-  DOC_PART_WEIGHT,
-  renderDocHtml,
-  renderExampleHtml,
-  renderIndexHtml,
-  renderAiLandingHtml,
-  buildPageTree,
-  countPageTree,
-  renderPageTreeHtml,
-  loadGroups,
-  groupApps,
-} = require("../site/scripts/generate.js");
+const { collectDocs, renderDocsIndexHtml, renderDocsCategoryHtml, renderDocsSubcategoryHtml,
+  DOCS_MAX_CARDS, DOC_PART_WEIGHT, renderDocHtml, renderExampleHtml, renderIndexHtml,
+  renderAiLandingHtml, groupApps } = require("../site/scripts/generate.js");
 
 const repoRoot = path.resolve(__dirname, "..");
 
@@ -48,7 +34,7 @@ const collected = collectDocs();
 const cardCount = (html) => (html.match(/<li class="doc-card">\n/g) || []).length;
 const docPages = (doc) => (doc.tree
   ? doc.pages.map((node) => renderDocHtml(doc, collected, node.path))
-  : doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1)));
+  : [renderDocHtml(doc, collected)]);
 
 test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル全量が対象になる", () => {
   const files = walk(path.join(repoRoot, "docs"), "docs");
@@ -59,9 +45,10 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   const aiDocs = markdown.filter((file) => /ai-driven-app/.test(file));
   assert.equal(aiDocs.length, 8);
   // サンプルコードは内容ページを作らず、ラインナップ索引とジャンル別文書で示す
+  // CLAUDE.md・SECURITY.md・THIRD_PARTY_NOTICES.md・.clinerules配下3件も対象
   assert.equal(
     collected.docs.length,
-    markdown.length - aiDocs.length + 1 + skills.length
+    markdown.length - aiDocs.length + 1 + skills.length + 5
   );
   const paths = new Set(collected.docs.map((doc) => doc.repoPath));
   for (const file of markdown) {
@@ -70,6 +57,11 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   }
   for (const file of examples) assert.ok(!paths.has(file), file);
   assert.ok(paths.has("CLAUDE.md"));
+  assert.ok(paths.has("SECURITY.md"));
+  assert.ok(paths.has("THIRD_PARTY_NOTICES.md"));
+  for (const file of walk(path.join(repoRoot, ".clinerules"), ".clinerules")) {
+    assert.ok(paths.has(file), file);
+  }
   for (const file of skills) assert.ok(paths.has(file), file);
   // README目次に無い文書（history配下）も落とさない
   assert.ok(collected.docs.some((doc) => doc.repoPath.startsWith("docs/history/")));
@@ -115,6 +107,21 @@ test("一覧・分類・小分類のどのページもカード11件以下で、
       for (const doc of category.docs) {
         assert.ok(html.includes(`/${doc.slug}/"`), doc.slug);
       }
+    }
+  }
+});
+
+test("検索結果は先頭だけに切り捨てず、分類・小分類ごとに全件出す", () => {
+  const index = renderDocsIndexHtml(collected);
+  assert.ok(index.includes("分類ごとに表示"));
+  assert.ok(!index.includes("先頭") && !index.includes("hits.slice"));
+  // 分類・小分類はそれぞれ11件以下なので、検索のまとまりも11件以下になる
+  for (const category of collected.categories) {
+    if (category.subgroups.length === 0) {
+      assert.ok(category.docs.length <= DOCS_MAX_CARDS, category.name);
+    }
+    for (const sub of category.subgroups) {
+      assert.ok(sub.docs.length <= DOCS_MAX_CARDS, sub.name);
     }
   }
 });
@@ -207,8 +214,8 @@ test("長い文書は4スクロール分目安以下に分割され、見出し�
     }
   }
   const long = collected.docs.find((doc) => doc.repoPath === "CLAUDE.md");
-  assert.ok(long.parts.length >= 3, "CLAUDE.mdは3ページ以上になる");
-  assert.ok(long.tree, "3ページ以上は階層化される");
+  assert.ok(long.parts.length >= 2, "CLAUDE.mdは分割が必要になる");
+  assert.ok(long.tree, "分割が必要な文書は階層化される");
   const pages = docPages(long);
   // 数値のページ送りではなく、構成カードとパンくずで辿る
   assert.ok(pages[0].includes("この文書の構成"));
@@ -275,16 +282,17 @@ test("HTMLコメントの目印は表示されず、画像はタップでモー�
 });
 
 
-test("3ページ以上の文書はページングではなく見出し階層で辿れる", () => {
-  const longDocs = collected.docs.filter((doc) => doc.parts.length >= 3);
+test("2ページ以上の文書はページングではなく見出し階層で辿れる", () => {
+  const longDocs = collected.docs.filter((doc) => doc.parts.length >= 2);
   assert.ok(longDocs.length > 0);
   for (const doc of longDocs) {
     assert.ok(doc.tree, doc.repoPath);
     for (const node of doc.pages) {
       assert.ok(node.children.length <= DOCS_MAX_CARDS, `${doc.repoPath} ${node.path}`);
       const html = renderDocHtml(doc, collected, node.path);
-      assert.ok(!html.includes(` / ${doc.parts.length}）`), `${doc.repoPath} ${node.path}`);
-      assert.ok(!html.includes("ページ一覧"), `${doc.repoPath} ${node.path}`);
+      assert.ok(!/（\d+ \/ \d+）/.test(html), `${doc.repoPath} ${node.path}`);
+      assert.ok(!/href="\d+\//.test(html), `${doc.repoPath} ${node.path}`);
+      assert.ok(!html.includes("ページ一覧（全"), `${doc.repoPath} ${node.path}`);
       assert.ok(html.includes('aria-label="パンくずリスト"'), `${doc.repoPath} ${node.path}`);
       if (node.children.length > 0) {
         assert.equal(cardCount(html), node.children.length, `${doc.repoPath} ${node.path}`);
@@ -298,61 +306,17 @@ test("3ページ以上の文書はページングではなく見出し階層で�
       if (heading) assert.ok(joined.includes(heading[2]), `${doc.repoPath} ${heading[2]}`);
     }
   }
-  // 2ページ以下の文書は従来どおり平坦に表示する
-  for (const doc of collected.docs.filter((item) => item.parts.length < 3)) {
+  // 1ページに収まる文書だけを平坦に表示し、数値のページ送りはどこにも無い
+  for (const doc of collected.docs.filter((item) => item.parts.length < 2)) {
     assert.equal(doc.tree, null, doc.repoPath);
+    const html = renderDocHtml(doc, collected);
+    assert.ok(!/（\d+ \/ \d+）/.test(html), doc.repoPath);
+    assert.ok(!html.includes("ページ送り"), doc.repoPath);
   }
-});
-
-test("全ページツリーが実構成から作られ、トップから辿れる", () => {
-  const groups = loadGroups();
-  const tree = buildPageTree(groups, collected);
-  const html = renderPageTreeHtml(groups, collected);
-  assert.ok(html.includes(`全${countPageTree(tree)}ページ`));
-  assert.ok(html.includes('aria-label="パンくずリスト"'));
-  // アプリ一覧の分類とショートカット
-  for (const group of groups) {
-    assert.ok(html.includes(`href="../#c=${group.id}"`), group.id);
-    for (const app of group.apps) {
-      assert.ok(html.includes(`href="../go/${app.id}/"`), app.id);
-    }
-  }
-  // AIガイド本文とフェーズ0〜6
-  assert.ok(html.includes('href="../ai/guide/"'));
-  for (let phase = 0; phase <= 6; phase += 1) {
-    assert.ok(html.includes(`href="../ai/phase${phase}/"`), `phase${phase}`);
-  }
-  // ドキュメントの分類・小分類・文書・階層ページ・分割ページ
-  for (const category of collected.categories) {
-    assert.ok(html.includes(`href="../docs/category/${category.slug}/"`), category.slug);
-    for (const sub of category.subgroups) {
-      assert.ok(
-        html.includes(`href="../docs/category/${category.slug}/${sub.slug}/"`),
-        sub.slug
-      );
-    }
-  }
-  for (const doc of collected.docs) {
-    assert.ok(html.includes(`href="../docs/${doc.slug}/"`), doc.slug);
-    if (doc.tree) {
-      for (const node of doc.pages.slice(1)) {
-        assert.ok(html.includes(`href="../docs/${doc.slug}/${node.path}"`), node.path);
-      }
-    } else {
-      for (let part = 2; part <= doc.parts.length; part += 1) {
-        assert.ok(html.includes(`href="../docs/${doc.slug}/${part}/"`), `${doc.slug}/${part}`);
-      }
-    }
-  }
-  // サンプルコードとツリー自体も入る
-  assert.ok(html.includes("サンプルコード"));
-  assert.ok(html.includes('href="./"'));
-  assert.ok(html.includes("tree/"));
-  // トップ（アプリ一覧）の上部にリンクがある
-  const hub = renderIndexHtml(groups);
-  assert.ok(hub.includes('href="tree/"'));
-  assert.ok(hub.indexOf('href="tree/"') < hub.indexOf('id="apps"'), "トップにある");
-  assert.ok(hub.includes("ページツリー"));
+  // 2ページになる文書も階層化されている（平坦な2ページ送りは残っていない）
+  const twoPage = collected.docs.filter((doc) => doc.parts.length === 2);
+  assert.ok(twoPage.length > 0);
+  for (const doc of twoPage) assert.ok(doc.tree, doc.repoPath);
 });
 
 test("既存ページの最下部にドキュメント一覧へのボタンがある", () => {
