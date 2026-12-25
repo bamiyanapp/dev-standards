@@ -12,6 +12,7 @@ const assert = require("node:assert/strict");
 
 const {
   groupApps,
+  loadGroups,
   renderIndexHtml,
   renderRedirectHtml,
   renderReadmeAppsSection,
@@ -40,9 +41,14 @@ const categories = [
   { id: "play", name: "遊び・ゲーム" },
   { id: "life", name: "暮らし & 実用" },
 ];
+const techGroups = [
+  { id: "frontend", name: "フロントエンド" },
+  { id: "backend", name: "バックエンド" },
+  { id: "infra", name: "インフラ" },
+];
 const techs = [
-  { id: "react", name: "React", group: "フロントエンド" },
-  { id: "lambda", name: "AWS Lambda", group: "インフラ" },
+  { id: "react", name: "React", group: "frontend" },
+  { id: "lambda", name: "AWS Lambda", group: "infra" },
 ];
 const groups = groupApps({ categories, apps: [app] });
 
@@ -149,22 +155,22 @@ test("ハッシュは、用途・技術・ページを残し、分からない�
   const techIds = ["react", "vite"];
   const read = (hash) => parseHash(hash, ids, techIds);
   // 新形
-  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", tech: "react", page: 2 });
-  assert.deepEqual(read("#c=life"), { category: "life", tech: "", page: 1 });
-  assert.deepEqual(read("#t=vite"), { category: "all", tech: "vite", page: 1 });
-  assert.deepEqual(read("#c=play&t=typo&p=3"), { category: "play", tech: "", page: 3 });
-  assert.deepEqual(read("#c=typo&t=react"), { category: "all", tech: "", page: 1 });
-  assert.deepEqual(read("#c=play&p=0"), { category: "play", tech: "", page: 1 });
+  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", group: "", tech: "react", page: 2 });
+  assert.deepEqual(read("#c=life"), { category: "life", group: "", tech: "", page: 1 });
+  assert.deepEqual(read("#t=vite"), { category: "all", group: "", tech: "vite", page: 1 });
+  assert.deepEqual(read("#c=play&t=typo&p=3"), { category: "play", group: "", tech: "", page: 3 });
+  assert.deepEqual(read("#c=typo&t=react"), { category: "all", group: "", tech: "", page: 1 });
+  assert.deepEqual(read("#c=play&p=0"), { category: "play", group: "", tech: "", page: 1 });
   // 旧形。各アプリのリンクが埋めている形なので、読み取りをやめない（公開の約束）
-  assert.deepEqual(read("#play-2"), { category: "play", tech: "", page: 2 });
-  assert.deepEqual(read("#play"), { category: "play", tech: "", page: 1 });
-  assert.deepEqual(read("#all-3"), { category: "all", tech: "", page: 3 });
-  assert.deepEqual(read("#typo-4"), { category: "all", tech: "", page: 1 });
-  assert.deepEqual(read(""), { category: "all", tech: "", page: 1 });
+  assert.deepEqual(read("#play-2"), { category: "play", group: "", tech: "", page: 2 });
+  assert.deepEqual(read("#play"), { category: "play", group: "", tech: "", page: 1 });
+  assert.deepEqual(read("#all-3"), { category: "all", group: "", tech: "", page: 3 });
+  assert.deepEqual(read("#typo-4"), { category: "all", group: "", tech: "", page: 1 });
+  assert.deepEqual(read(""), { category: "all", group: "", tech: "", page: 1 });
   // 書いた形は、読み戻せる
   assert.equal(formatHash("all", "", 1), "#c=all");
   assert.equal(formatHash("play", "react", 2), "#c=play&t=react&p=2");
-  assert.deepEqual(read(formatHash("life", "vite", 3)), { category: "life", tech: "vite", page: 3 });
+  assert.deepEqual(read(formatHash("life", "vite", 3)), { category: "life", group: "", tech: "vite", page: 3 });
 });
 
 test("用途のidは、各アプリのリンクが埋める公開の約束で、変えない", () => {
@@ -182,9 +188,9 @@ test("paginateは、9件ごとに区切り、範囲外のページを端に寄�
 });
 
 const vocabulary = [
-  { id: "react", name: "React", group: "画面" },
-  { id: "vite", name: "Vite", group: "画面" },
-  { id: "py", name: "Python", group: "裏側" },
+  { id: "react", name: "React", group: "frontend" },
+  { id: "vite", name: "Vite", group: "frontend" },
+  { id: "py", name: "Python", group: "backend" },
 ];
 
 test("アプリは、コミット数の多い順に並べる（数が無いものは後ろ・同数は名前順）。数は画面に出さない", () => {
@@ -211,38 +217,38 @@ test("アプリは、コミット数の多い順に並べる（数が無いも�
 
 test("技術は、拾った分に手書きを足し、techExcludeを外して、語彙の並びで出す", () => {
   const withTech = { ...app, tech: ["vite"], techExclude: ["react"] };
-  const groups = groupApps({ categories, techs: vocabulary, apps: [withTech] }, { example: { techs: ["py", "react", "unknown"] } });
+  const groups = groupApps({ categories, techGroups, techs: vocabulary, apps: [withTech] }, { example: { techs: ["py", "react", "unknown"] } });
   // 語彙に無い拾った技術（unknown）は無視し、excludeしたreactは外す
   assert.deepEqual(groups[0].apps[0].techList.map((tech) => tech.id), ["vite", "py"]);
-  assert.throws(() => groupApps({ categories, techs: vocabulary, apps: [{ ...app, techExclude: ["typo"] }] }), /example:typo/);
+  assert.throws(() => groupApps({ categories, techGroups, techs: vocabulary, apps: [{ ...app, techExclude: ["typo"] }] }), /example:typo/);
   // 拾った技術が無い（fetched.jsonに未記録・非公開）アプリは、手書きだけになる
-  const manualOnly = groupApps({ categories, techs: vocabulary, apps: [{ ...app, tech: ["react"] }] }, { example: { techs: null } });
+  const manualOnly = groupApps({ categories, techGroups, techs: vocabulary, apps: [{ ...app, tech: ["react"] }] }, { example: { techs: null } });
   assert.deepEqual(manualOnly[0].apps[0].techList.map((tech) => tech.id), ["react"]);
 });
 
 test("ハブページは、使われている技術だけを、絞り込みの候補と、カードの印として渡す", () => {
   const other = { ...app, id: "other", name: "other", tech: ["py"] };
   const withTech = { ...app, tech: ["vite", "react"] };
-  const html = renderIndexHtml(groupApps({ categories, techs: vocabulary, apps: [withTech, other] }));
+  const html = renderIndexHtml(groupApps({ categories, techGroups, techs: vocabulary, apps: [withTech, other] }));
   const facets = JSON.parse(html.match(/data-techs="([^"]*)"/)[1].replace(/&quot;/g, '"'));
   assert.deepEqual(facets.map((facet) => facet.id), ["react", "vite", "py"]);
   assert.ok(html.includes('data-tech="react vite"') && html.includes('data-tech="py"'));
   assert.ok(html.includes('id="tech-filter"') && html.includes('id="tech-chips"'));
   assert.ok(html.includes('data-tech-tag="react"'));
   // 使われていない技術は、候補に出さない
-  const none = renderIndexHtml(groupApps({ categories, techs: vocabulary, apps: [app] }));
+  const none = renderIndexHtml(groupApps({ categories, techGroups, techs: vocabulary, apps: [app] }));
   assert.equal(JSON.parse(none.match(/data-techs="([^"]*)"/)[1].replace(/&quot;/g, '"')).length, 0);
 });
 
 test("技術のタグは語彙の表記で出し、最大6つで、あふれた分は「+N」にする", () => {
-  const names = Array.from({ length: 9 }, (_, index) => ({ id: `t${index}`, name: `技術${index}` }));
+  const names = Array.from({ length: 9 }, (_, index) => ({ id: `t${index}`, name: `技術${index}`, group: "frontend" }));
   const withTech = { ...app, tech: names.map((tech) => tech.id) };
-  const html = renderIndexHtml(groupApps({ categories, techs: names, apps: [withTech] }));
+  const html = renderIndexHtml(groupApps({ categories, techGroups, techs: names, apps: [withTech] }));
   assert.equal(MAX_TECH_TAGS, 6);
   assert.equal(html.split('class="tech-tag"').length - 1, 6);
   assert.ok(html.includes("技術0") && html.includes("技術5") && !html.includes(">技術6<"));
   assert.ok(html.includes('class="tech-tag tech-more" title="技術6、技術7、技術8">+3</li>'));
-  const few = renderIndexHtml(groupApps({ categories, techs, apps: [{ ...app, tech: ["react", "lambda"] }] }));
+  const few = renderIndexHtml(groupApps({ categories, techGroups, techs, apps: [{ ...app, tech: ["react", "lambda"] }] }));
   assert.ok(few.includes(">React</li>") && few.includes(">AWS Lambda</li>") && !few.includes("tech-more"));
   // techが無いアプリは、タグの欄を出さない
   assert.ok(!renderIndexHtml(groups).includes('class="tech-tags"'));
@@ -250,7 +256,7 @@ test("技術のタグは語彙の表記で出し、最大6つで、あふれた�
 
 test("techが語彙に無いidなら、生成時に例外にする", () => {
   assert.throws(
-    () => groupApps({ categories, techs, apps: [{ ...app, tech: ["react", "typo"] }] }),
+    () => groupApps({ categories, techGroups, techs, apps: [{ ...app, tech: ["react", "typo"] }] }),
     /techs.*example:typo/
   );
   assert.throws(() => groupApps({ categories, apps: [{ ...app, tech: ["react"] }] }), /example:react/);
@@ -275,4 +281,79 @@ test("概要は引用を優先し、引用できないときだけ手書きの�
 
 test("apps.jsonに無い用途を指定したアプリは例外にする", () => {
   assert.throws(() => groupApps({ categories, apps: [{ ...app, category: "typo" }] }), /category.*example/);
+});
+
+// ---- 区分での絞り込み（issue #2283） ----
+const groupOfTech = { react: "frontend", vite: "frontend", lambda: "infra", dynamodb: "infra" };
+
+test("ハッシュの g は、区分のidとして読む。知らない区分は捨て、c・t・p の意味は変えない", () => {
+  const ids = ["play", "life"];
+  const techIds = ["react", "vite", "lambda", "dynamodb"];
+  const read = (hash) => parseHash(hash, ids, techIds, groupOfTech);
+  assert.deepEqual(read("#c=play&g=infra"), { category: "play", group: "infra", tech: "", page: 1 });
+  assert.deepEqual(read("#c=all&g=frontend&p=2"), { category: "all", group: "frontend", tech: "", page: 2 });
+  assert.deepEqual(read("#g=infra"), { category: "all", group: "infra", tech: "", page: 1 });
+  // 知らない区分は、無視する（技術の扱いと同じ）
+  assert.deepEqual(read("#c=play&g=typo"), { category: "play", group: "", tech: "", page: 1 });
+  // 技術を選んでいるときは、技術を優先する。技術が属さない区分は捨て、属す区分は生かす
+  assert.deepEqual(read("#c=play&g=infra&t=react"), { category: "play", group: "", tech: "react", page: 1 });
+  assert.deepEqual(read("#c=play&g=infra&t=dynamodb"), { category: "play", group: "infra", tech: "dynamodb", page: 1 });
+  assert.deepEqual(read("#c=play&g=infra&t=typo"), { category: "play", group: "infra", tech: "", page: 1 });
+  // 区分の一覧が渡されないとき（古い呼び出し）は、区分を読まない
+  assert.deepEqual(parseHash("#c=play&g=infra", ids, techIds), { category: "play", group: "", tech: "", page: 1 });
+  // g が無い既存のURLと、旧形は、変わらずに動く
+  assert.deepEqual(read("#c=all"), { category: "all", group: "", tech: "", page: 1 });
+  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", group: "", tech: "react", page: 2 });
+  assert.deepEqual(read("#play-2"), { category: "play", group: "", tech: "", page: 2 });
+  assert.deepEqual(read("#all-3"), { category: "all", group: "", tech: "", page: 3 });
+  assert.deepEqual(read(""), { category: "all", group: "", tech: "", page: 1 });
+});
+
+test("ハッシュの書き込み: g は c のあとに入れ、無いときは、これまでと同じ形になる。書いた形は読み戻せる", () => {
+  assert.equal(formatHash("play", "", 1, "infra"), "#c=play&g=infra");
+  assert.equal(formatHash("play", "dynamodb", 2, "infra"), "#c=play&g=infra&t=dynamodb&p=2");
+  // g が無いときは、これまでの形（公開の約束）
+  assert.equal(formatHash("all", "", 1), "#c=all");
+  assert.equal(formatHash("play", "react", 2), "#c=play&t=react&p=2");
+  assert.equal(formatHash("play", "react", 2, ""), "#c=play&t=react&p=2");
+  const ids = ["play", "life"];
+  const techIds = Object.keys(groupOfTech);
+  for (const [category, tech, page, group] of [["life", "", 3, "frontend"], ["play", "dynamodb", 1, "infra"], ["all", "react", 2, "frontend"]]) {
+    assert.deepEqual(parseHash(formatHash(category, tech, page, group), ids, techIds, groupOfTech), { category, group, tech, page });
+  }
+});
+
+test("技術のgroupが、techGroupsに無いなら、生成時に例外にする", () => {
+  assert.throws(
+    () => groupApps({ categories, techGroups, techs: [{ id: "x", name: "X", group: "typo" }], apps: [app] }),
+    /techGroups.*x:typo/
+  );
+  assert.throws(() => groupApps({ categories, techs: [{ id: "x", name: "X", group: "frontend" }], apps: [app] }), /x:frontend/);
+  // 技術が無ければ、区分が無くてもよい
+  assert.doesNotThrow(() => groupApps({ categories, apps: [app] }));
+});
+
+test("ハブページは、使われている技術のある区分だけを、定義の並びで渡す。見出しは「区分・技術」", () => {
+  const withTech = { ...app, tech: ["lambda", "react"] };
+  const html = renderIndexHtml(groupApps({ categories, techGroups, techs, apps: [withTech] }), techGroups);
+  const facets = JSON.parse(html.match(/data-groups="([^"]*)"/)[1].replace(/&quot;/g, '"'));
+  assert.deepEqual(facets, [{ id: "frontend", name: "フロントエンド" }, { id: "infra", name: "インフラ" }]);
+  // 技術には、区分のidが付く
+  const techFacets = JSON.parse(html.match(/data-techs="([^"]*)"/)[1].replace(/&quot;/g, '"'));
+  assert.deepEqual(techFacets.map((facet) => facet.group), ["frontend", "infra"]);
+  assert.ok(html.includes('<summary id="tech-summary">区分・技術で絞り込む</summary>'));
+  // 使われていない区分（backend）は、出さない
+  assert.ok(!html.includes("バックエンド"));
+  // 区分の一覧を渡さないときも、生成できる（区分の名前は、idで代える）
+  const bare = renderIndexHtml(groupApps({ categories, techGroups, techs, apps: [withTech] }));
+  assert.deepEqual(JSON.parse(bare.match(/data-groups="([^"]*)"/)[1].replace(/&quot;/g, '"')), []);
+});
+
+test("apps.jsonの区分は、idが重ならず、すべての技術の区分が定義されている。idは公開の約束で、変えない", () => {
+  const data = JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "site", "apps.json"), "utf8"));
+  const ids = data.techGroups.map((group) => group.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(ids, ["frontend", "backend-ai", "test", "infra", "google", "auth", "device"]);
+  for (const tech of data.techs) assert.ok(ids.includes(tech.group), `${tech.id} の区分 ${tech.group}`);
+  assert.doesNotThrow(() => loadGroups());
 });
