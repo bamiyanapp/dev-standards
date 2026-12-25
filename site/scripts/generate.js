@@ -757,7 +757,17 @@ function relatedDocumentItem(item, context) {
   return transformed.replace(/^[・\s]+/, "").replace(/・\s*:/, ":").trim();
 }
 
-function renderInline(text, context) {
+// HTMLコメント（jscpd:ignore-start/end等の目印）は画面に出さない。
+// コードスパンの中のコメント記法は説明として見せるため残す。
+// 元のMarkdownのタグ自体は消さない
+function stripHtmlComments(text) {
+  return text.split(/(`[^`]+`)/g)
+    .map((part, index) => (index % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, "")))
+    .join("");
+}
+
+function renderInline(rawText, context) {
+  const text = stripHtmlComments(rawText);
   const pattern = /`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|~~([^~]+)~~|\*([^*]+)\*|<(https?:\/\/[^>\s]+)>|<br\s*\/>/g;
   let html = "";
   let last = 0;
@@ -768,8 +778,11 @@ function renderInline(text, context) {
     } else if (match[2] !== undefined) {
       // 図（mermaidのレンダリング画像）はそのまま表示し、代替テキストを添える。
       // プレースホルダーの画像記法は文字だけ残す
+      // 画像はタップでモーダル拡大表示できるようボタンで包む
+      const alt = match[2].replace(/ \(rendered\)$/, "");
       html += /^https?:\/\//.test(match[3]) && !match[3].includes("<")
-        ? `<img class="doc-img" src="${escapeHtml(match[3])}" alt="${escapeHtml(match[2].replace(/ \(rendered\)$/, ""))}" loading="lazy">`
+        ? `<button type="button" class="doc-img-btn" aria-label="${escapeHtml(alt)}を拡大表示">`
+          + `<img class="doc-img" src="${escapeHtml(match[3])}" alt="${escapeHtml(alt)}" loading="lazy"></button>`
         : escapeHtml(match[2]);
     } else if (match[4] !== undefined) {
       const href = resolveHref(match[5], context);
@@ -860,8 +873,20 @@ function renderGuideMarkdown(markdown, context, options = {}) {
     list = null;
   };
   let titleSkipped = false;
+  let inHtmlComment = false;
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
+    // HTMLコメントだけの行（複数行にわたるものも含む）は表示しない。
+    // コードブロックの中は手前の分岐で消費されるため、ここには来ない
+    if (inHtmlComment) {
+      if (line.includes("-->")) inHtmlComment = false;
+      continue;
+    }
+    if (/^<!--[\s\S]*-->$/.test(line.trim())) continue;
+    if (line.trim().startsWith("<!--") && !line.includes("-->")) {
+      inHtmlComment = true;
+      continue;
+    }
     // ガイド本文ではプロンプト集（説明と各フェーズの見出し）を載せない。
     // 説明はトップの💡モーダル、プロンプト自体はトップの各フェーズにある
     if (skipPromptCollection) {
@@ -1019,6 +1044,13 @@ const AI_STYLE = `
   dialog.prompt-help h2 { margin-top: 0; }
   footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
   .doc-img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .doc-img-btn { display: block; max-width: 100%; padding: 0; margin: 0.5rem 0; border: none; background: none; cursor: zoom-in; }
+  .doc-img-btn .doc-img { display: block; }
+  dialog.image-modal { border: none; border-radius: 16px; background: var(--surface); color: var(--app-fg); max-width: 96vw; max-height: 92dvh; padding: 0.75rem; }
+  dialog.image-modal::backdrop { background: rgb(0 0 0 / 70%); }
+  dialog.image-modal img { display: block; max-width: calc(96vw - 1.5rem); max-height: calc(92dvh - 7rem); width: auto; height: auto; object-fit: contain; border-radius: 8px; }
+  dialog.image-modal p { margin: 0.6rem 0 0; font-size: 0.9rem; line-height: 1.6; }
+  dialog.image-modal .btn { margin-top: 0.6rem; }
   blockquote { margin: 0.8rem 0; padding: 0.2rem 0 0.2rem 1rem; border-left: 4px solid var(--accent); opacity: 0.92; }
   hr { border: none; border-top: 1px solid var(--line); margin: 1.6rem 0; }
   .doc-details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 1rem; margin: 0.8rem 0; }
@@ -1041,7 +1073,16 @@ const AI_STYLE = `
   .breadcrumb [aria-current="page"] { font-weight: bold; }
 `;
 
-const COPY_SCRIPT = `<script>
+// 画像タップ時の拡大表示モーダル。各ページに1つ置き、開くときに
+// 押された画像のsrcと代替テキストを差し替える
+const IMAGE_MODAL = `<dialog class="image-modal" id="image-modal" aria-label="画像の拡大表示">
+  <img id="image-modal-img" alt="">
+  <p id="image-modal-caption"></p>
+  <button type="button" class="btn" data-image-modal-close>閉じる</button>
+</dialog>`;
+
+const COPY_SCRIPT = `${IMAGE_MODAL}
+<script>
 document.querySelectorAll("[data-dialog-target]").forEach((button) => {
   button.addEventListener("click", () => {
     document.getElementById(button.dataset.dialogTarget).showModal();
@@ -1050,6 +1091,24 @@ document.querySelectorAll("[data-dialog-target]").forEach((button) => {
 document.querySelectorAll("dialog.prompt-help").forEach((dialog) => {
   dialog.querySelector("[data-dialog-close]").addEventListener("click", () => dialog.close());
 });
+const imageModal = document.getElementById("image-modal");
+if (imageModal) {
+  const modalImg = document.getElementById("image-modal-img");
+  const modalCaption = document.getElementById("image-modal-caption");
+  document.querySelectorAll(".doc-img-btn").forEach((button) => {
+    button.addEventListener("click", () => {
+      const img = button.querySelector("img");
+      modalImg.src = img.src;
+      modalImg.alt = img.alt;
+      modalCaption.textContent = img.alt;
+      imageModal.showModal();
+    });
+  });
+  imageModal.querySelector("[data-image-modal-close]").addEventListener("click", () => imageModal.close());
+  imageModal.addEventListener("click", (event) => {
+    if (event.target === imageModal) imageModal.close();
+  });
+}
 document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
     const text = document.getElementById(button.dataset.copy).textContent;
