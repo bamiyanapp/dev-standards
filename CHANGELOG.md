@@ -1,3 +1,10 @@
+## [2.263.6](https://github.com/bamiyanapp/dev-standards/compare/v2.263.5...v2.263.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** フェーズタイトルを詳細リンクにし説明入口を💡だけにする（[#2293](https://github.com/bamiyanapp/dev-standards/issues/2293)） ([bfa5572](https://github.com/bamiyanapp/dev-standards/commit/bfa5572f2e63a0310a26f2acb62bbd450b5421c3))
+
 ## [2.263.5](https://github.com/bamiyanapp/dev-standards/compare/v2.263.4...v2.263.5) (2026-12-25)
 
 
