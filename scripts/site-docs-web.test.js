@@ -196,6 +196,14 @@ test("HTMLコメントの目印は表示されず、画像はタップでモー�
   // 拡大し、はみ出す分はモーダルの中でスクロールして見る
   assert.ok(asyncHtml.includes('class="image-modal-scroll"'));
   assert.ok(asyncHtml.includes("Math.max(shown * 2, Math.min(natural, shown * 3))"));
+  // ピンチでズーム調整できる。1本指スクロールは残し、2本指の距離で
+  // 画像幅を変える（ブラウザ側にピンチを奪わせない）
+  assert.ok(asyncHtml.includes("touch-action: pan-x pan-y;"));
+  assert.ok(!asyncHtml.includes("pinch-zoom"));
+  assert.ok(asyncHtml.includes('modalScroll.addEventListener("pointerdown"'));
+  assert.ok(asyncHtml.includes('modalScroll.addEventListener("pointermove"'));
+  assert.ok(asyncHtml.includes("pinchStartWidth * (pointerDistance() / pinchStartDistance)"));
+  assert.ok(asyncHtml.includes('imageModal.addEventListener("gesturestart"'));
 });
 
 test("既存ページの最下部にドキュメント一覧へのボタンがある", () => {
