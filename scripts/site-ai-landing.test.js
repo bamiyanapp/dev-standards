@@ -66,6 +66,12 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.ok(!html.includes(">💡 プロンプトの使い方</button>"));
   assert.ok(html.includes('<dialog class="prompt-help" id="prompt-help"'));
   assert.ok(html.includes("Claude Code on the webへ貼って使います"));
+  // プロンプトは書き換えずに貼り、不足情報はAIが質問して集める
+  assert.ok(html.includes("書き換えずにコピーして"));
+  assert.ok(html.includes("不足している情報は推測で埋めず、私に質問してほしい"));
+  assert.ok(html.includes("進める中で疑問があれば、その都度私に確認してほしい"));
+  assert.ok(!html.includes("〈"));
+  assert.ok(!html.includes("書き換えてください"));
   assert.ok(html.includes("showModal()"));
   // フェーズごとの元の説明（使う場面・要点）も、「全文を見る」の隣の💡だけからモーダルで出す
   assert.equal(

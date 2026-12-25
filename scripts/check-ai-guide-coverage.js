@@ -3,10 +3,11 @@
 // AI駆動開発ガイドのプロンプトと、文書への導線が切れていないかを確認する。
 // 手順の正本はフェーズ文書であり、プロンプトは正本を読ませる入口である。
 // プロンプトが正本を名指ししなくなると、ノウハウが取り込まれなくなる。
-// そのため、次の3点を機械的に確かめる。
+// そのため、次の4点を機械的に確かめる。
 //
 // - フェーズ2〜6のプロンプトが、自フェーズ文書とCLAUDE.mdを名指しする
-//   （フェーズ1はリポジトリ作成前の対話であり、対象外）
+//   （フェーズ1はリポジトリ作成前の対話であり、この確認だけ対象外）
+// - フェーズ1〜6のプロンプトが、書き換えずに貼る対話型であること
 // - CLAUDE.mdのルーティング表のリンク先が実在する
 // - docs/直下の文書が、READMEの索引かCLAUDE.mdのどちらかから辿れる
 //
@@ -23,6 +24,14 @@ const PHASE_DOCS = {
   5: "ai-driven-app-inventory-phase.md",
   6: "ai-driven-app-phase6-auto-pickup.md",
 };
+
+// プロンプトは書き換えずに貼り、不足情報はAIが質問して集める。
+// 虫食いの記号が戻ると、利用者が事前に埋める前提へ逆戻りする。
+const DIALOGUE_PHASES = [1, 2, 3, 4, 5, 6];
+const DIALOGUE_PHRASES = [
+  "不足している情報は推測で埋めず、私に質問してほしい",
+  "進める中で疑問があれば、その都度私に確認してほしい",
+];
 
 // プロンプト集から、フェーズごとのコードブロックを取り出す。
 function extractPrompts(curriculum) {
@@ -56,6 +65,27 @@ function checkPrompt(phase, doc, prompt) {
   return problems;
 }
 
+// 1フェーズ分のプロンプトが、対話型の約束を持つかを確認する。
+function checkDialoguePrompt(phase, prompt) {
+  if (!prompt) {
+    return [`フェーズ${phase}のプロンプトが見つかりません`];
+  }
+  const problems = [];
+  if (/[〈〉]/.test(prompt)) {
+    problems.push(
+      `フェーズ${phase}のプロンプトに、利用者が埋める虫食いが残っています`
+    );
+  }
+  for (const phrase of DIALOGUE_PHRASES) {
+    if (!prompt.includes(phrase)) {
+      problems.push(
+        `フェーズ${phase}のプロンプトに、対話で確認する指示がありません: ${phrase}`
+      );
+    }
+  }
+  return problems;
+}
+
 // curriculum: カリキュラム本文。claudeMd: CLAUDE.md本文。
 // readme: README本文。docNames: docs/直下のMarkdownファイル名一覧。
 // exists: リンク先の実在を確かめる関数（相対パスを受け取る）。
@@ -66,6 +96,9 @@ function evaluate({ curriculum, claudeMd, readme, docNames, exists }) {
 
   for (const [phase, doc] of Object.entries(PHASE_DOCS)) {
     problems.push(...checkPrompt(phase, doc, prompts[phase]));
+  }
+  for (const phase of DIALOGUE_PHASES) {
+    problems.push(...checkDialoguePrompt(phase, prompts[phase]));
   }
 
   // CLAUDE.md内のdocs/リンクは、すべて実在すること。
