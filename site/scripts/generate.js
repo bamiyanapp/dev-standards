@@ -1294,7 +1294,7 @@ function renderAiLandingHtml() {
   </header>
   <dialog class="prompt-help" id="prompt-help" aria-labelledby="prompt-help-title">
     <h2 id="prompt-help-title">💡 プロンプトの使い方</h2>
-    <p>各フェーズのプロンプトをコピーして、Claude Code on the webへ貼って使います。〈 〉の部分は、アプリに合わせて書き換えてください。</p>
+    <p>各フェーズのプロンプトは、書き換えずにコピーして、Claude Code on the webへ貼って使います。必要な情報が足りなければAIから質問されるので、対話で答えてください。進める中で疑問があれば、その都度確認されます。</p>
     <p><button type="button" class="btn" data-dialog-close>閉じる</button></p>
   </dialog>
   <main>
