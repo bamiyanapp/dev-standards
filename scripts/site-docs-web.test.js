@@ -51,7 +51,7 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   // AI駆動開発ガイド側（ai/配下）と重複する8件は載せない
   const aiDocs = markdown.filter((file) => /ai-driven-app/.test(file));
   assert.equal(aiDocs.length, 8);
-  // サンプルコードは内容ページを作らず、ラインナップ文書1件で示す
+  // サンプルコードは内容ページを作らず、ラインナップ索引とジャンル別文書で示す
   assert.equal(
     collected.docs.length,
     markdown.length - aiDocs.length + 1 + skills.length
@@ -112,13 +112,20 @@ test("一覧・分類・小分類のどのページもカード11件以下で、
   }
 });
 
-test("サンプルコードはラインナップ1ページで全件の所在が分かる", () => {
+test("サンプルコードはジャンル別ファイルで全件の所在とソースが分かる", () => {
   const category = collected.categories.find((item) => item.name === "サンプルコード");
-  assert.equal(category.docs.length, 1);
+  assert.equal(category.docs.length, 6);
   assert.equal(category.subgroups.length, 0);
-  const lineup = category.docs[0];
-  assert.equal(lineup.repoPath, "docs/sample-code-lineup.md");
-  const html = lineup.parts.map((_, index) => renderDocHtml(lineup, collected, index + 1)).join("\n");
+  assert.deepEqual(category.docs.map((doc) => doc.repoPath), [
+    "docs/sample-code-lineup.md",
+    "docs/sample-code/blue-green.md",
+    "docs/sample-code/css-theme.md",
+    "docs/sample-code/shared-config.md",
+    "docs/sample-code/templates.md",
+    "docs/sample-code/other.md",
+  ]);
+  const html = category.docs.flatMap((doc) =>
+    doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1))).join("\n");
   const files = walk(path.join(repoRoot, "docs"), "docs");
   const samplePaths = [
     ...files.filter((file) => file.startsWith("docs/examples/")),
@@ -133,18 +140,32 @@ test("サンプルコードはラインナップ1ページで全件の所在が�
     ".github/actions/github-pages-migration-page/templates/sw.js",
   ];
   assert.equal(samplePaths.length, 28);
-  for (const file of samplePaths) assert.ok(html.includes(file), file);
+  for (const file of samplePaths) {
+    assert.ok(html.includes(file), file);
+    // 表のパスのリンクからソースへ行ける
+    assert.ok(
+      html.includes(`href="https://github.com/bamiyanapp/dev-standards/blob/main/${file}"`),
+      `${file} のソースリンク`
+    );
+  }
+  // 索引からジャンル別ページへ辿れる
+  for (const slug of ["blue-green", "css-theme", "shared-config", "templates", "other"]) {
+    assert.ok(html.includes(`docs/sample-code/${slug}/`), slug);
+  }
   // 個別の内容ページは検索索引にも入らない
   const index = renderDocsIndexHtml(collected);
   assert.ok(!index.includes('"s":"examples/'), "サンプル個別ページは無い");
   assert.ok(index.includes('"s":"sample-code-lineup"'));
-  // サンプルコード自体への文書内リンクはラインナップへ飛ぶ
+  // サンプルコード自体への文書内リンクはソースへ飛ぶ
   const security = collected.docs.find(
     (item) => item.repoPath === "docs/repository-security-settings.md"
   );
   const securityHtml = security.parts
     .map((_, index) => renderDocHtml(security, collected, index + 1)).join("\n");
-  assert.ok(securityHtml.includes("docs/sample-code-lineup/"), "ラインナップへ飛ぶ");
+  assert.ok(
+    securityHtml.includes("https://github.com/bamiyanapp/dev-standards/blob/main/templates/SECURITY.md"),
+    "ソースへ飛ぶ"
+  );
 });
 
 test("AI駆動開発の文書へのリンクはai/配下へ置き換わる", () => {
@@ -162,7 +183,11 @@ test("各ドキュメントページは本文を再構成し、GitHubへ飛ば�
     for (const html of pages) {
       assert.ok(html.includes(doc.title), doc.repoPath);
       assert.ok(html.includes('name="viewport" content="width=device-width, initial-scale=1"'), doc.repoPath);
-      assert.ok(!/href="https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(html), doc.repoPath);
+      // サンプルコードのソースへのリンクだけはGitHubへ飛ぶ
+      const withoutSampleSource = html.replace(
+        /href="https:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/main\/(?:docs\/examples\/|shared\/|templates\/|\.github\/|default\.json)[^"]*"/g, ""
+      );
+      assert.ok(!/href="https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(withoutSampleSource), doc.repoPath);
       assert.ok(html.includes("開発共通ドキュメント一覧"), doc.repoPath);
       assert.ok(html.includes('aria-label="パンくずリスト"'), doc.repoPath);
     }
