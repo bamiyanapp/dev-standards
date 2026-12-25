@@ -2364,13 +2364,6 @@ function buildPageTree(collected = collectDocs()) {
   }));
 }
 
-function pageTreeDepth(nodes) {
-  return nodes.reduce(
-    (max, node) => Math.max(max, 1 + pageTreeDepth(node.children)),
-    0
-  );
-}
-
 function renderPageTreeNode(node) {
   const label = (node.href
     ? `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
@@ -2384,8 +2377,6 @@ function renderPageTreeNode(node) {
 
 function renderPageTreeHtml(collected = collectDocs()) {
   const tree = buildPageTree(collected);
-  // 開発共通ドキュメント自体を1階層目として数える
-  const depth = 1 + pageTreeDepth(tree);
   const body = `${renderBreadcrumb([
     { label: "アプリ一覧", href: "../../" },
     { label: DOCS_TITLE, href: "../" },
@@ -2393,7 +2384,6 @@ function renderPageTreeHtml(collected = collectDocs()) {
   ])}
   <header class="hero">
     <h1>${PAGE_TREE_TITLE}</h1>
-    <p class="lead">${DOCS_TITLE}の配下だけの階層です。ページ名は出さず、分類・小分類の階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。全ての枝を最初から開いて1ページに書き出しており、分類・小分類の名前を押すとその一覧へ行けます。</p>
   </header>
   <main>
     <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>
@@ -2583,7 +2573,6 @@ module.exports = {
   renderDocHtml,
   renderExampleHtml,
   buildPageTree,
-  pageTreeDepth,
   renderPageTreeHtml,
   PAGE_TREE_TITLE,
   DOCS_TITLE,
