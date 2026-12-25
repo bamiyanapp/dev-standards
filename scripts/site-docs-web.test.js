@@ -192,6 +192,10 @@ test("HTMLコメントの目印は表示されず、画像はタップでモー�
   assert.ok(asyncHtml.includes('を拡大表示">'));
   assert.ok(asyncHtml.includes('<dialog class="image-modal" id="image-modal"'));
   assert.ok(asyncHtml.includes("imageModal.showModal()"));
+  // 文字が読めるよう表示幅のおおよそ2倍（元画像が大きい図は最大3倍）まで
+  // 拡大し、はみ出す分はモーダルの中でスクロールして見る
+  assert.ok(asyncHtml.includes('class="image-modal-scroll"'));
+  assert.ok(asyncHtml.includes("Math.max(shown * 2, Math.min(natural, shown * 3))"));
 });
 
 test("既存ページの最下部にドキュメント一覧へのボタンがある", () => {

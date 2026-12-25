@@ -1046,9 +1046,12 @@ const AI_STYLE = `
   .doc-img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
   .doc-img-btn { display: block; max-width: 100%; padding: 0; margin: 0.5rem 0; border: none; background: none; cursor: zoom-in; }
   .doc-img-btn .doc-img { display: block; }
-  dialog.image-modal { border: none; border-radius: 16px; background: var(--surface); color: var(--app-fg); max-width: 96vw; max-height: 92dvh; padding: 0.75rem; }
+  dialog.image-modal { border: none; border-radius: 16px; background: var(--surface); color: var(--app-fg); width: 96vw; max-width: 96vw; max-height: 92dvh; padding: 0.75rem; }
   dialog.image-modal::backdrop { background: rgb(0 0 0 / 70%); }
-  dialog.image-modal img { display: block; max-width: calc(96vw - 1.5rem); max-height: calc(92dvh - 7rem); width: auto; height: auto; object-fit: contain; border-radius: 8px; }
+  /* 図中の文字が読めるよう、表示幅のおおよそ2倍まで拡大し、
+     はみ出す分はモーダルの中でスクロールして見る */
+  .image-modal-scroll { overflow: auto; max-height: calc(92dvh - 7rem); border-radius: 8px; touch-action: pan-x pan-y pinch-zoom; }
+  dialog.image-modal img { display: block; max-width: none; height: auto; border-radius: 8px; }
   dialog.image-modal p { margin: 0.6rem 0 0; font-size: 0.9rem; line-height: 1.6; }
   dialog.image-modal .btn { margin-top: 0.6rem; }
   blockquote { margin: 0.8rem 0; padding: 0.2rem 0 0.2rem 1rem; border-left: 4px solid var(--accent); opacity: 0.92; }
@@ -1076,7 +1079,7 @@ const AI_STYLE = `
 // 画像タップ時の拡大表示モーダル。各ページに1つ置き、開くときに
 // 押された画像のsrcと代替テキストを差し替える
 const IMAGE_MODAL = `<dialog class="image-modal" id="image-modal" aria-label="画像の拡大表示">
-  <img id="image-modal-img" alt="">
+  <div class="image-modal-scroll"><img id="image-modal-img" alt=""></div>
   <p id="image-modal-caption"></p>
   <button type="button" class="btn" data-image-modal-close>閉じる</button>
 </dialog>`;
@@ -1101,7 +1104,13 @@ if (imageModal) {
       modalImg.src = img.src;
       modalImg.alt = img.alt;
       modalCaption.textContent = img.alt;
+      // 文字が読める程度まで拡大する。目安は表示幅のおおよそ2倍で、
+      // 元画像が大きい図は実寸に寄せて最大3倍まで広げる
+      const shown = button.clientWidth || img.clientWidth;
+      const natural = img.naturalWidth || shown * 2;
+      modalImg.style.width = Math.max(shown * 2, Math.min(natural, shown * 3)) + "px";
       imageModal.showModal();
+      imageModal.querySelector(".image-modal-scroll").scrollTo(0, 0);
     });
   });
   imageModal.querySelector("[data-image-modal-close]").addEventListener("click", () => imageModal.close());
