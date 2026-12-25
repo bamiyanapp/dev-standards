@@ -1,3 +1,10 @@
+# [2.265.0](https://github.com/bamiyanapp/dev-standards/compare/v2.264.0...v2.265.0) (2026-12-25)
+
+
+### Features
+
+* **site:** 2ページ以上のページングを階層構造へ置き換える ([#2361](https://github.com/bamiyanapp/dev-standards/issues/2361)) ([3d8d690](https://github.com/bamiyanapp/dev-standards/commit/3d8d690b25747018ed52cd6e580096955d9299ac)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311) [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 # [2.264.0](https://github.com/bamiyanapp/dev-standards/compare/v2.263.9...v2.264.0) (2026-12-25)
 
 
