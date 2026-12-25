@@ -1100,13 +1100,17 @@ const AI_STYLE = `
   .breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0; margin: 0; }
   .breadcrumb li + li::before { content: "›"; margin-right: 0.3rem; opacity: 0.6; }
   .breadcrumb [aria-current="page"] { font-weight: bold; }
-  .page-tree, .page-tree ul { list-style: none; padding-left: 1.1rem; margin: 0.3rem 0; }
+  /* 文字色はかんたんAI駆動開発ガイドの本文と同じ --app-fg に固定する。
+     枠線（--line）やリンク色に寄ると薄く見えて読めないため、
+     リンク・件数も含めて明示する。ライト・ダークは --app-fg が切り替わる */
+  .page-tree, .page-tree ul { list-style: none; padding-left: 1.1rem; margin: 0.3rem 0; color: var(--app-fg); }
   .page-tree { padding-left: 0; }
   .page-tree ul { border-left: 1px solid var(--line); }
-  .page-tree li { margin: 0.35rem 0; }
-  .page-tree details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 0.4rem; }
-  .page-tree .tree-count { font-size: 0.8rem; opacity: 0.65; }
-  .page-tree .tree-path { font-size: 0.78rem; opacity: 0.6; }
+  .page-tree li { margin: 0.35rem 0; color: var(--app-fg); }
+  .page-tree a { color: var(--app-fg); font-weight: bold; }
+  .page-tree details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 0.4rem; color: var(--app-fg); }
+  .page-tree .tree-count { font-size: 0.8rem; color: var(--app-fg); opacity: 0.8; }
+  .page-tree .tree-path { font-size: 0.78rem; color: var(--app-fg); opacity: 0.8; }
 `;
 
 // 画像タップ時の拡大表示モーダル。各ページに1つ置き、開くときに
