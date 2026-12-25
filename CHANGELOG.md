@@ -1,3 +1,10 @@
+# [2.266.0](https://github.com/bamiyanapp/dev-standards/compare/v2.265.0...v2.266.0) (2026-12-25)
+
+
+### Features
+
+* **site:** 全ページツリーを生成しトップから辿れるようにする ([#2360](https://github.com/bamiyanapp/dev-standards/issues/2360)) ([5698d8d](https://github.com/bamiyanapp/dev-standards/commit/5698d8d9dae7c1ed5f3bd1308b55f613459e9ce5)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311) [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 # [2.265.0](https://github.com/bamiyanapp/dev-standards/compare/v2.264.0...v2.265.0) (2026-12-25)
 
 
