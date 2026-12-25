@@ -4337,6 +4337,9 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            // issue #2284: risk:ラベルの付け替え。付けるべき集合の決め方と、付け外しは、dev-standards側の
+            // lib/riskLabels.jsに置いた（単体テストがある）。このjobは、.dev-standards-actions/へチェックアウトしている
+            const { syncRiskLabels } = require(process.env.GITHUB_WORKSPACE + '/.dev-standards-actions/.github/actions/lib/riskLabels.js');
             // issue #727: package-lock.jsonを変更していないPR（GitHub Actionsの
             // バージョン更新のみ等）では、CVE/CVSS取得ステップ自体が実行されない
             // （対象が無いだけで失敗ではない）。/tmp/security-section.mdの有無だけでは
@@ -4362,7 +4365,11 @@ jobs:
             // 異常等を検知してriskResult.levelをhigh/mediumへ正しく分類し得るため、
             // 「更新が無い」ことと「報告すべきリスクが無い」ことを区別する。riskResultが
             // low以外ならこのガードでは早期returnしない
-            if (summary.total === 0 && actionChanges.length === 0 && (!riskResult || riskResult.level === 'low')) return;
+            if (summary.total === 0 && actionChanges.length === 0 && (!riskResult || riskResult.level === 'low')) {
+              // 報告すべきリスクが無い。前の判定のrisk:ラベルが残らないよう、外す（issue #2284）
+              await syncRiskLabels({ github, context, core, riskResult: { level: 'low' }, staleRiskResult: { level: 'low' } });
+              return;
+            }
 
             const updateTypeLabel = {
               major: 'major',
@@ -4512,65 +4519,11 @@ jobs:
               body,
             });
 
-            // Medium/High判定のPRをスマートフォンのPR一覧からでも見分けられるよう、
-            // ラベルを付与する（issue #647「8-8」参照。コメント全文を読まなくても
-            // Human Reviewが必要かどうかが分かる）。ラベル作成・付与の失敗はコメント
-            // 投稿自体を妨げないよう、それぞれ個別にtry/catchで握る
-            if (riskResult && (riskResult.level === 'medium' || riskResult.level === 'high')) {
-              const labelName = riskResult.level === 'high' ? 'risk: high' : 'risk: medium';
-              const labelColor = riskResult.level === 'high' ? 'd73a4a' : 'fbca04';
-              const labelDescription =
-                riskResult.level === 'high'
-                  ? 'dependency-risk-summaryによるHigh Risk判定。Human Reviewが必須です'
-                  : 'dependency-risk-summaryによるMedium Risk判定。自動マージ対象（issue #685）だが要確認';
-              try {
-                await github.rest.issues.createLabel({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  name: labelName,
-                  color: labelColor,
-                  description: labelDescription,
-                });
-              } catch (error) {
-                core.info(`Label "${labelName}" の作成をスキップしました（既に存在する等）: ${error.message}`);
-              }
-              try {
-                await github.rest.issues.addLabels({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: context.payload.pull_request.number,
-                  labels: [labelName],
-                });
-              } catch (error) {
-                core.warning(`Label "${labelName}" の付与に失敗しました: ${error.message}`);
-              }
-            }
-
-            // issue #690: 維持リスクがHighのPRは、放置せず優先的にマージすべきことが
-            // スマートフォンのPR一覧からでも分かるよう、別軸のラベルを付与する
-            if (staleRiskResult && staleRiskResult.level === 'high') {
-              try {
-                await github.rest.issues.createLabel({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  name: 'risk: urgent to merge',
-                  color: '0e8a16',
-                  description: '維持リスク（dependency-stale-risk-classifier.js）がHigh。放置の方が危険なため優先的にマージしてください',
-                });
-              } catch (error) {
-                core.info(`Label "risk: urgent to merge" の作成をスキップしました（既に存在する等）: ${error.message}`);
-              }
-              try {
-                await github.rest.issues.addLabels({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: context.payload.pull_request.number,
-                  labels: ['risk: urgent to merge'],
-                });
-              } catch (error) {
-                core.warning(`Label "risk: urgent to merge" の付与に失敗しました: ${error.message}`);
-              }
-            }
+            // risk:ラベルは、判定のたびに、最新の結果へ付け替える。古い判定のラベルを残さない（issue #2284）。
+            // Medium/High判定のPRをスマートフォンのPR一覧からでも見分けられるよう、適用リスクはrisk: high・
+            // risk: medium、維持リスクがHighのときはrisk: urgent to mergeを付ける（issue #647・#690）。
+            // 結果が無い・読めない軸は、触らない。ラベルの失敗は、コメントの投稿を妨げない（lib側で握る）
+            await syncRiskLabels({ github, context, core, riskResult, staleRiskResult });
 
       # issue #746: 適用リスクHigh・維持リスクLow（このPRを適用するのは危険だが、
       # 適用せず現行バージョンに留まるのは安全）は、人間が確認するまでもなく
