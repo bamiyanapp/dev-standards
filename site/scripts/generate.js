@@ -615,12 +615,20 @@ function docSlug(repoPath) {
   return repoPath.replace(/^docs\//, "").replace(/\.md$/, "");
 }
 
-// サンプルコードは内容ページを作らず、ラインナップ文書
-// （docs/sample-code-lineup.md）で何があるかだけを示す。
+// サンプルコードは内容ページを作らず、ラインナップの索引
+// （docs/sample-code-lineup.md）とジャンル別ファイルで何があるかだけを示す。
+// 表のパスのリンクは、ソース（GitHub上のファイル）へ飛ぶ。
 // docs/examples/以外で、参照側へコピー・継承・symlinkして使うものも
 // ラインナップに含める。shared/の共有ライブラリ本体はドキュメント側で
 // 説明する共通部品のため、ここには入れない
 const SAMPLE_CODE_LINEUP_PATH = "docs/sample-code-lineup.md";
+const SAMPLE_CODE_GENRE_PATHS = [
+  "docs/sample-code/blue-green.md",
+  "docs/sample-code/css-theme.md",
+  "docs/sample-code/shared-config.md",
+  "docs/sample-code/templates.md",
+  "docs/sample-code/other.md",
+];
 const SAMPLE_CODE_FILES = [
   "shared/ui/common-theme.css",
   "shared/ui/bootstrap-theme.css",
@@ -670,19 +678,14 @@ function anchorPartSegment(repoPath, anchor) {
   if (!anchor || !repoPath.endsWith(".md") || AI_DOC_PATHS.has(repoPath)) return "";
   if (!DOC_ANCHOR_PARTS.has(repoPath)) {
     try {
-      const parts = splitDocParts(fs.readFileSync(path.join(repoRoot, repoPath), "utf-8"));
-      const anchorParts = new Map();
-      parts.forEach((part, index) => {
-        for (const heading of part.headings) {
-          if (!anchorParts.has(heading.id)) anchorParts.set(heading.id, index + 1);
-        }
-      });
-      DOC_ANCHOR_PARTS.set(repoPath, { anchorParts });
+      const markdown = fs.readFileSync(path.join(repoRoot, repoPath), "utf-8");
+      DOC_ANCHOR_PARTS.set(repoPath, { anchorParts: buildAnchorParts(markdown) });
     } catch { return ""; }
   }
   const id = findAnchorId(DOC_ANCHOR_PARTS.get(repoPath).anchorParts, anchor);
-  const part = id ? DOC_ANCHOR_PARTS.get(repoPath).anchorParts.get(id) : null;
-  return part && part > 1 ? `${part}/` : "";
+  const target = id ? DOC_ANCHOR_PARTS.get(repoPath).anchorParts.get(id) : null;
+  if (typeof target === "string") return target;
+  return target && target > 1 ? `${target}/` : "";
 }
 
 function resolveHref(href, context) {
@@ -691,7 +694,11 @@ function resolveHref(href, context) {
     // 分割した文書では、見出しのあるページへ飛ぶ
     const id = ctx.anchorParts && findAnchorId(ctx.anchorParts, href.slice(1));
     const target = id ? ctx.anchorParts.get(id) : null;
-    if (target && target !== ctx.currentPart) {
+    if (typeof target === "string" && target !== (ctx.currentPath || "")) {
+      const depth = (ctx.currentPath || "").split("/").filter(Boolean).length;
+      return `${"../".repeat(depth)}${target}#${encodeURIComponent(id)}`;
+    }
+    if (typeof target === "number" && target !== ctx.currentPart) {
       const base = target === 1 ? "../" : (ctx.currentPart === 1 ? `${target}/` : `../${target}/`);
       return `${base}#${encodeURIComponent(id)}`;
     }
@@ -751,9 +758,9 @@ function resolveHref(href, context) {
     return `${ctx.rootPrefix}docs/${slug}/${docSuffix}`;
   }
   if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${docSuffix}`;
-  // サンプルコード自体へのリンクは、内容ページではなくラインナップへ飛ぶ
+  // サンプルコード自体へのリンクは、内容ページではなくソースへ飛ぶ
   if (/^docs\/examples\/.+$/.test(file) || SAMPLE_CODE_FILE_SET.has(file)) {
-    return `${ctx.rootPrefix}docs/sample-code-lineup/`;
+    return `https://github.com/bamiyanapp/dev-standards/blob/main/${file}`;
   }
   return null;
 }
@@ -1531,7 +1538,10 @@ const DOC_TREE = [
   },
   {
     name: "サンプルコード", slug: "examples",
-    slugs: ["sample-code-lineup"],
+    slugs: [
+      "sample-code-lineup", "sample-code/blue-green", "sample-code/css-theme",
+      "sample-code/shared-config", "sample-code/templates", "sample-code/other",
+    ],
   },
 ];
 
@@ -1610,7 +1620,8 @@ function collectDocs() {
     }
   }
   // ラインナップに載っていないサンプルコードがあれば生成を止める（抜け漏れ防止）
-  const lineup = fs.readFileSync(path.join(repoRoot, SAMPLE_CODE_LINEUP_PATH), "utf-8");
+  const lineup = [SAMPLE_CODE_LINEUP_PATH, ...SAMPLE_CODE_GENRE_PATHS]
+    .map((file) => fs.readFileSync(path.join(repoRoot, file), "utf-8")).join("\n");
   const samplePaths = [
     ...files.filter((file) => file.startsWith("docs/examples/")),
     ...SAMPLE_CODE_FILES,
@@ -1690,15 +1701,15 @@ function collectDocs() {
   }
   const docs = categories.flatMap((category) => category.docs);
   for (const doc of docs) {
+    const markdown = doc.kind === "doc"
+      ? fs.readFileSync(path.join(repoRoot, doc.repoPath), "utf-8") : "";
     doc.parts = doc.kind === "doc"
-      ? splitDocParts(fs.readFileSync(path.join(repoRoot, doc.repoPath), "utf-8"))
+      ? splitDocParts(markdown)
       : [{ markdown: "", weight: 0, headings: [] }];
-    doc.anchorParts = new Map();
-    doc.parts.forEach((part, index) => {
-      for (const heading of part.headings) {
-        if (!doc.anchorParts.has(heading.id)) doc.anchorParts.set(heading.id, index + 1);
-      }
-    });
+    // 3ページ以上になる文書は、数値のページ送りではなく見出し階層で辿る
+    doc.tree = doc.parts.length >= 3 ? buildDocTree(doc.title, markdown) : null;
+    doc.pages = doc.tree ? flattenDocTree(doc.tree) : null;
+    doc.anchorParts = buildAnchorParts(markdown, doc.parts, doc.tree);
     DOC_ANCHOR_PARTS.set(doc.repoPath, { slug: doc.slug, anchorParts: doc.anchorParts });
   }
   const examples = docs.filter((doc) => doc.kind === "example");
@@ -1826,6 +1837,184 @@ function splitDocParts(markdown) {
     }
     return { markdown: part, weight: markdownWeight(part), headings };
   });
+}
+
+
+// 3ページ以上になる長い文書は、平坦なページ送りではなく見出しの階層で
+// 辿る。文書トップ→節（11件超は節グループ）→小節・葉ページとし、
+// どの索引ページもカード11件以下、葉ページは4スクロール分目安以下にする
+function cleanHeadingTitle(text) {
+  return text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[`*~]/g, "").trim();
+}
+
+function headingSections(markdown, level) {
+  const units = splitByHeading(markdown, level);
+  const pattern = new RegExp(`^#{${level}}\\s+(.+)$`, "m");
+  let intro = "";
+  const sections = [];
+  for (const unit of units) {
+    const heading = unit.match(pattern);
+    if (!heading && sections.length === 0) intro = unit;
+    else if (heading) sections.push({ title: cleanHeadingTitle(heading[1]), markdown: unit });
+    else if (sections.length) sections[sections.length - 1].markdown += `\n\n${unit}`;
+  }
+  return { intro, sections };
+}
+
+function countHeadings(markdown, level) {
+  let count = 0;
+  let inFence = false;
+  for (const line of markdown.split("\n")) {
+    if (line.startsWith("```")) inFence = !inFence;
+    else if (!inFence && new RegExp(`^#{${level}}\\s+`).test(line)) count += 1;
+  }
+  return count;
+}
+
+function chunkTitle(markdown) {
+  const heading = markdown.match(/^#{1,6}\s+(.+)$/m);
+  if (heading) return cleanHeadingTitle(heading[1]);
+  const lines = markdown.split("\n").map((item) => item.trim()).filter(Boolean);
+  const line = lines.find((item, index) => !item.startsWith("<!--")
+    && !/^\|[\s:|-]+\|$/.test(item)
+    && !(item.startsWith("|") && /^\|[\s:|-]+\|$/.test(lines[index + 1] || "")));
+  if (!line) return "本文";
+  const code = line.match(/`([^`]+)`/);
+  const text = cleanHeadingTitle(line.replace(/^[-*]\s+/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"));
+  return (code ? code[1] : text).slice(0, 56);
+}
+
+// 小さい節は、4スクロール分目安に収まる範囲でまとめて細切れを防ぐ
+function mergeSmallDocChildren(children) {
+  const merged = [];
+  let run = [];
+  let weight = 0;
+  const flush = () => {
+    if (run.length === 1) merged.push(run[0]);
+    else if (run.length > 1) {
+      merged.push({
+        title: `${run[0].title} 〜 ${run[run.length - 1].title}`,
+        markdown: run.map((item) => item.markdown).join("\n\n"),
+        children: [],
+      });
+    }
+    run = [];
+    weight = 0;
+  };
+  for (const child of children) {
+    const childWeight = markdownWeight(child.markdown);
+    if (child.children.length > 0 || weight + childWeight > DOC_PART_WEIGHT) flush();
+    if (child.children.length > 0) merged.push(child);
+    else { run.push(child); weight += childWeight; }
+  }
+  flush();
+  return merged;
+}
+
+function groupDocChildren(children) {
+  if (children.length <= DOCS_MAX_CARDS) return children;
+  const groupCount = Math.ceil(children.length / DOCS_MAX_CARDS);
+  const size = Math.ceil(children.length / groupCount);
+  const groups = [];
+  for (let index = 0; index < children.length; index += size) {
+    const items = children.slice(index, index + size);
+    groups.push({
+      title: `${items[0].title} 〜 ${items[items.length - 1].title}`,
+      markdown: "",
+      children: items,
+      group: true,
+    });
+  }
+  return groups;
+}
+
+function buildDocNode(title, markdown, level) {
+  if (markdownWeight(markdown) <= DOC_PART_WEIGHT) {
+    return { title, markdown, children: [] };
+  }
+  const { intro, sections } = level <= 6
+    ? headingSections(markdown, level) : { intro: markdown, sections: [] };
+  if (sections.length >= 2 && markdownWeight(intro) <= DOC_PART_WEIGHT) {
+    return {
+      title,
+      markdown: intro,
+      children: groupDocChildren(mergeSmallDocChildren(
+        sections.map((section) => buildDocNode(section.title, section.markdown, level + 1))
+      )),
+    };
+  }
+  const chunks = splitDocParts(markdown);
+  if (chunks.length <= 1) return { title, markdown, children: [] };
+  return {
+    title,
+    markdown: "",
+    children: groupDocChildren(chunks.map((chunk) => ({
+      title: chunkTitle(chunk.markdown),
+      markdown: chunk.markdown,
+      children: [],
+    }))),
+  };
+}
+
+function buildDocTree(title, markdown) {
+  const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, "");
+  const level = countHeadings(body, 2) >= 2 ? 2
+    : countHeadings(body, 1) >= 3 ? 1
+      : countHeadings(body, 3) >= 2 ? 3 : 7;
+  const { intro, sections } = level <= 6
+    ? headingSections(body, level) : { intro: body, sections: [] };
+  let root;
+  if (sections.length >= 2) {
+    const children = sections.map((section) => buildDocNode(section.title, section.markdown, level + 1));
+    if (markdownWeight(intro) > DOC_PART_WEIGHT) {
+      children.unshift(buildDocNode("概要", intro, level + 1));
+      root = { title, markdown: "", children: groupDocChildren(mergeSmallDocChildren(children)) };
+    } else {
+      root = { title, markdown: intro, children: groupDocChildren(mergeSmallDocChildren(children)) };
+    }
+  } else {
+    root = buildDocNode(title, body, level);
+    root.title = title;
+  }
+  assignDocTreePaths(root, "", []);
+  return root;
+}
+
+function assignDocTreePaths(node, nodePath, trail) {
+  node.path = nodePath;
+  node.trail = trail;
+  node.children.forEach((child, index) => {
+    const segment = `${child.group ? "g" : "s"}${index + 1}/`;
+    assignDocTreePaths(child, `${nodePath}${segment}`, [...trail, node]);
+  });
+}
+
+function flattenDocTree(node) {
+  return [node, ...node.children.flatMap((child) => flattenDocTree(child))];
+}
+
+function buildAnchorParts(markdown, parts = splitDocParts(markdown), tree = null) {
+  const anchorParts = new Map();
+  if (parts.length >= 3) {
+    const root = tree || buildDocTree("", markdown);
+    for (const node of flattenDocTree(root)) {
+      let inFence = false;
+      for (const line of node.markdown.split("\n")) {
+        if (line.startsWith("```")) inFence = !inFence;
+        const heading = !inFence && line.match(/^(#{1,6})\s+(.*)$/);
+        if (heading && !anchorParts.has(headingId(heading[2]))) {
+          anchorParts.set(headingId(heading[2]), node.path);
+        }
+      }
+    }
+    return anchorParts;
+  }
+  parts.forEach((part, index) => {
+    for (const heading of part.headings) {
+      if (!anchorParts.has(heading.id)) anchorParts.set(heading.id, index + 1);
+    }
+  });
+  return anchorParts;
 }
 
 // 検索は全件の索引データから、結果カードを11件まで表示する
@@ -1977,14 +2166,96 @@ ${cards}
 }
 
 function docContext(doc, part = 1) {
-  const depth = doc.slug.split("/").length + 1 + (part > 1 ? 1 : 0);
+  const nodePath = typeof part === "string" ? part : "";
+  const depth = doc.slug.split("/").length + 1
+    + (typeof part === "string" ? nodePath.split("/").filter(Boolean).length : part > 1 ? 1 : 0);
   return {
     type: "doc",
     docDir: path.posix.dirname(doc.repoPath),
     rootPrefix: "../".repeat(depth),
     anchorParts: doc.anchorParts,
-    currentPart: part,
+    currentPart: typeof part === "number" ? part : 1,
+    currentPath: nodePath,
   };
+}
+
+function docNodeCards(node) {
+  if (node.children.length === 0) return "";
+  const cards = node.children.map((child) => {
+    const segment = child.path.slice(node.path.length);
+    const description = child.children.length > 0
+      ? `${child.children.length}件`
+      : firstParagraph(child.markdown).slice(0, 90);
+    return `      <li class="doc-card">
+        <a href="${escapeHtml(segment)}">${escapeHtml(child.title)}</a>${description ? `
+        <p>${escapeHtml(description)}</p>` : ""}
+      </li>`;
+  }).join("\n");
+  return `    <h2>この${node.path ? "節" : "文書"}の構成</h2>
+    <ul class="doc-list">
+${cards}
+    </ul>
+`;
+}
+
+// 3ページ以上になる文書は、見出し階層の索引から辿る。数値のページ送りは
+// 出さず、パンくずで上位へ戻れるようにする
+function renderDocTreeHtml(doc, collected, nodeOrPath = "") {
+  const node = typeof nodeOrPath === "object" && nodeOrPath !== null
+    ? nodeOrPath
+    : doc.pages.find((item) => item.path === nodeOrPath) || doc.tree;
+  const context = docContext(doc, node.path);
+  const rootPrefix = context.rootPrefix;
+  const depth = node.path.split("/").filter(Boolean).length;
+  const ancestorHref = (ancestor) => {
+    const ancestorDepth = ancestor.path.split("/").filter(Boolean).length;
+    return "../".repeat(depth - ancestorDepth) || "./";
+  };
+  const content = node.markdown
+    ? renderGuideMarkdown(node.markdown, context, { skipTitle: node.path === "" })
+    : "";
+  const ordered = collected.docs;
+  const index = ordered.findIndex((item) => item.repoPath === doc.repoPath);
+  const docLink = (item, label) => item
+    ? `<a class="btn" href="${rootPrefix}docs/${escapeHtml(item.slug)}/">${label}：${escapeHtml(item.title)}</a>` : "";
+  const parent = node.trail[node.trail.length - 1];
+  const nav = node.path === ""
+    ? `${docLink(ordered[index - 1], "前へ")}${docLink(ordered[index + 1], "次へ")}`
+    : `<a class="btn" href="../">上位の構成へ戻る：${escapeHtml(parent.title)}</a>`;
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: rootPrefix },
+    { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
+    { label: doc.category, href: `${rootPrefix}docs/category/${doc.categorySlug}/` },
+    ...(doc.subcategory
+      ? [{ label: doc.subcategory, href: `${rootPrefix}docs/category/${doc.categorySlug}/${doc.subcategorySlug}/` }]
+      : []),
+    ...(node.path === ""
+      ? [{ label: doc.title }]
+      : [
+        { label: doc.title, href: ancestorHref(doc.tree) },
+        ...node.trail.slice(1).map((ancestor) => ({
+          label: ancestor.title, href: ancestorHref(ancestor),
+        })),
+        { label: node.title },
+      ]),
+  ])}
+  <header class="hero">
+    <p><span class="chip">${escapeHtml(doc.subcategory || doc.category)}</span></p>
+    <h1>${escapeHtml(node.title)}</h1>
+    <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
+  </header>
+  <main>
+${content}${docNodeCards(node)}    <nav class="doc-pager" aria-label="ドキュメント内の移動">${nav}</nav>
+  </main>
+  <footer>
+    <p class="bottom-link"><a class="btn btn-primary" href="${rootPrefix}docs/">開発共通ドキュメント一覧</a></p>
+  </footer>`;
+  return renderAiPage({
+    title: node.path === "" ? `${doc.title}｜${DOCS_TITLE}` : `${node.title}｜${doc.title}｜${DOCS_TITLE}`,
+    description: firstParagraph(node.markdown) || doc.description || doc.title,
+    body,
+    avatarPrefix: rootPrefix,
+  });
 }
 
 // 分割した文書ページ同士の相対リンク（1ページ目は文書トップ）
@@ -1994,6 +2265,7 @@ function partHref(from, to) {
 }
 
 function renderDocHtml(doc, collected = collectDocs(), part = 1) {
+  if (doc.tree) return renderDocTreeHtml(doc, collected, part === 1 ? "" : part);
   const total = doc.parts.length;
   const current = Math.min(Math.max(1, part), total);
   const context = docContext(doc, current);
@@ -2199,6 +2471,12 @@ function main() {
     fs.mkdirSync(docDir, { recursive: true });
     if (doc.kind === "example") {
       fs.writeFileSync(path.join(docDir, "index.html"), renderExampleHtml(doc));
+    } else if (doc.tree) {
+      for (const node of doc.pages) {
+        const nodeDir = path.join(docDir, node.path);
+        fs.mkdirSync(nodeDir, { recursive: true });
+        fs.writeFileSync(path.join(nodeDir, "index.html"), renderDocHtml(doc, collected, node.path));
+      }
     } else {
       doc.parts.forEach((part, index) => {
         const partDir = index === 0 ? docDir : path.join(docDir, String(index + 1));
@@ -2247,6 +2525,8 @@ module.exports = {
   DOCS_MAX_CARDS,
   DOC_PART_WEIGHT,
   splitDocParts,
+  buildDocTree,
+  flattenDocTree,
   markdownWeight,
   renderDocHtml,
   renderExampleHtml,

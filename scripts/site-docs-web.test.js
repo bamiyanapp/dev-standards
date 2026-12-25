@@ -42,6 +42,9 @@ function walk(dir, base) {
 
 const collected = collectDocs();
 const cardCount = (html) => (html.match(/<li class="doc-card">\n/g) || []).length;
+const docPages = (doc) => (doc.tree
+  ? doc.pages.map((node) => renderDocHtml(doc, collected, node.path))
+  : doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1)));
 
 test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル全量が対象になる", () => {
   const files = walk(path.join(repoRoot, "docs"), "docs");
@@ -51,7 +54,7 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   // AI駆動開発ガイド側（ai/配下）と重複する8件は載せない
   const aiDocs = markdown.filter((file) => /ai-driven-app/.test(file));
   assert.equal(aiDocs.length, 8);
-  // サンプルコードは内容ページを作らず、ラインナップ文書1件で示す
+  // サンプルコードは内容ページを作らず、ラインナップ索引とジャンル別文書で示す
   // CLAUDE.md・SECURITY.md・THIRD_PARTY_NOTICES.md・.clinerules配下3件も対象
   assert.equal(
     collected.docs.length,
@@ -118,13 +121,19 @@ test("一覧・分類・小分類のどのページもカード11件以下で、
   }
 });
 
-test("サンプルコードはラインナップ1ページで全件の所在が分かる", () => {
+test("サンプルコードはジャンル別ファイルで全件の所在とソースが分かる", () => {
   const category = collected.categories.find((item) => item.name === "サンプルコード");
-  assert.equal(category.docs.length, 1);
+  assert.equal(category.docs.length, 6);
   assert.equal(category.subgroups.length, 0);
-  const lineup = category.docs[0];
-  assert.equal(lineup.repoPath, "docs/sample-code-lineup.md");
-  const html = lineup.parts.map((_, index) => renderDocHtml(lineup, collected, index + 1)).join("\n");
+  assert.deepEqual(category.docs.map((doc) => doc.repoPath), [
+    "docs/sample-code-lineup.md",
+    "docs/sample-code/blue-green.md",
+    "docs/sample-code/css-theme.md",
+    "docs/sample-code/shared-config.md",
+    "docs/sample-code/templates.md",
+    "docs/sample-code/other.md",
+  ]);
+  const html = category.docs.flatMap((doc) => docPages(doc)).join("\n");
   const files = walk(path.join(repoRoot, "docs"), "docs");
   const samplePaths = [
     ...files.filter((file) => file.startsWith("docs/examples/")),
@@ -139,23 +148,36 @@ test("サンプルコードはラインナップ1ページで全件の所在が�
     ".github/actions/github-pages-migration-page/templates/sw.js",
   ];
   assert.equal(samplePaths.length, 28);
-  for (const file of samplePaths) assert.ok(html.includes(file), file);
+  for (const file of samplePaths) {
+    assert.ok(html.includes(file), file);
+    // 表のパスのリンクからソースへ行ける
+    assert.ok(
+      html.includes(`href="https://github.com/bamiyanapp/dev-standards/blob/main/${file}"`),
+      `${file} のソースリンク`
+    );
+  }
+  // 索引からジャンル別ページへ辿れる
+  for (const slug of ["blue-green", "css-theme", "shared-config", "templates", "other"]) {
+    assert.ok(html.includes(`docs/sample-code/${slug}/`), slug);
+  }
   // 個別の内容ページは検索索引にも入らない
   const index = renderDocsIndexHtml(collected);
   assert.ok(!index.includes('"s":"examples/'), "サンプル個別ページは無い");
   assert.ok(index.includes('"s":"sample-code-lineup"'));
-  // サンプルコード自体への文書内リンクはラインナップへ飛ぶ
+  // サンプルコード自体への文書内リンクはソースへ飛ぶ
   const security = collected.docs.find(
     (item) => item.repoPath === "docs/repository-security-settings.md"
   );
-  const securityHtml = security.parts
-    .map((_, index) => renderDocHtml(security, collected, index + 1)).join("\n");
-  assert.ok(securityHtml.includes("docs/sample-code-lineup/"), "ラインナップへ飛ぶ");
+  const securityHtml = docPages(security).join("\n");
+  assert.ok(
+    securityHtml.includes("https://github.com/bamiyanapp/dev-standards/blob/main/templates/SECURITY.md"),
+    "ソースへ飛ぶ"
+  );
 });
 
 test("AI駆動開発の文書へのリンクはai/配下へ置き換わる", () => {
   const doc = collected.docs.find((item) => item.repoPath === "docs/repository-contents.md");
-  const html = doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1)).join("\n");
+  const html = docPages(doc).join("\n");
   assert.ok(!html.includes("docs/ai-driven-app"), "重複ページへ飛ばない");
   assert.ok(/href="(\.\.\/)+ai\//.test(html), "ai/配下へ飛ぶ");
 });
@@ -164,11 +186,15 @@ test("各ドキュメントページは本文を再構成し、GitHubへ飛ば�
   for (const doc of collected.docs) {
     const pages = doc.kind === "example"
       ? [renderExampleHtml(doc)]
-      : doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1));
+      : docPages(doc);
     for (const html of pages) {
       assert.ok(html.includes(doc.title), doc.repoPath);
       assert.ok(html.includes('name="viewport" content="width=device-width, initial-scale=1"'), doc.repoPath);
-      assert.ok(!/href="https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(html), doc.repoPath);
+      // サンプルコードのソースへのリンクだけはGitHubへ飛ぶ
+      const withoutSampleSource = html.replace(
+        /href="https:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/main\/(?:docs\/examples\/|shared\/|templates\/|\.github\/|default\.json)[^"]*"/g, ""
+      );
+      assert.ok(!/href="https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(withoutSampleSource), doc.repoPath);
       assert.ok(html.includes("開発共通ドキュメント一覧"), doc.repoPath);
       assert.ok(html.includes('aria-label="パンくずリスト"'), doc.repoPath);
     }
@@ -183,12 +209,13 @@ test("長い文書は4スクロール分目安以下に分割され、見出し�
     }
   }
   const long = collected.docs.find((doc) => doc.repoPath === "CLAUDE.md");
-  assert.ok(long.parts.length > 1, "CLAUDE.mdは分割される");
-  const pages = long.parts.map((_, index) => renderDocHtml(long, collected, index + 1));
-  // パンくずと前後移動が分割ページへ追随する
-  assert.ok(pages[1].includes(`2 / ${long.parts.length}`));
-  assert.ok(pages[0].includes(`次へ：${long.title}（2 / ${long.parts.length}）`));
-  assert.ok(pages[1].includes(`前へ：${long.title}（1 / ${long.parts.length}）`));
+  assert.ok(long.parts.length >= 3, "CLAUDE.mdは3ページ以上になる");
+  assert.ok(long.tree, "3ページ以上は階層化される");
+  const pages = docPages(long);
+  // 数値のページ送りではなく、構成カードとパンくずで辿る
+  assert.ok(pages[0].includes("この文書の構成"));
+  assert.ok(!pages.join("\n").includes(` / ${long.parts.length}）`));
+  assert.ok(pages[1].includes("上位の構成へ戻る"));
   // 全ページ合わせると元の見出しがすべてある
   const markdown = fs.readFileSync(path.join(repoRoot, "CLAUDE.md"), "utf-8");
   const headings = [...markdown.matchAll(/^#{2,3} ([^\r\n]+)$/gm)].map((match) => match[1].replace(/[`*]/g, ""));
@@ -199,19 +226,19 @@ test("長い文書は4スクロール分目安以下に分割され、見出し�
 
 test("文書内のリンクはサイト内ページへ置き換わり、見出しへ飛べる", () => {
   const doc = collected.docs.find((item) => item.repoPath === "docs/claude-auto-pickup.md");
-  const pages = doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1));
+  const pages = docPages(doc);
   const html = pages.join("\n");
   // 他の文書への相対リンクは、ドキュメントページへのリンクになる
   assert.ok(/href="(\.\.\/)+docs\/[a-z0-9-]+\//.test(html));
-  // 目次と見出しアンカー（分割先のページへ飛ぶ）
-  assert.ok(pages[0].includes("<summary>目次</summary>"));
+  // 構成カードと見出しアンカー（階層先のページへ飛ぶ）
+  assert.ok(pages[0].includes("この文書の構成"));
   assert.ok(html.includes('id="着手してよい条件"'));
   // コードはコピーボタン付きで全文をコピーできる
   assert.ok(html.includes('data-copy="copy-'));
   assert.ok(html.includes("navigator.clipboard.writeText"));
   // スキルへのリンクはスキルページへ飛ぶ
   const claude = collected.docs.find((item) => item.repoPath === "CLAUDE.md");
-  const claudeHtml = claude.parts.map((_, index) => renderDocHtml(claude, collected, index + 1)).join("\n");
+  const claudeHtml = docPages(claude).join("\n");
   assert.ok(/href="(\.\.\/)+docs\/skills\//.test(claudeHtml), "スキルページへ飛ぶ");
 });
 
@@ -219,18 +246,18 @@ test("HTMLコメントの目印は表示されず、画像はタップでモー�
   for (const doc of collected.docs) {
     const pages = doc.kind === "example"
       ? [renderExampleHtml(doc)]
-      : doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1));
+      : docPages(doc);
     for (const html of pages) {
       assert.ok(!html.includes("jscpd:ignore"), doc.repoPath);
     }
   }
   // コードスパンの中のコメント記法は説明として見せる
   const timeline = collected.docs.find((item) => item.repoPath === "docs/claude-timeline.md");
-  const timelineHtml = timeline.parts.map((_, index) => renderDocHtml(timeline, collected, index + 1)).join("\n");
+  const timelineHtml = docPages(timeline).join("\n");
   assert.ok(timelineHtml.includes("<code>&lt;!-- claude-timeline --&gt;</code>"));
   // 画像はボタンで包まれ、拡大表示モーダルと開閉スクリプトがある
   const asyncDoc = collected.docs.find((item) => item.repoPath === "docs/async-job-polling-pattern.md");
-  const asyncHtml = asyncDoc.parts.map((_, index) => renderDocHtml(asyncDoc, collected, index + 1)).join("\n");
+  const asyncHtml = docPages(asyncDoc).join("\n");
   assert.ok(asyncHtml.includes('class="doc-img-btn"'));
   assert.ok(asyncHtml.includes('を拡大表示">'));
   assert.ok(asyncHtml.includes('<dialog class="image-modal" id="image-modal"'));
@@ -247,6 +274,36 @@ test("HTMLコメントの目印は表示されず、画像はタップでモー�
   assert.ok(asyncHtml.includes('modalScroll.addEventListener("pointermove"'));
   assert.ok(asyncHtml.includes("pinchStartWidth * (pointerDistance() / pinchStartDistance)"));
   assert.ok(asyncHtml.includes('imageModal.addEventListener("gesturestart"'));
+});
+
+
+test("3ページ以上の文書はページングではなく見出し階層で辿れる", () => {
+  const longDocs = collected.docs.filter((doc) => doc.parts.length >= 3);
+  assert.ok(longDocs.length > 0);
+  for (const doc of longDocs) {
+    assert.ok(doc.tree, doc.repoPath);
+    for (const node of doc.pages) {
+      assert.ok(node.children.length <= DOCS_MAX_CARDS, `${doc.repoPath} ${node.path}`);
+      const html = renderDocHtml(doc, collected, node.path);
+      assert.ok(!html.includes(` / ${doc.parts.length}）`), `${doc.repoPath} ${node.path}`);
+      assert.ok(!html.includes("ページ一覧"), `${doc.repoPath} ${node.path}`);
+      assert.ok(html.includes('aria-label="パンくずリスト"'), `${doc.repoPath} ${node.path}`);
+      if (node.children.length > 0) {
+        assert.equal(cardCount(html), node.children.length, `${doc.repoPath} ${node.path}`);
+      }
+    }
+    // 全階層ページを合わせると元の見出しがすべてある
+    const markdown = fs.readFileSync(path.join(repoRoot, doc.repoPath), "utf-8");
+    const joined = doc.pages.map((node) => node.markdown).join("\n");
+    for (const line of markdown.split("\n")) {
+      const heading = line.match(/^(#{1,6}) (.+)$/);
+      if (heading) assert.ok(joined.includes(heading[2]), `${doc.repoPath} ${heading[2]}`);
+    }
+  }
+  // 2ページ以下の文書は従来どおり平坦に表示する
+  for (const doc of collected.docs.filter((item) => item.parts.length < 3)) {
+    assert.equal(doc.tree, null, doc.repoPath);
+  }
 });
 
 test("既存ページの最下部にドキュメント一覧へのボタンがある", () => {
@@ -286,7 +343,9 @@ test("リポジトリ内のMarkdownは、Web・AIガイド・サンプルコー�
   // 明示的な対象外: README.mdはハブ自体、CHANGELOG.mdは自動生成
   const excluded = new Set(["README.md", "CHANGELOG.md"]);
   // サンプルコードのラインナップに載るものは、内容ページを作らない
-  const lineup = fs.readFileSync(path.join(repoRoot, "docs/sample-code-lineup.md"), "utf-8");
+  const lineup = ["docs/sample-code-lineup.md",
+    ...walk(path.join(repoRoot, "docs", "sample-code"), "docs/sample-code")]
+    .map((file) => fs.readFileSync(path.join(repoRoot, file), "utf-8")).join("\n");
   for (const file of all) {
     if (paths.has(file) || excluded.has(file)) continue;
     if (/ai-driven-app/.test(file)) continue; // ai/配下のガイドで公開
