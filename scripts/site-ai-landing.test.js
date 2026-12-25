@@ -1,6 +1,6 @@
 "use strict";
 
-// site/scripts/generate.js のAI駆動開発LP（issue #2293）の生成物を固定する。
+// site/scripts/generate.js のかんたんAI駆動開発ガイド（issue #2293）の生成物を固定する。
 // ハブページ側のテスト（site-generate.test.js）が行数上限を超えるため分けた。
 
 const test = require("node:test");
@@ -10,6 +10,8 @@ const {
   groupApps,
   renderIndexHtml,
   renderAiLandingHtml,
+  renderAiGuideHtml,
+  renderAiPhaseHtml,
   AI_PHASES,
 } = require("../site/scripts/generate.js");
 
@@ -25,22 +27,45 @@ const groups = groupApps({
   }],
 });
 
-test("AI駆動開発LPは、フェーズ0〜6の要約・プロンプト例・ガイド詳細リンクを持ち、ハブと相互リンクする", () => {
+test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプト全文とコピーボタンを持ち、GitHubへ飛ばない", () => {
   const html = renderAiLandingHtml();
   assert.equal(AI_PHASES.length, 7);
+  assert.ok(html.includes("<title>かんたんAI駆動開発ガイド"));
+  assert.ok(html.includes("<h1>かんたんAI駆動開発ガイド</h1>"));
+  assert.ok(html.includes("スマホだけで開発してきました"));
+  assert.ok(html.includes("寝ている間でも開発が進んでいきます"));
   for (let phase = 0; phase <= 6; phase += 1) {
     assert.ok(html.includes(`フェーズ${phase}：`), `フェーズ${phase}`);
+    assert.ok(html.includes(`href="phase${phase}/"`), `phase${phase}リンク`);
   }
-  assert.ok(html.includes("あなたもAI駆動開発しよう"));
-  assert.ok(html.includes("docs/ai-driven-app-curriculum.md"));
-  assert.ok(html.includes("ai-driven-app-phase6-auto-pickup.md"));
+  // プロンプトは要約ではなく全文を表示し、コピーボタンで全文をコピーできる
+  assert.ok(html.includes("まず簡単な実装方針を示してから、実装してほしい。"));
   assert.ok(html.includes("ready-for-auto"));
-  // ハブへ戻るリンクと、ハブからLPへのリンク
+  assert.equal((html.match(/class="btn copy-btn"/g) || []).length, 6);
+  assert.ok(html.includes("navigator.clipboard.writeText"));
+  // リンク先は全てWebで再構成し、GitHubへ飛ばない
+  assert.ok(!html.includes("github.com"));
+  assert.ok(html.includes('href="guide/"'));
+  // ハブへ戻るリンクと、ハブからガイドへのリンク
   assert.ok(html.includes('href="../"'));
   assert.ok(renderIndexHtml(groups).includes('href="ai/"'));
+  assert.ok(renderIndexHtml(groups).includes("かんたんAI駆動開発ガイド"));
 });
 
-test("AI駆動開発LPは、スマホ幅で横スクロールしない形（viewport・折り返し・外部scriptなし）", () => {
+test("ガイド本文とフェーズ詳細もWebページとして再構成され、GitHubへ飛ばない", () => {
+  const guide = renderAiGuideHtml();
+  assert.ok(guide.includes("かんたんAI駆動開発ガイド"));
+  assert.ok(guide.includes('href="../phase0/"'));
+  assert.ok(!guide.includes("github.com"));
+  for (const phase of AI_PHASES) {
+    const html = renderAiPhaseHtml(phase);
+    assert.ok(html.includes(phase.title), phase.slug);
+    assert.ok(html.includes('href="../"'), phase.slug);
+    assert.ok(!html.includes("github.com"), phase.slug);
+  }
+});
+
+test("ガイドは、スマホ幅で横スクロールしない形（viewport・折り返し・外部scriptなし）", () => {
   const html = renderAiLandingHtml();
   assert.ok(html.includes('name="viewport" content="width=device-width, initial-scale=1"'));
   assert.ok(html.includes("max-width: 640px"));
