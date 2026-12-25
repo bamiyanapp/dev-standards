@@ -34,6 +34,28 @@ function extractPrompts(curriculum) {
   return prompts;
 }
 
+// 1フェーズ分のプロンプトが、正本を名指ししているかを確認する。
+function checkPrompt(phase, doc, prompt) {
+  if (!prompt) {
+    return [`フェーズ${phase}のプロンプトが見つかりません`];
+  }
+  const problems = [];
+  if (!prompt.includes(doc)) {
+    problems.push(
+      `フェーズ${phase}のプロンプトが自フェーズ文書（${doc}）を名指ししていません`
+    );
+  }
+  if (!prompt.includes("CLAUDE.md")) {
+    problems.push(`フェーズ${phase}のプロンプトがCLAUDE.mdを名指ししていません`);
+  }
+  if (!prompt.includes("読んだ文書名")) {
+    problems.push(
+      `フェーズ${phase}のプロンプトに、読んだ文書名の報告指示がありません`
+    );
+  }
+  return problems;
+}
+
 // curriculum: カリキュラム本文。claudeMd: CLAUDE.md本文。
 // readme: README本文。docNames: docs/直下のMarkdownファイル名一覧。
 // exists: リンク先の実在を確かめる関数（相対パスを受け取る）。
@@ -43,24 +65,7 @@ function evaluate({ curriculum, claudeMd, readme, docNames, exists }) {
   const prompts = extractPrompts(curriculum);
 
   for (const [phase, doc] of Object.entries(PHASE_DOCS)) {
-    const prompt = prompts[phase];
-    if (!prompt) {
-      problems.push(`フェーズ${phase}のプロンプトが見つかりません`);
-      continue;
-    }
-    if (!prompt.includes(doc)) {
-      problems.push(
-        `フェーズ${phase}のプロンプトが自フェーズ文書（${doc}）を名指ししていません`
-      );
-    }
-    if (!prompt.includes("CLAUDE.md")) {
-      problems.push(`フェーズ${phase}のプロンプトがCLAUDE.mdを名指ししていません`);
-    }
-    if (!prompt.includes("読んだ文書名")) {
-      problems.push(
-        `フェーズ${phase}のプロンプトに、読んだ文書名の報告指示がありません`
-      );
-    }
+    problems.push(...checkPrompt(phase, doc, prompts[phase]));
   }
 
   // CLAUDE.md内のdocs/リンクは、すべて実在すること。
