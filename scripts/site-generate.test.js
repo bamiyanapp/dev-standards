@@ -10,22 +10,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 
-const {
-  groupApps,
-  loadGroups,
-  renderIndexHtml,
-  renderRedirectHtml,
-  renderReadmeAppsSection,
-  replaceReadmeSection,
-  shortenUrl,
-  parseHash,
-  formatHash,
-  MAX_TECH_TAGS,
-  AVATAR_FILE,
-  GITHUB_PROFILE_URL,
-  FONT_STYLESHEET,
-  README_START_MARKER,
-  README_END_MARKER,
+const { groupApps, loadGroups, renderIndexHtml, renderRedirectHtml, renderReadmeAppsSection,
+  replaceReadmeSection, shortenUrl, parseHash, formatHash, MAX_TECH_TAGS, AVATAR_FILE,
+  GITHUB_PROFILE_URL, FONT_STYLESHEET, README_START_MARKER, README_END_MARKER,
 } = require("../site/scripts/generate.js");
 
 const app = {

@@ -428,7 +428,6 @@ ${fontStylesheetLink("")}
   h1 { font-size: 1.9rem; line-height: 1.2; margin: 0; }
   .subtitle { margin: 0.35rem 0 0; font-size: 1.05rem; opacity: 0.8; }
   .lead { margin: 0.9rem 0 0; }
-  .note { font-size: 0.85rem; opacity: 0.7; margin: 0.5rem 0 0; }
   ul { list-style: none; padding: 0; margin: 0; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0.5rem; }
   .tabs a, .tech-chips a {
@@ -528,7 +527,6 @@ ${fontStylesheetLink("")}
         <p class="subtitle">${escapeHtml(SITE_SUBTITLE)}</p>
       </div>
     </div>
-    <p class="note">🔒はログインが必要なアプリです。</p>
     <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a></p>
   </header>
@@ -2127,8 +2125,8 @@ function renderDocsIndexHtml(collected = collectDocs()) {
   const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: DOCS_TITLE }])}
   <header class="hero">
     <h1>${DOCS_TITLE}</h1>
-    <p class="lead">開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。元の文書を生成時に読み取るため、内容は常に最新です。AI駆動開発の文書は<a href="../ai/">${AI_TITLE}</a>にまとめています。</p>
-    <p class="lead"><a class="btn btn-primary" href="../ai/">${AI_TITLE}</a> <a class="btn" href="tree/">${PAGE_TREE_TITLE}</a></p>
+    <p class="lead">開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。</p>
+    <p class="lead"><a class="btn" href="tree/">${PAGE_TREE_TITLE}</a></p>
   </header>
   <main>
     <input class="search" id="doc-search" type="search" placeholder="タイトル・説明で絞り込む" aria-label="ドキュメントを絞り込む">
