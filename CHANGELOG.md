@@ -1,3 +1,10 @@
+# [2.263.0](https://github.com/bamiyanapp/dev-standards/compare/v2.262.0...v2.263.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ドキュメント階層を1ページ11件以下に組み直し、CLAUDE.mdとスキルを加え、長い文書を分割する ([#2318](https://github.com/bamiyanapp/dev-standards/issues/2318)) ([0f0e573](https://github.com/bamiyanapp/dev-standards/commit/0f0e5730b0d5485e0ae74f3b0232928b27982c8f)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 # [2.262.0](https://github.com/bamiyanapp/dev-standards/compare/v2.261.0...v2.262.0) (2026-12-25)
 
 
