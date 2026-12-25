@@ -21,9 +21,11 @@ const MANUAL_REVIEW_PATTERNS = [
   { label: "依存更新の経路", pattern: /^(renovate\.json|default\.json|dev-standards)$/ },
   { label: "インフラ/IAM", pattern: /^infra\/|(^|\/)serverless[^/]*\.ya?ml$|(^|\/)template\.ya?ml$/ },
   // 認証/認可（issue #2180: claude[bot]を許可リストへ足しても、認証の共有コードは人の確認を残す）。
-  // ファイル名にauth・login・cognitoを含むもの。authorのような語では止めない
+  // ファイル名にauth・login・cognito・oauthを含むもの。大文字で始まる名前（Login.jsx・AuthContext.jsx・OAuthCallback.jsx）も当てる（#2201）
+  // author・authorityのような語では止めない。authorize・authorizerは、認可の実装なので止める
+  // 小文字の語は、直前が小文字でないときだけ当てる（単語の途中の偶然の一致を避ける）。大文字で始まる語は、どこにあっても当てる
   // 文書（.md）は、コードではないため外す（#2278）。認証の共有コードは、これまでどおり止める
-  { label: "認証/認可", pattern: /(^|[^a-z])(auth(?!or)|login|cognito)|[a-z](Auth(?!or)|Login|Cognito)/, exclude: /\.md$/i },
+  { label: "認証/認可", pattern: /(^|[^a-z])(auth(?!or(?!iz|is))|login|cognito|oauth)|Auth(?!or(?!iz|is))|Login|Cognito/, exclude: /\.md$/i },
   { label: "CSP・セキュリティヘッダー", pattern: /(^|\/)csp\.[^/]+$/i },
   { label: "DB移行", pattern: /(^|\/)(migrations?|db\/migrate)\// },
 ];
