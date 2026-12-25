@@ -38,6 +38,9 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
     assert.ok(html.includes(`フェーズ${phase}：`), `フェーズ${phase}`);
     assert.ok(html.includes(`href="phase${phase}/"`), `phase${phase}リンク`);
   }
+  // フェーズ詳細へのリンクはタイトル自体に付け、「詳細を読む」の記述は出さない
+  assert.equal((html.match(/<h2><a href="phase\d\/">フェーズ\d：/g) || []).length, 7);
+  assert.ok(!html.includes("このフェーズの詳細を読む"));
   // プロンプトは畳み込みで数行だけ見せ、全文はdetails内に置いて
   // コピーボタンで全文をコピーできる
   assert.ok(html.includes("まず簡単な実装方針を示してから、実装してほしい。"));
@@ -54,13 +57,22 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.ok(html.includes("-webkit-line-clamp: 3"));
   // 「プロンプト（コピーで全文）」のタイトルは出さない
   assert.ok(!html.includes("プロンプト（コピーで全文）"));
-  // プロンプト集の説明は💡アイコンからのモーダルで出す
-  assert.ok(html.includes("💡 プロンプトの使い方"));
+  // プロンプト集の説明は、冒頭文の「まとめました。」の後の💡だけからモーダルで出す
+  assert.ok(html.includes(
+    "フェーズ0から6まで順にまとめました。"
+    + '<button type="button" class="hint-btn hint-icon" data-dialog-target="prompt-help"'
+    + ' aria-label="プロンプトの使い方" title="プロンプトの使い方">💡</button>',
+  ));
+  assert.ok(!html.includes(">💡 プロンプトの使い方</button>"));
   assert.ok(html.includes('<dialog class="prompt-help" id="prompt-help"'));
   assert.ok(html.includes("Claude Code on the webへ貼って使います"));
   assert.ok(html.includes("showModal()"));
-  // フェーズごとの元の説明（使う場面・要点）も💡モーダルで出す
-  assert.equal((html.match(/💡 このプロンプトの説明/g) || []).length, 6);
+  // フェーズごとの元の説明（使う場面・要点）も、「全文を見る」の隣の💡だけからモーダルで出す
+  assert.equal(
+    (html.match(/<summary>プロンプト全文を見る<\/summary><\/details><button type="button" class="hint-btn hint-icon" data-dialog-target="prompt-help-phase\d" aria-label="このプロンプトの説明" title="このプロンプトの説明">💡<\/button>/g) || []).length,
+    6,
+  );
+  assert.ok(!html.includes(">💡 このプロンプトの説明</button>"));
   assert.equal((html.match(/<dialog class="prompt-help" id="prompt-help-phase/g) || []).length, 6);
   assert.ok(html.includes("アイデアが決まっていないとき、アイデア出しの対話に使う"));
   assert.ok(html.includes("候補を見て1つに絞ったら"));
