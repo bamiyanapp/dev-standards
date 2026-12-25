@@ -549,7 +549,7 @@ const AI_PHASES = [
   { slug: "phase3", title: "フェーズ3：構成のリファクタリング", summary: "方向性が固まったら、ログインや配信先などの技術構成を見直します。", doc: "ai-driven-app-phase3-refactoring.md", anchor: "フェーズ3のプロンプト" },
   { slug: "phase4", title: "フェーズ4：モダナイズ", summary: "構成が安定したら、テストやlintなどの品質基準を観点ごとに適用します。", doc: "ai-driven-app-phase4-modernize.md", anchor: "フェーズ4のプロンプト" },
   { slug: "phase5", title: "フェーズ5：品質課題の棚卸し", summary: "機械的な基準では検知できない品質課題を棚卸しし、イシューにして改善します。", doc: "ai-driven-app-inventory-phase.md", anchor: "フェーズ5のプロンプト" },
-  { slug: "phase6", title: "フェーズ6：イシューの自動消化", summary: "イシューを自動で着手できる形に整え、着手フラグを付けて消化します。", doc: "ai-driven-app-phase6-auto-pickup.md", anchor: "フェーズ6のプロンプト" },
+  { slug: "phase6", title: "フェーズ6：イシューの自動消化", summary: "自動実行の仕組みがまだ無いとき、AIに初期設定をしてもらいます。", doc: "ai-driven-app-phase6-auto-pickup.md", anchor: "フェーズ6のプロンプト" },
 ];
 
 // AI駆動開発ガイド側（ai/配下）で既に公開している文書。ドキュメント一覧側では
