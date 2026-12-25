@@ -1,3 +1,10 @@
+## [2.263.9](https://github.com/bamiyanapp/dev-standards/compare/v2.263.8...v2.263.9) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** Renovateのサブモジュールdigest更新を承認なしで自動マージする ([e7caec8](https://github.com/bamiyanapp/dev-standards/commit/e7caec896cdb9fecbf8a0c85a7bbf982854c915b)), closes [#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)
+
 ## [2.263.8](https://github.com/bamiyanapp/dev-standards/compare/v2.263.7...v2.263.8) (2026-12-25)
 
 
