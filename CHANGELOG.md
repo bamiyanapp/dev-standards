@@ -1,3 +1,10 @@
+# [2.256.0](https://github.com/bamiyanapp/dev-standards/compare/v2.255.0...v2.256.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ハブページで、技術を区分（フロント・インフラなど）ごとにも絞り込めるようにする（[#2283](https://github.com/bamiyanapp/dev-standards/issues/2283)） ([#2290](https://github.com/bamiyanapp/dev-standards/issues/2290)) ([a817696](https://github.com/bamiyanapp/dev-standards/commit/a8176966c6b1f9b35da85e262c571b2d5c04335b))
+
 # [2.255.0](https://github.com/bamiyanapp/dev-standards/compare/v2.254.1...v2.255.0) (2026-12-25)
 
 
