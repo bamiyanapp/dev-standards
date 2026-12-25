@@ -9,6 +9,9 @@
 // 設定が漏れていても止まるように、自動マージの側でも判定する。
 
 // 人の確認を残したPRに付ける、PRコメントのマーカー（mergeOnApproval.jsが、承認後のマージの対象として読む）
+const { WORKFLOW_FILE, compareVersions, isVersionBumpPair, parseChangeBlocks } = require("./workflowDiff");
+const { classifyWorkflowChanges } = require("./workflowChangePolicy");
+
 const MANUAL_REVIEW_MARKER = "<!-- auto-merge-manual-review -->";
 
 const MANUAL_REVIEW_PATTERNS = [
@@ -30,46 +33,22 @@ const MANUAL_REVIEW_PATTERNS = [
 // workflowの変更でも、人の確認を残さない。パスではなく、PRの差分（patch）の行を、1行ずつ確かめる。
 // 安全側に倒す: 当てはまらないもの・読めないものは、すべて、これまでどおり人の確認を残す。
 const BUMP_AUTHOR = "renovate[bot]";
-const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/;
-// 版は、`vX.Y.Z`だけ。`@main`・SHA・`v1.2.3-evil`・行末のコメントは、当てはまらない
-const PIN_LINE = /^([ \t]*(?:-[ \t]+)?uses:[ \t]+bamiyanapp\/dev-standards\/[A-Za-z0-9_.\/-]+@)v(\d+)\.(\d+)\.(\d+)[ \t]*$/;
-const SELF_REF_LINE = /^([ \t]*self_ref:[ \t]*["']?)v(\d+)\.(\d+)\.(\d+)(["']?[ \t]*)$/;
-
-function parseVersionLine(line) {
-  const pin = PIN_LINE.exec(line);
-  if (pin) return { prefix: pin[1], suffix: "", version: pin.slice(2, 5).map(Number) };
-  const selfRef = SELF_REF_LINE.exec(line);
-  if (selfRef) return { prefix: selfRef[1], suffix: selfRef[5], version: selfRef.slice(2, 5).map(Number) };
-  return null;
-}
-
-function compareVersions(a, b) {
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
-  return 0;
-}
 
 // 1つのファイルの差分が、版の数字を上げるだけか（同じメジャーの中で、新しい版へ。メジャー更新・ダウングレードは除く）
 function isVersionBumpOnly(file) {
   if (!file || file.status !== "modified" || file.previous_filename) return false;
   if (!WORKFLOW_FILE.test(String(file.filename ?? ""))) return false;
-  if (typeof file.patch !== "string" || file.patch === "") return false;
-  const removed = [];
-  const added = [];
-  for (const line of file.patch.split("\n")) {
-    if (line.startsWith("@@") || line.startsWith(" ") || line === "") continue;
-    if (line.startsWith("-")) removed.push(line.slice(1));
-    else if (line.startsWith("+")) added.push(line.slice(1));
-    else return false; // "\ No newline at end of file" など、読めない行は、止める
-  }
-  if (removed.length === 0 || removed.length !== added.length) return false;
+  const blocks = parseChangeBlocks(file.patch);
+  if (!blocks || blocks.length === 0) return false;
   let newest = null;
-  for (let i = 0; i < removed.length; i++) {
-    const before = parseVersionLine(removed[i]);
-    const after = parseVersionLine(added[i]);
-    if (!before || !after || before.prefix !== after.prefix || before.suffix !== after.suffix) return false;
-    if (before.version[0] !== after.version[0] || compareVersions(after.version, before.version) <= 0) return false;
-    if (newest && compareVersions(newest, after.version) !== 0) return false; // 1回の更新は、1つの新しい版にそろう
-    newest = after.version;
+  for (const { removed, added } of blocks) {
+    if (removed.length === 0 || removed.length !== added.length) return false;
+    for (let i = 0; i < removed.length; i++) {
+      const version = isVersionBumpPair(removed[i], added[i]);
+      if (!version) return false;
+      if (newest && compareVersions(newest, version) !== 0) return false; // 1回の更新は、1つの新しい版にそろう
+      newest = version;
+    }
   }
   return true;
 }
@@ -78,6 +57,15 @@ function isVersionBumpOnly(file) {
 function findVersionBumpFiles(author, diffs = []) {
   if (String(author ?? "").toLowerCase() !== BUMP_AUTHOR) return new Set();
   return new Set(diffs.filter(isVersionBumpOnly).map((file) => file.filename));
+}
+
+// 報告だけの段階: CI/CDのworkflowファイル1つの、安全な型かの結果を、理由の文に添える（報告が無いファイルは、名前だけ）
+function describeFile(label, file, reports) {
+  const name = `\`${file}\``;
+  const report = label === "CI/CD" ? reports.get(file) : undefined;
+  if (!report) return name;
+  if (report.safe) return `${name}（報告のみ: 安全な型だけ（${report.kinds.join("・")}）。有効化したあとは、承認なしで自動マージの対象）`;
+  return `${name}（報告のみ: 人の確認が要る型を含む。${report.reasons[0]}）`;
 }
 
 function splitList(value, separator) {
@@ -111,13 +99,16 @@ function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAutho
     }
   }
   const versionBumps = findVersionBumpFiles(author, diffs);
+  // issue #2279（報告だけの段階）: workflowの変更が、安全な型だけかを、理由の文に書き添える。判定は、変えない
+  const workflowReports = new Map(classifyWorkflowChanges(diffs).map((report) => [report.filename, report]));
   for (const { label, pattern, exclude } of patterns) {
     const matched = files.filter(
       (file) => pattern.test(file) && !(exclude && exclude.test(file)) && !(label === "CI/CD" && versionBumps.has(file))
     );
     if (matched.length === 0) continue;
     const rest = matched.length > 5 ? ` ほか${matched.length - 5}件` : "";
-    reasons.push(`${label}を変更しています: ${matched.slice(0, 5).map((file) => `\`${file}\``).join("、")}${rest}`);
+    const named = matched.slice(0, 5).map((file) => describeFile(label, file, workflowReports));
+    reasons.push(`${label}を変更しています: ${named.join("、")}${rest}`);
   }
   return { manualReview: reasons.length > 0, reasons };
 }
