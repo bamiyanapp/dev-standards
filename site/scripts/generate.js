@@ -524,8 +524,8 @@ ${fontStylesheetLink("")}
         <p class="subtitle">${escapeHtml(SITE_SUBTITLE)}</p>
       </div>
     </div>
-    <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="note">🔒はログインが必要なアプリです。</p>
+    <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a></p>
   </header>
   <nav id="controls" aria-label="用途と技術で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" data-techs="${escapeHtml(JSON.stringify(techFacets))}" data-groups="${escapeHtml(JSON.stringify(groupFacets))}" hidden>
@@ -1065,6 +1065,9 @@ const AI_STYLE = `
   body { font-family: ${FONT_FAMILY}; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
   .hero { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7fb2d9)); color: var(--accent-text); border-radius: 20px; padding: 1.6rem 1.25rem; box-shadow: var(--shadow); }
   .hero a { color: inherit; }
+  /* hero内のボタンは面が--surfaceのため、heroの文字色（--accent-text）を
+     継承すると同化して読めない。ガイドボタンと同じ--accentにする */
+  .hero .btn { color: var(--accent); }
   .hero .btn-primary { background: var(--surface); border-color: transparent; color: var(--accent); }
   h1 { font-size: 1.9rem; line-height: 1.3; margin: 0; }
   h2 { font-size: 1.3rem; line-height: 1.4; margin: 1.8rem 0 0.5rem; }
@@ -2400,13 +2403,6 @@ function buildPageTree(collected = collectDocs()) {
   }));
 }
 
-function pageTreeDepth(nodes) {
-  return nodes.reduce(
-    (max, node) => Math.max(max, 1 + pageTreeDepth(node.children)),
-    0
-  );
-}
-
 function renderPageTreeNode(node) {
   const label = (node.href
     ? `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
@@ -2420,8 +2416,6 @@ function renderPageTreeNode(node) {
 
 function renderPageTreeHtml(collected = collectDocs()) {
   const tree = buildPageTree(collected);
-  // 開発共通ドキュメント自体を1階層目として数える
-  const depth = 1 + pageTreeDepth(tree);
   const body = `${renderBreadcrumb([
     { label: "アプリ一覧", href: "../../" },
     { label: DOCS_TITLE, href: "../" },
@@ -2429,7 +2423,6 @@ function renderPageTreeHtml(collected = collectDocs()) {
   ])}
   <header class="hero">
     <h1>${PAGE_TREE_TITLE}</h1>
-    <p class="lead">${DOCS_TITLE}の配下だけの階層です。ページ名は出さず、分類・小分類の階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。全ての枝を最初から開いて1ページに書き出しており、分類・小分類の名前を押すとその一覧へ行けます。</p>
   </header>
   <main>
     <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>
@@ -2622,7 +2615,6 @@ module.exports = {
   renderDocHtml,
   renderExampleHtml,
   buildPageTree,
-  pageTreeDepth,
   renderPageTreeHtml,
   PAGE_TREE_TITLE,
   DOCS_TITLE,
