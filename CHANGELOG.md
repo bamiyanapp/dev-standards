@@ -1,3 +1,10 @@
+# [2.261.0](https://github.com/bamiyanapp/dev-standards/compare/v2.260.4...v2.261.0) (2026-12-25)
+
+
+### Features
+
+* **site:** 開発共通ドキュメント全量（116件）をWebで再構成し、最下部に一覧ボタンを置く ([#2313](https://github.com/bamiyanapp/dev-standards/issues/2313)) ([3c59941](https://github.com/bamiyanapp/dev-standards/commit/3c59941f385548c1dd880c20277baffc74bc852d)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 ## [2.260.4](https://github.com/bamiyanapp/dev-standards/compare/v2.260.3...v2.260.4) (2026-12-25)
 
 
