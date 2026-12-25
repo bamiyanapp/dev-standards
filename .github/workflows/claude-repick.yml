@@ -15,5 +15,7 @@ permissions:
 jobs:
   repick:
     uses: ./.github/workflows/reusable-claude-repick.yml
+    with:
+      self_ref: ${{ github.sha }}
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

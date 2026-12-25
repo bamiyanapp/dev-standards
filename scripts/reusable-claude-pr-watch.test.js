@@ -80,7 +80,7 @@ esac
     );
     for (const name of ["summary", "log"]) fs.writeFileSync(at(name), "");
     const env = { REPO: "o/r", NUMBER: "1", RESULT: "success", OVER_TURNS: "", MAX_TURNS: "100", GITHUB_SERVER_URL: "https://github.com", GITHUB_RUN_ID: "1" };
-    const { status, stderr } = spawnSync("bash", ["-c", pickup.jobs.finish.steps[0].run], {
+    const { status, stderr } = spawnSync("bash", ["-c", pickup.jobs.finish.steps.find((step) => step.name.startsWith("作業中の印を外し")).run], {
       encoding: "utf8",
       env: { ...env, PATH: `${dir}:${process.env.PATH}`, WATCH_WORKFLOW: "claude-pr-watch.yml", GITHUB_STEP_SUMMARY: at("summary"), FAKE_LOG: at("log") },
     });

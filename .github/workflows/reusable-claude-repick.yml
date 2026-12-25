@@ -22,6 +22,8 @@ name: Reusable Claude Repick
 #     repick:
 #       permissions: { issues: read }
 #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@vX.Y.Z
+#       with:
+#         self_ref: vX.Y.Z   # サーキットブレーカー（任意）。pickup の self_ref と同じ値
 #       secrets:
 #         BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
 on:
@@ -35,6 +37,10 @@ on:
         description: "1日（日本時間）に着手する件数の上限。reusable-claude-pickup.yml の daily_limit と同じ値にする"
         type: string
         default: "100"
+      self_ref:
+        description: "dev-standardsのタグ（uses:のrefと同じ値）。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、ブレーカーを見ない。reusable-claude-pickup.yml の self_ref と同じ値にする"
+        type: string
+        default: ""
     secrets:
       BOT_TOKEN:
         description: "ラベルの付け直しに使うPAT（repo権限）。GITHUB_TOKENでは、workflowが起動しない"
@@ -55,7 +61,19 @@ jobs:
       REPO: ${{ github.repository }}
       LABEL: ${{ inputs.label }}
       DAILY_LIMIT: ${{ inputs.daily_limit }}
+      SELF_REF: ${{ inputs.self_ref }}
     steps:
+      - name: ブレーカーの判定のスクリプトを取得する
+        if: inputs.self_ref != ''
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref }}
+          path: .dev-standards-actions
+          sparse-checkout: scripts/claude-breaker.js
+          sparse-checkout-cone-mode: false
+
       - name: 待機中のイシューを、1件、付け直す
         run: |
           set -euo pipefail
@@ -66,6 +84,15 @@ jobs:
           }
 
           [ -n "$BOT_TOKEN" ] || skip "BOT_TOKEN が登録されていません（GITHUB_TOKEN のラベルでは、workflow が起動しません）"
+
+          # サーキットブレーカー（#2223）。基盤の失敗が続き、止めている間は、付け直さない（再開の時刻か、記録のイシューを閉じると、再開する）。
+          # 判定の結果は、最後の行のJSONである。このworkflowは issues: read だけなので、再開の時刻を過ぎた記録を閉じるのは、着手の判定に任せる
+          if [ -n "${SELF_REF:-}" ]; then
+            BREAKER=$(node .dev-standards-actions/scripts/claude-breaker.js check | tail -n 1) || BREAKER='{}'
+            if [ "$(jq -r '.open // false' <<<"$BREAKER" 2>/dev/null || echo false)" = "true" ]; then
+              skip "サーキットブレーカーが開いています（$(jq -r .resumeJst <<<"$BREAKER") まで。記録: #$(jq -r .issue <<<"$BREAKER")）"
+            fi
+          fi
 
           BUSY=$(gh api "repos/$REPO/issues?state=open&labels=auto-running&per_page=10" --jq 'length')
           [ "$BUSY" -eq 0 ] || skip "他のイシューを作業中です（同時に動かすのは1件）"

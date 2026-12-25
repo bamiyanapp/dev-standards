@@ -14,8 +14,21 @@ const NOW = new Date("2026-12-24T03:00:00Z");
 const bot = (body) => ({ user: { login: "github-actions[bot]" }, body });
 const openPr = (over) => ({ number: 7, state: "open", head: { sha: SHA }, user: { login: "claude[bot]" }, labels: [], ...over });
 
+// 記録のイシュー（サーキットブレーカー）。無指定なら、記録なし
+const breakerIssues = (issues) => JSON.stringify(issues ?? []);
+
+// 読み取りの呼び出し（チェック・コメント・記録のイシュー）に、偽の答えを返す。当てはまらなければ null
+function readRoute(line, { checks, comments, breaker }) {
+  if (line.includes("labels=auto-breaker")) return breakerIssues(breaker);
+  if (line.includes("/check-runs?")) {
+    return JSON.stringify([{ check_runs: checks ?? [{ name: "lint", status: "completed", conclusion: "failure" }] }]);
+  }
+  if (line.includes("/comments?")) return JSON.stringify([comments]);
+  return null;
+}
+
 // ghを偽物に差し替えて、1つの工程を動かす。書き込みの呼び出しと、出力を返す
-function runStep(name, { env = {}, pr = openPr(), checks, comments = [], runs, log = "AssertionError", events = [], fail = [] } = {}) {
+function runStep(name, { env = {}, pr = openPr(), checks, comments = [], runs, log = "AssertionError", events = [], fail = [], breaker } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pr-watch-steps-"));
   const outputFile = path.join(dir, "output");
   fs.writeFileSync(outputFile, "");
@@ -28,10 +41,8 @@ function runStep(name, { env = {}, pr = openPr(), checks, comments = [], runs, l
       writes.push(line);
       return "";
     }
-    if (line.includes("/check-runs?")) {
-      return JSON.stringify([{ check_runs: checks ?? [{ name: "lint", status: "completed", conclusion: "failure" }] }]);
-    }
-    if (line.includes("/comments?")) return JSON.stringify([comments]);
+    const read = readRoute(line, { checks, comments, breaker });
+    if (read !== null) return read;
     if (line.includes("/actions/runs?")) {
       return JSON.stringify({ workflow_runs: runs ?? [{ id: 11, name: "CI", conclusion: "failure" }, { id: 12, name: "OK", conclusion: "success" }] });
     }
@@ -200,6 +211,49 @@ test("prepare: 1日の上限は、本日に付いた auto-running だけを数�
   assert.equal(outputs.action, "none");
   assert.match(writes, /needs-human/);
   assert.ok(!writes.includes(marker("giveup", SHA)));
+});
+
+// 止めている間（再開の予定が未来）の、記録のイシュー
+const stoppedBreaker = [{
+  number: 40,
+  labels: [{ name: "auto-breaker" }].map((label) => label.name),
+  body: `<!-- claude-breaker:${JSON.stringify({ fails: 3, resumeAt: "2026-12-31T15:00:00.000Z", firstFailAt: null, lastFailAt: null })} -->`,
+}];
+
+test("prepare: ブレーカーが開いている間は、直さない。needs-human も付けず、1回だけ知らせる", () => {
+  const { writes, outputs } = runStep("prepare", { breaker: stoppedBreaker });
+  assert.equal(outputs.action, "none");
+  assert.match(writes, /2027-01-01 00:00（日本時間）まで、自動の修正を止めています/);
+  assert.match(writes, /#40/);
+  assert.match(writes, /claude-breaker-wait:abc1234def5678/);
+  assert.doesNotMatch(writes, /needs-human|auto-running|attempt/);
+  const again = runStep("prepare", { breaker: stoppedBreaker, comments: [bot(`知らせ\n<!-- claude-breaker-wait:${SHA} -->`)] });
+  assert.equal(again.writes, "", "同じコミットでは、重ねて書かない");
+});
+
+test("prepare: ブレーカーの記録が、止めていない（記録中・再開の時刻を過ぎた）なら、直す", () => {
+  const body = (state) => `<!-- claude-breaker:${JSON.stringify(state)} -->`;
+  const counting = [{ number: 40, labels: ["auto-breaker"], body: body({ fails: 2, resumeAt: null }) }];
+  const expired = [{ number: 40, labels: ["auto-breaker"], body: body({ fails: 3, resumeAt: "2026-12-24T00:00:00.000Z" }) }];
+  for (const breaker of [counting, expired, []]) assert.equal(runStep("prepare", { breaker }).outputs.action, "fix");
+});
+
+test("finish: 基盤の失敗（infra）なら、人の判断に回さず、直す回数に数えない（目印のコメントを消す）", () => {
+  const attempt = { ...bot(`直します\n${marker("attempt", SHA)}`), id: 901 };
+  const other = { ...bot(`別のコミット\n${marker("attempt", "1111111")}`), id: 902 };
+  const { writes } = runStep("finish", { env: { ACTION: "fix", EVENT: "infra", OUTCOME: "failure" }, comments: [attempt, other] });
+  assert.match(writes, /DELETE repos\/o\/r\/issues\/comments\/901/);
+  assert.doesNotMatch(writes, /comments\/902/);
+  assert.doesNotMatch(writes, /needs-human/);
+  assert.match(writes, /labels\/auto-running/, "作業中の印は、外す");
+});
+
+test("finish: 基盤の失敗でなければ（ok・unknown・未設定）、これまでどおり、人の判断に回す", () => {
+  for (const EVENT of ["ok", "unknown", ""]) {
+    const { writes } = runStep("finish", { env: { ACTION: "fix", EVENT, OUTCOME: "failure" } });
+    assert.match(writes, /needs-human/, EVENT);
+    assert.doesNotMatch(writes, /DELETE repos\/o\/r\/issues\/comments/, EVENT);
+  }
 });
 
 test("giveup: PRと元のイシューの両方に、needs-human と理由を付ける", () => {

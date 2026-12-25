@@ -66,6 +66,7 @@ Issues → Labels → New label で、次の3つを作る。
 
 `@vX.Y.Z`は、dev-standardsのリリースのタグである。Renovateが、更新のPRを出す。
 導入PRのマージの前に、mainを取り込み、`uses:`と`self_ref:`の版を、既存のworkflowと同じにする。
+基盤の失敗が続いたら、翌月まで止める場合は、`claude-pickup.yml`と`claude-repick.yml`の`with:`に、`self_ref:`を足す（[サーキットブレーカー](claude-auto-pickup-breaker.md)）。
 `node dev-standards/scripts/check-dev-standards-refs.js`で確認できる。理由と手順は、[版を揃える手順](renovate-automerge.md#新しいworkflowを足すprはマージの前に版を揃える)を参照する。
 [イシューのテンプレート](../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](claude-auto-pickup-issue-writing.md)を参照する。
 Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、次の入力を足す。

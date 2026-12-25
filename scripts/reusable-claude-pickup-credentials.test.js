@@ -35,7 +35,7 @@ function judge(env = {}) {
     const at = (name) => path.join(dir, name);
     fs.writeFileSync(at("gh"), FAKE_GH, { mode: 0o755 });
     for (const name of ["summary", "output", "comment"]) fs.writeFileSync(at(name), "");
-    const { status, stdout, stderr } = spawnSync("bash", ["-c", gate.steps[0].run], {
+    const { status, stdout, stderr } = spawnSync("bash", ["-c", gate.steps.find((step) => step.id === "decide").run], {
       encoding: "utf8",
       env: {
         PATH: `${dir}:${process.env.PATH}`,
