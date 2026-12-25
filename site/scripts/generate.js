@@ -632,14 +632,55 @@ function docTitle(repoPath) {
   return docTitleCache.get(repoPath);
 }
 
+// 文書の見出しが分割後の何ページ目にあるか。リンク先のページを決める
+const DOC_ANCHOR_PARTS = new Map();
+// 文書内のアンカー表記ゆれ（ハイフンの有無）を、実際の見出しidへ寄せる
+function findAnchorId(anchorParts, anchor) {
+  const decoded = decodeURIComponent(anchor);
+  if (anchorParts.has(decoded)) return decoded;
+  const squashed = decoded.replace(/-/g, "");
+  for (const id of anchorParts.keys()) {
+    if (id.replace(/-/g, "") === squashed) return id;
+  }
+  return null;
+}
+
+function anchorPartSegment(repoPath, anchor) {
+  if (!anchor || !repoPath.endsWith(".md") || AI_DOC_PATHS.has(repoPath)) return "";
+  if (!DOC_ANCHOR_PARTS.has(repoPath)) {
+    try {
+      const parts = splitDocParts(fs.readFileSync(path.join(repoRoot, repoPath), "utf-8"));
+      const anchorParts = new Map();
+      parts.forEach((part, index) => {
+        for (const heading of part.headings) {
+          if (!anchorParts.has(heading.id)) anchorParts.set(heading.id, index + 1);
+        }
+      });
+      DOC_ANCHOR_PARTS.set(repoPath, { anchorParts });
+    } catch { return ""; }
+  }
+  const id = findAnchorId(DOC_ANCHOR_PARTS.get(repoPath).anchorParts, anchor);
+  const part = id ? DOC_ANCHOR_PARTS.get(repoPath).anchorParts.get(id) : null;
+  return part && part > 1 ? `${part}/` : "";
+}
+
 function resolveHref(href, context) {
   const ctx = normalizeContext(context);
-  if (href.startsWith("#")) return href;
+  if (href.startsWith("#")) {
+    // 分割した文書では、見出しのあるページへ飛ぶ
+    const id = ctx.anchorParts && findAnchorId(ctx.anchorParts, href.slice(1));
+    const target = id ? ctx.anchorParts.get(id) : null;
+    if (target && target !== ctx.currentPart) {
+      const base = target === 1 ? "../" : (ctx.currentPart === 1 ? `${target}/` : `../${target}/`);
+      return `${base}#${encodeURIComponent(id)}`;
+    }
+    return id ? `#${encodeURIComponent(id)}` : href;
+  }
   let file = href;
   let anchor = "";
   if (/^https?:\/\//.test(href)) {
     // 自リポジトリの文書へのGitHubリンクは、サイト内のページへ置き換える
-    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/(docs\/[^#]+)(#.*)?$/);
+    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/((?:docs\/|\.claude\/)[^#]+|CLAUDE\.md)(#.*)?$/);
     if (!own) {
       return /^https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(href) ? null : href;
     }
@@ -648,13 +689,25 @@ function resolveHref(href, context) {
   } else {
     [file, anchor = ""] = href.split("#");
     if (!file) return anchor ? `#${anchor}` : null;
-    file = path.posix.normalize(path.posix.join(ctx.docDir, decodeURIComponent(file)));
+    // docs/・.claude/・CLAUDE.md・README.mdで始まるリンクはリポジトリ直下基準
+    file = /^(docs\/|\.claude\/|CLAUDE\.md$|README\.md$)/.test(file)
+      ? path.posix.normalize(decodeURIComponent(file))
+      : path.posix.normalize(path.posix.join(ctx.docDir, decodeURIComponent(file)));
   }
   const suffix = anchor ? `#${encodeURIComponent(decodeURIComponent(anchor))}` : "";
+  // 分割ページと実際の見出しidへ寄せた、文書リンク用の末尾
+  const segment = anchorPartSegment(file, anchor);
+  const entry = DOC_ANCHOR_PARTS.get(file);
+  const actualId = anchor && entry ? findAnchorId(entry.anchorParts, anchor) : null;
+  const docSuffix = `${segment}${actualId ? `#${encodeURIComponent(actualId)}` : suffix}`;
   // AI駆動開発ガイド配下では、ガイド本文とフェーズ詳細はai/配下のページへ
   if (ctx.type === "lp" || ctx.type === "guide" || ctx.type === "phase") {
     const prefix = ctx.type === "lp" ? "" : "../";
-    if (file === "docs/ai-driven-app-curriculum.md") return `${prefix}guide/${suffix}`;
+    if (file === "docs/ai-driven-app-curriculum.md") {
+      // プロンプト集はガイド本文に載せずトップにあるため、トップへ飛ぶ
+      if (/^フェーズ\dのプロンプト$/.test(decodeURIComponent(anchor))) return prefix || "./";
+      return `${prefix}guide/${suffix}`;
+    }
     const phase = AI_PHASES.find((item) => `docs/${item.doc}` === file);
     if (phase) return `${prefix}${phase.slug}/${suffix}`;
   }
@@ -662,7 +715,15 @@ function resolveHref(href, context) {
   const aiPhase = AI_PHASES.find((item) => `docs/${item.doc}` === file);
   if (aiPhase) return `${ctx.rootPrefix}ai/${aiPhase.slug}/${suffix}`;
   if (file === "README.md") return `${ctx.rootPrefix}${suffix}`;
-  if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${suffix}`;
+  if (file === "CLAUDE.md") return `${ctx.rootPrefix}docs/claude-md/${docSuffix}`;
+  const skill = file.match(/^\.claude\/skills\/([^/]+)\/(.+)$/);
+  if (skill) {
+    const slug = skill[2] === "SKILL.md"
+      ? `skills/${skill[1]}`
+      : `skills/${skill[1]}/${skill[2].replace(/\.[^.]+$/, "")}`;
+    return `${ctx.rootPrefix}docs/${slug}/${docSuffix}`;
+  }
+  if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${docSuffix}`;
   if (/^docs\/examples\/.+$/.test(file)) return `${ctx.rootPrefix}docs/${exampleSlug(file)}/${suffix}`;
   return null;
 }
@@ -685,8 +746,11 @@ function relatedDocumentItem(item, context) {
     const phase = AI_PHASES.find((entry) => `docs/${entry.doc}` === repoPath);
     const title = phase ? phase.title
       : repoPath === "docs/ai-driven-app-curriculum.md" ? AI_TITLE
-        : /^docs\/.+\.md$/.test(repoPath) ? docTitle(repoPath)
-          : label.replace(/`/g, "");
+        : repoPath === "CLAUDE.md" ? "CLAUDE.md（恒久ルール）"
+          : /^\.claude\/skills\/([^/]+)\/SKILL\.md$/.test(repoPath)
+            ? `スキル：${repoPath.split("/")[2]}`
+            : /^docs\/.+\.md$/.test(repoPath) ? docTitle(repoPath)
+              : label.replace(/`/g, "");
     return `[${title}](${href})`;
   });
   if (!linked) return null;
@@ -1125,29 +1189,218 @@ ${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
 }
 
 // 開発共通ドキュメント全量のWeb再構成（issue #2311）。内容の正はdocs/配下の
-// Markdownで、生成時に読み取ってWebページとして再構成する（二重管理しない）。
-// 一覧の分類と説明はREADMEのドキュメント目次から取り、目次に無い文書も
-// 落とさず載せる。docs/generated/のJSONは生成データのため対象外
+// Markdown・CLAUDE.md・.claude/skills/配下で、生成時に読み取ってWebページ
+// として再構成する（二重管理しない）。docs/generated/のJSONは生成データの
+// ため対象外。1ページのカードは11件以下とし、ページングではなく階層構造
+// （分類→小分類→文書）で分ける。長い文書はスマホ画面で4スクロール分
+// 目安以下になるよう、見出し単位で分割する
 const DOCS_TITLE = "開発共通ドキュメント";
-// 1ページのカードは20件以下を目安に、分類ページを分割する
-const DOCS_PAGE_SIZE = 20;
-const CATEGORY_SLUGS = {
-  "索引・導入": "intro",
-  "フロントエンド": "frontend",
-  "インフラ・認証": "infra-auth",
-  "バックエンド実装パターン": "backend",
-  "CI/CD・運用": "ci-cd",
-  "個人情報・リポジトリ運用": "privacy-ops",
-  "その他": "other",
-  "例示ファイル": "examples",
-};
+const DOCS_MAX_CARDS = 11;
+const DOCS_PAGE_SIZE = DOCS_MAX_CARDS;
+// スマホ画面4スクロール分の目安（表示行数換算）。ヒーローとパンくずの分を
+// 差し引いて、本文はこの重さ以下に分割する
+const DOC_PART_WEIGHT = 105;
 
-function walkDocs(dir, base = "docs") {
+// 階層構造の正。文書はslugで分類・小分類へ割り当て、どのページもカード
+// 11件以下になるよう組み直してある。割り当ての無い文書は「その他」へ
+// 落ちるため、文書が増えても抜け漏れにはならない
+const DOC_TREE = [
+  {
+    name: "入門・全体像", slug: "intro",
+    slugs: [
+      "claude-workflow-philosophy", "standard-tech-stack", "repository-contents",
+      "documentation-format-conventions", "product-readme-structure-guideline",
+      "external-skills", "hub-page-fetch-apps", "hub-page-add-product",
+      "cleanup-branches-pattern", "claude-code-github-actions",
+      "claude-code-github-actions-operations",
+    ],
+  },
+  {
+    name: "AIエージェント運用", slug: "ai-ops",
+    subgroups: [
+      {
+        name: "イシューの自動着手", slug: "auto-pickup",
+        slugs: [
+          "claude-auto-pickup", "claude-auto-pickup-setup",
+          "claude-auto-pickup-missing-credentials",
+          "claude-auto-pickup-auth-troubleshooting",
+          "claude-auto-pickup-issue-writing", "claude-pr-watch", "claude-timeline",
+          "claude-auto-pickup-architecture", "claude-auto-pickup-breaker",
+          "claude-auto-pickup-workflow-issues",
+        ],
+      },
+      {
+        name: "自動マージ・承認", slug: "automerge",
+        slugs: [
+          "auto-merge-decision", "auto-merge-code-scanning-gate",
+          "merge-on-approval-pattern", "post-merge-workflows-pattern",
+          "bot-token-setup", "reusable-workflows-reference",
+        ],
+      },
+    ],
+  },
+  {
+    name: "フロントエンド", slug: "frontend",
+    slugs: [
+      "client-only-vite-spa-pattern", "vite-spa-shared-presets",
+      "shared-ui-components", "frontend-ui-conventions",
+      "pwa-initial-loading-indicator", "pwa-icon-generation-pattern",
+      "device-capability-matrix-pattern", "service-worker-update-pattern",
+      "ios-safari-audio-unlock-pattern", "render-blocking-resources-pattern",
+      "client-error-reporting-pattern",
+    ],
+  },
+  {
+    name: "インフラ・認証", slug: "infra-auth",
+    slugs: [
+      "static-hosting-pattern", "serverless-api-dynamodb-pattern",
+      "nextjs-static-lambda-pattern", "serverless-spa-pattern",
+      "async-job-polling-pattern", "websocket-client-reconnect-pattern",
+      "oauth-csrf-nonce-pattern", "lambda-api-firebase-auth-pattern",
+      "serverless-static-site-pattern", "short-lived-bearer-token-pattern",
+      "aws-oidc-deploy-pattern",
+    ],
+  },
+  {
+    name: "バックエンド実装パターン", slug: "backend",
+    subgroups: [
+      {
+        name: "API・データ", slug: "api-data",
+        slugs: [
+          "https-response-buffer-encoding-pattern",
+          "llm-dual-format-response-pattern", "deterministic-seed-id-pattern",
+          "dynamodb-safe-backfill-pattern", "dynamodb-key-retention-check",
+          "shared-api-client", "serverless-api-hardening-checklist",
+          "anonymous-write-api-pattern", "sns-post-verification-pattern",
+          "security-headers-pattern", "serverless-api-integrity-checklist",
+        ],
+      },
+      {
+        name: "運用・外部連携", slug: "ops-integration",
+        slugs: [
+          "daily-rate-limit-pattern", "ops-alert-guide-pattern",
+          "line-login-liff-pattern", "line-rich-menu-pattern",
+          "line-push-budget-pattern", "staff-setup-window-pattern",
+          "traffic-source-measurement-pattern", "error-message-catalog-pattern",
+          "ops-monitoring-pattern", "ops-health-check-pattern",
+          "ops-test-flag-pattern",
+        ],
+      },
+    ],
+  },
+  {
+    name: "CI/CD・品質", slug: "ci-cd",
+    subgroups: [
+      {
+        name: "CI/CD・セキュリティ", slug: "cicd-security",
+        slugs: [
+          "cicd-pipeline-specification", "dependency-risk-judgment",
+          "dependency-risk-judgment-renovate-logic",
+          "dependency-risk-judgment-periodic-scans",
+          "security-checks-default-on", "authorization-test-pattern",
+          "repository-security-settings", "renovate-adoption-lessons",
+          "renovate-automerge", "blue-green-stage-pattern",
+          "blue-green-workflow-templates",
+        ],
+      },
+      {
+        name: "テスト・コード品質", slug: "test-quality",
+        slugs: [
+          "test-strategy", "e2e-concurrency-pattern", "e2e-coverage-pattern",
+          "python-coverage-threshold-pattern", "symlink-shared-commonjs",
+          "consumer-repositories", "code-quality-conventions",
+          "eslint-shared-config", "sandboxed-agent-production-data-pattern",
+          "history/cicd-pipeline-specification-history",
+        ],
+      },
+    ],
+  },
+  {
+    name: "個人情報・秘密情報", slug: "privacy-ops",
+    slugs: [
+      "public-repo-no-pii-pattern", "public-repo-secrets-in-actions-pattern",
+      "hardcoded-credential-detection-pattern",
+    ],
+  },
+  {
+    name: "CLAUDE.mdとスキル", slug: "skills",
+    subgroups: [
+      {
+        name: "開発の進め方", slug: "skill-dev",
+        slugs: [
+          "claude-md", "skills/development-loop", "skills/operation-modes",
+          "skills/planning-and-task-breakdown", "skills/minimal-fix",
+          "skills/dispatching-parallel-agents", "skills/dev-standards-adoption",
+          "skills/safe-bash-commands",
+        ],
+      },
+      {
+        name: "Git・PR・レビュー", slug: "skill-git",
+        slugs: [
+          "skills/commit", "skills/git-conventions", "skills/git-workflow",
+          "skills/pr-sweep", "skills/code-review", "skills/receiving-code-review",
+        ],
+      },
+      {
+        name: "調査・検証", slug: "skill-debug",
+        slugs: [
+          "skills/systematic-debugging",
+          "skills/systematic-debugging/condition-based-waiting",
+          "skills/systematic-debugging/defense-in-depth",
+          "skills/systematic-debugging/root-cause-tracing",
+          "skills/systematic-debugging/condition-based-waiting-example",
+          "skills/systematic-debugging/find-polluter",
+          "skills/test-driven-development",
+          "skills/test-driven-development/writing-good-tests",
+          "skills/verification-before-completion", "skills/verifier",
+          "skills/sandbox-unreachable-investigation",
+        ],
+      },
+      {
+        name: "ループ運用", slug: "skill-loop",
+        slugs: [
+          "skills/loop-budget", "skills/loop-triage", "skills/loop-verifier",
+        ],
+      },
+    ],
+  },
+  {
+    name: "例示ファイル", slug: "examples",
+    subgroups: [
+      {
+        name: "ブルーグリーン運用", slug: "blue-green",
+        slugs: [
+          "examples/blue-green-canary-status",
+          "examples/blue-green-deploy-backend-stage",
+          "examples/blue-green-deploy-frontend-stage",
+          "examples/blue-green-deploy-infra",
+          "examples/blue-green-promote-canary-standalone",
+          "examples/blue-green-rollback-to-stable",
+          "examples/blue-green-set-canary-weight",
+          "examples/blue-green-verify-bg-routing",
+          "examples/blue-green-verify-stage-data-sharing",
+          "examples/blue-green-viewer-request",
+          "examples/blue-green-viewer-response",
+        ],
+      },
+      {
+        name: "その他の例示", slug: "other-examples",
+        slugs: [
+          "examples/pwa-initial-loading-indicator",
+          "examples/serverless-spa-import-data-resources",
+        ],
+      },
+    ],
+  },
+];
+
+function walkFiles(dir, base) {
   const found = [];
+  if (!fs.existsSync(dir)) return found;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const repoPath = `${base}/${entry.name}`;
     if (entry.isDirectory()) {
-      if (repoPath !== "docs/generated") found.push(...walkDocs(path.join(dir, entry.name), repoPath));
+      if (repoPath !== "docs/generated") found.push(...walkFiles(path.join(dir, entry.name), repoPath));
     } else {
       found.push(repoPath);
     }
@@ -1156,59 +1409,261 @@ function walkDocs(dir, base = "docs") {
 }
 
 function firstParagraph(markdown) {
-  const body = markdown.replace(/^#\s+.+$/m, "");
+  const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/^#\s+.+$/m, "");
   const paragraph = body.split(/\n\s*\n/).map((part) => part.trim())
     .find((part) => part && !/^[#>|`-]/.test(part) && !part.startsWith("<"));
   return paragraph ? paragraph.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").replace(/\n/g, "") : "";
 }
 
+function frontmatterField(markdown, field) {
+  const match = markdown.match(new RegExp(`^---\\n[\\s\\S]*?^${field}:\\s*(.+)$`, "m"));
+  return match ? match[1].trim() : "";
+}
+
+function skillDoc(repoPath) {
+  const markdown = repoPath.endsWith(".md")
+    ? fs.readFileSync(path.join(repoRoot, repoPath), "utf-8") : "";
+  const isSkill = path.posix.basename(repoPath) === "SKILL.md";
+  const slug = isSkill
+    ? `skills/${path.posix.basename(path.posix.dirname(repoPath))}`
+    : `skills/${repoPath.replace(/^\.claude\/skills\//, "").replace(/\.[^.]+$/, "")}`;
+  return {
+    repoPath,
+    slug,
+    title: isSkill
+      ? `スキル：${frontmatterField(markdown, "name") || path.posix.basename(path.posix.dirname(repoPath))}`
+      : path.posix.basename(repoPath),
+    description: isSkill
+      ? frontmatterField(markdown, "description")
+      : (markdown ? firstParagraph(markdown) : ""),
+    kind: repoPath.endsWith(".md") ? "doc" : "example",
+  };
+}
+
 function collectDocs() {
   const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf-8");
   const toc = readme.slice(readme.indexOf("## ドキュメント目次"), readme.indexOf("## 参照側アプリ一覧"));
-  const categories = [];
   const listed = new Map();
-  let current = null;
   for (const line of toc.split("\n")) {
-    const heading = line.match(/^###\s+(.+)$/);
-    if (heading) {
-      current = { name: heading[1].trim(), docs: [] };
-      categories.push(current);
-      continue;
-    }
     const item = line.match(/^- \[`[^`]+`\]\((docs\/[^)]+\.md)\):\s*(.+)$/);
     // AI駆動開発ガイド側と重複する文書は、ドキュメント一覧には載せない
-    if (item && current && !AI_DOC_PATHS.has(item[1])) {
-      const doc = { repoPath: item[1], slug: docSlug(item[1]), title: docTitle(item[1]), description: item[2].trim(), category: current.name };
-      current.docs.push(doc);
-      listed.set(item[1], doc);
+    if (item && !AI_DOC_PATHS.has(item[1])) {
+      listed.set(item[1], {
+        repoPath: item[1], slug: docSlug(item[1]), title: docTitle(item[1]),
+        description: item[2].trim(), kind: "doc",
+      });
     }
   }
-  const files = walkDocs(path.join(repoRoot, "docs"));
-  const unlisted = files
-    .filter((file) => file.endsWith(".md") && !listed.has(file) && !AI_DOC_PATHS.has(file))
-    .map((file) => ({
-      repoPath: file,
-      slug: docSlug(file),
-      title: docTitle(file),
-      description: firstParagraph(fs.readFileSync(path.join(repoRoot, file), "utf-8")),
-      category: "その他",
-    }));
-  if (unlisted.length > 0) categories.push({ name: "その他", docs: unlisted });
-  const examples = files
-    .filter((file) => file.startsWith("docs/examples/"))
-    .map((file) => ({ repoPath: file, slug: exampleSlug(file), title: path.basename(file), category: "例示ファイル" }));
-  categories.push({ name: "例示ファイル", docs: examples });
-  categories.forEach((category, index) => {
-    category.slug = CATEGORY_SLUGS[category.name] || `category-${index + 1}`;
+  const files = walkFiles(path.join(repoRoot, "docs"), "docs");
+  const all = [...listed.values()];
+  for (const file of files) {
+    if (listed.has(file) || AI_DOC_PATHS.has(file)) continue;
+    if (file.startsWith("docs/examples/")) {
+      all.push({
+        repoPath: file, slug: exampleSlug(file), title: path.basename(file),
+        description: "", kind: "example",
+      });
+    } else if (file.endsWith(".md")) {
+      all.push({
+        repoPath: file, slug: docSlug(file), title: docTitle(file),
+        description: firstParagraph(fs.readFileSync(path.join(repoRoot, file), "utf-8")),
+        kind: "doc",
+      });
+    }
+  }
+  const claudeMarkdown = fs.readFileSync(path.join(repoRoot, "CLAUDE.md"), "utf-8");
+  all.push({
+    repoPath: "CLAUDE.md", slug: "claude-md", title: "CLAUDE.md（恒久ルール）",
+    description: firstParagraph(claudeMarkdown), kind: "doc",
   });
+  for (const file of walkFiles(path.join(repoRoot, ".claude", "skills"), ".claude/skills")) {
+    all.push(skillDoc(file));
+  }
+  const bySlug = new Map(all.map((doc) => [doc.slug, doc]));
+  const assigned = new Set();
+  const categories = DOC_TREE.map((node) => {
+    const subgroups = (node.subgroups || []).map((sub) => ({
+      name: sub.name,
+      slug: sub.slug,
+      docs: sub.slugs.map((slug) => bySlug.get(slug)).filter(Boolean),
+    }));
+    const direct = (node.slugs || []).map((slug) => bySlug.get(slug)).filter(Boolean);
+    const docs = [...direct, ...subgroups.flatMap((sub) => sub.docs)];
+    docs.forEach((doc) => assigned.add(doc.slug));
+    return { name: node.name, slug: node.slug, subgroups, docs };
+  }).filter((category) => category.docs.length > 0);
+  // 割り当ての無い文書は「その他」へ。11件を超えたら頭文字で小分類に分ける
+  const rest = all.filter((doc) => !assigned.has(doc.slug));
+  if (rest.length > 0) {
+    const subgroups = [];
+    if (rest.length > DOCS_MAX_CARDS) {
+      const groups = new Map();
+      for (const doc of rest) {
+        const key = doc.slug.charAt(0).toUpperCase();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(doc);
+      }
+      for (const [key, docs] of [...groups.entries()].sort()) {
+        subgroups.push({ name: `その他（${key}）`, slug: `other-${key.toLowerCase()}`, docs });
+      }
+    }
+    categories.push({ name: "その他", slug: "other", subgroups, docs: rest });
+  }
+  for (const category of categories) {
+    for (const doc of category.docs) {
+      doc.category = category.name;
+      doc.categorySlug = category.slug;
+      const sub = category.subgroups.find((item) => item.docs.includes(doc));
+      doc.subcategory = sub ? sub.name : null;
+      doc.subcategorySlug = sub ? sub.slug : null;
+    }
+  }
   const docs = categories.flatMap((category) => category.docs);
+  for (const doc of docs) {
+    doc.parts = doc.kind === "doc"
+      ? splitDocParts(fs.readFileSync(path.join(repoRoot, doc.repoPath), "utf-8"))
+      : [{ markdown: "", weight: 0, headings: [] }];
+    doc.anchorParts = new Map();
+    doc.parts.forEach((part, index) => {
+      for (const heading of part.headings) {
+        if (!doc.anchorParts.has(heading.id)) doc.anchorParts.set(heading.id, index + 1);
+      }
+    });
+    DOC_ANCHOR_PARTS.set(doc.repoPath, { slug: doc.slug, anchorParts: doc.anchorParts });
+  }
+  const examples = docs.filter((doc) => doc.kind === "example");
   return { categories, docs, examples };
 }
 
-// 検索は全件の索引データから、結果カードを20件まで表示する
+// スマホ表示の重さ（表示行数換算）。コードは長いものが畳み込みになるため、
+// 冒頭数行分だけ数える。表は行ごとに最も長いセルの折り返しで数える
+function markdownWeight(markdown) {
+  let weight = 0;
+  let fenceLines = null;
+  for (const line of markdown.split("\n")) {
+    if (line.startsWith("```")) {
+      if (fenceLines === null) fenceLines = 0;
+      else { weight += Math.min(fenceLines, 6) + 2; fenceLines = null; }
+      continue;
+    }
+    if (fenceLines !== null) { fenceLines += 1; continue; }
+    if (!line.trim()) { weight += 0.3; continue; }
+    if (/^#{1,6}\s/.test(line)) { weight += 3; continue; }
+    if (/^\|.*\|\s*$/.test(line)) {
+      if (/^\|[\s:|-]+\|\s*$/.test(line)) continue;
+      const cells = line.trim().replace(/^\||\|$/g, "").split("|");
+      weight += Math.max(1, Math.ceil(Math.max(...cells.map((cell) => cell.trim().length)) / 18));
+      continue;
+    }
+    weight += Math.max(1, Math.ceil(line.length / 36));
+  }
+  if (fenceLines !== null) weight += Math.min(fenceLines, 6) + 2;
+  return weight;
+}
+
+function splitByHeading(markdown, level) {
+  const parts = [];
+  let current = [];
+  let inFence = false;
+  for (const line of markdown.split("\n")) {
+    if (line.startsWith("```")) inFence = !inFence;
+    const heading = !inFence && line.match(/^(#{1,6})\s+/);
+    if (heading && heading[1].length === level && current.some((item) => item.trim())) {
+      parts.push(current.join("\n"));
+      current = [line];
+    } else {
+      current.push(line);
+    }
+  }
+  if (current.some((item) => item.trim())) parts.push(current.join("\n"));
+  return parts;
+}
+
+function splitBlocks(markdown) {
+  const blocks = [];
+  let current = [];
+  let inFence = false;
+  for (const line of markdown.split("\n")) {
+    if (line.startsWith("```")) inFence = !inFence;
+    if (!line.trim() && !inFence && current.length) {
+      blocks.push(current.join("\n"));
+      current = [];
+    } else if (line.trim() || inFence) {
+      current.push(line);
+    }
+  }
+  if (current.length) blocks.push(current.join("\n"));
+  return blocks;
+}
+
+function splitLongBlock(block) {
+  const lines = block.split("\n");
+  const isTable = lines.length > 2 && /^\|.*\|\s*$/.test(lines[0])
+    && /^\|[\s:|-]+\|\s*$/.test(lines[1]);
+  const chunks = [];
+  let current = isTable ? lines.slice(0, 2) : [];
+  for (const line of lines.slice(isTable ? 2 : 0)) {
+    if (current.length > (isTable ? 2 : 0)
+      && markdownWeight([...current, line].join("\n")) > DOC_PART_WEIGHT) {
+      chunks.push(current.join("\n"));
+      current = isTable ? [...lines.slice(0, 2), line] : [line];
+    } else {
+      current.push(line);
+    }
+  }
+  if (current.length > (isTable ? 2 : 0)) chunks.push(current.join("\n"));
+  return chunks;
+}
+
+// 長い文書を、見出し単位で4スクロール分目安以下のページへ分割する。
+// 情報は落とさず、分割した全ページを合わせると元の文書になる
+function splitDocParts(markdown) {
+  const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, "");
+  let units = splitByHeading(body, 2);
+  units = units.flatMap((unit) => (markdownWeight(unit) > DOC_PART_WEIGHT
+    ? splitByHeading(unit, 3) : [unit]));
+  units = units.flatMap((unit) => (markdownWeight(unit) > DOC_PART_WEIGHT
+    ? splitBlocks(unit) : [unit]));
+  units = units.flatMap((unit) => (markdownWeight(unit) > DOC_PART_WEIGHT
+    ? splitLongBlock(unit) : [unit]));
+  const parts = [];
+  let current = [];
+  let weight = 0;
+  for (const unit of units) {
+    const unitWeight = markdownWeight(unit);
+    if (current.length && weight + unitWeight > DOC_PART_WEIGHT) {
+      parts.push(current.join("\n\n"));
+      current = [];
+      weight = 0;
+    }
+    current.push(unit);
+    weight += unitWeight;
+  }
+  if (current.length) parts.push(current.join("\n\n"));
+  return parts.map((part) => {
+    const headings = [];
+    let inFence = false;
+    for (const line of part.split("\n")) {
+      if (line.startsWith("```")) inFence = !inFence;
+      const heading = !inFence && line.match(/^(#{2,3})\s+(.*)$/);
+      if (heading) {
+        headings.push({
+          level: heading[1].length,
+          text: heading[2].replace(/[`*]/g, ""),
+          id: headingId(heading[2]),
+        });
+      }
+    }
+    return { markdown: part, weight: markdownWeight(part), headings };
+  });
+}
+
+// 検索は全件の索引データから、結果カードを11件まで表示する
 function renderDocsSearchScript(collected) {
   const data = collected.docs.map((doc) => ({
-    t: doc.title, d: doc.description || "", c: doc.category, s: doc.slug,
+    t: doc.title, d: doc.description || "",
+    c: doc.subcategory ? `${doc.category}／${doc.subcategory}` : doc.category,
+    s: doc.slug,
   }));
   return `<script>
 (function () {
@@ -1233,10 +1688,10 @@ function renderDocsSearchScript(collected) {
       return (doc.t + " " + doc.d + " " + doc.c).toLowerCase().indexOf(query) !== -1;
     });
     categories.hidden = true;
-    status.textContent = hits.length > ${20}
-      ? hits.length + "件が見つかりました（先頭20件を表示）"
+    status.textContent = hits.length > ${DOCS_MAX_CARDS}
+      ? hits.length + "件が見つかりました（先頭${DOCS_MAX_CARDS}件を表示）"
       : hits.length + "件が見つかりました";
-    list.innerHTML = hits.slice(0, ${20}).map(function (doc) {
+    list.innerHTML = hits.slice(0, ${DOCS_MAX_CARDS}).map(function (doc) {
       return '<li class="doc-card"><a href="' + escapeHtml(doc.s) + '/">' + escapeHtml(doc.t) + "</a>"
         + (doc.d ? "<p>" + escapeHtml(doc.d) + "</p>" : "")
         + '<p><span class="chip">' + escapeHtml(doc.c) + "</span></p></li>";
@@ -1246,8 +1701,15 @@ function renderDocsSearchScript(collected) {
 </script>`;
 }
 
-// 一覧トップは分類カードだけを出し、文書カードは分類ページへ階層化する。
-// 1ページのカードは20件以下を目安にする
+function docCard(doc, prefix) {
+  return `      <li class="doc-card">
+        <a href="${prefix}${escapeHtml(doc.slug)}/">${escapeHtml(doc.title)}</a>${doc.description ? `
+        <p>${escapeHtml(doc.description)}</p>` : ""}
+      </li>`;
+}
+
+// 一覧トップは分類カードだけを出し、文書は分類・小分類へ階層化する。
+// どのページもカードは11件以下で、ページングはしない
 function renderDocsIndexHtml(collected = collectDocs()) {
   const cards = collected.categories.map((category) => `      <li class="doc-card">
         <a href="category/${escapeHtml(category.slug)}/">${escapeHtml(category.name)}</a>
@@ -1256,7 +1718,7 @@ function renderDocsIndexHtml(collected = collectDocs()) {
   const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: DOCS_TITLE }])}
   <header class="hero">
     <h1>${DOCS_TITLE}</h1>
-    <p class="lead">開発共通のドキュメント全${collected.docs.length}件を、スマホで読みやすく再構成しました。元の文書を生成時に読み取るため、内容は常に最新です。AI駆動開発の文書は<a href="../ai/">${AI_TITLE}</a>にまとめています。</p>
+    <p class="lead">開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。元の文書を生成時に読み取るため、内容は常に最新です。AI駆動開発の文書は<a href="../ai/">${AI_TITLE}</a>にまとめています。</p>
     <p class="lead"><a class="btn btn-primary" href="../ai/">${AI_TITLE}</a></p>
   </header>
   <main>
@@ -1276,97 +1738,143 @@ ${cards}
 ${renderDocsSearchScript(collected)}`;
   return renderAiPage({
     title: DOCS_TITLE,
-    description: "開発共通のドキュメント全量を、スマホで読みやすく再構成した一覧です。",
+    description: "開発共通のドキュメント・CLAUDE.md・スキル全量を、スマホで読みやすく再構成した一覧です。",
     body,
     avatarPrefix: "../",
   });
 }
 
-// 分類ページ。カードは1ページ20件以下に分割し、ページ番号で辿れる
-function renderDocsCategoryHtml(category, page = 1) {
-  const pageCount = Math.max(1, Math.ceil(category.docs.length / DOCS_PAGE_SIZE));
-  const current = Math.min(Math.max(1, page), pageCount);
-  const prefix = current === 1 ? "../../" : "../../../";
-  const pageHref = (target) => (target === 1
-    ? (current === 1 ? "./" : "../")
-    : (current === 1 ? `${target}/` : `../${target}/`));
-  const cards = category.docs
-    .slice((current - 1) * DOCS_PAGE_SIZE, current * DOCS_PAGE_SIZE)
-    .map((doc) => `      <li class="doc-card">
-        <a href="${prefix}${escapeHtml(doc.slug)}/">${escapeHtml(doc.title)}</a>${doc.description ? `
-        <p>${escapeHtml(doc.description)}</p>` : ""}
-      </li>`).join("\n");
-  const pager = pageCount > 1
-    ? `    <nav class="doc-pager" aria-label="ページ送り">${Array.from({ length: pageCount }, (_, index) => index + 1)
-      .map((target) => (target === current
-        ? `<span class="btn" aria-current="page">${target}</span>`
-        : `<a class="btn" href="${pageHref(target)}">${target}</a>`)).join("")}</nav>\n`
-    : "";
+// 分類ページ。小分類がある分類は小分類カード、無い分類は文書カードを出す
+function renderDocsCategoryHtml(category) {
+  const cards = category.subgroups.length > 0
+    ? category.subgroups.map((sub) => `      <li class="doc-card">
+        <a href="${escapeHtml(sub.slug)}/">${escapeHtml(sub.name)}</a>
+        <p>${sub.docs.length}件</p>
+      </li>`).join("\n")
+    : category.docs.map((doc) => docCard(doc, "../../")).join("\n");
   const body = `${renderBreadcrumb([
-    { label: "アプリ一覧", href: `${prefix}../` },
-    { label: DOCS_TITLE, href: `${prefix}` },
+    { label: "アプリ一覧", href: "../../../" },
+    { label: DOCS_TITLE, href: "../../" },
     { label: category.name },
   ])}
   <header class="hero">
     <h1>${escapeHtml(category.name)}</h1>
-    <p class="lead">${category.docs.length}件${pageCount > 1 ? `（${current} / ${pageCount}ページ）` : ""}</p>
+    <p class="lead">${category.docs.length}件</p>
   </header>
   <main>
     <ul class="doc-list">
 ${cards}
     </ul>
-${pager}  </main>
+  </main>
   <footer>
-    <p class="bottom-link"><a class="btn btn-primary" href="${prefix}">開発共通ドキュメント一覧</a></p>
+    <p class="bottom-link"><a class="btn btn-primary" href="../../">開発共通ドキュメント一覧</a></p>
   </footer>`;
   return renderAiPage({
     title: `${category.name}｜${DOCS_TITLE}`,
     description: `${category.name}のドキュメント一覧です。`,
     body,
-    avatarPrefix: `${prefix}../`,
+    avatarPrefix: "../../../",
   });
 }
 
-function docContext(doc) {
-  const depth = doc.slug.split("/").length + 1;
-  return { type: "doc", docDir: path.posix.dirname(doc.repoPath), rootPrefix: "../".repeat(depth) };
+// 小分類ページ。文書カードは11件以下
+function renderDocsSubcategoryHtml(category, subcategory) {
+  const cards = subcategory.docs.map((doc) => docCard(doc, "../../../")).join("\n");
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: "../../../../" },
+    { label: DOCS_TITLE, href: "../../../" },
+    { label: category.name, href: "../" },
+    { label: subcategory.name },
+  ])}
+  <header class="hero">
+    <h1>${escapeHtml(subcategory.name)}</h1>
+    <p class="lead">${escapeHtml(category.name)}・${subcategory.docs.length}件</p>
+  </header>
+  <main>
+    <ul class="doc-list">
+${cards}
+    </ul>
+  </main>
+  <footer>
+    <p class="bottom-link"><a class="btn btn-primary" href="../../../">開発共通ドキュメント一覧</a></p>
+  </footer>`;
+  return renderAiPage({
+    title: `${subcategory.name}｜${category.name}｜${DOCS_TITLE}`,
+    description: `${category.name}・${subcategory.name}のドキュメント一覧です。`,
+    body,
+    avatarPrefix: "../../../../",
+  });
 }
 
-function renderDocHtml(doc, collected = collectDocs()) {
-  const markdown = fs.readFileSync(path.join(repoRoot, doc.repoPath), "utf-8");
+function docContext(doc, part = 1) {
+  const depth = doc.slug.split("/").length + 1 + (part > 1 ? 1 : 0);
+  return {
+    type: "doc",
+    docDir: path.posix.dirname(doc.repoPath),
+    rootPrefix: "../".repeat(depth),
+    anchorParts: doc.anchorParts,
+    currentPart: part,
+  };
+}
+
+// 分割した文書ページ同士の相対リンク（1ページ目は文書トップ）
+function partHref(from, to) {
+  if (to === 1) return from === 1 ? "./" : "../";
+  return from === 1 ? `${to}/` : `../${to}/`;
+}
+
+function renderDocHtml(doc, collected = collectDocs(), part = 1) {
+  const total = doc.parts.length;
+  const current = Math.min(Math.max(1, part), total);
+  const context = docContext(doc, current);
+  const rootPrefix = context.rootPrefix;
   const headings = [];
-  const content = renderGuideMarkdown(markdown, docContext(doc), { skipTitle: true, headings });
-  const toc = headings.length > 1
-    ? `    <details class="doc-details"><summary>目次</summary><ul>${headings.map((heading) =>
-      `<li${heading.level === 3 ? ' style="margin-left:1.2em"' : ""}><a href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a></li>`).join("")}</ul></details>\n`
+  const content = renderGuideMarkdown(doc.parts[current - 1].markdown, context, { skipTitle: true, headings });
+  const allHeadings = doc.parts.flatMap((item, index) =>
+    item.headings.map((heading) => ({ ...heading, part: index + 1 })));
+  const toc = allHeadings.length > 1
+    ? `    <details class="doc-details"><summary>目次</summary><ul>${allHeadings.map((heading) => {
+      const href = heading.part === current ? `#${heading.id}` : `${partHref(current, heading.part)}#${heading.id}`;
+      return `<li${heading.level === 3 ? ' style="margin-left:1.2em"' : ""}><a href="${escapeHtml(href)}">${escapeHtml(heading.text)}</a></li>`;
+    }).join("")}</ul></details>\n`
     : "";
   const ordered = collected.docs;
   const index = ordered.findIndex((item) => item.repoPath === doc.repoPath);
-  const rootPrefix = docContext(doc).rootPrefix;
-  const pagerLink = (item, label) => item
+  const docLink = (item, label) => item
     ? `<a class="btn" href="${rootPrefix}docs/${escapeHtml(item.slug)}/">${label}：${escapeHtml(item.title)}</a>` : "";
-  const category = collected.categories.find((item) => item.name === doc.category);
+  const prev = current > 1
+    ? `<a class="btn" href="${partHref(current, current - 1)}">前へ：${escapeHtml(doc.title)}（${current - 1} / ${total}）</a>`
+    : docLink(ordered[index - 1], "前へ");
+  const next = current < total
+    ? `<a class="btn" href="${partHref(current, current + 1)}">次へ：${escapeHtml(doc.title)}（${current + 1} / ${total}）</a>`
+    : docLink(ordered[index + 1], "次へ");
+  const partLabel = total > 1 ? `（${current} / ${total}）` : "";
   const body = `${renderBreadcrumb([
     { label: "アプリ一覧", href: rootPrefix },
     { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
-    ...(category ? [{ label: category.name, href: `${rootPrefix}docs/category/${category.slug}/` }] : []),
-    { label: doc.title },
+    { label: doc.category, href: `${rootPrefix}docs/category/${doc.categorySlug}/` },
+    ...(doc.subcategory
+      ? [{ label: doc.subcategory, href: `${rootPrefix}docs/category/${doc.categorySlug}/${doc.subcategorySlug}/` }]
+      : []),
+    ...(current > 1
+      ? [{ label: doc.title, href: partHref(current, 1) }, { label: `${current} / ${total}` }]
+      : [{ label: doc.title }]),
   ])}
   <header class="hero">
-    <p><span class="chip">${escapeHtml(doc.category)}</span></p>
-    <h1>${escapeHtml(doc.title)}</h1>
+    <p><span class="chip">${escapeHtml(doc.subcategory || doc.category)}</span></p>
+    <h1>${escapeHtml(doc.title)}${partLabel}</h1>
     <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
   </header>
   <main>
 ${toc}${content}
-    <nav class="doc-pager" aria-label="前後のドキュメント">${pagerLink(ordered[index - 1], "前へ")}${pagerLink(ordered[index + 1], "次へ")}</nav>
+    <nav class="doc-pager" aria-label="前後のドキュメント">${prev}${next}</nav>
   </main>
   <footer>
     <p class="bottom-link"><a class="btn btn-primary" href="${rootPrefix}docs/">開発共通ドキュメント一覧</a></p>
   </footer>`;
   return renderAiPage({
-    title: `${doc.title}｜${DOCS_TITLE}`,
-    description: doc.description || firstParagraph(markdown),
+    title: `${doc.title}${partLabel}｜${DOCS_TITLE}`,
+    description: doc.description || firstParagraph(doc.parts[0].markdown),
     body,
     avatarPrefix: rootPrefix,
   });
@@ -1380,11 +1888,14 @@ function renderExampleHtml(example) {
   const body = `${renderBreadcrumb([
     { label: "アプリ一覧", href: rootPrefix },
     { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
-    { label: "例示ファイル", href: `${rootPrefix}docs/category/examples/` },
+    { label: example.category, href: `${rootPrefix}docs/category/${example.categorySlug}/` },
+    ...(example.subcategory
+      ? [{ label: example.subcategory, href: `${rootPrefix}docs/category/${example.categorySlug}/${example.subcategorySlug}/` }]
+      : []),
     { label: example.title },
   ])}
   <header class="hero">
-    <p><span class="chip">例示ファイル</span></p>
+    <p><span class="chip">${escapeHtml(example.subcategory || example.category)}</span></p>
     <h1>${escapeHtml(example.title)}</h1>
     <p class="lead"><a href="${rootPrefix}docs/">ドキュメント一覧へ戻る</a></p>
   </header>
@@ -1501,20 +2012,30 @@ function main() {
   fs.mkdirSync(docsDir, { recursive: true });
   fs.writeFileSync(path.join(docsDir, "index.html"), renderDocsIndexHtml(collected));
   for (const category of collected.categories) {
-    const pageCount = Math.max(1, Math.ceil(category.docs.length / DOCS_PAGE_SIZE));
-    for (let page = 1; page <= pageCount; page += 1) {
-      const categoryDir = page === 1
-        ? path.join(docsDir, "category", category.slug)
-        : path.join(docsDir, "category", category.slug, String(page));
-      fs.mkdirSync(categoryDir, { recursive: true });
-      fs.writeFileSync(path.join(categoryDir, "index.html"), renderDocsCategoryHtml(category, page));
+    const categoryDir = path.join(docsDir, "category", category.slug);
+    fs.mkdirSync(categoryDir, { recursive: true });
+    fs.writeFileSync(path.join(categoryDir, "index.html"), renderDocsCategoryHtml(category));
+    for (const subcategory of category.subgroups) {
+      const subcategoryDir = path.join(categoryDir, subcategory.slug);
+      fs.mkdirSync(subcategoryDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(subcategoryDir, "index.html"),
+        renderDocsSubcategoryHtml(category, subcategory)
+      );
     }
   }
   for (const doc of collected.docs) {
     const docDir = path.join(docsDir, doc.slug);
     fs.mkdirSync(docDir, { recursive: true });
-    const html = doc.category === "例示ファイル" ? renderExampleHtml(doc) : renderDocHtml(doc, collected);
-    fs.writeFileSync(path.join(docDir, "index.html"), html);
+    if (doc.kind === "example") {
+      fs.writeFileSync(path.join(docDir, "index.html"), renderExampleHtml(doc));
+    } else {
+      doc.parts.forEach((part, index) => {
+        const partDir = index === 0 ? docDir : path.join(docDir, String(index + 1));
+        fs.mkdirSync(partDir, { recursive: true });
+        fs.writeFileSync(path.join(partDir, "index.html"), renderDocHtml(doc, collected, index + 1));
+      });
+    }
   }
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
@@ -1550,8 +2071,13 @@ module.exports = {
   collectDocs,
   renderDocsIndexHtml,
   renderDocsCategoryHtml,
+  renderDocsSubcategoryHtml,
   renderBreadcrumb,
   DOCS_PAGE_SIZE,
+  DOCS_MAX_CARDS,
+  DOC_PART_WEIGHT,
+  splitDocParts,
+  markdownWeight,
   renderDocHtml,
   renderExampleHtml,
   DOCS_TITLE,
