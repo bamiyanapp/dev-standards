@@ -155,5 +155,8 @@ test("ガイドは、スマホ幅で横スクロールしない形（viewport・
   assert.ok(html.includes("max-width: 640px"));
   assert.ok(html.includes("white-space: pre-wrap"));
   assert.ok(html.includes("overflow-wrap: anywhere"));
-  assert.ok(!/<script[^>]* src=/.test(html) && !/<link[^>]*stylesheet/.test(html));
+  assert.ok(!/<script[^>]* src=/.test(html));
+  // 共通フォントだけはセルフホストしたCSSを読む（外部CSSは読まない）
+  assert.ok(html.includes('<link rel="stylesheet" href="../fonts/m-plus-rounded-1c.css">'));
+  assert.ok(!/<link[^>]*stylesheet[^>]*href="https?:/.test(html));
 });

@@ -128,6 +128,38 @@ const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリ�
 // アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
 const AVATAR_FILE = "avatar.png";
 const MAX_TECH_TAGS = 6;
+// 共通フォントはかるたと同じ丸みのある「M PLUS Rounded 1c」（400・700）。
+// shared/ui/common-theme.cssはfont-familyの指定のみで読み込みは利用側の責務のため、
+// 名前だけ書いても端末に無い環境では丸いフォントにならない。外部CDNは使わず、
+// karutaと同じ@fontsource/m-plus-rounded-1cをsiteの依存として入れ、生成時に
+// dist/fonts/へコピーしてセルフホストする（docs/frontend-ui-conventions.md）
+const FONT_STYLESHEET = "fonts/m-plus-rounded-1c.css";
+const FONT_FAMILY = "'M PLUS Rounded 1c', system-ui, -apple-system, \"Hiragino Sans\", sans-serif";
+
+function fontStylesheetLink(rootPrefix) {
+  return `<link rel="stylesheet" href="${rootPrefix}${FONT_STYLESHEET}">`;
+}
+
+// @fontsourceの400.css・700.cssを1つにまとめ、参照されるwoff2だけを
+// dist/fonts/files/へコピーする。unicode-rangeで分割されているため、
+// ブラウザは表示に必要な分だけ取得する
+function copyFontAssets(
+  distDir,
+  packageDir = path.join(siteRoot, "node_modules", "@fontsource", "m-plus-rounded-1c")
+) {
+  const fontsDir = path.join(distDir, "fonts");
+  const filesDir = path.join(fontsDir, "files");
+  fs.mkdirSync(filesDir, { recursive: true });
+  const stylesheets = [400, 700].map((weight) => {
+    const css = fs.readFileSync(path.join(packageDir, `${weight}.css`), "utf-8");
+    for (const match of css.matchAll(/url\(\.\/files\/([\w.-]+\.woff2)\)/g)) {
+      fs.copyFileSync(path.join(packageDir, "files", match[1]), path.join(filesDir, match[1]));
+    }
+    // woffは旧ブラウザ向けの予備で、コピー対象をwoff2だけに絞るため外す
+    return css.replace(/, url\(\.\/files\/[\w.-]+\.woff\) format\('woff'\)/g, "");
+  });
+  fs.writeFileSync(path.join(fontsDir, "m-plus-rounded-1c.css"), stylesheets.join("\n"));
+}
 
 // 以下の3関数は、ブラウザへそのまま埋め込む（Function#toString）。外の変数に頼らず、単体で動くように書く
 
@@ -376,12 +408,14 @@ function renderIndexHtml(groups, techGroups = []) {
 <title>${escapeHtml(SITE_TITLE)}｜${escapeHtml(SITE_SUBTITLE)}</title>
 <link rel="icon" type="image/png" href="${AVATAR_FILE}">
 <link rel="apple-touch-icon" href="${AVATAR_FILE}">
+${fontStylesheetLink("")}
 <style>
   :root { color-scheme: light dark; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 20%, transparent); }
   @media (prefers-color-scheme: dark) { :root { --accent: #8fb0ee; --accent-text: #0d1b33; } }
   [hidden] { display: none !important; }
+  button, input, select, textarea { font: inherit; }
   body {
-    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+    font-family: ${FONT_FAMILY};
     max-width: 640px;
     margin: 0 auto;
     padding: 1.5rem 1rem 3rem;
@@ -1027,12 +1061,10 @@ const AI_STYLE = `
   :root { color-scheme: light dark; --app-bg: #f4f7fb; --app-fg: #213547; --surface: #fff; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 16%, transparent); --shadow: 0 2px 10px rgb(33 53 71 / 8%); }
   @media (prefers-color-scheme: dark) { :root { --app-bg: #121212; --app-fg: #e4e4e4; --surface: #1e1e1e; --accent: #8fb0ee; --accent-text: #0d1b33; --shadow: none; } }
   * { box-sizing: border-box; }
-  body { font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Sans", sans-serif; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
+  button, input, select, textarea { font: inherit; }
+  body { font-family: ${FONT_FAMILY}; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
   .hero { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7fb2d9)); color: var(--accent-text); border-radius: 20px; padding: 1.6rem 1.25rem; box-shadow: var(--shadow); }
   .hero a { color: inherit; }
-  /* hero内のボタンは面が--surfaceのため、heroの文字色（--accent-text）を
-     継承すると同化して読めない。ガイドボタンと同じ--accentにする */
-  .hero .btn { color: var(--accent); }
   .hero .btn-primary { background: var(--surface); border-color: transparent; color: var(--accent); }
   h1 { font-size: 1.9rem; line-height: 1.3; margin: 0; }
   h2 { font-size: 1.3rem; line-height: 1.4; margin: 1.8rem 0 0.5rem; }
@@ -1252,6 +1284,7 @@ function renderAiPage({ title, description, body, avatarPrefix }) {
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="icon" type="image/png" href="${avatarPrefix}${AVATAR_FILE}">
 <link rel="apple-touch-icon" href="${avatarPrefix}${AVATAR_FILE}">
+${fontStylesheetLink(avatarPrefix)}
 <style>${AI_STYLE}</style>
 </head>
 <body>
@@ -2367,6 +2400,13 @@ function buildPageTree(collected = collectDocs()) {
   }));
 }
 
+function pageTreeDepth(nodes) {
+  return nodes.reduce(
+    (max, node) => Math.max(max, 1 + pageTreeDepth(node.children)),
+    0
+  );
+}
+
 function renderPageTreeNode(node) {
   const label = (node.href
     ? `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
@@ -2380,6 +2420,8 @@ function renderPageTreeNode(node) {
 
 function renderPageTreeHtml(collected = collectDocs()) {
   const tree = buildPageTree(collected);
+  // 開発共通ドキュメント自体を1階層目として数える
+  const depth = 1 + pageTreeDepth(tree);
   const body = `${renderBreadcrumb([
     { label: "アプリ一覧", href: "../../" },
     { label: DOCS_TITLE, href: "../" },
@@ -2387,6 +2429,7 @@ function renderPageTreeHtml(collected = collectDocs()) {
   ])}
   <header class="hero">
     <h1>${PAGE_TREE_TITLE}</h1>
+    <p class="lead">${DOCS_TITLE}の配下だけの階層です。ページ名は出さず、分類・小分類の階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。全ての枝を最初から開いて1ページに書き出しており、分類・小分類の名前を押すとその一覧へ行けます。</p>
   </header>
   <main>
     <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>
@@ -2414,6 +2457,8 @@ function renderRedirectHtml(app) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="0; url=${url}">
 <title>${name}へ移動します</title>
+${fontStylesheetLink("../../")}
+<style>body { font-family: ${FONT_FAMILY}; }</style>
 <script>location.replace(${JSON.stringify(app.url).replace(/</g, "\\u003c")});</script>
 </head>
 <body>
@@ -2533,6 +2578,7 @@ function main() {
   fs.writeFileSync(path.join(treeDir, "index.html"), renderPageTreeHtml(collected));
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
+  copyFontAssets(distDir);
 
   for (const app of apps) {
     const goDir = path.join(distDir, "go", app.id);
@@ -2576,6 +2622,7 @@ module.exports = {
   renderDocHtml,
   renderExampleHtml,
   buildPageTree,
+  pageTreeDepth,
   renderPageTreeHtml,
   PAGE_TREE_TITLE,
   DOCS_TITLE,
@@ -2589,6 +2636,8 @@ module.exports = {
   formatHash,
   MAX_TECH_TAGS,
   AVATAR_FILE,
+  FONT_STYLESHEET,
+  copyFontAssets,
   README_START_MARKER,
   README_END_MARKER,
 };

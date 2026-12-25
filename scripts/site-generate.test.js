@@ -22,6 +22,8 @@ const {
   formatHash,
   MAX_TECH_TAGS,
   AVATAR_FILE,
+  FONT_STYLESHEET,
+  copyFontAssets,
   README_START_MARKER,
   README_END_MARKER,
 } = require("../site/scripts/generate.js");
@@ -141,8 +143,12 @@ test("アプリ一覧はページ送りせず、「すべて」で全件をそ�
   assert.match(html, /<nav id="controls"[^>]* hidden>/);
   // 表示の切り替えは、JSが付ける。HTMLの時点で、隠れているカードは無い
   assert.ok(!/<li class="app-card"[^>]*hidden/.test(html));
-  // 外部のスクリプト・CSS・フォントを読み込まない
-  assert.ok(!/<script[^>]* src=/.test(html) && !/<link[^>]*stylesheet/.test(html) && !html.includes("@import"));
+  // 外部のスクリプト・CSS・フォントは読み込まない。共通フォント
+  // （かるたと同じM PLUS Rounded 1c）だけはセルフホストしたCSSを読む
+  assert.ok(!/<script[^>]* src=/.test(html) && !html.includes("@import"));
+  assert.ok(html.includes(`<link rel="stylesheet" href="${FONT_STYLESHEET}">`));
+  assert.ok(!/<link[^>]*stylesheet[^>]*href="https?:/.test(html));
+  assert.ok(html.includes("font-family: 'M PLUS Rounded 1c'"));
 });
 
 test("埋め込むscriptは、構文が正しく、script要素を閉じる文字列を含まない", () => {
@@ -353,4 +359,29 @@ test("apps.jsonの区分は、idが重ならず、すべての技術の区分が
   assert.deepEqual(ids, ["frontend", "backend-ai", "test", "infra", "google", "auth", "device"]);
   for (const tech of data.techs) assert.ok(ids.includes(tech.group), `${tech.id} の区分 ${tech.group}`);
   assert.doesNotThrow(() => loadGroups());
+});
+
+test("共通フォントは@fontsourceからwoff2だけをコピーしてセルフホストする", (t) => {
+  const root = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "site-font-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const packageDir = path.join(root, "package");
+  fs.mkdirSync(path.join(packageDir, "files"), { recursive: true });
+  for (const weight of [400, 700]) {
+    fs.writeFileSync(path.join(packageDir, "files", `font-${weight}.woff2`), "woff2");
+    fs.writeFileSync(
+      path.join(packageDir, `${weight}.css`),
+      `@font-face { font-family: 'M PLUS Rounded 1c'; font-weight: ${weight}; ` +
+        `src: url(./files/font-${weight}.woff2) format('woff2'), ` +
+        `url(./files/font-${weight}.woff) format('woff'); }`
+    );
+  }
+  const distDir = path.join(root, "dist");
+  copyFontAssets(distDir, packageDir);
+  const css = fs.readFileSync(path.join(distDir, FONT_STYLESHEET), "utf-8");
+  assert.ok(css.includes("font-weight: 400") && css.includes("font-weight: 700"));
+  assert.ok(!css.includes(".woff)"));
+  assert.ok(fs.existsSync(path.join(distDir, "fonts", "files", "font-400.woff2")));
+  assert.ok(fs.existsSync(path.join(distDir, "fonts", "files", "font-700.woff2")));
+  // リダイレクトページも同じフォントで出す
+  assert.ok(renderRedirectHtml(app).includes(`href="../../${FONT_STYLESHEET}"`));
 });
