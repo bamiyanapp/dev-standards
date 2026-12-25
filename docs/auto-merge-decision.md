@@ -66,10 +66,8 @@ flowchart TD
 | 上のどれにも当たらない（テスト・docs・機能・修正・依存のパッチやマイナー更新） | する | 不要 | - |
 
 - **CI失敗の理由は、PRコメントには出ない**: `チェックの集約`が赤くなることで分かる。見送りの理由をコメントに残す案（#1919の案B）は、未実装である
-- **依存更新の判定は、設定したときだけ働く**: `enable_dependency_risk_summary`と`_gating`を、両方とも有効にする。判定の中身は[`dependency-risk-judgment-renovate-logic.md`](dependency-risk-judgment-renovate-logic.md)にある
-- **メジャー更新でも止まらないことがある**: 開発用の依存（devDependencies）だけの更新は、メジャーでもHighにしない（[#1351](https://github.com/bamiyanapp/dev-standards/issues/1351)）
-- **自動で閉じることもある**: `enable_dependency_risk_auto_close`が有効なら、botのPRで、適用リスクがHigh、維持リスクがLowのものを閉じる
-- **脆弱性が残る方が危険な更新**: 適用リスクの判定では止めない（図1の「救済」）。ただし`risk: high`ラベルが付くため、次の判定で人の確認が残る
+- **依存更新の判定は、設定したときだけ働く**: `enable_dependency_risk_summary`と`_gating`を、両方とも有効にする。適用リスクがHighなら止める。計算の中身（メジャー更新の扱い・開発用の依存の緩和・脆弱性の救済・自動クローズ）は、[`dependency-risk-judgment-renovate-logic.md`](dependency-risk-judgment-renovate-logic.md)にだけ書く
+- **救済に当たっても、止まる**: 脆弱性が残る方が危険な更新は、適用リスクの判定では止めない（図1の「救済」）。ただし`risk: high`ラベルが付くため、次の判定で人の確認が残る
 
 ## 人の確認を残す変更
 

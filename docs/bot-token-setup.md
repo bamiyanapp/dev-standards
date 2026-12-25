@@ -2,7 +2,7 @@
 
 参照側のリポジトリで`BOT_TOKEN`が使えるかを確かめる方法と、使えないときに動かない機能を示す（[#2107](https://github.com/bamiyanapp/dev-standards/issues/2107)）。
 
-`BOT_TOKEN`は、任意のSecretである。無くても、CIの検査とPRの自動マージは動く。
+`BOT_TOKEN`は、任意のSecretである。無くても、CIの検査とPRの自動マージは動く。どのPRが自動でマージされるかの判定は、[`auto-merge-decision.md`](auto-merge-decision.md)を参照する。
 
 ## 無いと動かない機能
 

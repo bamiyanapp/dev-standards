@@ -159,7 +159,7 @@ Claudeは以下を一切行ってはならない。
 
 PR（MR）の作成およびコメント投稿までは許可される範囲だが、その先の承認・マージ判断は必ず人間（ユーザーやCI/自動マージの仕組み）に委ねること。CIでのテスト通過を条件に自動マージされる仕組みを採用しているリポジトリであっても、この制約は変わらない。ユーザーから明示的に「このPRを承認して」「マージして」と指示された場合でも、まず承認・マージの意図を1文で確認してから実行する。
 
-Renovateが作成したPRのうち、安全な更新は、CIの成功後にRenovateが自動でマージする。安全な更新とは、パッチ・マイナー・digest・pinの更新と、`dev-standards`の版上げ（メジャー以外）である。それ以外のPR（メジャー更新、他のbotのPR等）は、通常のPRと同様に、人間による承認・マージが必要である。Claude自身は、どちらのPRも承認・マージしない。範囲と止め方は[`docs/renovate-automerge.md`](docs/renovate-automerge.md)を参照する。CI/CDパイプラインの詳細仕様は[`docs/cicd-pipeline-specification.md`](docs/cicd-pipeline-specification.md)を参照する。
+Renovateが作成したPRのうち、安全な更新は、CIの成功後にRenovateが自動でマージする。安全な更新とは、パッチ・マイナー・digest・pinの更新と、`dev-standards`の版上げ（メジャー以外）である。それ以外のPR（メジャー更新、他のbotのPR等）は、通常のPRと同様に、人間による承認・マージが必要である。Claude自身は、どちらのPRも承認・マージしない。範囲と止め方は[`docs/renovate-automerge.md`](docs/renovate-automerge.md)を参照する。どのPRが自動でマージされ、どのPRが人の確認を残すか（作成者・変更パス・必須レビュー）は、[`docs/auto-merge-decision.md`](docs/auto-merge-decision.md)を正本とする。CI/CDパイプラインの詳細仕様は[`docs/cicd-pipeline-specification.md`](docs/cicd-pipeline-specification.md)を参照する。
 
 # PR作成後の監視方針
 
