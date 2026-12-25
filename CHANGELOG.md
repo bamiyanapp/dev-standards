@@ -1,3 +1,10 @@
+## [2.260.3](https://github.com/bamiyanapp/dev-standards/compare/v2.260.2...v2.260.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** フェーズごとのプロンプト説明を💡モーダルで出す ([#2308](https://github.com/bamiyanapp/dev-standards/issues/2308)) ([fce3772](https://github.com/bamiyanapp/dev-standards/commit/fce3772ad97e3c1b11f9df648e04f06068774835)), closes [#2293](https://github.com/bamiyanapp/dev-standards/issues/2293)
+
 ## [2.260.2](https://github.com/bamiyanapp/dev-standards/compare/v2.260.1...v2.260.2) (2026-12-25)
 
 
