@@ -2,6 +2,8 @@
 
 本ドキュメントは、Renovate等が作成した依存更新PR単位で動作する判定ロジック（`reusable-ci.yml`の`dependency-risk-summary` job本体）を扱う。本仕組み全体の位置関係・外部データソース一覧は[`dependency-risk-judgment.md`](dependency-risk-judgment.md)を参照する。PRの作成を待たずに動作する定期スキャンは[`dependency-risk-judgment-periodic-scans.md`](dependency-risk-judgment-periodic-scans.md)を参照する。
 
+**Renovate以外のPR（人・Claude・botのPR）は、[自動マージの判定](auto-merge-decision.md)を見る。** 自動マージされるか、人の確認が要るかは、そちらが正本である。作成者・変更パス・必須レビューなど、依存更新に限らない条件も、そちらにだけ書く。本ドキュメントは、リスクの計算と、その救済・クローズの条件を扱う。
+
 以下は、判定フロー全体を分岐を含む処理フローとして可視化したもの（[bamiyanapp/dev-standards#695](https://github.com/bamiyanapp/dev-standards/issues/695)）。本ドキュメントの各節がどこに対応するかの目次としても使える。個別の昇格ルールの詳細は本ドキュメントの各節、および`scripts/dependency-risk-classifier.js`のコードコメントを正本とし、ここでは全体構造のみを示す。
 
 <!-- jscpd:ignore-start -->
@@ -263,26 +265,9 @@ karuta#2136（`stylelint` 17→18）・karuta#2138（`eslint-plugin-import-x`の
 
 ## merge gateとの連携（`enable_dependency_risk_gating`）
 
-適用リスク（risk_level、Low/Medium/High）がhighのPRでは`merge` jobによる自動マージを行わない。この仕様は[bamiyanapp/dev-standards#647](https://github.com/bamiyanapp/dev-standards/issues/647)「Phase 2」Task 3による。対象をHighのみへ縮小した経緯は[#685](https://github.com/bamiyanapp/dev-standards/issues/685)を参照。
+適用リスク（risk_level、Low/Medium/High）がHighのPRでは、`merge` jobによる自動マージを行わない。この仕様は[bamiyanapp/dev-standards#647](https://github.com/bamiyanapp/dev-standards/issues/647)「Phase 2」Task 3による。対象をHighのみへ縮小した経緯は[#685](https://github.com/bamiyanapp/dev-standards/issues/685)を参照。
 
-<!-- jscpd:ignore-start -->
-<details>
-<summary>ソースを表示（mermaid記法）</summary>
-
-```mermaid
-flowchart TD
-    A{適用リスク} -->|Low/Medium、または未生成| Z[従来どおりのCI条件のみで判定]
-    A -->|High| B{vulnerability_only_high<br/>かつ維持リスクHigh?}
-    B -->|Yes: CVE/KEV残存のみが理由で<br/>放置の方が危険| C[自動マージを止めない]
-    B -->|No: major update・CI失敗・<br/>supply chain異常が理由| D[自動マージを止める]
-```
-
-（mermaid記法のソースは畳み込んで維持し、下に`enable_mermaid_render`の再レンダリング画像を貼る理由・運用は[`documentation-format-conventions.md`](documentation-format-conventions.md)「`enable_mermaid_render`との関係」を参照）
-
-</details>
-<!-- jscpd:ignore-end -->
-
-![merge gate判定フロー (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-4.png?beb71737bdbeb49528789ad5abe978120c826f13)
+判定の順序と、止まったあとの扱いは、[自動マージの判定](auto-merge-decision.md#条件ごとの扱い)の図1と表を見る。ここでは、Highでも止めない救済の条件だけを書く。
 
 - `vulnerability_only_high`による救済は、放置（維持リスクHigh）の方が危険な場合に限る（[#690](https://github.com/bamiyanapp/dev-standards/issues/690)）。新旧どちらを選ぶかという比較が成り立たないmajor update・CI失敗・supply chain異常が理由のHighは対象外（[#700](https://github.com/bamiyanapp/dev-standards/issues/700)）。ブラスト半径はMedium止まりのためHighの理由にはならない（[#1040](https://github.com/bamiyanapp/dev-standards/issues/1040)）
 - 上の救済に当たるPRにも、`risk: high`ラベルは付く。そのため、[自動マージ方針](auto-merge-decision.md#条件ごとの扱い)が、`merge` jobの自動マージを止め、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）

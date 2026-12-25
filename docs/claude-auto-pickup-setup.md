@@ -102,11 +102,7 @@ dev-standardsをサブモジュールで持つ参照側では、取得の工程�
 
 ### 自動マージの許可リストを使う参照側
 
-`ci.yml`に`auto_merge_allowed_authors`を書いている参照側では、`claude[bot]`を足す。足さないと、バッチのPRが、自動マージされない（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）。
-
-```yaml
-      auto_merge_allowed_authors: "<自分のログイン名>,renovate[bot],github-actions[bot],claude[bot]"
-```
+`ci.yml`に`auto_merge_allowed_authors`を書いている参照側では、`claude[bot]`を足す。足さないと、バッチのPRが、自動マージされない（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）。書き方の例は、[自動マージの判定](auto-merge-decision.md#設定)の「設定」にある。
 
 - 書いていない参照側では、作成者で止めないため、対応は要らない
 - `claude[bot]`は、`@claude`への依頼で作ったPRの作成者でもある。足すと、そのPRも、自動マージの対象になる
