@@ -1,3 +1,10 @@
+## [2.260.4](https://github.com/bamiyanapp/dev-standards/compare/v2.260.3...v2.260.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** コピーボタンを「コピー」に短縮しプロンプト右上に置く ([#2310](https://github.com/bamiyanapp/dev-standards/issues/2310)) ([43d955a](https://github.com/bamiyanapp/dev-standards/commit/43d955aecc85fd5273a8cf9ca712a07052640432)), closes [#2293](https://github.com/bamiyanapp/dev-standards/issues/2293)
+
 ## [2.260.3](https://github.com/bamiyanapp/dev-standards/compare/v2.260.2...v2.260.3) (2026-12-25)
 
 
