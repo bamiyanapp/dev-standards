@@ -119,6 +119,7 @@
 ### CI/CD・運用
 
 - [`cicd-pipeline-specification.md`](docs/cicd-pipeline-specification.md): `reusable-ci.yml` / `reusable-cd.yml`の仕様
+- [`history/cicd-pipeline-specification-history.md`](docs/history/cicd-pipeline-specification-history.md): CI/CD仕様の過去経緯
 - [`dependency-risk-judgment.md`](docs/dependency-risk-judgment.md): 依存更新Risk判定（issue #645）の入口。外部データソース一覧
 - [`dependency-risk-judgment-renovate-logic.md`](docs/dependency-risk-judgment-renovate-logic.md): PR単位の適用リスク・維持リスク判定とmerge gate連携のフロー・詳細
 - [`dependency-risk-judgment-periodic-scans.md`](docs/dependency-risk-judgment-periodic-scans.md): PRの作成を待たない定期スキャン（推移的依存のセーフティネット等）
@@ -142,11 +143,6 @@
 ### サンプルコード
 
 - [`sample-code-lineup.md`](docs/sample-code-lineup.md): 参照側へコピー・継承・symlinkして使うサンプルコードのラインナップ
-- [`sample-code/blue-green.md`](docs/sample-code/blue-green.md): ブルーグリーン運用のサンプルコード
-- [`sample-code/css-theme.md`](docs/sample-code/css-theme.md): 共通CSS・テーマのサンプルコード
-- [`sample-code/shared-config.md`](docs/sample-code/shared-config.md): 共通設定のサンプルコード
-- [`sample-code/templates.md`](docs/sample-code/templates.md): 雛形・テンプレートのサンプルコード
-- [`sample-code/other.md`](docs/sample-code/other.md): その他のサンプルコード
 
 ### 個人情報・リポジトリ運用
 

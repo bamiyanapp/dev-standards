@@ -615,20 +615,12 @@ function docSlug(repoPath) {
   return repoPath.replace(/^docs\//, "").replace(/\.md$/, "");
 }
 
-// サンプルコードは内容ページを作らず、ラインナップの索引
-// （docs/sample-code-lineup.md）とジャンル別ファイルで何があるかだけを示す。
-// 表のパスのリンクは、ソース（GitHub上のファイル）へ飛ぶ。
+// サンプルコードは内容ページを作らず、ラインナップ文書
+// （docs/sample-code-lineup.md）で何があるかだけを示す。
 // docs/examples/以外で、参照側へコピー・継承・symlinkして使うものも
 // ラインナップに含める。shared/の共有ライブラリ本体はドキュメント側で
 // 説明する共通部品のため、ここには入れない
 const SAMPLE_CODE_LINEUP_PATH = "docs/sample-code-lineup.md";
-const SAMPLE_CODE_GENRE_PATHS = [
-  "docs/sample-code/blue-green.md",
-  "docs/sample-code/css-theme.md",
-  "docs/sample-code/shared-config.md",
-  "docs/sample-code/templates.md",
-  "docs/sample-code/other.md",
-];
 const SAMPLE_CODE_FILES = [
   "shared/ui/common-theme.css",
   "shared/ui/bootstrap-theme.css",
@@ -709,7 +701,7 @@ function resolveHref(href, context) {
   let anchor = "";
   if (/^https?:\/\//.test(href)) {
     // 自リポジトリの文書へのGitHubリンクは、サイト内のページへ置き換える
-    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/((?:docs\/|\.claude\/)[^#]+|CLAUDE\.md)(#.*)?$/);
+    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/((?:docs\/|\.claude\/|\.clinerules\/)[^#]+|CLAUDE\.md|SECURITY\.md|THIRD_PARTY_NOTICES\.md)(#.*)?$/);
     if (!own) {
       return /^https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(href) ? null : href;
     }
@@ -719,7 +711,7 @@ function resolveHref(href, context) {
     [file, anchor = ""] = href.split("#");
     if (!file) return anchor ? `#${anchor}` : null;
     // docs/・.claude/・CLAUDE.md・README.mdで始まるリンクはリポジトリ直下基準
-    file = /^(docs\/|\.claude\/|CLAUDE\.md$|README\.md$)/.test(file)
+    file = /^(docs\/|\.claude\/|\.clinerules\/|CLAUDE\.md$|README\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$)/.test(file)
       ? path.posix.normalize(decodeURIComponent(file))
       : path.posix.normalize(path.posix.join(ctx.docDir, decodeURIComponent(file)));
   }
@@ -745,6 +737,12 @@ function resolveHref(href, context) {
   if (aiPhase) return `${ctx.rootPrefix}ai/${aiPhase.slug}/${suffix}`;
   if (file === "README.md") return `${ctx.rootPrefix}${suffix}`;
   if (file === "CLAUDE.md") return `${ctx.rootPrefix}docs/claude-md/${docSuffix}`;
+  if (file === "SECURITY.md") return `${ctx.rootPrefix}docs/security/${docSuffix}`;
+  if (file === "THIRD_PARTY_NOTICES.md") {
+    return `${ctx.rootPrefix}docs/third-party-notices/${docSuffix}`;
+  }
+  const clinerule = file.match(/^\.clinerules\/(.+)\.md$/);
+  if (clinerule) return `${ctx.rootPrefix}docs/clinerules/${clinerule[1]}/${docSuffix}`;
   const skill = file.match(/^\.claude\/skills\/([^/]+)\/(.+)$/);
   if (skill) {
     const slug = skill[2] === "SKILL.md"
@@ -753,9 +751,9 @@ function resolveHref(href, context) {
     return `${ctx.rootPrefix}docs/${slug}/${docSuffix}`;
   }
   if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${docSuffix}`;
-  // サンプルコード自体へのリンクは、内容ページではなくソースへ飛ぶ
+  // サンプルコード自体へのリンクは、内容ページではなくラインナップへ飛ぶ
   if (/^docs\/examples\/.+$/.test(file) || SAMPLE_CODE_FILE_SET.has(file)) {
-    return `https://github.com/bamiyanapp/dev-standards/blob/main/${file}`;
+    return `${ctx.rootPrefix}docs/sample-code-lineup/`;
   }
   return null;
 }
@@ -1478,7 +1476,8 @@ const DOC_TREE = [
     name: "個人情報・秘密情報", slug: "privacy-ops",
     slugs: [
       "public-repo-no-pii-pattern", "public-repo-secrets-in-actions-pattern",
-      "hardcoded-credential-detection-pattern",
+      "hardcoded-credential-detection-pattern", "security",
+      "third-party-notices",
     ],
   },
   {
@@ -1516,6 +1515,13 @@ const DOC_TREE = [
         ],
       },
       {
+        name: "Cline向けルール", slug: "clinerules",
+        slugs: [
+          "clinerules/01-development-process", "clinerules/02-git-conventions",
+          "clinerules/03-safe-bash-commands",
+        ],
+      },
+      {
         name: "ループ運用", slug: "skill-loop",
         slugs: [
           "skills/loop-budget", "skills/loop-triage", "skills/loop-verifier",
@@ -1525,10 +1531,7 @@ const DOC_TREE = [
   },
   {
     name: "サンプルコード", slug: "examples",
-    slugs: [
-      "sample-code-lineup", "sample-code/blue-green", "sample-code/css-theme",
-      "sample-code/shared-config", "sample-code/templates", "sample-code/other",
-    ],
+    slugs: ["sample-code-lineup"],
   },
 ];
 
@@ -1607,8 +1610,7 @@ function collectDocs() {
     }
   }
   // ラインナップに載っていないサンプルコードがあれば生成を止める（抜け漏れ防止）
-  const lineup = [SAMPLE_CODE_LINEUP_PATH, ...SAMPLE_CODE_GENRE_PATHS]
-    .map((file) => fs.readFileSync(path.join(repoRoot, file), "utf-8")).join("\n");
+  const lineup = fs.readFileSync(path.join(repoRoot, SAMPLE_CODE_LINEUP_PATH), "utf-8");
   const samplePaths = [
     ...files.filter((file) => file.startsWith("docs/examples/")),
     ...SAMPLE_CODE_FILES,
@@ -1624,6 +1626,28 @@ function collectDocs() {
   });
   for (const file of walkFiles(path.join(repoRoot, ".claude", "skills"), ".claude/skills")) {
     all.push(skillDoc(file));
+  }
+  // ルート直下とCline向けルールの文書も、Webからアクセスできるようにする。
+  // README.mdはハブ自体、CHANGELOG.mdは自動生成のため対象外
+  for (const [repoPath, slug] of [
+    ["SECURITY.md", "security"],
+    ["THIRD_PARTY_NOTICES.md", "third-party-notices"],
+  ]) {
+    all.push({
+      repoPath, slug, title: docTitle(repoPath),
+      description: firstParagraph(fs.readFileSync(path.join(repoRoot, repoPath), "utf-8")),
+      kind: "doc",
+    });
+  }
+  for (const file of walkFiles(path.join(repoRoot, ".clinerules"), ".clinerules")) {
+    if (!file.endsWith(".md")) continue;
+    all.push({
+      repoPath: file,
+      slug: `clinerules/${path.posix.basename(file, ".md")}`,
+      title: docTitle(file),
+      description: firstParagraph(fs.readFileSync(path.join(repoRoot, file), "utf-8")),
+      kind: "doc",
+    });
   }
   const bySlug = new Map(all.map((doc) => [doc.slug, doc]));
   const assigned = new Set();

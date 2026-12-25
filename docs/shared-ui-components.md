@@ -8,8 +8,8 @@
 
 | コンポーネント | 用途 |
 |---|---|
-| [`common-theme.css`](#sharedui-common-themecss) | フレームワーク非依存の共通テーマ（フォント・フェードイン/アウト等） |
-| [`bootstrap-theme.css`](#sharedui-bootstrap-themecss) | Bootstrap 5.3向けダークモード対応テーマ |
+| [`common-theme.css`](#shareduicommon-themecss) | フレームワーク非依存の共通テーマ（フォント・フェードイン/アウト等） |
+| [`bootstrap-theme.css`](#shareduibootstrap-themecss) | Bootstrap 5.3向けダークモード対応テーマ |
 | [`theme-init.js`](#shareduitheme-initjs) | 描画前にテーマを`<html>`へ反映する初期化スクリプト |
 | [`NavigationOverlay.jsx`](#shareduinavigationoverlayjsx) | 全ページ遷移時の読み込み中オーバーレイ |
 | [`BackToTop.jsx`](#shareduibacktotopjsx) | 他ページへ戻るリンク |

@@ -51,10 +51,11 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   // AI駆動開発ガイド側（ai/配下）と重複する8件は載せない
   const aiDocs = markdown.filter((file) => /ai-driven-app/.test(file));
   assert.equal(aiDocs.length, 8);
-  // サンプルコードは内容ページを作らず、ラインナップ索引とジャンル別文書で示す
+  // サンプルコードは内容ページを作らず、ラインナップ文書1件で示す
+  // CLAUDE.md・SECURITY.md・THIRD_PARTY_NOTICES.md・.clinerules配下3件も対象
   assert.equal(
     collected.docs.length,
-    markdown.length - aiDocs.length + 1 + skills.length
+    markdown.length - aiDocs.length + 1 + skills.length + 5
   );
   const paths = new Set(collected.docs.map((doc) => doc.repoPath));
   for (const file of markdown) {
@@ -63,6 +64,11 @@ test("AI駆動開発の重複を除くドキュメント・CLAUDE.md・スキル
   }
   for (const file of examples) assert.ok(!paths.has(file), file);
   assert.ok(paths.has("CLAUDE.md"));
+  assert.ok(paths.has("SECURITY.md"));
+  assert.ok(paths.has("THIRD_PARTY_NOTICES.md"));
+  for (const file of walk(path.join(repoRoot, ".clinerules"), ".clinerules")) {
+    assert.ok(paths.has(file), file);
+  }
   for (const file of skills) assert.ok(paths.has(file), file);
   // README目次に無い文書（history配下）も落とさない
   assert.ok(collected.docs.some((doc) => doc.repoPath.startsWith("docs/history/")));
@@ -112,20 +118,13 @@ test("一覧・分類・小分類のどのページもカード11件以下で、
   }
 });
 
-test("サンプルコードはジャンル別ファイルで全件の所在とソースが分かる", () => {
+test("サンプルコードはラインナップ1ページで全件の所在が分かる", () => {
   const category = collected.categories.find((item) => item.name === "サンプルコード");
-  assert.equal(category.docs.length, 6);
+  assert.equal(category.docs.length, 1);
   assert.equal(category.subgroups.length, 0);
-  assert.deepEqual(category.docs.map((doc) => doc.repoPath), [
-    "docs/sample-code-lineup.md",
-    "docs/sample-code/blue-green.md",
-    "docs/sample-code/css-theme.md",
-    "docs/sample-code/shared-config.md",
-    "docs/sample-code/templates.md",
-    "docs/sample-code/other.md",
-  ]);
-  const html = category.docs.flatMap((doc) =>
-    doc.parts.map((_, index) => renderDocHtml(doc, collected, index + 1))).join("\n");
+  const lineup = category.docs[0];
+  assert.equal(lineup.repoPath, "docs/sample-code-lineup.md");
+  const html = lineup.parts.map((_, index) => renderDocHtml(lineup, collected, index + 1)).join("\n");
   const files = walk(path.join(repoRoot, "docs"), "docs");
   const samplePaths = [
     ...files.filter((file) => file.startsWith("docs/examples/")),
@@ -140,32 +139,18 @@ test("サンプルコードはジャンル別ファイルで全件の所在と�
     ".github/actions/github-pages-migration-page/templates/sw.js",
   ];
   assert.equal(samplePaths.length, 28);
-  for (const file of samplePaths) {
-    assert.ok(html.includes(file), file);
-    // 表のパスのリンクからソースへ行ける
-    assert.ok(
-      html.includes(`href="https://github.com/bamiyanapp/dev-standards/blob/main/${file}"`),
-      `${file} のソースリンク`
-    );
-  }
-  // 索引からジャンル別ページへ辿れる
-  for (const slug of ["blue-green", "css-theme", "shared-config", "templates", "other"]) {
-    assert.ok(html.includes(`docs/sample-code/${slug}/`), slug);
-  }
+  for (const file of samplePaths) assert.ok(html.includes(file), file);
   // 個別の内容ページは検索索引にも入らない
   const index = renderDocsIndexHtml(collected);
   assert.ok(!index.includes('"s":"examples/'), "サンプル個別ページは無い");
   assert.ok(index.includes('"s":"sample-code-lineup"'));
-  // サンプルコード自体への文書内リンクはソースへ飛ぶ
+  // サンプルコード自体への文書内リンクはラインナップへ飛ぶ
   const security = collected.docs.find(
     (item) => item.repoPath === "docs/repository-security-settings.md"
   );
   const securityHtml = security.parts
     .map((_, index) => renderDocHtml(security, collected, index + 1)).join("\n");
-  assert.ok(
-    securityHtml.includes("https://github.com/bamiyanapp/dev-standards/blob/main/templates/SECURITY.md"),
-    "ソースへ飛ぶ"
-  );
+  assert.ok(securityHtml.includes("docs/sample-code-lineup/"), "ラインナップへ飛ぶ");
 });
 
 test("AI駆動開発の文書へのリンクはai/配下へ置き換わる", () => {
@@ -183,11 +168,7 @@ test("各ドキュメントページは本文を再構成し、GitHubへ飛ば�
     for (const html of pages) {
       assert.ok(html.includes(doc.title), doc.repoPath);
       assert.ok(html.includes('name="viewport" content="width=device-width, initial-scale=1"'), doc.repoPath);
-      // サンプルコードのソースへのリンクだけはGitHubへ飛ぶ
-      const withoutSampleSource = html.replace(
-        /href="https:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/main\/(?:docs\/examples\/|shared\/|templates\/|\.github\/|default\.json)[^"]*"/g, ""
-      );
-      assert.ok(!/href="https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(withoutSampleSource), doc.repoPath);
+      assert.ok(!/href="https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(html), doc.repoPath);
       assert.ok(html.includes("開発共通ドキュメント一覧"), doc.repoPath);
       assert.ok(html.includes('aria-label="パンくずリスト"'), doc.repoPath);
     }
@@ -287,4 +268,33 @@ test("既存ページの最下部にドキュメント一覧へのボタンが�
   assert.ok(ai.includes('aria-label="パンくずリスト"'));
   assert.ok(ai.indexOf('href="../docs/"') > ai.indexOf("作ったアプリの一覧へ戻る"));
   assert.ok(ai.includes("開発共通ドキュメント一覧"));
+});
+
+test("リポジトリ内のMarkdownは、Web・AIガイド・サンプルコードのいずれかへ到達できる", () => {
+  const skip = new Set([".git", "node_modules", "dist"]);
+  const all = [];
+  const walkAll = (dir, base) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (skip.has(entry.name)) continue;
+      const repoPath = base ? `${base}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walkAll(path.join(dir, entry.name), repoPath);
+      else if (entry.name.endsWith(".md")) all.push(repoPath);
+    }
+  };
+  walkAll(repoRoot, "");
+  const paths = new Set(collected.docs.map((doc) => doc.repoPath));
+  // 明示的な対象外: README.mdはハブ自体、CHANGELOG.mdは自動生成
+  const excluded = new Set(["README.md", "CHANGELOG.md"]);
+  // サンプルコードのラインナップに載るものは、内容ページを作らない
+  const lineup = fs.readFileSync(path.join(repoRoot, "docs/sample-code-lineup.md"), "utf-8");
+  for (const file of all) {
+    if (paths.has(file) || excluded.has(file)) continue;
+    if (/ai-driven-app/.test(file)) continue; // ai/配下のガイドで公開
+    assert.ok(lineup.includes(`\`${file}\``), `到達できないMarkdown: ${file}`);
+  }
+  // 文書内リンクからも新規ページへ飛べる
+  const external = collected.docs.find((doc) => doc.repoPath === "docs/external-skills.md");
+  const html = external.parts
+    .map((_, index) => renderDocHtml(external, collected, index + 1)).join("\n");
+  assert.ok(html.includes("docs/third-party-notices/"), "THIRD_PARTY_NOTICESへ飛ぶ");
 });
