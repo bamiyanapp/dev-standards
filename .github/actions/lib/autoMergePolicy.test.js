@@ -43,6 +43,17 @@ test("workflow・インフラ・CSP・DB移行・AI設定・依存更新の経�
   }
 });
 
+// 大文字で始まる認証のファイル名と、oauthが漏れていた（#2201）。Reactの部品は、大文字で始まる
+test("認証・認可のパスは、大文字で始まる名前・oauth・authorizeでも、人の確認を残す（#2201）", () => {
+  const files = ["src/Login.jsx", "src/LoginPage.jsx", "src/Auth.jsx", "src/AuthContext.jsx", "src/oauth.js", "src/OAuthCallback.jsx", "src/oAuth.js", "src/CognitoClient.ts", "src/cognito.ts", "src/useLogin.js", "backend/src/authorizer.js", "backend/src/Authorization.ts", "src/utils/authorize.js", "AuthContext.jsx", "login.js"];
+  for (const file of files) assert.match(evaluate({ files: [file] }).reasons[0] ?? "", /認証\/認可/, file);
+});
+
+test("author・authorityを含むだけの名前や、認証の文書は、止めない（#2201・#2278）", () => {
+  const files = ["src/Author.jsx", "src/AuthorProfile.tsx", "src/authority.js", "src/Authority.jsx", "src/authors.js", "src/co-author.js", "docs/line-login-liff-pattern.md", "docs/Auth.md", "src/Catalog.jsx", "src/Cognitive.jsx", "src/Plugin.jsx"];
+  for (const file of files) assert.equal(evaluate({ files: [file] }).manualReview, false, file);
+});
+
 test("対象のパスに似ているだけのファイルでは、止めない", () => {
   for (const file of ["docs/infra/guide.md", "docs/CLAUDE.md", "src/cspell.json", "src/template.html", "dev-standards-notes.md", "docs/migration.md", "src/authorProfile.js", "shared/hooks/useSessionStorageState.js"]) {
     assert.equal(evaluate({ files: [file] }).manualReview, false, file);
