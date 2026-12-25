@@ -1,3 +1,10 @@
+# [2.257.0](https://github.com/bamiyanapp/dev-standards/compare/v2.256.0...v2.257.0) (2026-12-25)
+
+
+### Features
+
+* **ci:** workflowの変更が安全な型だけかを判定し、報告だけを書き添える（[#2279](https://github.com/bamiyanapp/dev-standards/issues/2279)） ([dec03da](https://github.com/bamiyanapp/dev-standards/commit/dec03daf89645c75959e62320624636162f850e5))
+
 # [2.256.0](https://github.com/bamiyanapp/dev-standards/compare/v2.255.0...v2.256.0) (2026-12-25)
 
 
