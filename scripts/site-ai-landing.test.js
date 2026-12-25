@@ -80,7 +80,7 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.ok(html.includes("判断表を出してから実装に入ること"));
   assert.ok(html.includes("モダナイズを進めるときに使う"));
   assert.ok(html.includes("設計判断を要するissueに"));
-  assert.ok(html.includes("自動に渡せないイシューを、ラベルを付けずに止めること"));
+  assert.ok(html.includes("構築前の初期設定だけに絞ること"));
   // 説明内のフェーズへのリンクもサイト内ページへ置き換える
   assert.ok(html.includes('<a href="phase1/">フェーズ1</a>で'));
   // 「全文を見る」はプレビューより上にあり、開くとプレビューが消えて全文に差し替わる
