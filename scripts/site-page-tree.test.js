@@ -56,14 +56,17 @@ test("ページツリーはドキュメント配下だけをページ名なし�
   assert.ok(docsIndex.includes('href="tree/"'));
   assert.ok(docsIndex.includes("ページツリー"));
   const hub = renderIndexHtml(loadGroups());
+  assert.ok(!hub.includes("🔒はログインが必要なアプリです。"));
   assert.ok(!hub.includes('href="tree/"'));
   assert.ok(!hub.includes("ページツリー"));
 });
 
 test("ドキュメントトップのページツリーボタンはガイドボタンと同じ文字色", () => {
   const docsIndex = renderDocsIndexHtml(collected);
-  // ガイドボタンとページツリーボタンはどちらもhero内にある
-  assert.ok(docsIndex.includes(
+  // 説明文とかんたんAIガイドのボタンは出さず、ページツリーだけ残す
+  assert.ok(!docsIndex.includes("元の文書を生成時に読み取るため"));
+  assert.ok(!docsIndex.includes("AI駆動開発の文書は"));
+  assert.ok(!docsIndex.includes(
     '<a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a>'
   ));
   assert.ok(docsIndex.includes('<a class="btn" href="tree/">ページツリー</a>'));
