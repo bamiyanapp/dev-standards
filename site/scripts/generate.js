@@ -585,6 +585,29 @@ function guideHref(href, context) {
   return anchor ? `${target}#${encodeURIComponent(anchor)}` : target;
 }
 
+// 関連ドキュメントの項目は、Webページとしてリンクできるものだけ残し、
+// マークダウンファイル名の表示は適切なタイトルへ直す。リンクできない
+// 項目は削除する（nullを返す）
+function relatedDocumentItem(item, context) {
+  let linked = false;
+  let titled = false;
+  const transformed = item.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
+    if (!guideHref(href, context)) return "";
+    linked = true;
+    const base = path.basename(href.split("#")[0]);
+    const phase = AI_PHASES.find((entry) => entry.doc === base);
+    const title = phase ? phase.title
+      : base === "ai-driven-app-curriculum.md" ? AI_TITLE
+        : label.replace(/`/g, "");
+    if (phase || base === "ai-driven-app-curriculum.md") titled = true;
+    return `[${title}](${href})`;
+  });
+  if (!linked) return null;
+  const cleaned = transformed.replace(/^[・\s]+/, "").replace(/・\s*:/, ":").trim();
+  // タイトル自体が内容を表す場合は、重なる説明を付けない
+  return titled ? cleaned.replace(/:\s*.*$/, "") : cleaned;
+}
+
 function renderInline(text, context) {
   const pattern = /\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*/g;
   let html = "";
@@ -631,6 +654,8 @@ function renderGuideMarkdown(markdown, context) {
   let list = null;
   let inPromptSection = false;
   let skipPromptCollection = false;
+  let inRelatedSection = false;
+  let pendingRelatedHeading = null;
   const flushParagraph = () => {
     if (paragraph.length) html.push(`<p>${renderInline(paragraph.join(""), context)}</p>`);
     paragraph = [];
@@ -664,12 +689,17 @@ function renderGuideMarkdown(markdown, context) {
     if (heading) {
       flushParagraph(); flushList();
       inPromptSection = /のプロンプト\s*$/.test(heading[2]);
+      inRelatedSection = heading[2] === "関連ドキュメント";
+      pendingRelatedHeading = null;
       if (context === "guide" && heading[2] === "プロンプト集") {
         skipPromptCollection = true;
         continue;
       }
       const level = Math.min(heading[1].length + 1, 4);
-      html.push(`<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`);
+      const headingHtml = `<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`;
+      // 関連ドキュメントは、リンクできる項目が残る場合だけ見出しも出す
+      if (inRelatedSection) pendingRelatedHeading = headingHtml;
+      else html.push(headingHtml);
       continue;
     }
     if (/^\|.*\|\s*$/.test(line) && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
@@ -695,9 +725,15 @@ function renderGuideMarkdown(markdown, context) {
     const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
     if (item) {
       flushParagraph();
+      let text = item[1].replace(/^\[[ x]\]\s*/, "");
+      if (inRelatedSection) {
+        text = relatedDocumentItem(text, context);
+        if (!text) continue;
+        if (pendingRelatedHeading) { html.push(pendingRelatedHeading); pendingRelatedHeading = null; }
+      }
       const tag = /^\s*\d+\./.test(line) ? "ol" : "ul";
       if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
-      list.items.push(item[1].replace(/^\[[ x]\]\s*/, ""));
+      list.items.push(text);
       continue;
     }
     if (/^\s{2,}\S/.test(line) && list) {

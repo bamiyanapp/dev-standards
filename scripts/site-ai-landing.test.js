@@ -84,6 +84,23 @@ test("ガイド本文とフェーズ詳細もWebページとして再構成さ�
   assert.ok(!guide.includes("各フェーズのプロンプトを、ここへ集めた"));
   assert.ok(!guide.includes("ガイドのトップ</a>の各フェーズからコピーできます"));
   assert.ok(guide.includes("関連ドキュメント"));
+  // 関連ドキュメントはリンクできるものだけ残し、ファイル名ではなく
+  // 適切なタイトルで表示する。リンクできないものは削除する
+  assert.ok(guide.includes('<a href="../phase5/">フェーズ5：品質課題の棚卸し</a>'));
+  assert.ok(guide.includes('<a href="../phase6/">フェーズ6：イシューの自動消化</a>'));
+  const related = guide.slice(guide.indexOf("関連ドキュメント"));
+  for (const name of [
+    "standard-tech-stack.md",
+    "cicd-pipeline-specification.md",
+    "code-quality-conventions.md",
+    "ai-driven-app-inventory-phase.md",
+    "ai-driven-app-phase6-auto-pickup.md",
+    "claude-auto-pickup.md",
+    "serverless-api-hardening-checklist.md",
+    "serverless-api-integrity-checklist.md",
+  ]) {
+    assert.ok(!related.includes(name), name);
+  }
   // フェーズ一覧表のプロンプト列は、飛べないリンクのため列ごと外す
   assert.ok(!guide.includes("<th>プロンプト</th>"));
   assert.ok(!guide.includes("（プロンプトなし）"));
