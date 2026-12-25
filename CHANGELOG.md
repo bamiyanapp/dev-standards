@@ -1,3 +1,10 @@
+## [2.263.1](https://github.com/bamiyanapp/dev-standards/compare/v2.263.0...v2.263.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** HTMLコメントの目印を表示せず、画像タップで文字が読める程度までモーダル拡大する ([#2324](https://github.com/bamiyanapp/dev-standards/issues/2324)) ([f20505c](https://github.com/bamiyanapp/dev-standards/commit/f20505c2263ed3c791aa5eac218c8a8f701cfc6d)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 # [2.263.0](https://github.com/bamiyanapp/dev-standards/compare/v2.262.0...v2.263.0) (2026-12-25)
 
 
