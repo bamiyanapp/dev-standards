@@ -1030,6 +1030,9 @@ const AI_STYLE = `
   body { font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Sans", sans-serif; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
   .hero { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7fb2d9)); color: var(--accent-text); border-radius: 20px; padding: 1.6rem 1.25rem; box-shadow: var(--shadow); }
   .hero a { color: inherit; }
+  /* hero内のボタンは面が--surfaceのため、heroの文字色（--accent-text）を
+     継承すると同化して読めない。ガイドボタンと同じ--accentにする */
+  .hero .btn { color: var(--accent); }
   .hero .btn-primary { background: var(--surface); border-color: transparent; color: var(--accent); }
   h1 { font-size: 1.9rem; line-height: 1.3; margin: 0; }
   h2 { font-size: 1.3rem; line-height: 1.4; margin: 1.8rem 0 0.5rem; }
