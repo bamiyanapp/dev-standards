@@ -37,18 +37,36 @@
 
 - **コミット数**: 各リポジトリのコミットの数である。ハブページの並び順（多い順）にだけ使い、画面には出さない。非公開リポジトリも、数だけは数える
 - **技術**: 公開リポジトリだけを読み、`site/apps.json`の`techs`（語彙）に載せた技術を、自動で拾う。非公開リポジトリは読まず、手書きの`tech`だけを使う
-- **拾う元**は、次の6つである
+- **拾う元**は、次の7つである
   - `package.json`の依存
   - `pyproject.toml`・`requirements.txt`の依存
   - `infra/`などのCloudFormationのリソース型（`backend/`・`deploy/`などの下は、yamlだけを読む）
   - `serverless.yml`の中身（関数を定義しているか。深さ3まで）
   - GitHubの言語の内訳（全体の10%以上）
   - ファイルの置き場
-- **語彙の`detect`**: 技術ごとに、拾うための印を持つ。`npm`・`python`・`cfn`・`serverless`・`languages`・`paths`のどれかが当てはまれば、その技術を出す
+  - 決まったファイルの本文（`text`。下の「本文の読み方」）
+- **語彙の`detect`**: 技術ごとに、拾うための印を持つ。`npm`・`python`・`cfn`・`serverless`・`languages`・`paths`・`text`のどれかが当てはまれば、その技術を出す
 - **Lambdaの拾い方**: CloudFormationの型、`serverless.yml`の`functions:`、Lambda向けの依存（`serverless-http`など）のどれかで拾う。`serverless.yml`があっても、関数を定義しない（S3・CloudFrontだけ）ときは、Lambdaにしない（#2241）
 - **手書きとの合成**: 拾った技術に、アプリの`tech`を足す。拾った技術を外したいときは、`techExclude`に書く
 - **取得に失敗したとき**: コミット数と技術だけ、前回の値を保つ。概要とアイコンは、そのまま取り込む
 - **新しい技術を足す**: `techs`に、`id`・`name`・`group`・`detect`を足す。語彙に無い技術は、画面に出ない
+
+### 本文の読み方（#2282）
+
+LINE・Gemini・音声・Bluetoothのように、依存に出ない技術は、ソースやworkflowの本文の語で拾う。
+リポジトリ全体は読まない。読むのは、次のファイルだけで、**1リポジトリあたり16件まで**である（GitHubのAPIの呼び出しを抑えるため）。
+
+- **配備のworkflow**（6件まで）: `.github/workflows/`のうち、名前に`deploy`か`cd`を含むもの。秘密情報の名前（例: `LINE_CHANNEL_SECRET`）を拾う
+- **ソース**: `.ts`・`.tsx`・`.js`・`.jsx`・`.py`のうち、**ファイル名**に手がかりの語（`speech`・`bluetooth`・`line`・`maps`など）を含むもの。`timeline`の`line`のように、語の途中は、当てはまらない。語ごとに1件ずつ順に選ぶため、1つの語のファイルが多くても、ほかの語のファイルを読める
+- **すでに読んだファイル**: `serverless.yml`とインフラ定義の本文も、手がかりに使う（読み直さない）
+
+次は、証拠にしない。
+
+- README・`docs/`・変更履歴（`changelog*`）・テスト（`*.test.*`・`*.spec.*`・`tests/`・`e2e/`）・生成物（`dist/`・`build/`）
+- 開発用のAI（`agent.yml`）と、評価（`*eval*.yml`）のworkflow。製品の技術ではない
+- 効果音の`AudioContext`。音声は、認識と読み上げ（`SpeechRecognition`・`speechSynthesis`・Amazon Polly）だけである
+
+ファイル名に手がかりの語が無いソースは、読まれず、拾われない。その場合は、`apps.json`の`tech`に、手書きで足す。
 
 ハブページは、技術のチップで絞り込める。用途のタブと重ねると、両方に当てはまるアプリだけが残る。
 

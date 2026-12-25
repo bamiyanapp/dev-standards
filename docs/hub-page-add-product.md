@@ -100,6 +100,7 @@ JSONの編集は、スマホでは、間違えやすい。次の依頼文を、C
 | `serverless` | `serverless.yml`の中身。`"functions"`は関数を定義しているとき、`"framework"`は設定があるとき | `["functions"]` |
 | `languages` | GitHubの言語の内訳で、10%以上を占める | `["TypeScript"]` |
 | `paths` | ファイルがある。末尾が`/`なら、そのディレクトリの下 | `[".github/workflows/"]` |
+| `text` | 決まったファイルの本文に、その語がそのまま出てくる（部分一致）。読むファイルは、[`hub-page-fetch-apps.md`](hub-page-fetch-apps.md)を参照する | `["navigator.bluetooth"]` |
 
 ## 5. 非公開リポジトリ
 
@@ -114,6 +115,7 @@ JSONの編集は、スマホでは、間違えやすい。次の依頼文を、C
 - インフラの定義（CloudFormation）は、`infra/`の下か、ルートの`template.yml`に置く（`backend/`・`deploy/`などの下のyamlも読む）
 - Serverless Frameworkの`serverless.yml`は、深さ3までに置く。Lambdaは、`functions:`に`handler:`を書けば拾われる
 - Pythonの依存は、`pyproject.toml`か`requirements.txt`に書く
+- ブラウザの機能（音声・位置情報・Bluetoothなど）を使うソースは、ファイル名に、機能の語を入れる（例: `useSpeechRecognition.ts`・`bluetooth.ts`）。ファイル名に語が無いと、本文を読まれず、拾われない
 - GitHub Actionsは、`.github/workflows/`に置く
 
 ## 7. 反映と確認
