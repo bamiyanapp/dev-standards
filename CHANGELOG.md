@@ -1,3 +1,10 @@
+## [2.268.1](https://github.com/bamiyanapp/dev-standards/compare/v2.268.0...v2.268.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **site:** ページツリーボタンの文字色をガイドボタンと同じにする ([#2381](https://github.com/bamiyanapp/dev-standards/issues/2381)) ([ec08670](https://github.com/bamiyanapp/dev-standards/commit/ec086708a60ff910a35e330d2865704f8246d23f)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 # [2.268.0](https://github.com/bamiyanapp/dev-standards/compare/v2.267.1...v2.268.0) (2026-12-25)
 
 
