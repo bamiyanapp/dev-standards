@@ -1,3 +1,10 @@
+# [2.255.0](https://github.com/bamiyanapp/dev-standards/compare/v2.254.1...v2.255.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ハブページの技術タグを広げる（LINE・Google・Cognito・音声・センサー・BLE・PWAなど）（[#2282](https://github.com/bamiyanapp/dev-standards/issues/2282)） ([#2287](https://github.com/bamiyanapp/dev-standards/issues/2287)) ([608c373](https://github.com/bamiyanapp/dev-standards/commit/608c3737b5f1ac3fc72f6676140d6a673569d88e))
+
 ## [2.254.1](https://github.com/bamiyanapp/dev-standards/compare/v2.254.0...v2.254.1) (2026-12-25)
 
 
