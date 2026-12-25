@@ -2140,7 +2140,7 @@ ${cards}
     </section>
   </main>
   <footer>
-    <p class="bottom-link"><a class="btn btn-primary" href="../">作ったアプリの一覧へ戻る</a></p>
+    <p class="bottom-link"><a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a></p>
   </footer>
 ${renderDocsSearchScript(collected)}`;
   return renderAiPage({

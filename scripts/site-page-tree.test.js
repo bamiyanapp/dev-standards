@@ -63,11 +63,12 @@ test("ページツリーはドキュメント配下だけをページ名なし�
 
 test("ドキュメントトップのページツリーボタンはガイドボタンと同じ文字色", () => {
   const docsIndex = renderDocsIndexHtml(collected);
-  // 説明文とかんたんAIガイドのボタンは出さず、ページツリーだけ残す
+  // 説明文は出さず、ページツリーを残す。最下部はアプリ一覧ではなくガイドへ
   assert.ok(!docsIndex.includes("元の文書を生成時に読み取るため"));
   assert.ok(!docsIndex.includes("AI駆動開発の文書は"));
-  assert.ok(!docsIndex.includes(
-    '<a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a>'
+  assert.ok(!docsIndex.includes("作ったアプリの一覧へ戻る"));
+  assert.ok(docsIndex.includes(
+    '<p class="bottom-link"><a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a></p>'
   ));
   assert.ok(docsIndex.includes('<a class="btn" href="tree/">ページツリー</a>'));
   // heroの文字色（--accent-text）を継承すると、面（--surface）と
