@@ -66,6 +66,27 @@ function findVersionBumpFiles(author, diffs = []) {
   return new Set(diffs.filter(isVersionBumpOnly).map((file) => file.filename));
 }
 
+// Renovateが、dev-standardsサブモジュールの指すコミットだけを替える差分か。
+// toio-Racing-Lab#427のように、workflowの版上げと一緒にdigestも替わると、
+// 「依存更新の経路」だけで人の確認に回っていた。差分は1行だけを厳しく確かめる。
+const SUBPROJECT_COMMIT_LINE = /^Subproject commit ([0-9a-f]{40})$/;
+function isSubmoduleDigestOnly(file) {
+  if (!file || file.filename !== "dev-standards" || file.status !== "modified" || file.previous_filename) return false;
+  const blocks = parseChangeBlocks(file.patch);
+  if (!blocks || blocks.length !== 1) return false;
+  const { removed, added } = blocks[0];
+  if (removed.length !== 1 || added.length !== 1) return false;
+  const before = SUBPROJECT_COMMIT_LINE.exec(removed[0]);
+  const after = SUBPROJECT_COMMIT_LINE.exec(added[0]);
+  return Boolean(before && after && before[1] !== after[1]);
+}
+
+// 人の確認を残さない、サブモジュールのdigestだけの置き換えのファイル名の集合。作成者がRenovateのときだけ
+function findSubmoduleDigestFiles(author, diffs = []) {
+  if (String(author ?? "").toLowerCase() !== BUMP_AUTHOR) return new Set();
+  return new Set(diffs.filter(isSubmoduleDigestOnly).map((file) => file.filename));
+}
+
 // 報告だけの段階: CI/CDのworkflowファイル1つの、安全な型かの結果を、理由の文に添える（報告が無いファイルは、名前だけ）
 function describeFile(label, file, reports) {
   const name = `\`${file}\``;
@@ -106,11 +127,16 @@ function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAutho
     }
   }
   const versionBumps = findVersionBumpFiles(author, diffs);
+  const submoduleDigests = findSubmoduleDigestFiles(author, diffs);
   // issue #2279（報告だけの段階）: workflowの変更が、安全な型だけかを、理由の文に書き添える。判定は、変えない
   const workflowReports = new Map(classifyWorkflowChanges(diffs).map((report) => [report.filename, report]));
   for (const { label, pattern, exclude } of patterns) {
     const matched = files.filter(
-      (file) => pattern.test(file) && !(exclude && exclude.test(file)) && !(label === "CI/CD" && versionBumps.has(file))
+      (file) =>
+        pattern.test(file) &&
+        !(exclude && exclude.test(file)) &&
+        !(label === "CI/CD" && versionBumps.has(file)) &&
+        !(label === "依存更新の経路" && submoduleDigests.has(file))
     );
     if (matched.length === 0) continue;
     const rest = matched.length > 5 ? ` ほか${matched.length - 5}件` : "";
@@ -159,4 +185,4 @@ async function reportManualReview({ github, context, core, prNumber, reasons }) 
   }
 }
 
-module.exports = { MANUAL_REVIEW_MARKER, MANUAL_REVIEW_PATTERNS, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles };
+module.exports = { MANUAL_REVIEW_MARKER, MANUAL_REVIEW_PATTERNS, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles, isSubmoduleDigestOnly, findSubmoduleDigestFiles };

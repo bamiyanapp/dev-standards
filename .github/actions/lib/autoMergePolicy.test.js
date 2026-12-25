@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { MANUAL_REVIEW_MARKER, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles } = require("./autoMergePolicy.js");
+const { MANUAL_REVIEW_MARKER, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles, isSubmoduleDigestOnly, findSubmoduleDigestFiles } = require("./autoMergePolicy.js");
 
 const allowedAuthors = "bamiyanapp,renovate[bot],github-actions[bot]";
 const evaluate = (over = {}) => evaluateAutoMergePolicy({ author: "bamiyanapp", files: ["README.md"], allowedAuthors, ...over });
@@ -337,4 +337,64 @@ test("文書（.md）は、ファイル名にauth・login・cognitoを含んで�
   }
   const mixed = evaluate({ files: ["docs/auth.md", "docs/guide.md", "src/auth/index.js"] });
   assert.match(mixed.reasons[0], /認証\/認可を変更しています: `src\/auth\/index\.js`$/);
+});
+
+// ---- サブモジュールのdigestだけの置き換え（toio-Racing-Lab#427） ----
+const DIGEST_PATCH = "@@ -1 +1 @@\n-Subproject commit 5b98f611fa079c3f3e8ec45da9b1ec02bc5d8e2a\n+Subproject commit d379808f1594c26876ef24f5b719c6d5f253bcc8";
+const digestDiff = (patch = DIGEST_PATCH, over = {}) => ({ filename: "dev-standards", status: "modified", patch, ...over });
+const digest = (over = {}) => evaluate({ author: "renovate[bot]", files: ["dev-standards"], diffs: [digestDiff()], ...over });
+
+test("Renovateのdev-standardsサブモジュールdigestだけの置き換えは、人の確認を残さない", () => {
+  assert.deepEqual(digest(), { manualReview: false, reasons: [] });
+  assert.equal(isSubmoduleDigestOnly(digestDiff()), true);
+  assert.deepEqual([...findSubmoduleDigestFiles("renovate[bot]", [digestDiff()])], ["dev-standards"]);
+  assert.equal(evaluate({ author: "Renovate[bot]", files: ["dev-standards"], diffs: [digestDiff()] }).manualReview, false, "大文字小文字は区別しない");
+});
+
+test("workflowの版上げとサブモジュールdigestが一緒の更新（toio-Racing-Lab#427の形）は、人の確認を残さない", () => {
+  const ciPatch = "@@ -17,9 +17,9 @@ jobs:\n     name: CI\n-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.254.1\n+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.263.6\n     with:\n-      self_ref: v2.254.1\n+      self_ref: v2.263.6\n";
+  const result = evaluate({
+    author: "renovate[bot]",
+    files: [".github/workflows/ci.yml", "dev-standards"],
+    diffs: [{ filename: ".github/workflows/ci.yml", status: "modified", patch: ciPatch }, digestDiff()],
+  });
+  assert.deepEqual(result, { manualReview: false, reasons: [] });
+});
+
+test("サブモジュールdigestでも、作成者がRenovateでなければ、人の確認を残す", () => {
+  for (const author of ["bamiyanapp", "claude[bot]", "github-actions[bot]", "renovate-lookalike[bot]"]) {
+    const result = evaluate({ author, allowedAuthors: `${allowedAuthors},claude[bot],renovate-lookalike[bot]`, files: ["dev-standards"], diffs: [digestDiff()] });
+    assert.equal(result.manualReview, true, author);
+    assert.match(result.reasons.join("\n"), /依存更新の経路/);
+  }
+  assert.equal(findSubmoduleDigestFiles("bamiyanapp", [digestDiff()]).size, 0);
+});
+
+test("digestの差分が無い・読めない・形が違うときは、人の確認を残す", () => {
+  assert.equal(evaluate({ author: "renovate[bot]", files: ["dev-standards"] }).manualReview, true, "diffsを渡さない");
+  for (const patch of [
+    undefined,
+    "",
+    "@@ -1 +1 @@\n-Subproject commit 5b98f61\n+Subproject commit d379808f1594c26876ef24f5b719c6d5f253bcc8",
+    "@@ -1 +1 @@\n-Subproject commit 5B98F611FA079C3F3E8EC45DA9B1EC02BC5D8E2A\n+Subproject commit d379808f1594c26876ef24f5b719c6d5f253bcc8",
+    "@@ -1 +1 @@\n-Subproject commit 5b98f611fa079c3f3e8ec45da9b1ec02bc5d8e2a\n+Subproject commit 5b98f611fa079c3f3e8ec45da9b1ec02bc5d8e2a",
+    "@@ -1,2 +1,2 @@\n-Subproject commit 5b98f611fa079c3f3e8ec45da9b1ec02bc5d8e2a\n-extra\n+Subproject commit d379808f1594c26876ef24f5b719c6d5f253bcc8\n+extra",
+    "@@ -1 +1 @@\n-Subproject commit 5b98f611fa079c3f3e8ec45da9b1ec02bc5d8e2a\n+Subproject commit d379808f1594c26876ef24f5b719c6d5f253bcc8 # note",
+    DIGEST_PATCH + "\n\\ No newline at end of file",
+  ]) {
+    assert.equal(evaluate({ author: "renovate[bot]", files: ["dev-standards"], diffs: [{ filename: "dev-standards", status: "modified", patch }] }).manualReview, true, String(patch));
+  }
+  for (const status of ["added", "removed", "renamed", "copied", "changed"]) {
+    assert.equal(evaluate({ author: "renovate[bot]", files: ["dev-standards"], diffs: [digestDiff(DIGEST_PATCH, { status })] }).manualReview, true, status);
+  }
+  assert.equal(evaluate({ author: "renovate[bot]", files: ["dev-standards"], diffs: [digestDiff(DIGEST_PATCH, { previous_filename: "old-dev-standards" })] }).manualReview, true, "移動を伴う");
+  assert.equal(isSubmoduleDigestOnly(null), false);
+});
+
+test("サブモジュールdigestの例外は、ほかの止まる理由を外さない", () => {
+  assert.equal(digest({ files: ["dev-standards", "renovate.json"] }).manualReview, true, "renovate.json");
+  assert.equal(digest({ files: ["dev-standards", "default.json"] }).manualReview, true, "default.json");
+  assert.equal(digest({ labels: ["risk: high"] }).manualReview, true, "risk: high");
+  assert.equal(digest({ allowedAuthors: "bamiyanapp" }).manualReview, true, "許可リストに無い");
+  assert.equal(digest({ extraPatterns: "^dev-standards$" }).manualReview, true, "参照側が足したパス");
 });
