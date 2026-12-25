@@ -187,14 +187,14 @@
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
 | examination（家族で育てる、受験対策ノート。読んで、声でも学べる。） | 🔒 [d3b80dryg4uis7.cloudfront.net](https://d3b80dryg4uis7.cloudfront.net/) | [bamiyanapp/examination](https://github.com/bamiyanapp/examination) |
+| shock-lab（巨大スピードバンプに、愛車は耐えられるか。サスペンションを、物理シミュで試す。） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
+| toio-Racing-Lab（AI ドライバーを育てて、toio の実機で競う。シミュレーターから、本番へ。） | [d30ikm157go1ne.cloudfront.net](https://d30ikm157go1ne.cloudfront.net/) | [uchi-stock/toio-Racing-Lab](https://github.com/uchi-stock/toio-Racing-Lab) |
 
 ### 技術・AI
 
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
 | dev-standards（アプリ開発の共通ルール・CI・文書の置き場。作ったアプリが、そろって取り込む。） | [github.com/bamiyanapp/dev-standards/blob/main/README.md](https://github.com/bamiyanapp/dev-standards/blob/main/README.md) | [bamiyanapp/dev-standards](https://github.com/bamiyanapp/dev-standards) |
-| shock-lab（巨大スピードバンプに、愛車は耐えられるか。サスペンションを、物理シミュで試す。） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
-| toio-Racing-Lab（AI ドライバーを育てて、toio の実機で競う。シミュレーターから、本番へ。） | [d30ikm157go1ne.cloudfront.net](https://d30ikm157go1ne.cloudfront.net/) | [uchi-stock/toio-Racing-Lab](https://github.com/uchi-stock/toio-Racing-Lab) |
 
 ### 注記
 
@@ -205,8 +205,8 @@
 - **opinion-map**: 参加者はログイン不要で投稿できる。管理画面（/admin）だけ、管理者の一覧に載ったGoogleアカウントでログインする。公開URLはCloudFrontのドメインで、deploy workflowで作成したスタックから得た。
 - **suku2park**: 元のWordPressサイトはhttps://suku2park.jp/で、GitHub Pagesはそのコピー。
 - **examination**: CloudFront配信で、現時点で確認できた実際のドメイン。スタックを削除・再作成しない限り変わらない想定だが、Google OAuthログインで保護された家族限定利用。
-- **dev-standards**: 「開く」は、リポジトリのREADMEへ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。リンク先がGitHubのため、アイコンは取得せず（noIcon）、頭文字で出す。
 - **toio-Racing-Lab**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。
+- **dev-standards**: 「開く」は、リポジトリのREADMEへ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。リンク先がGitHubのため、アイコンは取得せず（noIcon）、頭文字で出す。
 
 ハブページ（[bamiyanapp.github.io/dev-standards](https://bamiyanapp.github.io/dev-standards/)）からも同じ一覧・各アプリへのリダイレクト用ショートカット（`/go/<id>/`）にアクセスできる。
 <!-- apps-table:end -->

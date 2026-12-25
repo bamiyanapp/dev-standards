@@ -177,7 +177,9 @@ test("ハッシュは、用途・技術を残し、分からない値は戻す�
 });
 
 test("用途のidは、各アプリのリンクが埋める公開の約束で、変えない", () => {
-  const { categories } = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "site", "apps.json"), "utf-8"));
+  const { categories, apps } = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "site", "apps.json"), "utf-8"));
+  // shock-labとtoioは学習ジャンル
+  for (const id of ["shock-lab", "toio-racing-lab"]) assert.equal(apps.find((a) => a.id === id).category, "study");
   // idを変えると、各アプリが埋めた「#play」のようなリンクが、「すべて」に戻る。変えるときは、約束の破棄として扱う
   assert.deepEqual(categories.map((category) => category.id), ["play", "life", "study", "tech"]);
 });

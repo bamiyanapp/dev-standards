@@ -524,7 +524,7 @@
     {
       "id": "shock-lab",
       "name": "shock-lab",
-      "category": "tech",
+      "category": "study",
       "description": "巨大スピードバンプに、愛車は耐えられるか。サスペンションを、物理シミュで試す。",
       "url": "https://bamiyanapp.github.io/shock-lab/",
       "repoUrl": "https://github.com/bamiyanapp/shock-lab",
@@ -584,7 +584,7 @@
     {
       "id": "toio-racing-lab",
       "name": "toio-Racing-Lab",
-      "category": "tech",
+      "category": "study",
       "description": "AI ドライバーを育てて、toio の実機で競う。シミュレーターから、本番へ。",
       "url": "https://d30ikm157go1ne.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/toio-Racing-Lab",
