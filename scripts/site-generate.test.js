@@ -144,17 +144,33 @@ test("埋め込むscriptは、構文が正しく、script要素を閉じる文�
   assert.ok(body.includes("function parseHash") && body.includes("function paginate"));
 });
 
-test("ハッシュは、用途とページを残し、分からない値は「すべて」の1ページ目に戻す", () => {
+test("ハッシュは、用途・技術・ページを残し、分からない値は戻す。旧形（#用途のid）は、恒久的に読む", () => {
   const ids = ["play", "life"];
-  assert.deepEqual(parseHash("#play-2", ids), { category: "play", page: 2 });
-  assert.deepEqual(parseHash("#life", ids), { category: "life", page: 1 });
-  assert.deepEqual(parseHash("#all-3", ids), { category: "all", page: 3 });
-  assert.deepEqual(parseHash("", ids), { category: "all", page: 1 });
-  assert.deepEqual(parseHash("#typo-4", ids), { category: "all", page: 1 });
-  assert.deepEqual(parseHash("#play-0", ids), { category: "play", page: 1 });
-  assert.equal(formatHash("play", 1), "#play");
-  assert.equal(formatHash("play", 2), "#play-2");
-  assert.deepEqual(parseHash(formatHash("life", 3), ids), { category: "life", page: 3 });
+  const techIds = ["react", "vite"];
+  const read = (hash) => parseHash(hash, ids, techIds);
+  // 新形
+  assert.deepEqual(read("#c=play&t=react&p=2"), { category: "play", tech: "react", page: 2 });
+  assert.deepEqual(read("#c=life"), { category: "life", tech: "", page: 1 });
+  assert.deepEqual(read("#t=vite"), { category: "all", tech: "vite", page: 1 });
+  assert.deepEqual(read("#c=play&t=typo&p=3"), { category: "play", tech: "", page: 3 });
+  assert.deepEqual(read("#c=typo&t=react"), { category: "all", tech: "", page: 1 });
+  assert.deepEqual(read("#c=play&p=0"), { category: "play", tech: "", page: 1 });
+  // 旧形。各アプリのリンクが埋めている形なので、読み取りをやめない（公開の約束）
+  assert.deepEqual(read("#play-2"), { category: "play", tech: "", page: 2 });
+  assert.deepEqual(read("#play"), { category: "play", tech: "", page: 1 });
+  assert.deepEqual(read("#all-3"), { category: "all", tech: "", page: 3 });
+  assert.deepEqual(read("#typo-4"), { category: "all", tech: "", page: 1 });
+  assert.deepEqual(read(""), { category: "all", tech: "", page: 1 });
+  // 書いた形は、読み戻せる
+  assert.equal(formatHash("all", "", 1), "#c=all");
+  assert.equal(formatHash("play", "react", 2), "#c=play&t=react&p=2");
+  assert.deepEqual(read(formatHash("life", "vite", 3)), { category: "life", tech: "vite", page: 3 });
+});
+
+test("用途のidは、各アプリのリンクが埋める公開の約束で、変えない", () => {
+  const { categories } = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "site", "apps.json"), "utf-8"));
+  // idを変えると、各アプリが埋めた「#play」のようなリンクが、「すべて」に戻る。変えるときは、約束の破棄として扱う
+  assert.deepEqual(categories.map((category) => category.id), ["play", "life", "study", "tech"]);
 });
 
 test("paginateは、9件ごとに区切り、範囲外のページを端に寄せる", () => {
@@ -163,6 +179,59 @@ test("paginateは、9件ごとに区切り、範囲外のページを端に寄�
   assert.deepEqual(paginate(14, 9, 9), { page: 2, pageCount: 2, start: 9, end: 14 });
   assert.deepEqual(paginate(0, 1, 9), { page: 1, pageCount: 1, start: 0, end: 0 });
   assert.deepEqual(paginate(9, 1, 9), { page: 1, pageCount: 1, start: 0, end: 9 });
+});
+
+const vocabulary = [
+  { id: "react", name: "React", group: "画面" },
+  { id: "vite", name: "Vite", group: "画面" },
+  { id: "py", name: "Python", group: "裏側" },
+];
+
+test("アプリは、コミット数の多い順に並べる（数が無いものは後ろ・同数は名前順）。数は画面に出さない", () => {
+  const apps = [
+    { ...app, id: "a", name: "a-app" },
+    { ...app, id: "b", name: "Zeta" },
+    { ...app, id: "c", name: "Alpha", category: "play" },
+    { ...app, id: "d", name: "d-app" },
+    { ...app, id: "e", name: "e-app", category: "play" },
+  ];
+  const fetched = { a: { commits: 10 }, b: { commits: 4242 }, c: { commits: 4242 }, d: {}, e: { commits: 0 } };
+  const groups = groupApps({ categories, apps }, fetched);
+  // 用途の中の並び
+  assert.deepEqual(groups.find((group) => group.id === "play").apps.map((item) => item.id), ["c", "e"]);
+  assert.deepEqual(groups.find((group) => group.id === "life").apps.map((item) => item.id), ["b", "a", "d"]);
+  // 全体の並び（ハブの「すべて」）は、用途をまたいで同じ基準
+  const html = renderIndexHtml(groups);
+  const order = ["c", "b", "a", "e", "d"].map((id) => html.indexOf(`go/${id}/`));
+  assert.deepEqual([...order].sort((x, y) => x - y), order);
+  assert.ok(order.every((index) => index > 0));
+  // 数は、並べる材料にだけ使う
+  assert.ok(!html.includes("4242") && !renderReadmeAppsSection(groups).includes("4242"));
+});
+
+test("技術は、拾った分に手書きを足し、techExcludeを外して、語彙の並びで出す", () => {
+  const withTech = { ...app, tech: ["vite"], techExclude: ["react"] };
+  const groups = groupApps({ categories, techs: vocabulary, apps: [withTech] }, { example: { techs: ["py", "react", "unknown"] } });
+  // 語彙に無い拾った技術（unknown）は無視し、excludeしたreactは外す
+  assert.deepEqual(groups[0].apps[0].techList.map((tech) => tech.id), ["vite", "py"]);
+  assert.throws(() => groupApps({ categories, techs: vocabulary, apps: [{ ...app, techExclude: ["typo"] }] }), /example:typo/);
+  // 拾った技術が無い（fetched.jsonに未記録・非公開）アプリは、手書きだけになる
+  const manualOnly = groupApps({ categories, techs: vocabulary, apps: [{ ...app, tech: ["react"] }] }, { example: { techs: null } });
+  assert.deepEqual(manualOnly[0].apps[0].techList.map((tech) => tech.id), ["react"]);
+});
+
+test("ハブページは、使われている技術だけを、絞り込みの候補と、カードの印として渡す", () => {
+  const other = { ...app, id: "other", name: "other", tech: ["py"] };
+  const withTech = { ...app, tech: ["vite", "react"] };
+  const html = renderIndexHtml(groupApps({ categories, techs: vocabulary, apps: [withTech, other] }));
+  const facets = JSON.parse(html.match(/data-techs="([^"]*)"/)[1].replace(/&quot;/g, '"'));
+  assert.deepEqual(facets.map((facet) => facet.id), ["react", "vite", "py"]);
+  assert.ok(html.includes('data-tech="react vite"') && html.includes('data-tech="py"'));
+  assert.ok(html.includes('id="tech-filter"') && html.includes('id="tech-chips"'));
+  assert.ok(html.includes('data-tech-tag="react"'));
+  // 使われていない技術は、候補に出さない
+  const none = renderIndexHtml(groupApps({ categories, techs: vocabulary, apps: [app] }));
+  assert.equal(JSON.parse(none.match(/data-techs="([^"]*)"/)[1].replace(/&quot;/g, '"')).length, 0);
 });
 
 test("技術のタグは語彙の表記で出し、最大6つで、あふれた分は「+N」にする", () => {

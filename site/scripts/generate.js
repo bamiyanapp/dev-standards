@@ -33,29 +33,52 @@ function loadApps(appsJsonPath = path.join(siteRoot, "apps.json")) {
 // 引用した概要が無いアプリは手書きの説明、アイコンが無いアプリは頭文字で補う。
 // 取得前の新しいアプリ（fetched.jsonに載っていない）も、同じ扱いにする。
 // techは、techsの語彙のidで書く。語彙に無いidは、書き間違いとして例外にする（issue #2120）
+function loadTechs(appsJsonPath = path.join(siteRoot, "apps.json")) {
+  return readJson(appsJsonPath).techs || [];
+}
+
+// コミット数の多い順に並べる。数が分からないアプリは後ろへ、同じ数は名前の順にする（issue #2228）。
+// コミット数は、並べる材料にだけ使い、画面には出さない
+function sortApps(apps) {
+  return [...apps].sort(
+    (left, right) => (right.commits ?? -1) - (left.commits ?? -1) || left.name.localeCompare(right.name, "ja")
+  );
+}
+
+// 技術は、リポジトリから拾った分（fetched.json）に、手書きの tech を足し、techExclude を外す。
+// 語彙（techs）に無いidは、手書きなら書き間違いとして例外にし、拾った分は無視する（issue #2228）
 function groupApps({ categories, apps, techs = [] }, fetchedApps = {}) {
   const known = new Set(categories.map((category) => category.id));
   const unknown = apps.filter((app) => !known.has(app.category));
   if (unknown.length > 0) {
     throw new Error(`apps.jsonのcategoryが不正です: ${unknown.map((app) => app.id).join(", ")}`);
   }
-  const techNames = new Map(techs.map((tech) => [tech.id, tech.name]));
-  const badTech = apps.flatMap((app) => (app.tech || []).filter((id) => !techNames.has(id)).map((id) => `${app.id}:${id}`));
+  const vocabulary = new Map(techs.map((tech, order) => [tech.id, { id: tech.id, name: tech.name, group: tech.group, order }]));
+  const badTech = apps.flatMap((app) =>
+    [...(app.tech || []), ...(app.techExclude || [])].filter((id) => !vocabulary.has(id)).map((id) => `${app.id}:${id}`)
+  );
   if (badTech.length > 0) {
-    throw new Error(`apps.jsonのtechが、techsの語彙にありません: ${badTech.join(", ")}`);
+    throw new Error(`apps.jsonのtech・techExcludeが、techsの語彙にありません: ${badTech.join(", ")}`);
   }
   const merged = apps.map((app) => {
     const fetched = fetchedApps[app.id];
+    const excluded = new Set(app.techExclude || []);
+    const ids = new Set([...(fetched?.techs || []).filter((id) => vocabulary.has(id)), ...(app.tech || [])]);
     return {
       ...app,
       description: fetched?.description || app.description,
       isQuoted: Boolean(fetched?.description),
       icon: fetched?.icon || null,
-      techNames: (app.tech || []).map((id) => techNames.get(id)),
+      commits: Number.isInteger(fetched?.commits) ? fetched.commits : null,
+      techList: [...ids]
+        .filter((id) => !excluded.has(id))
+        .map((id) => vocabulary.get(id))
+        .sort((left, right) => left.order - right.order),
     };
   });
+  const sorted = sortApps(merged);
   return categories
-    .map((category) => ({ ...category, apps: merged.filter((app) => app.category === category.id) }))
+    .map((category) => ({ ...category, apps: sorted.filter((app) => app.category === category.id) }))
     .filter((category) => category.apps.length > 0);
 }
 
@@ -96,18 +119,33 @@ const MAX_TECH_TAGS = 6;
 
 // 以下の3関数は、ブラウザへそのまま埋め込む（Function#toString）。外の変数に頼らず、単体で動くように書く
 
-// URLのハッシュ（例: #play-2）から、選んだ用途とページを読む。分からない値は、「すべて」の1ページ目に戻す
-function parseHash(hash, ids) {
-  var match = /^#?([a-z0-9]+)(?:-([0-9]+))?$/.exec(hash || "");
-  if (!match || (match[1] !== "all" && ids.indexOf(match[1]) === -1)) {
-    return { category: "all", page: 1 };
+// URLのハッシュから、選んだ用途・技術・ページを読む。形式は「#c=play&t=react&p=2」。
+// 以前の「#play-2」も読む。分からない値は、「すべて」の1ページ目に戻す
+function parseHash(hash, categoryIds, techIds) {
+  var fallback = { category: "all", tech: "", page: 1 };
+  var text = (hash || "").replace(/^#/, "");
+  var category;
+  var tech = "";
+  var page;
+  var legacy = /^([a-z0-9]+)(?:-([0-9]+))?$/.exec(text);
+  if (text.indexOf("=") !== -1) {
+    var params = new URLSearchParams(text);
+    category = params.get("c") || "all";
+    tech = params.get("t") || "";
+    page = parseInt(params.get("p"), 10);
+  } else if (legacy) {
+    category = legacy[1];
+    page = legacy[2] ? parseInt(legacy[2], 10) : 1;
+  } else {
+    return fallback;
   }
-  var page = match[2] ? parseInt(match[2], 10) : 1;
-  return { category: match[1], page: page >= 1 ? page : 1 };
+  if (category !== "all" && categoryIds.indexOf(category) === -1) return fallback;
+  if (tech && techIds.indexOf(tech) === -1) tech = "";
+  return { category: category, tech: tech, page: page >= 1 ? page : 1 };
 }
 
-function formatHash(category, page) {
-  return "#" + category + (page > 1 ? "-" + page : "");
+function formatHash(category, tech, page) {
+  return "#c=" + category + (tech ? "&t=" + tech : "") + (page > 1 ? "&p=" + page : "");
 }
 
 // 件数・ページ・1ページの件数から、表示する範囲を求める。範囲外のページは、端に寄せる
@@ -119,11 +157,14 @@ function paginate(total, page, size) {
 }
 
 function renderTechTags(app) {
-  const names = app.techNames || [];
-  if (names.length === 0) return "";
-  const shown = names.slice(0, MAX_TECH_TAGS).map((name) => `<li class="tech-tag">${escapeHtml(name)}</li>`);
-  if (names.length > MAX_TECH_TAGS) {
-    shown.push(`<li class="tech-tag tech-more" title="${escapeHtml(names.slice(MAX_TECH_TAGS).join("、"))}">+${names.length - MAX_TECH_TAGS}</li>`);
+  const list = app.techList || [];
+  if (list.length === 0) return "";
+  const shown = list
+    .slice(0, MAX_TECH_TAGS)
+    .map((tech) => `<li class="tech-tag" data-tech-tag="${escapeHtml(tech.id)}">${escapeHtml(tech.name)}</li>`);
+  if (list.length > MAX_TECH_TAGS) {
+    const rest = list.slice(MAX_TECH_TAGS).map((tech) => tech.name).join("、");
+    shown.push(`<li class="tech-tag tech-more" title="${escapeHtml(rest)}">+${list.length - MAX_TECH_TAGS}</li>`);
   }
   return `
           <ul class="tech-tags" aria-label="使っている技術">${shown.join("")}</ul>`;
@@ -131,8 +172,9 @@ function renderTechTags(app) {
 
 function renderCard(app) {
   const lock = app.loginRequired ? '<span class="lock" title="ログインが必要です">🔒</span> ' : "";
+  const techIds = (app.techList || []).map((tech) => tech.id).join(" ");
   return `
-      <li class="app-card" data-category="${escapeHtml(app.category)}">
+      <li class="app-card" data-category="${escapeHtml(app.category)}" data-tech="${escapeHtml(techIds)}">
         <div class="app-head">
           ${renderIcon(app)}
           <div class="app-text">
@@ -152,7 +194,7 @@ function renderCard(app) {
       </li>`;
 }
 
-// ブラウザで、用途の絞り込みとページ送りを足す。JavaScriptが使えないときは、全件がそのまま見える
+// ブラウザで、用途・技術の絞り込みとページ送りを足す。JavaScriptが使えないときは、全件がそのまま見える
 function renderClientScript() {
   const helpers = [parseHash, formatHash, paginate].map((fn) => fn.toString()).join("\n");
   return `${helpers}
@@ -161,18 +203,31 @@ function renderClientScript() {
   var controls = document.getElementById("controls");
   if (!list || !controls) return;
   var categories = JSON.parse(controls.getAttribute("data-categories"));
-  var ids = categories.map(function (category) { return category.id; });
+  var techs = JSON.parse(controls.getAttribute("data-techs"));
+  var categoryIds = categories.map(function (category) { return category.id; });
+  var techIds = techs.map(function (tech) { return tech.id; });
   var size = parseInt(list.getAttribute("data-page-size"), 10) || ${PAGE_SIZE};
   var cards = Array.prototype.slice.call(list.children);
+  cards.forEach(function (card) {
+    card.techIds = (card.getAttribute("data-tech") || "").split(" ").filter(Boolean);
+  });
   var tabs = document.getElementById("tabs");
+  var filter = document.getElementById("tech-filter");
+  var summary = document.getElementById("tech-summary");
+  var chips = document.getElementById("tech-chips");
   var pager = document.getElementById("pager");
   var status = document.getElementById("status");
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
-  function link(label, hash, current, mark) {
+  function current() { return parseHash(location.hash, categoryIds, techIds); }
+  function techName(id) {
+    for (var index = 0; index < techs.length; index++) if (techs[index].id === id) return techs[index].name;
+    return id;
+  }
+  function link(label, hash, selected, mark) {
     var a = document.createElement("a");
     a.href = hash;
     a.textContent = label;
-    if (current) a.setAttribute("aria-current", mark);
+    if (selected) a.setAttribute("aria-current", mark);
     return a;
   }
   function inactive(label) {
@@ -182,31 +237,75 @@ function renderClientScript() {
     span.textContent = label;
     return span;
   }
-  function render(scroll) {
-    var state = parseHash(location.hash, ids);
-    var visible = cards.filter(function (card) {
-      return state.category === "all" || card.getAttribute("data-category") === state.category;
+  function hasTech(card, tech) { return !tech || card.techIds.indexOf(tech) !== -1; }
+  function inCategory(card, category) { return category === "all" || card.getAttribute("data-category") === category; }
+  function renderChips(state, inScope) {
+    clear(chips);
+    chips.appendChild(link("指定なし", formatHash(state.category, "", 1), !state.tech, "true"));
+    var group = "";
+    var box = null;
+    techs.forEach(function (tech) {
+      var count = inScope.filter(function (card) { return hasTech(card, tech.id); }).length;
+      if (count === 0 && tech.id !== state.tech) return;
+      if (tech.group !== group || !box) {
+        group = tech.group;
+        box = document.createElement("div");
+        box.className = "chip-group";
+        var name = document.createElement("span");
+        name.className = "chip-group-name";
+        name.textContent = group;
+        box.appendChild(name);
+        chips.appendChild(box);
+      }
+      box.appendChild(link(tech.name + "（" + count + "）", formatHash(state.category, tech.id, 1), tech.id === state.tech, "true"));
     });
+    summary.textContent = state.tech ? "技術で絞り込む：" + techName(state.tech) : "技術で絞り込む";
+    if (state.tech) filter.open = true;
+  }
+  function render(scroll) {
+    var state = current();
+    var inScope = cards.filter(function (card) { return inCategory(card, state.category); });
+    var visible = inScope.filter(function (card) { return hasTech(card, state.tech); });
     var view = paginate(visible.length, state.page, size);
     cards.forEach(function (card) { card.hidden = true; });
     visible.slice(view.start, view.end).forEach(function (card) { card.hidden = false; });
     clear(tabs);
-    tabs.appendChild(link("すべて（" + cards.length + "）", formatHash("all", 1), state.category === "all", "true"));
+    var total = cards.filter(function (card) { return hasTech(card, state.tech); }).length;
+    tabs.appendChild(link("すべて（" + total + "）", formatHash("all", state.tech, 1), state.category === "all", "true"));
     categories.forEach(function (category) {
-      tabs.appendChild(link(category.name + "（" + category.count + "）", formatHash(category.id, 1), state.category === category.id, "true"));
+      var count = cards.filter(function (card) { return inCategory(card, category.id) && hasTech(card, state.tech); }).length;
+      tabs.appendChild(link(category.name + "（" + count + "）", formatHash(category.id, state.tech, 1), state.category === category.id, "true"));
+    });
+    renderChips(state, inScope);
+    Array.prototype.forEach.call(list.querySelectorAll("[data-tech-tag]"), function (tag) {
+      tag.setAttribute("aria-pressed", tag.getAttribute("data-tech-tag") === state.tech ? "true" : "false");
     });
     clear(pager);
     pager.hidden = view.pageCount <= 1;
     if (view.pageCount > 1) {
-      pager.appendChild(view.page > 1 ? link("前へ", formatHash(state.category, view.page - 1)) : inactive("前へ"));
+      pager.appendChild(view.page > 1 ? link("前へ", formatHash(state.category, state.tech, view.page - 1)) : inactive("前へ"));
       for (var number = 1; number <= view.pageCount; number++) {
-        pager.appendChild(link(String(number), formatHash(state.category, number), number === view.page, "page"));
+        pager.appendChild(link(String(number), formatHash(state.category, state.tech, number), number === view.page, "page"));
       }
-      pager.appendChild(view.page < view.pageCount ? link("次へ", formatHash(state.category, view.page + 1)) : inactive("次へ"));
+      pager.appendChild(view.page < view.pageCount ? link("次へ", formatHash(state.category, state.tech, view.page + 1)) : inactive("次へ"));
     }
-    status.textContent = visible.length + "件中 " + (visible.length === 0 ? 0 : view.start + 1) + "〜" + view.end + "件を表示";
+    var prefix = state.tech ? techName(state.tech) + "を使うアプリ：" : "";
+    status.textContent = prefix + visible.length + "件中 " + (visible.length === 0 ? 0 : view.start + 1) + "〜" + view.end + "件を表示";
     if (scroll && typeof controls.scrollIntoView === "function") controls.scrollIntoView();
   }
+  function pickTag(tag) {
+    var state = current();
+    var id = tag.getAttribute("data-tech-tag");
+    location.hash = formatHash(state.category, id === state.tech ? "" : id, 1);
+  }
+  Array.prototype.forEach.call(list.querySelectorAll("[data-tech-tag]"), function (tag) {
+    tag.setAttribute("role", "button");
+    tag.setAttribute("tabindex", "0");
+    tag.addEventListener("click", function () { pickTag(tag); });
+    tag.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pickTag(tag); }
+    });
+  });
   controls.hidden = false;
   window.addEventListener("hashchange", function () { render(true); });
   render(false);
@@ -214,8 +313,14 @@ function renderClientScript() {
 }
 
 function renderIndexHtml(groups) {
-  const cards = groups.flatMap((group) => group.apps.map((app) => ({ ...app, categoryName: group.name })));
+  // 全体も、用途ごとも、コミット数の多い順（用途のタブの中は、この並びから絞る）
+  const cards = sortApps(groups.flatMap((group) => group.apps.map((app) => ({ ...app, categoryName: group.name }))));
   const categories = groups.map((group) => ({ id: group.id, name: group.name, count: group.apps.length }));
+  // 絞り込みの技術は、1つ以上のアプリが使うものだけを、語彙の並びで渡す
+  const usedTechs = new Map(cards.flatMap((card) => (card.techList || []).map((tech) => [tech.id, tech])));
+  const techFacets = [...usedTechs.values()]
+    .sort((left, right) => left.order - right.order)
+    .map(({ id, name, group }) => ({ id, name, group }));
 
   return `<!DOCTYPE html>
 <html lang="ja">
@@ -245,7 +350,7 @@ function renderIndexHtml(groups) {
   .note { font-size: 0.85rem; opacity: 0.7; margin: 0.5rem 0 0; }
   ul { list-style: none; padding: 0; margin: 0; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0.5rem; }
-  .tabs a, .pager a, .pager .disabled {
+  .tabs a, .pager a, .pager .disabled, .tech-chips a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -258,7 +363,12 @@ function renderIndexHtml(groups) {
     text-decoration: none;
     box-sizing: border-box;
   }
-  .tabs a[aria-current], .pager a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
+  .tabs a[aria-current], .pager a[aria-current], .tech-chips a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: bold; }
+  .tech-filter { margin: 0.25rem 0 0.5rem; }
+  .tech-filter summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  .tech-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.5rem; }
+  .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; width: 100%; }
+  .chip-group-name { width: 100%; font-size: 0.75rem; opacity: 0.65; }
   .pager { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin: 1.25rem 0 0; }
   .pager .disabled { opacity: 0.4; }
   .status { font-size: 0.85rem; opacity: 0.7; margin: 0.25rem 0 0.75rem; }
@@ -280,6 +390,8 @@ function renderIndexHtml(groups) {
   .app-name { font-size: 1.1rem; margin: 0; }
   .app-description { font-size: 0.9rem; opacity: 0.8; margin: 0.15rem 0 0; }
   .tech-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.75rem; }
+  .tech-tag[role="button"] { cursor: pointer; }
+  .tech-tag[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
   .tech-tag {
     font-size: 0.75rem;
     padding: 0.1rem 0.55rem;
@@ -332,8 +444,12 @@ function renderIndexHtml(groups) {
     <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="note">🔒はログインが必要なアプリです。</p>
   </header>
-  <nav id="controls" aria-label="用途で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" hidden>
+  <nav id="controls" aria-label="用途と技術で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" data-techs="${escapeHtml(JSON.stringify(techFacets))}" hidden>
     <div id="tabs" class="tabs"></div>
+    <details id="tech-filter" class="tech-filter">
+      <summary id="tech-summary">技術で絞り込む</summary>
+      <div id="tech-chips" class="tech-chips"></div>
+    </details>
   </nav>
   <p id="status" class="status" aria-live="polite"></p>
   <ul id="apps" class="apps" data-page-size="${PAGE_SIZE}">${cards.map(renderCard).join("\n")}
@@ -455,6 +571,8 @@ if (require.main === module) {
 
 module.exports = {
   loadApps,
+  loadTechs,
+  sortApps,
   groupApps,
   loadGroups,
   renderIndexHtml,

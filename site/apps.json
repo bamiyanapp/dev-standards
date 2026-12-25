@@ -21,72 +21,169 @@
     {
       "id": "react",
       "name": "React",
-      "group": "フロントエンド"
+      "group": "フロントエンド",
+      "detect": {
+        "npm": [
+          "react"
+        ]
+      }
     },
     {
       "id": "typescript",
       "name": "TypeScript",
-      "group": "フロントエンド"
+      "group": "フロントエンド",
+      "detect": {
+        "npm": [
+          "typescript"
+        ],
+        "languages": [
+          "TypeScript"
+        ]
+      }
     },
     {
       "id": "vite",
       "name": "Vite",
-      "group": "フロントエンド"
+      "group": "フロントエンド",
+      "detect": {
+        "npm": [
+          "vite"
+        ]
+      }
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "group": "フロントエンド",
+      "detect": {
+        "languages": [
+          "JavaScript"
+        ]
+      }
     },
     {
       "id": "python",
       "name": "Python",
-      "group": "バックエンド・AI"
+      "group": "バックエンド・AI",
+      "detect": {
+        "languages": [
+          "Python"
+        ]
+      }
     },
     {
       "id": "gymnasium",
       "name": "Gymnasium",
-      "group": "バックエンド・AI"
+      "group": "バックエンド・AI",
+      "detect": {
+        "python": [
+          "gymnasium"
+        ]
+      }
     },
     {
       "id": "stable-baselines3",
       "name": "Stable-Baselines3",
-      "group": "バックエンド・AI"
-    },
-    {
-      "id": "aws-lambda",
-      "name": "AWS Lambda",
-      "group": "インフラ"
-    },
-    {
-      "id": "dynamodb",
-      "name": "DynamoDB",
-      "group": "インフラ"
-    },
-    {
-      "id": "s3",
-      "name": "S3",
-      "group": "インフラ"
-    },
-    {
-      "id": "cloudfront",
-      "name": "CloudFront",
-      "group": "インフラ"
-    },
-    {
-      "id": "ecs-fargate",
-      "name": "ECS Fargate",
-      "group": "インフラ"
-    },
-    {
-      "id": "cloudformation",
-      "name": "CloudFormation",
-      "group": "インフラ"
+      "group": "バックエンド・AI",
+      "detect": {
+        "python": [
+          "stable-baselines3"
+        ]
+      }
     },
     {
       "id": "nodejs",
       "name": "Node.js",
-      "group": "バックエンド・AI"
+      "group": "バックエンド・AI",
+      "detect": {
+        "paths": [
+          "package.json"
+        ]
+      }
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "group": "テスト",
+      "detect": {
+        "npm": [
+          "@playwright/test",
+          "playwright"
+        ]
+      }
+    },
+    {
+      "id": "aws-lambda",
+      "name": "AWS Lambda",
+      "group": "インフラ",
+      "detect": {
+        "cfn": [
+          "AWS::Lambda::Function",
+          "AWS::Serverless::Function"
+        ]
+      }
+    },
+    {
+      "id": "dynamodb",
+      "name": "DynamoDB",
+      "group": "インフラ",
+      "detect": {
+        "cfn": [
+          "AWS::DynamoDB::Table",
+          "AWS::Serverless::SimpleTable"
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "S3",
+      "group": "インフラ",
+      "detect": {
+        "cfn": [
+          "AWS::S3::Bucket"
+        ]
+      }
+    },
+    {
+      "id": "cloudfront",
+      "name": "CloudFront",
+      "group": "インフラ",
+      "detect": {
+        "cfn": [
+          "AWS::CloudFront::Distribution"
+        ]
+      }
+    },
+    {
+      "id": "ecs-fargate",
+      "name": "ECS Fargate",
+      "group": "インフラ",
+      "detect": {
+        "cfn": [
+          "AWS::ECS::Cluster",
+          "AWS::ECS::TaskDefinition"
+        ]
+      }
+    },
+    {
+      "id": "cloudformation",
+      "name": "CloudFormation",
+      "group": "インフラ",
+      "detect": {
+        "cfn": [
+          "*"
+        ]
+      }
     },
     {
       "id": "github-actions",
       "name": "GitHub Actions",
-      "group": "インフラ"
+      "group": "インフラ",
+      "detect": {
+        "paths": [
+          ".github/workflows/"
+        ]
+      }
     }
   ],
   "apps": [
