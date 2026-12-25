@@ -1,12 +1,12 @@
 diff --git a/.github/workflows/reusable-cd.yml b/.github/workflows/reusable-cd.yml
-index d38aa05..50c5939 100644
+index 45905fff..50c5939c 100644
 --- a/.github/workflows/reusable-cd.yml
 +++ b/.github/workflows/reusable-cd.yml
 @@ -114,7 +114,11 @@ jobs:
        # release-config.cjs冒頭のコメントを参照）。
        - name: 共有可能なsemantic-release設定をコピーする
          if: inputs.enable_shared_release_config
--        uses: bamiyanapp/dev-standards/.github/actions/copy-release-config@v2.263.2
+-        uses: bamiyanapp/dev-standards/.github/actions/copy-release-config@v2.263.4
 +        # 自己リポジトリ参照（$/）は実行中のコミットへ解決されるため、版の数字を
 +        # 書かない。Renovateの版上げPR自体が発生せず、コードオーナー承認必須の
 +        # ルールセットで止まることもない（#2278）。参照側が本workflowの版を固定
@@ -19,7 +19,7 @@ index d38aa05..50c5939 100644
        # このジョブ内で参照側リポジトリへコピーし、参照側に実体を持たせない。
        - name: changelogをJSONへ変換するスクリプトをコピーする
          if: inputs.enable_changelog_json
--        uses: bamiyanapp/dev-standards/.github/actions/copy-changelog-script@v2.263.2
+-        uses: bamiyanapp/dev-standards/.github/actions/copy-changelog-script@v2.263.4
 +        uses: $/.github/actions/copy-changelog-script
  
        - name: リリース前のコミットを記録する
