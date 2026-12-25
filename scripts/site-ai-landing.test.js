@@ -64,8 +64,8 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.equal((html.match(/<dialog class="prompt-help" id="prompt-help-phase/g) || []).length, 6);
   assert.ok(html.includes("アイデアが決まっていないとき、アイデア出しの対話に使う"));
   assert.ok(html.includes("候補を見て1つに絞ったら"));
-  assert.ok(html.includes("このプロンプトの要点は5つある"));
-  assert.ok(html.includes("技術選定の見直しとモダナイズを明確に分離し"));
+  assert.ok(html.includes("取り込みと検証を実装より先に固定すること"));
+  assert.ok(html.includes("判断表を出してから実装に入ること"));
   assert.ok(html.includes("モダナイズを進めるときに使う"));
   assert.ok(html.includes("設計判断を要するissueに"));
   assert.ok(html.includes("自動に渡せないイシューを、ラベルを付けずに止めること"));

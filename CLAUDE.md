@@ -132,6 +132,33 @@ Claudeは開始時および中断復帰時に以下を把握する。
 
 `docs/`配下の各ドキュメントは、CLAUDE.md・各Skillの本文中で文脈に応じて個別に参照される。特定のルールがどのドキュメントに書かれているかを横断的に調べたい場合は、[`README.md`](README.md)「ドキュメント目次」の索引を使う（本ドキュメントでは重複記載しない）。新規ドキュメントを`docs/`配下へ追加した場合、README.md側の索引への追記を忘れないこと（Reflectionのチェック項目も参照）。
 
+索引だけでは「今この文書を開くべきか」を判断できない。
+そのため、条件に当たったら開く文書を、次の表で示す。
+作業が条件に当たる場合は、着手前に該当文書を読む。
+読んだ文書名は、報告に含める。
+
+| 条件 | 読む文書 |
+|---|---|
+| 新規リポジトリの立ち上げ、ci.ymlの作成 | [`docs/reusable-workflows-reference.md`](docs/reusable-workflows-reference.md)、[`docs/repository-security-settings.md`](docs/repository-security-settings.md)、[`docs/security-checks-default-on.md`](docs/security-checks-default-on.md) |
+| READMEの作成・見直し | [`docs/product-readme-structure-guideline.md`](docs/product-readme-structure-guideline.md) |
+| 音声再生、iPhone実機の制約 | [`docs/device-capability-matrix-pattern.md`](docs/device-capability-matrix-pattern.md)、[`docs/ios-safari-audio-unlock-pattern.md`](docs/ios-safari-audio-unlock-pattern.md) |
+| LINE連携 | [`docs/line-login-liff-pattern.md`](docs/line-login-liff-pattern.md)、[`docs/line-push-budget-pattern.md`](docs/line-push-budget-pattern.md)、[`docs/line-rich-menu-pattern.md`](docs/line-rich-menu-pattern.md) |
+| 認証、スタッフ用画面、公開書き込みAPI | [`docs/authorization-test-pattern.md`](docs/authorization-test-pattern.md)、[`docs/staff-setup-window-pattern.md`](docs/staff-setup-window-pattern.md)、[`docs/anonymous-write-api-pattern.md`](docs/anonymous-write-api-pattern.md) |
+| 外部URLの取得、SNS投稿の検証 | [`docs/sns-post-verification-pattern.md`](docs/sns-post-verification-pattern.md) |
+| アクセス計測、流入元の記録 | [`docs/traffic-source-measurement-pattern.md`](docs/traffic-source-measurement-pattern.md) |
+| 秘密情報の混入防止、コミット前の確認 | [`docs/hardcoded-credential-detection-pattern.md`](docs/hardcoded-credential-detection-pattern.md)、[`docs/public-repo-secrets-in-actions-pattern.md`](docs/public-repo-secrets-in-actions-pattern.md) |
+| 共有物の取り込み、symlinkの追加 | [`docs/symlink-shared-commonjs.md`](docs/symlink-shared-commonjs.md)、[`docs/shared-api-client.md`](docs/shared-api-client.md) |
+| スキルの追加・外部スキルの取り込み | [`docs/external-skills.md`](docs/external-skills.md) |
+| リポジトリ構成を調べる | [`docs/repository-contents.md`](docs/repository-contents.md) |
+| 自動着手イシューの起票・整備 | [`docs/claude-auto-pickup-issue-writing.md`](docs/claude-auto-pickup-issue-writing.md) |
+| 自動マージが止まる変更 | [`docs/auto-merge-decision.md`](docs/auto-merge-decision.md)、[`docs/auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md) |
+| 運用監視、障害通知 | [`docs/ops-monitoring-pattern.md`](docs/ops-monitoring-pattern.md)、[`docs/ops-alert-guide-pattern.md`](docs/ops-alert-guide-pattern.md)、[`docs/ops-health-check-pattern.md`](docs/ops-health-check-pattern.md) |
+| PWA化、オフライン対応 | [`docs/pwa-initial-loading-indicator.md`](docs/pwa-initial-loading-indicator.md)、[`docs/pwa-icon-generation-pattern.md`](docs/pwa-icon-generation-pattern.md)、[`docs/service-worker-update-pattern.md`](docs/service-worker-update-pattern.md) |
+| セキュリティヘッダー、AWSへのデプロイ | [`docs/security-headers-pattern.md`](docs/security-headers-pattern.md)、[`docs/aws-oidc-deploy-pattern.md`](docs/aws-oidc-deploy-pattern.md) |
+
+表に無い条件は、READMEの索引を検索して該当文書を探す。
+見つからなければ、その旨を報告し、文書の追加を検討する。
+
 # ユーザーへの確認方針
 
 依頼者はITに詳しくない前提で動く。技術だけの質問をしても、依頼者は答えられない。判断の種類で、確認の要否と形式を分ける。
