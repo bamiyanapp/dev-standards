@@ -1,3 +1,10 @@
+## [2.263.5](https://github.com/bamiyanapp/dev-standards/compare/v2.263.4...v2.263.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ci:** 2278引き継ぎパッチをv2.263.4基点へ更新する（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)） ([#2336](https://github.com/bamiyanapp/dev-standards/issues/2336)) ([b6eabd2](https://github.com/bamiyanapp/dev-standards/commit/b6eabd257a9f6eb54c7f461a8af0e13c6ad9413d))
+
 ## [2.263.4](https://github.com/bamiyanapp/dev-standards/compare/v2.263.3...v2.263.4) (2026-12-25)
 
 
