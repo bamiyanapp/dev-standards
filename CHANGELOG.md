@@ -1,3 +1,10 @@
+# [2.269.0](https://github.com/bamiyanapp/dev-standards/compare/v2.268.1...v2.269.0) (2026-12-25)
+
+
+### Features
+
+* **site:** かるたと同じ丸いフォントを読み込んで全ページに適用する ([#2383](https://github.com/bamiyanapp/dev-standards/issues/2383)) ([5524155](https://github.com/bamiyanapp/dev-standards/commit/55241557db7c0272a3d76920f9dc177ae426195c))
+
 ## [2.268.1](https://github.com/bamiyanapp/dev-standards/compare/v2.268.0...v2.268.1) (2026-12-25)
 
 
