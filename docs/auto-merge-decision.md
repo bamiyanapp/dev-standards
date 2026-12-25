@@ -88,6 +88,7 @@ flowchart TD
 - **認証・認可の名前の当て方**: `Login.jsx`・`AuthContext.jsx`・`oauth.js`・`authorizer.js`も当てる（[#2201](https://github.com/bamiyanapp/dev-standards/issues/2201)）。`author`・`authority`だけの名前（`AuthorProfile.tsx`など）は、当てない
 - **文書は、認証・認可として止めない**: ファイル名に`auth`や`login`を含む`.md`は、止めない（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）。コードは、これまでどおり止める
 - **Renovateの版の数字だけの置き換えは、止めない**（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）: 作成者が`renovate[bot]`のときだけである。対象は、workflowの`uses: bamiyanapp/dev-standards/...@vX.Y.Z`と`self_ref`の版を上げる差分である。同じメジャーの中の、新しい版だけを許す。差分の行を、1行ずつ確かめる。ほかの行が1つでも変わるときは、止める。メジャー更新・ダウングレード・`@main`・SHA・ほかのactionも、止める
+- **Renovateのサブモジュールdigestだけの置き換えは、止めない**（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）: 作成者が`renovate[bot]`のときだけである。対象は、`dev-standards`（サブモジュール）の`Subproject commit`の行だけが替わる差分である。workflowの版上げと一緒にdigestが替わる更新も、承認なしで自動マージの対象になる。差分が無い・読めない・形が違うときや、`renovate.json`・`default.json`の変更が混ざるときは、止める
 - **版の数字の置き換えも、ルールセットは別に残る**: コードオーナーの承認が必須のままだと、判定を通っても、マージできない。承認なしで入るかは、次のRenovateのPRで確かめ、結果を#2278に書く
 - **自己参照は、版を書かない**（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）: `reusable-cd.yml`内の自リポジトリのactionは、`$/`形式で参照する。実行中のコミットへ解決されるため、版の数字が無く、Renovateの版上げPR自体が発生しない。参照側が版を固定すれば、内部のactionも同じ版にそろう。コードオーナー承認必須のルールセットへ、Bypass listの設定は要らない。workflow変更のため、差分は`.github/pending-workflow-patches/2278.patch`に置く。適用後に、版上げPRが出ないことと、リリースが通ることを実例で確かめる
 - **確かめられないときは止める**: 正規表現を読めないとき、または変更ファイルが多すぎて全件を見られないときも、人の確認を残す
