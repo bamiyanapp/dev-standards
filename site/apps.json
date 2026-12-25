@@ -1,16 +1,12 @@
 {
   "categories": [
     {
-      "id": "kids",
-      "name": "子供向け"
+      "id": "play",
+      "name": "遊び・ゲーム"
     },
     {
       "id": "life",
       "name": "暮らしの実用"
-    },
-    {
-      "id": "game",
-      "name": "ゲーム・遊び"
     },
     {
       "id": "study",
@@ -21,11 +17,73 @@
       "name": "技術・AI"
     }
   ],
+  "techs": [
+    {
+      "id": "react",
+      "name": "React",
+      "group": "フロントエンド"
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "group": "フロントエンド"
+    },
+    {
+      "id": "vite",
+      "name": "Vite",
+      "group": "フロントエンド"
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "group": "バックエンド・AI"
+    },
+    {
+      "id": "gymnasium",
+      "name": "Gymnasium",
+      "group": "バックエンド・AI"
+    },
+    {
+      "id": "stable-baselines3",
+      "name": "Stable-Baselines3",
+      "group": "バックエンド・AI"
+    },
+    {
+      "id": "aws-lambda",
+      "name": "AWS Lambda",
+      "group": "インフラ"
+    },
+    {
+      "id": "dynamodb",
+      "name": "DynamoDB",
+      "group": "インフラ"
+    },
+    {
+      "id": "s3",
+      "name": "S3",
+      "group": "インフラ"
+    },
+    {
+      "id": "cloudfront",
+      "name": "CloudFront",
+      "group": "インフラ"
+    },
+    {
+      "id": "ecs-fargate",
+      "name": "ECS Fargate",
+      "group": "インフラ"
+    },
+    {
+      "id": "cloudformation",
+      "name": "CloudFormation",
+      "group": "インフラ"
+    }
+  ],
   "apps": [
     {
       "id": "karuta",
       "name": "karuta",
-      "category": "kids",
+      "category": "play",
       "description": "読み手がいなくても、全員で札を取れる。声で遊ぶ、かるた。",
       "url": "https://d2o6qgma31ysgl.cloudfront.net/",
       "repoUrl": "https://github.com/bamiyanapp/karuta",
@@ -65,7 +123,7 @@
     {
       "id": "kingyo",
       "name": "kingyo",
-      "category": "kids",
+      "category": "play",
       "description": "スマホをふって、金魚をすくう。目の前の空間に、金魚が泳ぐ。",
       "url": "https://dmuxvf1bg8ldn.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/kingyo",
@@ -75,7 +133,7 @@
     {
       "id": "electric-chair-arena",
       "name": "Electric-Chair-Arena",
-      "category": "game",
+      "category": "play",
       "description": "あの電気イスゲームを、AI 相手に。駆け引きと心理戦を勝ち抜け。",
       "url": "https://bamiyanapp.github.io/Electric-Chair-Arena/",
       "repoUrl": "https://github.com/bamiyanapp/Electric-Chair-Arena",
@@ -85,7 +143,7 @@
     {
       "id": "hanko-master-kentei",
       "name": "hanko-master-kentei",
-      "category": "game",
+      "category": "play",
       "description": "その捺印、失礼です。ハンコの作法を、風刺で学ぶ検定。",
       "url": "https://bamiyanapp.github.io/hanko-master-kentei/",
       "repoUrl": "https://github.com/bamiyanapp/hanko-master-kentei",
@@ -115,7 +173,7 @@
     {
       "id": "bird-finder",
       "name": "bird-finder",
-      "category": "game",
+      "category": "play",
       "description": "鳴き声、見た目、場所。手がかりから、野鳥を言い当てる「とりのめ」。",
       "url": "https://uchi-stock.github.io/bird-finder/",
       "repoUrl": "https://github.com/uchi-stock/bird-finder",
@@ -125,7 +183,7 @@
     {
       "id": "machiasobi",
       "name": "machiasobi",
-      "category": "game",
+      "category": "play",
       "description": "歩いて、話して、謎を解く。仙川の歴史をめぐる、まち歩き謎解き。",
       "url": "https://d5i46j27t5ydl.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/machiasobi",
@@ -160,7 +218,21 @@
       "url": "https://d30ikm157go1ne.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/toio-Racing-Lab",
       "loginRequired": false,
-      "note": "公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。"
+      "note": "公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。",
+      "tech": [
+        "react",
+        "typescript",
+        "vite",
+        "python",
+        "gymnasium",
+        "stable-baselines3",
+        "aws-lambda",
+        "dynamodb",
+        "s3",
+        "cloudfront",
+        "ecs-fargate",
+        "cloudformation"
+      ]
     }
   ]
 }
