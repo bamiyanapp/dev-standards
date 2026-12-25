@@ -507,7 +507,7 @@ function renderIndexHtml(groups, techGroups = []) {
     </div>
     <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="note">🔒はログインが必要なアプリです。</p>
-    <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a> <a class="btn" href="tree/">ページツリー</a></p>
+    <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a></p>
   </header>
   <nav id="controls" aria-label="用途と技術で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" data-techs="${escapeHtml(JSON.stringify(techFacets))}" data-groups="${escapeHtml(JSON.stringify(groupFacets))}" hidden>
     <div id="tabs" class="tabs"></div>
@@ -1368,6 +1368,7 @@ ${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
 // （分類→小分類→文書）で分ける。長い文書はスマホ画面で4スクロール分
 // 目安以下になるよう、見出し単位で分割する
 const DOCS_TITLE = "開発共通ドキュメント";
+const PAGE_TREE_TITLE = "ページツリー";
 const DOCS_MAX_CARDS = 11;
 // スマホ画面4スクロール分の目安（表示行数換算）。ヒーローとパンくずの分を
 // 差し引いて、本文はこの重さ以下に分割する
@@ -2098,7 +2099,7 @@ function renderDocsIndexHtml(collected = collectDocs()) {
   <header class="hero">
     <h1>${DOCS_TITLE}</h1>
     <p class="lead">開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。元の文書を生成時に読み取るため、内容は常に最新です。AI駆動開発の文書は<a href="../ai/">${AI_TITLE}</a>にまとめています。</p>
-    <p class="lead"><a class="btn btn-primary" href="../ai/">${AI_TITLE}</a></p>
+    <p class="lead"><a class="btn btn-primary" href="../ai/">${AI_TITLE}</a> <a class="btn" href="tree/">${PAGE_TREE_TITLE}</a></p>
   </header>
   <main>
     <input class="search" id="doc-search" type="search" placeholder="タイトル・説明で絞り込む" aria-label="ドキュメントを絞り込む">
@@ -2357,135 +2358,97 @@ ${renderCodeBlock(text.replace(/\n$/, ""), lang)}
   });
 }
 
-// 全ページツリー（issue #2311）。アプリ一覧・AIガイド・ドキュメント・
-// サンプルコード・ショートカットまで、生成する全ページの階層を実構成
-// （apps.jsonの分類とcollectDocsの結果）から組み立てるため、二重管理に
-// ならない。hrefはtree/からの相対パス、pathはサイト内のパス表示
-const PAGE_TREE_TITLE = "ページツリー";
+// ページツリー（issue #2311）。開発共通ドキュメントのトップから辿り、
+// その配下だけを表現する。ページ名（文書名・見出し名）は出さず、
+// 分類・小分類・文書・見出し階層の全階層と件数だけを、生成時の
+// 実構成（collectDocsの結果）から組み立てるため、二重管理にならない
+// 文書の見出し階層を、名前を出さず階層ごとのページ数で表す
+function headingLevelNode(docs) {
+  const counts = [];
+  const walk = (node, depth) => {
+    counts[depth - 1] = (counts[depth - 1] || 0) + 1;
+    node.children.forEach((child) => walk(child, depth + 1));
+  };
+  docs.filter((doc) => doc.tree)
+    .forEach((doc) => doc.tree.children.forEach((child) => walk(child, 1)));
+  let child = null;
+  for (let depth = counts.length; depth >= 1; depth -= 1) {
+    child = {
+      title: `見出し階層${depth}`,
+      note: `${counts[depth - 1]}ページ`,
+      children: child ? [child] : [],
+    };
+  }
+  return child;
+}
 
-function docPageTreeNode(doc) {
-  const children = doc.tree
-    ? doc.tree.children.map((node) => docTreePageTreeNode(doc, node))
-    : doc.parts.slice(1).map((part, index) => ({
-      title: `${doc.title}（${index + 2} / ${doc.parts.length}）`,
-      href: `../docs/${doc.slug}/${index + 2}/`,
-      path: `docs/${doc.slug}/${index + 2}/`,
-      children: [],
-    }));
+function docLevelNode(docs) {
+  const hierarchical = docs.filter((doc) => doc.tree).length;
+  const heading = headingLevelNode(docs);
   return {
-    title: doc.title,
-    href: `../docs/${doc.slug}/`,
-    path: `docs/${doc.slug}/`,
-    children,
+    title: "文書",
+    note: `${docs.length}件（平坦${docs.length - hierarchical}件・見出し階層あり${hierarchical}件）`,
+    children: heading ? [heading] : [],
   };
 }
 
-function docTreePageTreeNode(doc, node) {
-  return {
-    title: node.title,
-    href: `../docs/${doc.slug}/${node.path}`,
-    path: `docs/${doc.slug}/${node.path}`,
-    children: node.children.map((child) => docTreePageTreeNode(doc, child)),
-  };
+function buildPageTree(collected = collectDocs()) {
+  return collected.categories.map((category) => ({
+    title: category.name,
+    href: `../category/${category.slug}/`,
+    note: `${category.docs.length}件`,
+    children: category.subgroups.length > 0
+      ? category.subgroups.map((sub) => ({
+        title: sub.name,
+        href: `../category/${category.slug}/${sub.slug}/`,
+        note: `${sub.docs.length}件`,
+        children: [docLevelNode(sub.docs)],
+      }))
+      : [docLevelNode(category.docs)],
+  }));
 }
 
-function buildPageTree(groups, collected = collectDocs()) {
-  const apps = {
-    title: "アプリ一覧",
-    href: "../",
-    path: "",
-    children: groups.map((group) => ({
-      title: group.name,
-      href: `../#c=${group.id}`,
-      path: `#c=${group.id}`,
-      // アプリ一覧の絞り込み表示で、独立したページではない
-      page: false,
-      children: group.apps.map((app) => ({
-        title: app.name,
-        href: `../go/${app.id}/`,
-        path: `go/${app.id}/`,
-        note: "アプリへのショートカット",
-        children: [],
-      })),
-    })),
-  };
-  const ai = {
-    title: AI_TITLE,
-    href: "../ai/",
-    path: "ai/",
-    children: [
-      { title: "ガイド本文", href: "../ai/guide/", path: "ai/guide/", children: [] },
-      ...AI_PHASES.map((phase) => ({
-        title: phase.title,
-        href: `../ai/${phase.slug}/`,
-        path: `ai/${phase.slug}/`,
-        children: [],
-      })),
-    ],
-  };
-  const docs = {
-    title: DOCS_TITLE,
-    href: "../docs/",
-    path: "docs/",
-    children: collected.categories.map((category) => ({
-      title: category.name,
-      href: `../docs/category/${category.slug}/`,
-      path: `docs/category/${category.slug}/`,
-      children: category.subgroups.length > 0
-        ? category.subgroups.map((sub) => ({
-          title: sub.name,
-          href: `../docs/category/${category.slug}/${sub.slug}/`,
-          path: `docs/category/${category.slug}/${sub.slug}/`,
-          children: sub.docs.map(docPageTreeNode),
-        }))
-        : category.docs.map(docPageTreeNode),
-    })),
-  };
-  return [
-    apps,
-    ai,
-    docs,
-    { title: PAGE_TREE_TITLE, href: "./", path: "tree/", children: [] },
-  ];
-}
-
-function countPageTree(nodes) {
+function pageTreeDepth(nodes) {
   return nodes.reduce(
-    (total, node) => total + (node.page === false ? 0 : 1) + countPageTree(node.children),
+    (max, node) => Math.max(max, 1 + pageTreeDepth(node.children)),
     0
   );
 }
 
 function renderPageTreeNode(node) {
-  const label = `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
-    + (node.path ? ` <span class="tree-path">${escapeHtml(node.path)}</span>` : "")
-    + (node.note ? ` <span class="tree-count">（${escapeHtml(node.note)}）</span>` : "");
+  const label = (node.href
+    ? `<a href="${escapeHtml(node.href)}">${escapeHtml(node.title)}</a>`
+    : escapeHtml(node.title))
+    + (node.note ? ` <span class="tree-count">${escapeHtml(node.note)}</span>` : "");
   if (node.children.length === 0) return `<li>${label}</li>`;
-  const count = countPageTree(node.children);
-  return `<li><details class="page-tree-branch"><summary>${label} <span class="tree-count">${count}ページ</span></summary>`
+  return `<li><details class="page-tree-branch"><summary>${label}</summary>`
     + `<ul>${node.children.map(renderPageTreeNode).join("")}</ul></details></li>`;
 }
 
-function renderPageTreeHtml(groups, collected = collectDocs()) {
-  const tree = buildPageTree(groups, collected);
-  const total = countPageTree(tree);
-  const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: PAGE_TREE_TITLE }])}
+function renderPageTreeHtml(collected = collectDocs()) {
+  const tree = buildPageTree(collected);
+  // 開発共通ドキュメント自体を1階層目として数える
+  const depth = 1 + pageTreeDepth(tree);
+  const body = `${renderBreadcrumb([
+    { label: "アプリ一覧", href: "../../" },
+    { label: DOCS_TITLE, href: "../" },
+    { label: PAGE_TREE_TITLE },
+  ])}
   <header class="hero">
     <h1>${PAGE_TREE_TITLE}</h1>
-    <p class="lead">このサイトの全${total}ページの階層です。アプリ一覧、${AI_TITLE}、${DOCS_TITLE}（サンプルコードを含む）と、アプリへのショートカットまで、生成時の実構成から作っています。枝を開くと下のページが見え、名前を押すとそのページへ行けます。</p>
+    <p class="lead">${DOCS_TITLE}の配下だけの階層です。文書全${collected.docs.length}件について、ページ名は出さず、分類・小分類・文書・見出し階層の全階層と件数だけを生成時の実構成から作っています。最も深い階層は${depth}階層です（${DOCS_TITLE}を1階層目として数えます）。枝を開くと下の階層が見え、分類・小分類の名前を押すとその一覧へ行けます。</p>
   </header>
   <main>
     <ul class="page-tree">${tree.map(renderPageTreeNode).join("")}</ul>
   </main>
   <footer>
-    <p><a href="../">作ったアプリの一覧へ戻る</a></p>
-    <p class="bottom-link"><a class="btn btn-primary" href="../docs/">開発共通ドキュメント一覧</a></p>
+    <p class="bottom-link"><a class="btn btn-primary" href="../">開発共通ドキュメント一覧</a></p>
   </footer>`;
   return renderAiPage({
-    title: PAGE_TREE_TITLE,
-    description: "このサイトの全ページの階層を、生成時の実構成からまとめた一覧です。",
+    title: `${PAGE_TREE_TITLE}｜${DOCS_TITLE}`,
+    description: "開発共通ドキュメント配下の階層を、ページ名を除いて生成時の実構成からまとめた一覧です。",
     body,
-    avatarPrefix: "../",
+    avatarPrefix: "../../",
   });
 }
 
@@ -2615,9 +2578,9 @@ function main() {
       fs.writeFileSync(path.join(docDir, "index.html"), renderDocHtml(doc, collected));
     }
   }
-  const treeDir = path.join(distDir, "tree");
+  const treeDir = path.join(docsDir, "tree");
   fs.mkdirSync(treeDir, { recursive: true });
-  fs.writeFileSync(path.join(treeDir, "index.html"), renderPageTreeHtml(groups, collected));
+  fs.writeFileSync(path.join(treeDir, "index.html"), renderPageTreeHtml(collected));
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
 
@@ -2663,7 +2626,7 @@ module.exports = {
   renderDocHtml,
   renderExampleHtml,
   buildPageTree,
-  countPageTree,
+  pageTreeDepth,
   renderPageTreeHtml,
   PAGE_TREE_TITLE,
   DOCS_TITLE,
