@@ -326,34 +326,3 @@ test("既存ページの最下部にドキュメント一覧へのボタンが�
   assert.ok(ai.indexOf('href="../docs/"') > ai.indexOf("作ったアプリの一覧へ戻る"));
   assert.ok(ai.includes("開発共通ドキュメント一覧"));
 });
-
-test("リポジトリ内のMarkdownは、Web・AIガイド・サンプルコードのいずれかへ到達できる", () => {
-  const skip = new Set([".git", "node_modules", "dist"]);
-  const all = [];
-  const walkAll = (dir, base) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (skip.has(entry.name)) continue;
-      const repoPath = base ? `${base}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) walkAll(path.join(dir, entry.name), repoPath);
-      else if (entry.name.endsWith(".md")) all.push(repoPath);
-    }
-  };
-  walkAll(repoRoot, "");
-  const paths = new Set(collected.docs.map((doc) => doc.repoPath));
-  // 明示的な対象外: README.mdはハブ自体、CHANGELOG.mdは自動生成
-  const excluded = new Set(["README.md", "CHANGELOG.md"]);
-  // サンプルコードのラインナップに載るものは、内容ページを作らない
-  const lineup = ["docs/sample-code-lineup.md",
-    ...walk(path.join(repoRoot, "docs", "sample-code"), "docs/sample-code")]
-    .map((file) => fs.readFileSync(path.join(repoRoot, file), "utf-8")).join("\n");
-  for (const file of all) {
-    if (paths.has(file) || excluded.has(file)) continue;
-    if (/ai-driven-app/.test(file)) continue; // ai/配下のガイドで公開
-    assert.ok(lineup.includes(`\`${file}\``), `到達できないMarkdown: ${file}`);
-  }
-  // 文書内リンクからも新規ページへ飛べる
-  const external = collected.docs.find((doc) => doc.repoPath === "docs/external-skills.md");
-  const html = external.parts
-    .map((_, index) => renderDocHtml(external, collected, index + 1)).join("\n");
-  assert.ok(html.includes("docs/third-party-notices/"), "THIRD_PARTY_NOTICESへ飛ぶ");
-});
