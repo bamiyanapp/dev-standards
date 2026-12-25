@@ -22,6 +22,7 @@ const {
   formatHash,
   MAX_TECH_TAGS,
   AVATAR_FILE,
+  FONT_STYLESHEET,
   README_START_MARKER,
   README_END_MARKER,
 } = require("../site/scripts/generate.js");
@@ -141,8 +142,12 @@ test("アプリ一覧はページ送りせず、「すべて」で全件をそ�
   assert.match(html, /<nav id="controls"[^>]* hidden>/);
   // 表示の切り替えは、JSが付ける。HTMLの時点で、隠れているカードは無い
   assert.ok(!/<li class="app-card"[^>]*hidden/.test(html));
-  // 外部のスクリプト・CSS・フォントを読み込まない
-  assert.ok(!/<script[^>]* src=/.test(html) && !/<link[^>]*stylesheet/.test(html) && !html.includes("@import"));
+  // 外部のスクリプト・CSS・フォントは読み込まない。共通フォント
+  // （かるたと同じM PLUS Rounded 1c）だけはセルフホストしたCSSを読む
+  assert.ok(!/<script[^>]* src=/.test(html) && !html.includes("@import"));
+  assert.ok(html.includes(`<link rel="stylesheet" href="${FONT_STYLESHEET}">`));
+  assert.ok(!/<link[^>]*stylesheet[^>]*href="https?:/.test(html));
+  assert.ok(html.includes("font-family: 'M PLUS Rounded 1c'"));
 });
 
 test("埋め込むscriptは、構文が正しく、script要素を閉じる文字列を含まない", () => {
@@ -354,3 +359,4 @@ test("apps.jsonの区分は、idが重ならず、すべての技術の区分が
   for (const tech of data.techs) assert.ok(ids.includes(tech.group), `${tech.id} の区分 ${tech.group}`);
   assert.doesNotThrow(() => loadGroups());
 });
+

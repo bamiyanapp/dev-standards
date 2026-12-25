@@ -128,6 +128,38 @@ const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリ�
 // アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
 const AVATAR_FILE = "avatar.png";
 const MAX_TECH_TAGS = 6;
+// 共通フォントはかるたと同じ丸みのある「M PLUS Rounded 1c」（400・700）。
+// shared/ui/common-theme.cssはfont-familyの指定のみで読み込みは利用側の責務のため、
+// 名前だけ書いても端末に無い環境では丸いフォントにならない。外部CDNは使わず、
+// karutaと同じ@fontsource/m-plus-rounded-1cをsiteの依存として入れ、生成時に
+// dist/fonts/へコピーしてセルフホストする（docs/frontend-ui-conventions.md）
+const FONT_STYLESHEET = "fonts/m-plus-rounded-1c.css";
+const FONT_FAMILY = "'M PLUS Rounded 1c', system-ui, -apple-system, \"Hiragino Sans\", sans-serif";
+
+function fontStylesheetLink(rootPrefix) {
+  return `<link rel="stylesheet" href="${rootPrefix}${FONT_STYLESHEET}">`;
+}
+
+// @fontsourceの400.css・700.cssを1つにまとめ、参照されるwoff2だけを
+// dist/fonts/files/へコピーする。unicode-rangeで分割されているため、
+// ブラウザは表示に必要な分だけ取得する
+function copyFontAssets(
+  distDir,
+  packageDir = path.join(siteRoot, "node_modules", "@fontsource", "m-plus-rounded-1c")
+) {
+  const fontsDir = path.join(distDir, "fonts");
+  const filesDir = path.join(fontsDir, "files");
+  fs.mkdirSync(filesDir, { recursive: true });
+  const stylesheets = [400, 700].map((weight) => {
+    const css = fs.readFileSync(path.join(packageDir, `${weight}.css`), "utf-8");
+    for (const match of css.matchAll(/url\(\.\/files\/([\w.-]+\.woff2)\)/g)) {
+      fs.copyFileSync(path.join(packageDir, "files", match[1]), path.join(filesDir, match[1]));
+    }
+    // woffは旧ブラウザ向けの予備で、コピー対象をwoff2だけに絞るため外す
+    return css.replace(/, url\(\.\/files\/[\w.-]+\.woff\) format\('woff'\)/g, "");
+  });
+  fs.writeFileSync(path.join(fontsDir, "m-plus-rounded-1c.css"), stylesheets.join("\n"));
+}
 
 // 以下の3関数は、ブラウザへそのまま埋め込む（Function#toString）。外の変数に頼らず、単体で動くように書く
 
@@ -376,12 +408,14 @@ function renderIndexHtml(groups, techGroups = []) {
 <title>${escapeHtml(SITE_TITLE)}｜${escapeHtml(SITE_SUBTITLE)}</title>
 <link rel="icon" type="image/png" href="${AVATAR_FILE}">
 <link rel="apple-touch-icon" href="${AVATAR_FILE}">
+${fontStylesheetLink("")}
 <style>
   :root { color-scheme: light dark; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 20%, transparent); }
   @media (prefers-color-scheme: dark) { :root { --accent: #8fb0ee; --accent-text: #0d1b33; } }
   [hidden] { display: none !important; }
+  button, input, select, textarea { font: inherit; }
   body {
-    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+    font-family: ${FONT_FAMILY};
     max-width: 640px;
     margin: 0 auto;
     padding: 1.5rem 1rem 3rem;
@@ -490,8 +524,8 @@ function renderIndexHtml(groups, techGroups = []) {
         <p class="subtitle">${escapeHtml(SITE_SUBTITLE)}</p>
       </div>
     </div>
-    <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="note">🔒はログインが必要なアプリです。</p>
+    <p class="lead">${escapeHtml(SITE_LEAD)}</p>
     <p class="lead"><a class="btn btn-primary" href="ai/">かんたんAI駆動開発ガイド</a></p>
   </header>
   <nav id="controls" aria-label="用途と技術で絞り込む" data-categories="${escapeHtml(JSON.stringify(categories))}" data-techs="${escapeHtml(JSON.stringify(techFacets))}" data-groups="${escapeHtml(JSON.stringify(groupFacets))}" hidden>
@@ -1027,7 +1061,8 @@ const AI_STYLE = `
   :root { color-scheme: light dark; --app-bg: #f4f7fb; --app-fg: #213547; --surface: #fff; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 16%, transparent); --shadow: 0 2px 10px rgb(33 53 71 / 8%); }
   @media (prefers-color-scheme: dark) { :root { --app-bg: #121212; --app-fg: #e4e4e4; --surface: #1e1e1e; --accent: #8fb0ee; --accent-text: #0d1b33; --shadow: none; } }
   * { box-sizing: border-box; }
-  body { font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Sans", sans-serif; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
+  button, input, select, textarea { font: inherit; }
+  body { font-family: ${FONT_FAMILY}; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
   .hero { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7fb2d9)); color: var(--accent-text); border-radius: 20px; padding: 1.6rem 1.25rem; box-shadow: var(--shadow); }
   .hero a { color: inherit; }
   /* hero内のボタンは面が--surfaceのため、heroの文字色（--accent-text）を
@@ -1252,6 +1287,7 @@ function renderAiPage({ title, description, body, avatarPrefix }) {
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="icon" type="image/png" href="${avatarPrefix}${AVATAR_FILE}">
 <link rel="apple-touch-icon" href="${avatarPrefix}${AVATAR_FILE}">
+${fontStylesheetLink(avatarPrefix)}
 <style>${AI_STYLE}</style>
 </head>
 <body>
@@ -2414,6 +2450,8 @@ function renderRedirectHtml(app) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="0; url=${url}">
 <title>${name}へ移動します</title>
+${fontStylesheetLink("../../")}
+<style>body { font-family: ${FONT_FAMILY}; }</style>
 <script>location.replace(${JSON.stringify(app.url).replace(/</g, "\\u003c")});</script>
 </head>
 <body>
@@ -2533,6 +2571,7 @@ function main() {
   fs.writeFileSync(path.join(treeDir, "index.html"), renderPageTreeHtml(collected));
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
+  copyFontAssets(distDir);
 
   for (const app of apps) {
     const goDir = path.join(distDir, "go", app.id);
@@ -2589,6 +2628,8 @@ module.exports = {
   formatHash,
   MAX_TECH_TAGS,
   AVATAR_FILE,
+  FONT_STYLESHEET,
+  copyFontAssets,
   README_START_MARKER,
   README_END_MARKER,
 };
