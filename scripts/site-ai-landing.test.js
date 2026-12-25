@@ -51,6 +51,9 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.ok(html.includes(".prompt:has(.prompt-details[open]) .prompt-preview { display: none; }"));
   // 表の項目列が縦に潰れないよう、最初の列に幅を確保する
   assert.ok(html.includes("th:first-child, td:first-child { width: 34%; min-width: 7em; }"));
+  // ページタイトルと画面上部の隙間を詰める
+  assert.ok(html.includes("padding: 0.5rem 1rem 3rem"));
+  assert.ok(html.includes("padding: 1.1rem 1.25rem 1.6rem"));
   // Bootstrap本体や外部CSSは読み込まず、共通テーマの配色を取り込む
   assert.ok(html.includes("--app-fg: #213547"));
   assert.ok(!html.includes("cdn.jsdelivr.net"));

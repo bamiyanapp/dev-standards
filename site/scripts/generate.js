@@ -694,8 +694,8 @@ const AI_STYLE = `
   :root { color-scheme: light dark; --app-bg: #f4f7fb; --app-fg: #213547; --surface: #fff; --accent: #2f5aa8; --accent-text: #fff; --line: color-mix(in srgb, currentColor 16%, transparent); --shadow: 0 2px 10px rgb(33 53 71 / 8%); }
   @media (prefers-color-scheme: dark) { :root { --app-bg: #121212; --app-fg: #e4e4e4; --surface: #1e1e1e; --accent: #8fb0ee; --accent-text: #0d1b33; --shadow: none; } }
   * { box-sizing: border-box; }
-  body { font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Sans", sans-serif; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
-  .hero { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7fb2d9)); color: var(--accent-text); border-radius: 20px; padding: 1.6rem 1.25rem; box-shadow: var(--shadow); }
+  body { font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Sans", sans-serif; background: var(--app-bg); color: var(--app-fg); max-width: 640px; margin: 0 auto; padding: 0.5rem 1rem 3rem; line-height: 1.75; overflow-wrap: anywhere; }
+  .hero { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7fb2d9)); color: var(--accent-text); border-radius: 20px; padding: 1.1rem 1.25rem 1.6rem; box-shadow: var(--shadow); }
   .hero a { color: inherit; }
   .hero .btn-primary { background: var(--surface); border-color: transparent; color: var(--accent); }
   h1 { font-size: 1.9rem; line-height: 1.3; margin: 0; }
