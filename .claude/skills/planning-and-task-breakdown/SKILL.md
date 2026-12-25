@@ -1,247 +1,247 @@
 ---
 name: planning-and-task-breakdown
-description: Breaks work into ordered tasks. Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible.
+description: 作業を順序付きのタスクに分解する。仕様や明確な要件があり、作業を実装可能なタスクに分ける必要があるときに使う。タスクが大きすぎて始めにくいとき、範囲を見積もる必要があるとき、並列作業が可能なときに使う。
 ---
 
-# Planning and Task Breakdown
+# 計画とタスク分解
 
-## Overview
+## 概要
 
-Decompose work into small, verifiable tasks with explicit acceptance criteria. Good task breakdown is the difference between an agent that completes work reliably and one that produces a tangled mess. Every task should be small enough to implement, test, and verify in a single focused session.
+作業を、明確な受け入れ基準を持つ小さく検証可能なタスクに分解する。よいタスク分解は、確実に作業を完了するエージェントと、絡まった混乱を生むエージェントの違いになる。各タスクは、集中した1回のセッションで実装し、テストし、検証できるほど小さくする。
 
-## When to Use
+## 使う場面
 
-- You have a spec and need to break it into implementable units
-- A task feels too large or vague to start
-- Work needs to be parallelized across multiple agents or sessions
-- You need to communicate scope to a human
-- The implementation order isn't obvious
+- 仕様があり、それを実装可能な単位に分ける必要がある
+- タスクが大きすぎる、または曖昧で始めにくい
+- 作業を複数のエージェントやセッションで並列化する必要がある
+- 範囲を人に伝える必要がある
+- 実装順序が自明でない
 
-**When NOT to use:** Single-file changes with obvious scope, or when the spec already contains well-defined tasks.
+**使わない場合:** 範囲が自明な単一ファイルの変更、または仕様にすでに明確なタスクが含まれている場合である。
 
-## The Planning Process
+## 計画の手順
 
-### Step 1: Enter Plan Mode
+### ステップ1: 計画モードに入る
 
-Before writing any code, operate in read-only mode:
+コードを書く前に、読み取り専用モードで作業する。
 
-- Read the spec and relevant codebase sections
-- Identify existing patterns and conventions
-- Map dependencies between components
-- Note risks and unknowns
+- 仕様と関連するコードベースの部分を読む
+- 既存のパターンと慣習を特定する
+- コンポーネント間の依存関係を対応付ける
+- リスクと不明点を記録する
 
-**Do NOT write code during planning.** The output is a plan document saved to `tasks/plan.md` and a task list recorded in the task list target (see Output Files; default `tasks/todo.md`), not implementation.
+**計画中はコードを書いてはならない。** 出力は、`tasks/plan.md`に保存する計画文書と、タスクリストの記録先に記録するタスクリストである（出力ファイルを参照。既定は`tasks/todo.md`）。実装ではない。
 
-### Step 2: Identify the Dependency Graph
+### ステップ2: 依存関係グラフを特定する
 
-Map what depends on what:
+何が何に依存するかを対応付ける。
 
 ```
-Database schema
+データベーススキーマ
     │
-    ├── API models/types
+    ├── APIモデル／型
     │       │
-    │       ├── API endpoints
+    │       ├── APIエンドポイント
     │       │       │
-    │       │       └── Frontend API client
+    │       │       └── フロントエンドAPIクライアント
     │       │               │
-    │       │               └── UI components
+    │       │               └── UIコンポーネント
     │       │
-    │       └── Validation logic
+    │       └── 検証ロジック
     │
-    └── Seed data / migrations
+    └── シードデータ／マイグレーション
 ```
 
-Implementation order follows the dependency graph bottom-up: build foundations first.
+実装順序は依存関係グラフを下から上へたどる。まず土台を構築する。
 
-### Step 3: Slice Vertically
+### ステップ3: 縦に切る
 
-Instead of building all the database, then all the API, then all the UI — build one complete feature path at a time:
+データベースをすべて構築し、次にAPIをすべて、次にUIをすべて構築する代わりに、完全な機能の経路を1つずつ構築する。
 
-**Bad (horizontal slicing):**
+**悪い例（横に切る）:**
 ```
-Task 1: Build entire database schema
-Task 2: Build all API endpoints
-Task 3: Build all UI components
-Task 4: Connect everything
-```
-
-**Good (vertical slicing):**
-```
-Task 1: User can create an account (schema + API + UI for registration)
-Task 2: User can log in (auth schema + API + UI for login)
-Task 3: User can create a task (task schema + API + UI for creation)
-Task 4: User can view task list (query + API + UI for list view)
+タスク1: データベーススキーマ全体を構築する
+タスク2: すべてのAPIエンドポイントを構築する
+タスク3: すべてのUIコンポーネントを構築する
+タスク4: すべてを接続する
 ```
 
-Each vertical slice delivers working, testable functionality.
+**よい例（縦に切る）:**
+```
+タスク1: 利用者がアカウントを作成できる（登録用のスキーマ＋API＋UI）
+タスク2: 利用者がログインできる（認証スキーマ＋API＋ログイン用UI）
+タスク3: 利用者がタスクを作成できる（タスクスキーマ＋API＋作成用UI）
+タスク4: 利用者がタスクリストを見られる（クエリ＋API＋リスト表示用UI）
+```
 
-### Step 4: Write Tasks
+各縦のスライスは、動作しテスト可能な機能を提供する。
 
-Each task follows this structure, whether it lands in the markdown task list or as an item in an external tracker (see Output Files):
+### ステップ4: タスクを書く
+
+各タスクは次の構造に従う。Markdownのタスクリストに入る場合も、外部トラッカーの項目になる場合も同じである（出力ファイルを参照）。
 
 ```markdown
-## Task [N]: [Short descriptive title]
+## タスク [N]: [短い説明的なタイトル]
 
-**Description:** One paragraph explaining what this task accomplishes.
+**説明:** このタスクが何を達成するかを説明する1段落。
 
-**Acceptance criteria:**
-- [ ] [Specific, testable condition]
-- [ ] [Specific, testable condition]
+**受け入れ基準:**
+- [ ] [具体的でテスト可能な条件]
+- [ ] [具体的でテスト可能な条件]
 
-**Verification:**
-- [ ] Tests pass: [the repository's focused-test command]
-- [ ] Build succeeds: [the repository's build command]
-- [ ] Manual check: [description of what to verify]
+**検証:**
+- [ ] テストが通る: [リポジトリの焦点を絞ったテストコマンド]
+- [ ] ビルドが成功する: [リポジトリのビルドコマンド]
+- [ ] 手動確認: [確認することの説明]
 
-**Dependencies:** [Task numbers this depends on, or "None"]
+**依存関係:** [依存するタスク番号、または「なし」]
 
-**Files likely touched:**
+**触れる可能性が高いファイル:**
 - `src/path/to/file.ts`
 - `tests/path/to/test.ts`
 
-**Estimated scope:** [Small: 1-2 files | Medium: 3-5 files | Large: 5+ files]
+**見積もった範囲:** [小: 1〜2ファイル | 中: 3〜5ファイル | 大: 5ファイル以上]
 ```
 
-### Step 5: Order and Checkpoint
+### ステップ5: 順序付けてチェックポイントを置く
 
-Arrange tasks so that:
+タスクを次のように並べる。
 
-1. Dependencies are satisfied (build foundation first)
-2. Each task leaves the system in a working state
-3. Verification checkpoints occur after every 2-3 tasks
-4. High-risk tasks are early (fail fast)
+1. 依存関係が満たされる（まず土台を構築する）
+2. 各タスクの後もシステムが動作する状態に保たれる
+3. 検証チェックポイントが2〜3タスクごとに現れる
+4. 高リスクのタスクが早い段階にある（早く失敗する）
 
-Add explicit checkpoints to the task list target:
+タスクリストの記録先に明示的なチェックポイントを追加する。
 
 ```markdown
-## Checkpoint: After Tasks 1-3
-- [ ] All tests pass
-- [ ] Application builds without errors
-- [ ] Core user flow works end-to-end
-- [ ] Review with human before proceeding
+## チェックポイント: タスク1〜3の後
+- [ ] すべてのテストが通る
+- [ ] アプリケーションがエラーなくビルドされる
+- [ ] 中核の利用者フローが端から端まで動作する
+- [ ] 進める前に人と確認する
 ```
 
-## Task Sizing Guidelines
+## タスクの大きさの指針
 
-| Size | Files | Scope | Example |
+| 大きさ | ファイル数 | 範囲 | 例 |
 |------|-------|-------|---------|
-| **XS** | 1 | Single function or config change | Add a validation rule |
-| **S** | 1-2 | One component or endpoint | Add a new API endpoint |
-| **M** | 3-5 | One feature slice | User registration flow |
-| **L** | 5-8 | Multi-component feature | Search with filtering and pagination |
-| **XL** | 8+ | **Too large — break it down further** | — |
+| **XS** | 1 | 単一の関数または設定変更 | 検証ルールを追加する |
+| **S** | 1〜2 | コンポーネントまたはエンドポイント1つ | 新しいAPIエンドポイントを追加する |
+| **M** | 3〜5 | 機能スライス1つ | 利用者登録フロー |
+| **L** | 5〜8 | 複数コンポーネントの機能 | 絞り込みとページ付けのある検索 |
+| **XL** | 8以上 | **大きすぎる。さらに分解する** | — |
 
-If a task is L or larger, it should be broken into smaller tasks. An agent performs best on S and M tasks.
+タスクがL以上なら、より小さいタスクに分解する。エージェントはSとMのタスクで最もよく働く。
 
-**When to break a task down further:**
-- It would take more than one focused session (roughly 2+ hours of agent work)
-- You cannot describe the acceptance criteria in 3 or fewer bullet points
-- It touches two or more independent subsystems (e.g., auth and billing)
-- You find yourself writing "and" in the task title (a sign it is two tasks)
+**タスクをさらに分解する場面:**
+- 集中した1回のセッションより長くかかる（おおよそエージェント作業2時間以上）
+- 受け入れ基準を3件以下の箇条書きで説明できない
+- 独立したサブシステムを2つ以上触れる（例: 認証と請求）
+- タスクのタイトルに「と」や「および」を書いている（2つのタスクである兆候）
 
-## Output Files
+## 出力ファイル
 
-- **Plan document:** Save the implementation plan to `tasks/plan.md`. This is always a markdown file — design decisions, risks, and open questions don't map cleanly onto individual tracker issues.
-- **Task list:** Record each task in the **task list target** (defined below).
+- **計画文書:** 実装計画を`tasks/plan.md`に保存する。これは常にMarkdownファイルである。設計判断、リスク、未解決の疑問は、個別のトラッカーイシューにきれいに対応しない。
+- **タスクリスト:** 各タスクを**タスクリストの記録先**（以下で定義する）に記録する。
 
-Create the `tasks/` directory if it does not exist.
+`tasks/`ディレクトリが存在しなければ作成する。
 
-### Task List Target
+### タスクリストの記録先
 
-The task list target is where tasks and checkpoints are recorded. It is defined once, here; every other reference in this skill defers to it.
+タスクリストの記録先は、タスクとチェックポイントを記録する場所である。ここで一度だけ定義する。このスキルの他のすべての参照は、ここに従う。
 
-- **Default: a checklist-style markdown file at `tasks/todo.md`.** This is the convention the `/build` command and other downstream tooling expect. Use it unless the project says otherwise.
-- **External tracker:** if the project's agent rules (`CLAUDE.md`, `AGENTS.md`, etc.) or the user designate an issue tracker (e.g. GitHub Issues, Jira, Linear, `bd`/beads), create one tracker item per task instead of writing `tasks/todo.md`. Map the Step 4 structure onto the tracker's fields: acceptance criteria and verification steps in the item body, dependencies via the tracker's linking mechanism (`bd dep add`, "blocked by", etc.). Record Step 5 checkpoints as tracker items too, or as a checklist in the plan document if the tracker has no natural equivalent.
+- **既定: `tasks/todo.md`にあるチェックリスト形式のMarkdownファイル。** これは、`/build`コマンドや他の下流ツールが期待する慣習である。プロジェクトが別に定めていなければ、これを使う。
+- **外部トラッカー:** プロジェクトのエージェントルールや利用者がイシュートラッカーを指定している場合がある。エージェントルールの例は`CLAUDE.md`や`AGENTS.md`である。その場合は`tasks/todo.md`を書く代わりに、タスクごとにトラッカー項目を1つ作成する。例としてGitHub Issues、Jira、Linear、`bd`/beadsが挙げられる。ステップ4の構造をトラッカーのフィールドに対応付ける。受け入れ基準と検証手順は項目本文に入れ、依存関係はトラッカーのリンク機構を使う（`bd dep add`、「blocked by」など）。ステップ5のチェックポイントもトラッカー項目として記録する。トラッカーに自然な対応物がなければ、計画文書のチェックリストとして記録する。
 
-When using an external tracker, note it in `tasks/plan.md` (e.g. "Tasks tracked in Linear project FOO") so downstream steps and future sessions know where to look, and keep the plan document's Task List section as an ordered index of tracker item IDs or links rather than a duplicate checklist.
+外部トラッカーを使う場合は、それを`tasks/plan.md`に記録する（例: 「タスクはLinearプロジェクトFOOで追跡する」）。これにより、下流の手順や今後のセッションが参照先を知る。計画文書のタスクリスト節は、重複するチェックリストではなく、トラッカー項目IDやリンクの順序付き索引として保つ。
 
-## Plan Document Template
+## 計画文書のテンプレート
 
 ```markdown
-# Implementation Plan: [Feature/Project Name]
+# 実装計画: [機能／プロジェクト名]
 
-## Overview
-[One paragraph summary of what we're building]
+## 概要
+[構築するものの1段落の要約]
 
-## Architecture Decisions
-- [Key decision 1 and rationale]
-- [Key decision 2 and rationale]
+## アーキテクチャ判断
+- [主要な判断1とその理由]
+- [主要な判断2とその理由]
 
-## Task List
+## タスクリスト
 
-### Phase 1: Foundation
-- [ ] Task 1: ...
-- [ ] Task 2: ...
+### フェーズ1: 土台
+- [ ] タスク1: ...
+- [ ] タスク2: ...
 
-### Checkpoint: Foundation
-- [ ] Tests pass, builds clean
+### チェックポイント: 土台
+- [ ] テストが通り、ビルドがきれいにできる
 
-### Phase 2: Core Features
-- [ ] Task 3: ...
-- [ ] Task 4: ...
+### フェーズ2: 中核機能
+- [ ] タスク3: ...
+- [ ] タスク4: ...
 
-### Checkpoint: Core Features
-- [ ] End-to-end flow works
+### チェックポイント: 中核機能
+- [ ] 端から端までのフローが動作する
 
-### Phase 3: Polish
-- [ ] Task 5: ...
-- [ ] Task 6: ...
+### フェーズ3: 仕上げ
+- [ ] タスク5: ...
+- [ ] タスク6: ...
 
-### Checkpoint: Complete
-- [ ] All acceptance criteria met
-- [ ] Ready for review
+### チェックポイント: 完了
+- [ ] すべての受け入れ基準を満たす
+- [ ] 確認の準備ができている
 
-## Risks and Mitigations
-| Risk | Impact | Mitigation |
+## リスクと緩和策
+| リスク | 影響 | 緩和策 |
 |------|--------|------------|
-| [Risk] | [High/Med/Low] | [Strategy] |
+| [リスク] | [高／中／低] | [戦略] |
 
-## Open Questions
-- [Question needing human input]
+## 未解決の疑問
+- [人の入力が必要な疑問]
 ```
 
-When tasks live in an external tracker, keep the Task List section above as an ordered index of tracker item IDs or links instead of a duplicate checklist.
+タスクが外部トラッカーにある場合は、上記のタスクリスト節を重複するチェックリストではなく、トラッカー項目IDやリンクの順序付き索引として保つ。
 
-## Parallelization Opportunities
+## 並列化の機会
 
-When multiple agents or sessions are available:
+複数のエージェントやセッションが使える場合、次の通りである。
 
-- **Safe to parallelize:** Independent feature slices, tests for already-implemented features, documentation
-- **Must be sequential:** Database migrations, shared state changes, dependency chains
-- **Needs coordination:** Features that share an API contract (define the contract first, then parallelize)
+- **安全に並列化できる:** 独立した機能スライス、すでに実装された機能のテスト、文書
+- **順番にしなければならない:** データベースマイグレーション、共有状態の変更、依存関係の連鎖
+- **調整が必要:** API契約を共有する機能（まず契約を定義し、それから並列化する）
 
-## Common Rationalizations
+## よくある言い訳
 
-| Rationalization | Reality |
+| 言い訳 | 実態 |
 |---|---|
-| "I'll figure it out as I go" | That's how you end up with a tangled mess and rework. 10 minutes of planning saves hours. |
-| "The tasks are obvious" | Write them down anyway. Explicit tasks surface hidden dependencies and forgotten edge cases. |
-| "Planning is overhead" | Planning is the task. Implementation without a plan is just typing. |
-| "I can hold it all in my head" | Context windows are finite. Written plans survive session boundaries and compaction. |
+| 「進めながら考える」 | それが絡まった混乱と手戻りに終わる方法である。10分の計画で何時間も節約できる。 |
+| 「タスクは自明である」 | それでも書き留める。明示的なタスクは、隠れた依存関係と忘れられた端のケースを表面化させる。 |
+| 「計画は負担である」 | 計画がタスクである。計画のない実装は、ただの入力である。 |
+| 「すべて頭の中に保持できる」 | コンテキストウィンドウは有限である。書かれた計画はセッション境界と圧縮を越えて残る。 |
 
-## Red Flags
+## 危険信号
 
-- Starting implementation without a written task list
-- Writing `tasks/todo.md` when the project has designated an external tracker (or scattering tasks across both)
-- Tasks that say "implement the feature" without acceptance criteria
-- No verification steps in the plan
-- All tasks are XL-sized
-- No checkpoints between tasks
-- Dependency order isn't considered
+- 書かれたタスクリストなしに実装を始める
+- プロジェクトが外部トラッカーを指定しているのに`tasks/todo.md`を書く（または両方に分散させる）
+- 受け入れ基準なしに「機能を実装する」と言うタスク
+- 計画に検証手順がない
+- すべてのタスクがXLの大きさである
+- タスク間にチェックポイントがない
+- 依存関係の順序が考慮されていない
 
-## Verification
+## 検証
 
-Before starting implementation, confirm:
+実装を始める前に、次のことを確認する。
 
-- [ ] Every task has acceptance criteria
-- [ ] Every task has a verification step
-- [ ] Task dependencies are identified and ordered correctly
-- [ ] Tasks are recorded in the task list target (default `tasks/todo.md`)
-- [ ] No task touches more than ~5 files
-- [ ] Checkpoints exist between major phases
-- [ ] The human has reviewed and approved the plan
+- [ ] すべてのタスクに受け入れ基準がある
+- [ ] すべてのタスクに検証手順がある
+- [ ] タスクの依存関係が特定され、正しく順序付けられている
+- [ ] タスクがタスクリストの記録先に記録されている（既定は`tasks/todo.md`）
+- [ ] どのタスクも約5ファイルより多く触れない
+- [ ] 主要フェーズ間にチェックポイントがある
+- [ ] 人が計画を確認し承認している
 
-## See Also
+## 参照
 
-Acceptance criteria are per-task and answer "did we build the right thing?". They sit on top of the project-wide Definition of Done, the standing bar every task clears before it counts as done. See `../../references/definition-of-done.md`.
+受け入れ基準はタスクごとであり、「正しいものを構築したか」に答える。それはプロジェクト全体の完了の定義の上に位置する。完了の定義は、各タスクが完了と数えられる前に越える常設の基準である。`../../references/definition-of-done.md`を参照する。

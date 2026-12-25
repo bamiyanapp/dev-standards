@@ -1,167 +1,168 @@
 ---
 name: dispatching-parallel-agents
-description: Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies
+description: 共有状態や順序依存なしに進められる、独立した2件以上のタスクに直面したときに使う
 ---
 
-# Dispatching Parallel Agents
+# 並列エージェントの割り当て
 
-## Overview
+## 概要
 
-You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history — you construct exactly what they need. This also preserves your own context for coordination work.
+タスクは、隔離されたコンテキストを持つ専門エージェントに委任する。指示とコンテキストを正確に作ることで、エージェントが集中し、タスクを成功させる。エージェントは、自分のセッションのコンテキストや履歴を引き継いではならない。必要なものだけを正確に組み立てる。これにより、自分のコンテキストも調整作業のために保たれる。
 
-When you have multiple unrelated failures (different test files, different subsystems, different bugs), investigating them sequentially wastes time. Each investigation is independent and can happen in parallel.
+無関係な失敗が複数ある場合、それらを順番に調べると時間を浪費する。例として、異なるテストファイル、異なるサブシステム、異なるバグが挙げられる。各調査は独立しており、並列に進められる。
 
-**Core principle:** Dispatch one agent per independent problem domain. Let them work concurrently.
+**中核原則:** 独立した問題領域ごとにエージェントを1つ割り当てる。それらを同時に作業させる。
 
-## When to Use
+## 使う場面
 
 ```dot
 digraph when_to_use {
-    "Multiple failures?" [shape=diamond];
-    "Are they independent?" [shape=diamond];
-    "Single agent investigates all" [shape=box];
-    "One agent per problem domain" [shape=box];
-    "Can they work in parallel?" [shape=diamond];
-    "Sequential agents" [shape=box];
-    "Parallel dispatch" [shape=box];
+    "失敗が複数ある" [shape=diamond];
+    "互いに独立している" [shape=diamond];
+    "単一のエージェントがすべて調べる" [shape=box];
+    "問題領域ごとにエージェントを1つ割り当てる" [shape=box];
+    "並列に作業できる" [shape=diamond];
+    "順番にエージェントを割り当てる" [shape=box];
+    "並列に割り当てる" [shape=box];
 
-    "Multiple failures?" -> "Are they independent?" [label="yes"];
-    "Are they independent?" -> "Single agent investigates all" [label="no - related"];
-    "Are they independent?" -> "Can they work in parallel?" [label="yes"];
-    "Can they work in parallel?" -> "Parallel dispatch" [label="yes"];
-    "Can they work in parallel?" -> "Sequential agents" [label="no - shared state"];
+    "失敗が複数ある" -> "互いに独立している" [label="はい"];
+    "互いに独立している" -> "単一のエージェントがすべて調べる" [label="いいえ - 関連している"];
+    "互いに独立している" -> "並列に作業できる" [label="はい"];
+    "並列に作業できる" -> "並列に割り当てる" [label="はい"];
+    "並列に作業できる" -> "順番にエージェントを割り当てる" [label="いいえ - 状態を共有する"];
 }
 ```
 
-**Use when:**
-- 3+ test files failing with different root causes
-- Multiple subsystems broken independently
-- Each problem can be understood without context from others
-- No shared state between investigations
+**使う場合:**
+- 根本原因の異なるテストファイルが3件以上失敗している
+- 複数のサブシステムが独立して壊れている
+- 各問題を、他の問題のコンテキストなしに理解できる
+- 調査間に共有状態がない
 
-**Don't use when:**
-- Failures are related (fix one might fix others)
-- Need to understand full system state
-- Agents would interfere with each other
+**使わない場合:**
+- 失敗同士が関連している（1つを直すと他も直る可能性がある）
+- システム全体の状態を理解する必要がある
+- エージェント同士が干渉する
 
-## The Pattern
+## パターン
 
-### 1. Identify Independent Domains
+### 1. 独立した領域を特定する
 
-Group failures by what's broken:
-- File A tests: Tool approval flow
-- File B tests: Batch completion behavior
-- File C tests: Abort functionality
+壊れているものごとに失敗をグループ化する。
+- ファイルAのテスト: ツール承認フロー
+- ファイルBのテスト: バッチ完了の振る舞い
+- ファイルCのテスト: 中断機能
 
-Each domain is independent - fixing tool approval doesn't affect abort tests.
+各領域は独立している。ツール承認を直しても中断テストには影響しない。
 
-### 2. Create Focused Agent Tasks
+### 2. 焦点を絞ったエージェントタスクを作る
 
-Each agent gets:
-- **Specific scope:** One test file or subsystem
-- **Clear goal:** Make these tests pass
-- **Constraints:** Don't change other code
-- **Expected output:** Summary of what you found and fixed
+各エージェントには次を与える。
+- **具体的な範囲:** テストファイル1件またはサブシステム1つ
+- **明確な目標:** これらのテストを通す
+- **制約:** 他のコードを変更しない
+- **期待する出力:** 見つけたことと直したことの要約
 
-### 3. Dispatch in Parallel
+### 3. 並列に割り当てる
 
-Issue all three subagent dispatches in the same response — they run in parallel:
+3件のサブエージェント割り当てをすべて同じ応答で出す。それらは並列に実行される。
 
 ```text
-Subagent (general-purpose): "Fix agent-tool-abort.test.ts failures"
-Subagent (general-purpose): "Fix batch-completion-behavior.test.ts failures"
-Subagent (general-purpose): "Fix tool-approval-race-conditions.test.ts failures"
-# All three run concurrently.
+サブエージェント（general-purpose）: 「agent-tool-abort.test.tsの失敗を直す」
+サブエージェント（general-purpose）: 「batch-completion-behavior.test.tsの失敗を直す」
+サブエージェント（general-purpose）: 「tool-approval-race-conditions.test.tsの失敗を直す」
+# 3件すべてが同時に実行される。
 ```
 
-Multiple dispatch calls in one response = parallel execution. One per response = sequential.
+1つの応答に複数の割り当て呼び出しがあると、並列実行になる。応答ごとに1件だけだと、順次実行になる。
 
-### 4. Review and Integrate
+### 4. 確認して統合する
 
-When agents return:
-- Read each summary
-- Verify fixes don't conflict
-- Run full test suite
-- Integrate all changes
+エージェントが戻ったら、次のことをする。
+- 各要約を読む
+- 修正同士が競合しないことを確認する
+- テストスイート全体を実行する
+- すべての変更を統合する
 
-## Agent Prompt Structure
+## エージェントプロンプトの構造
 
-Good agent prompts are:
-1. **Focused** - One clear problem domain
-2. **Self-contained** - All context needed to understand the problem
-3. **Specific about output** - What should the agent return?
+よいエージェントプロンプトは次の通りである。
+1. **焦点が絞れている** - 明確な問題領域が1つ
+2. **自己完結している** - 問題を理解するのに必要なコンテキストがすべてある
+3. **出力が具体的である** - エージェントは何を返すか
 
 ```markdown
-Fix the 3 failing tests in src/agents/agent-tool-abort.test.ts:
+src/agents/agent-tool-abort.test.tsで失敗している3件のテストを直す。
 
-1. "should abort tool with partial output capture" - expects 'interrupted at' in message
-2. "should handle mixed completed and aborted tools" - fast tool aborted instead of completed
-3. "should properly track pendingToolCount" - expects 3 results but gets 0
+1. "should abort tool with partial output capture" - メッセージに 'interrupted at' を期待する
+2. "should handle mixed completed and aborted tools" - 高速なツールが完了ではなく中断される
+3. "should properly track pendingToolCount" - 結果3件を期待するが0件になる
 
-These are timing/race condition issues. Your task:
+これらはタイミングや競合状態の問題である。タスクは次の通りである。
 
-1. Read the test file and understand what each test verifies
-2. Identify root cause - timing issues or actual bugs?
-3. Fix by:
-   - Replacing arbitrary timeouts with event-based waiting
-   - Fixing bugs in abort implementation if found
-   - Adjusting test expectations if testing changed behavior
+1. テストファイルを読み、各テストが何を検証するか理解する
+2. 根本原因を特定する。タイミングの問題か、実際のバグかを見分ける
+3. 次の方法で直す。
+   - 任意のタイムアウトをイベントベースの待機に置き換える
+   - 中断の実装にバグがあれば直す
+   - 振る舞いの変更をテストしている場合は、テストの期待値を調整する
 
-Do NOT just increase timeouts - find the real issue.
+単にタイムアウトを延ばしてはならない。本当の問題を見つける。
 
-Return: Summary of what you found and what you fixed.
+返すもの: 見つけたことと直したことの要約。
 ```
 
-## Common Mistakes
+## よくある間違い
 
-**❌ Too broad:** "Fix all the tests" - agent gets lost
-**✅ Specific:** "Fix agent-tool-abort.test.ts" - focused scope
+**❌ 広すぎる:** 「すべてのテストを直す」では、エージェントが迷う
+**✅ 具体的:** 「agent-tool-abort.test.tsを直す」では、範囲に焦点がある。
 
-**❌ No context:** "Fix the race condition" - agent doesn't know where
-**✅ Context:** Paste the error messages and test names
+**❌ コンテキストがない:** 「競合状態を直す」では、エージェントは場所が分からない
+**✅ コンテキストがある:** エラーメッセージとテスト名を貼る。
 
-**❌ No constraints:** Agent might refactor everything
-**✅ Constraints:** "Do NOT change production code" or "Fix tests only"
+**❌ 制約がない:** エージェントがすべてをリファクタリングする可能性がある
+**✅ 制約がある:** 「本番コードを変更してはならない」や「テストだけを直す」
 
-**❌ Vague output:** "Fix it" - you don't know what changed
-**✅ Specific:** "Return summary of root cause and changes"
+**❌ 出力が曖昧:** 「直す」では、何が変わったか分からない
+**✅ 具体的:** 「根本原因と変更の要約を返す」
 
-## When NOT to Use
+## 使ってはならない場面
 
-**Related failures:** Fixing one might fix others - investigate together first
-**Need full context:** Understanding requires seeing entire system
-**Exploratory debugging:** You don't know what's broken yet
-**Shared state:** Agents would interfere (editing same files, using same resources)
+**関連する失敗:** 1つを直すと他も直る可能性がある。
+まず一緒に調べる。
+**全体のコンテキストが必要:** 理解にはシステム全体を見る必要がある
+**探索的なデバッグ:** 何が壊れているかまだ分からない
+**共有状態:** エージェント同士が干渉する（同じファイルの編集、同じリソースの使用）
 
-## Real Example from Session
+## セッションからの実例
 
-**Scenario:** 6 test failures across 3 files after major refactoring
+**状況:** 大規模なリファクタリング後、3ファイルにわたって6件のテスト失敗があった。
 
-**Failures:**
-- agent-tool-abort.test.ts: 3 failures (timing issues)
-- batch-completion-behavior.test.ts: 2 failures (tools not executing)
-- tool-approval-race-conditions.test.ts: 1 failure (execution count = 0)
+**失敗:**
+- agent-tool-abort.test.ts: 3件（タイミングの問題）
+- batch-completion-behavior.test.ts: 2件（ツールが実行されない）
+- tool-approval-race-conditions.test.ts: 1件（実行回数が0）
 
-**Decision:** Independent domains - abort logic separate from batch completion separate from race conditions
+**判断:** 独立した領域である。中断ロジック、バッチ完了、競合状態は互いに分かれている。
 
-**Dispatch:**
+**割り当て:**
 ```
-Agent 1 → Fix agent-tool-abort.test.ts
-Agent 2 → Fix batch-completion-behavior.test.ts
-Agent 3 → Fix tool-approval-race-conditions.test.ts
+エージェント1 → agent-tool-abort.test.tsを直す
+エージェント2 → batch-completion-behavior.test.tsを直す
+エージェント3 → tool-approval-race-conditions.test.tsを直す
 ```
 
-**Results:**
-- Agent 1: Replaced timeouts with event-based waiting
-- Agent 2: Fixed event structure bug (threadId in wrong place)
-- Agent 3: Added wait for async tool execution to complete
+**結果:**
+- エージェント1: タイムアウトをイベントベースの待機に置き換えた
+- エージェント2: イベント構造のバグを直した（threadIdの場所が誤っていた）
+- エージェント3: 非同期ツール実行の完了を待つ処理を追加した
 
-**Integration:** All fixes independent, no conflicts, full suite green
+**統合:** すべての修正は独立しており、競合はなく、スイート全体が緑になった。
 
-## Verification
+## 検証
 
-After agents return:
-1. **Review each summary** - Understand what changed
-2. **Check for conflicts** - Did agents edit same code?
-3. **Run full suite** - Verify all fixes work together
-4. **Spot check** - Agents can make systematic errors
+エージェントが戻った後は、次のことをする。
+1. **各要約を確認する** - 何が変わったか理解する
+2. **競合を確認する** - エージェント同士が同じコードを編集していないか確かめる
+3. **スイート全体を実行する** - すべての修正が一緒に働くことを確認する
+4. **抜き取り確認をする** - エージェントは系統的な間違いをすることがある
