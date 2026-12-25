@@ -10,8 +10,6 @@ const { classifyRisk } = require("./dependency-risk-classifier.js");
 const { summarizeCiResults } = require("./dependency-risk-ci-results.js");
 
 const PASSING_CI = summarizeCiResults({
-  frontendTest: "success",
-  backendTest: "success",
   packageTest: "success",
   frontendE2eTest: "success",
   architectureCheck: "success",
@@ -147,7 +145,7 @@ test("classifyRisk: KEV該当はhigh", () => {
 });
 
 test("classifyRisk: 既知flakyで説明できないtest失敗はhigh", () => {
-  const ciSummary = summarizeCiResults({ backendTest: "failure" });
+  const ciSummary = summarizeCiResults({ packageTest: "failure" });
   const result = classifyRisk(baseInput({ ciSummary }));
   assert.equal(result.level, "high");
 });
@@ -275,7 +273,7 @@ test("classifyRisk: 直接依存の更新件数が多くても、他に問題が
 });
 
 test("classifyRisk: highとmedium両方の条件がある場合はhighが優先される", () => {
-  const result = classifyRisk(baseInput({ securityDataAvailable: false, fanOutCount: 8, ciSummary: summarizeCiResults({ backendTest: "failure" }) }));
+  const result = classifyRisk(baseInput({ securityDataAvailable: false, fanOutCount: 8, ciSummary: summarizeCiResults({ packageTest: "failure" }) }));
   assert.equal(result.level, "high");
   assert.ok(result.reasons.length >= 3);
 });
@@ -476,7 +474,7 @@ test("classifyRisk: vulnerabilityOnlyHigh: major updateが理由のhighはfalse"
 });
 
 test("classifyRisk: vulnerabilityOnlyHigh: 説明できないCI失敗が理由のhighはfalse", () => {
-  const ciSummary = summarizeCiResults({ backendTest: "failure" });
+  const ciSummary = summarizeCiResults({ packageTest: "failure" });
   const result = classifyRisk(baseInput({ ciSummary }));
   assert.equal(result.level, "high");
   assert.equal(result.vulnerabilityOnlyHigh, false);

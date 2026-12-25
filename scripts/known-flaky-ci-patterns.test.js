@@ -12,6 +12,6 @@ test("findKnownFlakyPatterns: 登録済みのjobKeyでは該当パターンを�
 });
 
 test("findKnownFlakyPatterns: 未登録のjobKeyでは空配列を返す", () => {
-  assert.deepEqual(findKnownFlakyPatterns("backendTest"), []);
+  assert.deepEqual(findKnownFlakyPatterns("packageTest"), []);
   assert.deepEqual(findKnownFlakyPatterns("nonexistentJob"), []);
 });

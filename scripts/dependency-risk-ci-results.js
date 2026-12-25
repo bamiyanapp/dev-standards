@@ -17,8 +17,6 @@ const { findKnownFlakyPatterns } = require("./known-flaky-ci-patterns.js");
 // jobKeyと、Risk Summary上での表示名・カテゴリ（test/staticAnalysis）の対応表。
 // reusable-ci.ymlのjob idと一致させる（新しいjobを追加した場合はここにも追記すること）
 const JOB_DEFINITIONS = [
-  { key: "frontendTest", label: "frontend-test", category: "test" },
-  { key: "backendTest", label: "backend-test", category: "test" },
   { key: "packageTest", label: "package-test", category: "test" },
   { key: "frontendE2eTest", label: "frontend-e2e-test", category: "test" },
   { key: "architectureCheck", label: "architecture-check", category: "staticAnalysis" },
@@ -29,7 +27,7 @@ const JOB_DEFINITIONS = [
 // path filtering等による）意図的な非実行であり、失敗とは区別する
 const FAILURE_CONCLUSIONS = new Set(["failure", "cancelled", "timed_out"]);
 
-// results: { frontendTest: 'success', backendTest: 'skipped', ... }（reusable-ci.ymlの
+// results: { packageTest: 'success', frontendE2eTest: 'skipped', ... }（reusable-ci.ymlの
 // `needs.<job>.result`をキャメルケース化したキーで渡す。未指定のjobキーは
 // 'skipped'として扱う）
 function summarizeCiResults(results = {}) {
@@ -116,7 +114,7 @@ function renderCiResultsSection(summary) {
 }
 
 // CI組み込み用のCLIエントリポイント。各job結果は環境変数（CI_RESULT_<JOB_KEYの
-// スネークケース大文字>、例: CI_RESULT_FRONTEND_TEST）経由で渡す。reusable-ci.ymlの
+// スネークケース大文字>、例: CI_RESULT_PACKAGE_TEST）経由で渡す。reusable-ci.ymlの
 // dependency-risk-summary jobから`${{ needs.<job>.result }}`をenv:で渡して呼び出す
 // 想定（dependency-update-info.js・dependency-vulnerability-info.js等、他のPhase 1
 // スクリプトと同様、`node script.js > 出力ファイル`の形でCIから呼び出す。
