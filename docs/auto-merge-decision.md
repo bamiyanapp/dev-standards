@@ -89,6 +89,7 @@ flowchart TD
 - **文書は、認証・認可として止めない**: ファイル名に`auth`や`login`を含む`.md`は、止めない（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）。コードは、これまでどおり止める
 - **Renovateの版の数字だけの置き換えは、止めない**（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）: 作成者が`renovate[bot]`のときだけである。対象は、workflowの`uses: bamiyanapp/dev-standards/...@vX.Y.Z`と`self_ref`の版を上げる差分である。同じメジャーの中の、新しい版だけを許す。差分の行を、1行ずつ確かめる。ほかの行が1つでも変わるときは、止める。メジャー更新・ダウングレード・`@main`・SHA・ほかのactionも、止める
 - **版の数字の置き換えも、ルールセットは別に残る**: コードオーナーの承認が必須のままだと、判定を通っても、マージできない。承認なしで入るかは、次のRenovateのPRで確かめ、結果を#2278に書く
+- **自己参照は、版を書かない**（[#2278](https://github.com/bamiyanapp/dev-standards/issues/2278)）: `reusable-cd.yml`内の自リポジトリのactionは、`$/`形式で参照する。実行中のコミットへ解決されるため、版の数字が無く、Renovateの版上げPR自体が発生しない。参照側が版を固定すれば、内部のactionも同じ版にそろう。コードオーナー承認必須のルールセットへ、Bypass listの設定は要らない。workflow変更のため、差分は`.github/pending-workflow-patches/2278.patch`に置く。適用後に、版上げPRが出ないことと、リリースが通ることを実例で確かめる
 - **確かめられないときは止める**: 正規表現を読めないとき、または変更ファイルが多すぎて全件を見られないときも、人の確認を残す
 - **workflowの変更は、報告だけを書き添える**（[#2279](https://github.com/bamiyanapp/dev-standards/issues/2279)・報告だけの段階）: 安全な型だけかを調べ、止まる理由の文に書き添える。判定は、変えない。許可方式で、安全と確かめられた型だけを通す。安全な型は、コメント・ステップ名・ログ文言（変数を含まない`echo`）・dev-standardsの版の数字・`mermaid_doc_paths`への文書の追加の5つである。権限・秘密情報・トリガー・`uses`・取得や実行のコマンド・式・実行環境・検査の弱め方を1行でも含むときは、人の確認を残す。`claude*`・`reusable-claude-*`・`cd`・`reusable-cd`・`release*`・`merge-on-approval*`・`reusable-ci`は、対象外で、常に人の確認を残す
 - **報告から有効化へ**: 実際のworkflowのPRを10件以上、誤判定0件で報告できてから、有効化を決める。誤判定とは、危険な書き換えを「安全な型」と報告することである。有効化は、人の承認で行う

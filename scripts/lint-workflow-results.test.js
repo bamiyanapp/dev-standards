@@ -62,3 +62,27 @@ test("filterKnownFalsePositives: varsの誤検知だけを取り除く", () => {
   ];
   assert.equal(filterKnownFalsePositives(results).length, 2);
 });
+
+const selfReferenceWorkflow = (uses) => `name: t
+on: workflow_dispatch
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ${uses}
+`;
+
+test("自己リポジトリ参照（$/）は、誤検知として取り除く（#2278）", async () => {
+  const lint = await createLinter();
+  assert.deepEqual(
+    filterKnownFalsePositives(lint(selfReferenceWorkflow("$/.github/actions/copy-release-config"), "t.yml")),
+    [],
+  );
+});
+
+test("版の無い、ほかのaction参照は、取り除かない", async () => {
+  const lint = await createLinter();
+  const results = filterKnownFalsePositives(lint(selfReferenceWorkflow("actions/checkout"), "t.yml"));
+  assert.equal(results.length, 1);
+  assert.match(results[0].message, /invalid format because ref is missing/);
+});
