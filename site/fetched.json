@@ -83,6 +83,12 @@
       "descriptionSource": "manual",
       "icon": "toio-racing-lab.png",
       "iconSource": "https://d30ikm157go1ne.cloudfront.net/icons/apple-touch-icon.png"
+    },
+    "dev-standards": {
+      "description": null,
+      "descriptionSource": "manual",
+      "icon": null,
+      "iconSource": null
     }
   }
 }

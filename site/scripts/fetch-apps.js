@@ -162,7 +162,8 @@ async function fetchAll(apps, previous, options) {
   for (const app of apps) {
     try {
       const description = await fetchDescription(app, options);
-      const icon = await fetchIcon(app, options);
+      // noIcon: リンク先がGitHubなどの汎用のページで、そのサイトのアイコンを拾ってしまうアプリは、取得しない
+      const icon = app.noIcon ? null : await fetchIcon(app, options);
       const fileName = icon && `${app.id}.${icon.extension}`;
       if (icon) files.set(fileName, icon.buffer);
       records[app.id] = { ...description, icon: fileName, iconSource: icon && icon.url };
