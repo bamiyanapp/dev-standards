@@ -1,3 +1,10 @@
+# [2.268.0](https://github.com/bamiyanapp/dev-standards/compare/v2.267.1...v2.268.0) (2026-12-25)
+
+
+### Features
+
+* **site:** ページツリーを畳まず全展開し共通CSSを踏襲する ([#2375](https://github.com/bamiyanapp/dev-standards/issues/2375)) ([3e9d1e1](https://github.com/bamiyanapp/dev-standards/commit/3e9d1e1b51ac0be34e6d8a74f78633126833e685)), closes [#2311](https://github.com/bamiyanapp/dev-standards/issues/2311)
+
 ## [2.267.1](https://github.com/bamiyanapp/dev-standards/compare/v2.267.0...v2.267.1) (2026-12-25)
 
 
