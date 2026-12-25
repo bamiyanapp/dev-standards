@@ -482,6 +482,10 @@ function renderIndexHtml(groups, techGroups = []) {
   }
   code { font-size: 0.85em; }
   .lock { font-size: 0.9em; }
+  .hint-btn { background: none; border: none; padding: 0.5rem 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; }
+  dialog.prompt-help { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--app-fg); max-width: min(92vw, 560px); padding: 1.25rem; line-height: 1.75; }
+  dialog.prompt-help::backdrop { background: rgb(0 0 0 / 45%); }
+  dialog.prompt-help h2 { margin-top: 0; }
   footer { margin-top: 2rem; font-size: 0.8rem; opacity: 0.6; }
   @media (min-width: 720px) {
     body { max-width: 960px; }
@@ -581,6 +585,29 @@ function guideHref(href, context) {
   return anchor ? `${target}#${encodeURIComponent(anchor)}` : target;
 }
 
+// 関連ドキュメントの項目は、Webページとしてリンクできるものだけ残し、
+// マークダウンファイル名の表示は適切なタイトルへ直す。リンクできない
+// 項目は削除する（nullを返す）
+function relatedDocumentItem(item, context) {
+  let linked = false;
+  let titled = false;
+  const transformed = item.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
+    if (!guideHref(href, context)) return "";
+    linked = true;
+    const base = path.basename(href.split("#")[0]);
+    const phase = AI_PHASES.find((entry) => entry.doc === base);
+    const title = phase ? phase.title
+      : base === "ai-driven-app-curriculum.md" ? AI_TITLE
+        : label.replace(/`/g, "");
+    if (phase || base === "ai-driven-app-curriculum.md") titled = true;
+    return `[${title}](${href})`;
+  });
+  if (!linked) return null;
+  const cleaned = transformed.replace(/^[・\s]+/, "").replace(/・\s*:/, ":").trim();
+  // タイトル自体が内容を表す場合は、重なる説明を付けない
+  return titled ? cleaned.replace(/:\s*.*$/, "") : cleaned;
+}
+
 function renderInline(text, context) {
   const pattern = /\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*/g;
   let html = "";
@@ -626,6 +653,9 @@ function renderGuideMarkdown(markdown, context) {
   let paragraph = [];
   let list = null;
   let inPromptSection = false;
+  let skipPromptCollection = false;
+  let inRelatedSection = false;
+  let pendingRelatedHeading = null;
   const flushParagraph = () => {
     if (paragraph.length) html.push(`<p>${renderInline(paragraph.join(""), context)}</p>`);
     paragraph = [];
@@ -636,6 +666,13 @@ function renderGuideMarkdown(markdown, context) {
   };
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
+    // ガイド本文ではプロンプト集（説明と各フェーズの見出し）を載せない。
+    // 説明はトップの💡モーダル、プロンプト自体はトップの各フェーズにある
+    if (skipPromptCollection) {
+      const next = line.match(/^(#{1,2})\s+/);
+      if (!next) continue;
+      skipPromptCollection = false;
+    }
     if (line.startsWith("```")) {
       flushParagraph(); flushList();
       const block = [];
@@ -652,18 +689,35 @@ function renderGuideMarkdown(markdown, context) {
     if (heading) {
       flushParagraph(); flushList();
       inPromptSection = /のプロンプト\s*$/.test(heading[2]);
+      inRelatedSection = heading[2] === "関連ドキュメント";
+      pendingRelatedHeading = null;
+      if (context === "guide" && heading[2] === "プロンプト集") {
+        skipPromptCollection = true;
+        continue;
+      }
       const level = Math.min(heading[1].length + 1, 4);
-      html.push(`<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`);
+      const headingHtml = `<h${level} id="${escapeHtml(headingId(heading[2]))}">${renderInline(heading[2], context)}</h${level}>`;
+      // 関連ドキュメントは、リンクできる項目が残る場合だけ見出しも出す
+      if (inRelatedSection) pendingRelatedHeading = headingHtml;
+      else html.push(headingHtml);
       continue;
     }
     if (/^\|.*\|\s*$/.test(line) && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
       flushParagraph(); flushList();
       const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
-      const head = cells(line);
-      const rows = [];
+      let head = cells(line);
+      let rows = [];
       i += 2;
       while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i += 1; }
       i -= 1;
+      // ガイド本文のフェーズ一覧表のプロンプト列は、Webでは飛べないため列ごと外す
+      if (context === "guide") {
+        const drop = head.map((cell, index) => (cell === "プロンプト" ? index : -1)).filter((index) => index >= 0);
+        if (drop.length) {
+          head = head.filter((_, index) => !drop.includes(index));
+          rows = rows.map((row) => row.filter((_, index) => !drop.includes(index)));
+        }
+      }
       html.push(`<div class="table-wrap"><table><thead><tr>${head.map((cell) => `<th>${renderInline(cell, context)}</th>`).join("")}</tr></thead>`
         + `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${renderInline(cell, context)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
@@ -671,9 +725,15 @@ function renderGuideMarkdown(markdown, context) {
     const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
     if (item) {
       flushParagraph();
+      let text = item[1].replace(/^\[[ x]\]\s*/, "");
+      if (inRelatedSection) {
+        text = relatedDocumentItem(text, context);
+        if (!text) continue;
+        if (pendingRelatedHeading) { html.push(pendingRelatedHeading); pendingRelatedHeading = null; }
+      }
       const tag = /^\s*\d+\./.test(line) ? "ol" : "ul";
       if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
-      list.items.push(item[1].replace(/^\[[ x]\]\s*/, ""));
+      list.items.push(text);
       continue;
     }
     if (/^\s{2,}\S/.test(line) && list) {
@@ -708,7 +768,6 @@ const AI_STYLE = `
   .phase { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem; margin-top: 1rem; box-shadow: var(--shadow); }
   .phase h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
   .phase p { margin: 0.5rem 0 0; }
-  .prompt-label { font-size: 0.8rem; opacity: 0.7; }
   .prompt-note { font-size: 0.9rem; opacity: 0.85; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 12px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.6; }
   .prompt-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.85; }
@@ -724,10 +783,21 @@ const AI_STYLE = `
   table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
   th, td { border-bottom: 1px solid var(--line); padding: 0.45rem 0.65rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
   th:first-child, td:first-child { width: 34%; min-width: 7em; }
+  .hint-btn { background: none; border: none; padding: 0.5rem 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; }
+  dialog.prompt-help { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--app-fg); max-width: min(92vw, 560px); padding: 1.25rem; line-height: 1.75; }
+  dialog.prompt-help::backdrop { background: rgb(0 0 0 / 45%); }
+  dialog.prompt-help h2 { margin-top: 0; }
   footer { margin-top: 2rem; font-size: 0.85rem; opacity: 0.75; }
 `;
 
 const COPY_SCRIPT = `<script>
+const promptHelp = document.getElementById("prompt-help");
+if (promptHelp) {
+  document.querySelectorAll("[data-prompt-help]").forEach((button) => {
+    button.addEventListener("click", () => promptHelp.showModal());
+  });
+  promptHelp.querySelector("[data-prompt-help-close]").addEventListener("click", () => promptHelp.close());
+}
 document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
     const text = document.getElementById(button.dataset.copy).textContent;
@@ -772,7 +842,7 @@ function renderAiLandingHtml() {
   const curriculum = loadGuideDoc("ai-driven-app-curriculum.md");
   const phases = AI_PHASES.map((phase) => {
     const prompt = phase.anchor
-      ? `\n      <p class="prompt-label">プロンプト（コピーで全文）</p>\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
+      ? `\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
       : "";
     return `    <section class="phase">
       <h2>${escapeHtml(phase.title)}</h2>
@@ -784,7 +854,13 @@ function renderAiLandingHtml() {
     <h1>${AI_TITLE}</h1>
     <p class="lead">${AI_LEAD}</p>
     <p class="lead"><a class="btn btn-primary" href="guide/">ガイド本文を読む</a></p>
+    <p class="lead"><button type="button" class="hint-btn" data-prompt-help>💡 プロンプトの使い方</button></p>
   </header>
+  <dialog class="prompt-help" id="prompt-help" aria-labelledby="prompt-help-title">
+    <h2 id="prompt-help-title">💡 プロンプトの使い方</h2>
+    <p>各フェーズのプロンプトをコピーして、Claude Code on the webへ貼って使います。〈 〉の部分は、アプリに合わせて書き換えてください。</p>
+    <p><button type="button" class="btn" data-prompt-help-close>閉じる</button></p>
+  </dialog>
   <main>
 ${phases}
   </main>
