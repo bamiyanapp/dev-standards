@@ -8,10 +8,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
-  buildPageTree,
   collectDocs,
   loadGroups,
-  pageTreeDepth,
   renderDocsIndexHtml,
   renderIndexHtml,
   renderPageTreeHtml,
@@ -20,9 +18,10 @@ const {
 const collected = collectDocs();
 
 test("ページツリーはドキュメント配下だけをページ名なしで全階層表す", () => {
-  const tree = buildPageTree(collected);
   const html = renderPageTreeHtml(collected);
-  assert.ok(html.includes(`最も深い階層は${1 + pageTreeDepth(tree)}階層`));
+  // 説明文は出さない
+  assert.ok(!html.includes("配下だけの階層です"));
+  assert.ok(!html.includes("最も深い階層は"));
   assert.ok(html.includes('aria-label="パンくずリスト"'));
   // 分類・小分類は階層名としてリンク付きで出る
   for (const category of collected.categories) {
@@ -65,7 +64,7 @@ test("ページツリーは畳まず全枝を最初から開いて1ページに�
   const html = renderPageTreeHtml(collected);
   assert.ok(!html.includes("page-tree-branch"));
   assert.ok(!html.includes("<details"));
-  assert.ok(html.includes("全ての枝を最初から開いて1ページに書き出しており"));
+  assert.ok(!html.includes("全ての枝を最初から開いて1ページに書き出しており"));
   // 分類・小分類の階層が、開かなくても見える形で出る
   assert.ok(html.includes('<ul class="page-tree">'));
   assert.ok(html.includes('<span class="tree-label">'));
