@@ -46,6 +46,11 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.equal((html.match(/class="prompt-preview"/g) || []).length, 6);
   assert.equal((html.match(/<details class="prompt-details">/g) || []).length, 6);
   assert.ok(html.includes("-webkit-line-clamp: 3"));
+  // 「全文を見る」はプレビューより上にあり、開くとプレビューが消えて全文に差し替わる
+  assert.ok(html.indexOf("プロンプト全文を見る") < html.indexOf('class="prompt-preview"'));
+  assert.ok(html.includes(".prompt:has(.prompt-details[open]) .prompt-preview { display: none; }"));
+  // 表の項目列が縦に潰れないよう、最初の列に幅を確保する
+  assert.ok(html.includes("th:first-child, td:first-child { width: 34%; min-width: 7em; }"));
   // Bootstrap本体や外部CSSは読み込まず、共通テーマの配色を取り込む
   assert.ok(html.includes("--app-fg: #213547"));
   assert.ok(!html.includes("cdn.jsdelivr.net"));
