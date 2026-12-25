@@ -55,3 +55,17 @@ test("全体実行ではpackage.jsonのtestと同じ範囲を対象にする", (
   assert.deepEqual(nodeTest[2], ["--test", "*.test.js", "scripts/*.test.js", ".github/actions/*/*.test.js", "shared/*/*.test.js"]);
   assert.ok(names(checks).includes("vitest"));
 });
+
+test("workflowか依存の変更では、CIの固定の版とlockfileの比較（道具の版）を走らせる（#2254）", () => {
+  for (const file of [".github/workflows/reusable-ci.yml", "package.json", "package-lock.json"]) {
+    assert.ok(names(checksFor([file], neverExists)).includes("道具の版"), file);
+  }
+  assert.ok(!names(checksFor(["docs/foo.md"], neverExists)).includes("道具の版"));
+});
+
+test("preflightの文章チェックは、リポジトリのlockfileの版のtextlintを使う（版を書かない。CIの固定は、lockfileと一致させる）", () => {
+  const [, command, args] = checksFor(["docs/foo.md"], neverExists).find(([name]) => name === "textlint");
+  assert.equal(command, "npx");
+  assert.equal(args[0], "textlint");
+  assert.ok(!args.some((arg) => /@\d/.test(arg)), "preflightのtextlintに、版を書いてはならない");
+});
