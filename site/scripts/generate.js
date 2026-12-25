@@ -659,11 +659,19 @@ function renderGuideMarkdown(markdown, context) {
     if (/^\|.*\|\s*$/.test(line) && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
       flushParagraph(); flushList();
       const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
-      const head = cells(line);
-      const rows = [];
+      let head = cells(line);
+      let rows = [];
       i += 2;
       while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i += 1; }
       i -= 1;
+      // ガイド本文のフェーズ一覧表のプロンプト列は、Webでは飛べないため列ごと外す
+      if (context === "guide") {
+        const drop = head.map((cell, index) => (cell === "プロンプト" ? index : -1)).filter((index) => index >= 0);
+        if (drop.length) {
+          head = head.filter((_, index) => !drop.includes(index));
+          rows = rows.map((row) => row.filter((_, index) => !drop.includes(index)));
+        }
+      }
       html.push(`<div class="table-wrap"><table><thead><tr>${head.map((cell) => `<th>${renderInline(cell, context)}</th>`).join("")}</tr></thead>`
         + `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${renderInline(cell, context)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
@@ -708,7 +716,6 @@ const AI_STYLE = `
   .phase { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem; margin-top: 1rem; box-shadow: var(--shadow); }
   .phase h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
   .phase p { margin: 0.5rem 0 0; }
-  .prompt-label { font-size: 0.8rem; opacity: 0.7; }
   .prompt-note { font-size: 0.9rem; opacity: 0.85; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 12px; padding: 0.75rem; margin: 0.35rem 0 0; font-size: 0.9rem; line-height: 1.6; }
   .prompt-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.85; }
@@ -772,7 +779,7 @@ function renderAiLandingHtml() {
   const curriculum = loadGuideDoc("ai-driven-app-curriculum.md");
   const phases = AI_PHASES.map((phase) => {
     const prompt = phase.anchor
-      ? `\n      <p class="prompt-label">プロンプト（コピーで全文）</p>\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
+      ? `\n      ${renderCopyBlock(extractPrompt(curriculum, phase.anchor))}`
       : "";
     return `    <section class="phase">
       <h2>${escapeHtml(phase.title)}</h2>

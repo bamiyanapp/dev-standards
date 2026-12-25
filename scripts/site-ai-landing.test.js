@@ -46,6 +46,8 @@ test("ガイドは、タイトルと冒頭文、フェーズ0〜6、プロンプ
   assert.equal((html.match(/class="prompt-preview"/g) || []).length, 6);
   assert.equal((html.match(/<details class="prompt-details">/g) || []).length, 6);
   assert.ok(html.includes("-webkit-line-clamp: 3"));
+  // 「プロンプト（コピーで全文）」のタイトルは出さない
+  assert.ok(!html.includes("プロンプト（コピーで全文）"));
   // 「全文を見る」はプレビューより上にあり、開くとプレビューが消えて全文に差し替わる
   assert.ok(html.indexOf("プロンプト全文を見る") < html.indexOf('class="prompt-preview"'));
   assert.ok(html.includes(".prompt:has(.prompt-details[open]) .prompt-preview { display: none; }"));
@@ -73,6 +75,9 @@ test("ガイド本文とフェーズ詳細もWebページとして再構成さ�
   assert.ok(!guide.includes("まず簡単な実装方針を示してから、実装してほしい。"));
   assert.ok(!guide.includes('class="btn copy-btn"'));
   assert.ok(guide.includes("ガイドのトップ</a>の各フェーズからコピーできます"));
+  // フェーズ一覧表のプロンプト列は、飛べないリンクのため列ごと外す
+  assert.ok(!guide.includes("<th>プロンプト</th>"));
+  assert.ok(!guide.includes("（プロンプトなし）"));
   for (const phase of AI_PHASES) {
     const html = renderAiPhaseHtml(phase);
     assert.ok(html.includes(phase.title), phase.slug);
