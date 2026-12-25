@@ -1,3 +1,10 @@
+## [2.263.3](https://github.com/bamiyanapp/dev-standards/compare/v2.263.2...v2.263.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **scripts:** 導線チェックの認知複雑度を上限以下に下げる ([49f1316](https://github.com/bamiyanapp/dev-standards/commit/49f13166c01d14b1a2ce2d1d2f60bc1727d58b20)), closes [#2330](https://github.com/bamiyanapp/dev-standards/issues/2330)
+
 ## [2.263.2](https://github.com/bamiyanapp/dev-standards/compare/v2.263.1...v2.263.2) (2026-12-25)
 
 
