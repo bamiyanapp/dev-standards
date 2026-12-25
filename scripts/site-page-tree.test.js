@@ -61,3 +61,18 @@ test("ページツリーはドキュメント配下だけをページ名なし�
   assert.ok(!hub.includes('href="tree/"'));
   assert.ok(!hub.includes("ページツリー"));
 });
+
+test("ページツリーの文字色はガイド本文と同じ色で枠線と同化しない", () => {
+  const html = renderPageTreeHtml(collected);
+  // ライト・ダーク両方の本文色（--app-fg）が定義されている
+  assert.ok(html.includes("--app-fg: #213547"));
+  assert.ok(html.includes("--app-fg: #e4e4e4"));
+  // ツリー本体・リンク・畳み込み見出し・件数すべて本文色を明示する
+  assert.ok(html.includes(".page-tree, .page-tree ul {"));
+  assert.ok(html.includes("color: var(--app-fg); }"));
+  assert.ok(html.includes(".page-tree a { color: var(--app-fg);"));
+  assert.ok(html.includes(".page-tree details > summary {"));
+  assert.ok(html.includes("gap: 0.4rem; color: var(--app-fg); }"));
+  assert.ok(html.includes(".page-tree .tree-count {"));
+  assert.ok(html.includes("color: var(--app-fg); opacity: 0.8; }"));
+});
