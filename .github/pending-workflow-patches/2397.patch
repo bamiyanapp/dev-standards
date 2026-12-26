@@ -4,11 +4,11 @@
      uses: ./.github/workflows/reusable-claude-pickup.yml
      with:
        self_ref: ${{ github.sha }}
-+      # 実験（#2397）: 上限を半分にし、1日20件まで。効果を見て、他へ適用するか決める
++      # 実験（#2397）: 上限を半分にし、1日10件まで。効果を見て、他へ適用するか決める
 +      model: "claude-sonnet-5-6"
 +      max_turns: "50"
 +      timeout_minutes: 30
-+      daily_limit: "20"
++      daily_limit: "10"
        node_version: "26"
        setup_command: npm ci
        check_tools: Bash(npm run lint:text:*),Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)
@@ -18,11 +18,11 @@
      uses: ./.github/workflows/reusable-claude-pr-watch.yml
      with:
        self_ref: ${{ github.sha }}
-+      # 実験（#2397）: 上限を半分にし、着手と合わせて1日20件まで
++      # 実験（#2397）: 上限を半分にし、着手と合わせて1日10件まで
 +      model: "claude-sonnet-5-6"
 +      max_turns: "30"
 +      timeout_minutes: 15
-+      daily_limit: "20"
++      daily_limit: "10"
        node_version: "26"
        setup_command: npm ci
        check_tools: Bash(npm run lint:text:*),Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)
@@ -32,8 +32,8 @@
      uses: ./.github/workflows/reusable-claude-repick.yml
      with:
        self_ref: ${{ github.sha }}
-+      # 実験（#2397）: 着手側の1日20件にそろえる
-+      daily_limit: "20"
++      # 実験（#2397）: 着手側の1日10件にそろえる
++      daily_limit: "10"
      secrets:
        BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
 --- a/.github/workflows/reusable-claude-pickup.yml
