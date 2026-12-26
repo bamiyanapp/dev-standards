@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+"use strict";
+
+// Claudeの実行の記録（execution_file）から、呼び出し回数・ターン数・利用費・トークンを集計する（#2397）。
+// 実験の前後で、呼び出し回数や利用費が抑えられたかを比較するための計測である。
+//   summarize <execution_file> [ラベル]: 集計をJSONで出し、Job Summaryへ表を書く
+//   compare <前.json> <後.json>: summarizeのJSON同士を比べ、増減を表で出す
+// 呼び出し回数は、結果（type=result）の件数とする。1回の実行で結果が複数あれば、その分を数える。
+
+const fs = require("node:fs");
+
+const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+function summarizeEntries(entries, label = "") {
+  const results = (Array.isArray(entries) ? entries : []).filter((entry) => entry && entry.type === "result");
+  const models = {};
+  for (const result of results) {
+    const usage = result.modelUsage && typeof result.modelUsage === "object" ? result.modelUsage : {};
+    for (const [model, values] of Object.entries(usage)) {
+      const row = (models[model] ??= { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, costUSD: 0 });
+      if (!values || typeof values !== "object") continue;
+      row.inputTokens += num(values.inputTokens);
+      row.outputTokens += num(values.outputTokens);
+      row.cacheReadInputTokens += num(values.cacheReadInputTokens);
+      row.cacheCreationInputTokens += num(values.cacheCreationInputTokens);
+      row.costUSD += num(values.costUSD);
+    }
+  }
+  const calls = results.length;
+  const turns = results.reduce((sum, result) => sum + num(result.num_turns), 0);
+  const costUsd = results.reduce((sum, result) => sum + num(result.total_cost_usd), 0);
+  const durationMs = results.reduce((sum, result) => sum + num(result.duration_ms), 0);
+  return {
+    label,
+    calls,
+    turns,
+    costUsd,
+    durationMs,
+    costPerCallUsd: calls ? costUsd / calls : 0,
+    turnsPerCall: calls ? turns / calls : 0,
+    errors: results.filter((result) => result.is_error === true).length,
+    models,
+  };
+}
+
+const fmt = (value, digits = 4) => Number(value).toFixed(digits);
+
+function renderSummary(summary) {
+  const labelSuffix = summary.label ? `（${summary.label}）` : "";
+  const lines = [
+    `### Claude利用量${labelSuffix}`,
+    "",
+    "| 呼び出し回数 | ターン数 | 利用費 (USD) | 1回あたり利用費 | 1回あたりターン | エラー |",
+    "|---:|---:|---:|---:|---:|---:|",
+    `| ${summary.calls} | ${summary.turns} | ${fmt(summary.costUsd)} | ${fmt(summary.costPerCallUsd)} | ${fmt(summary.turnsPerCall, 1)} | ${summary.errors} |`,
+  ];
+  const names = Object.keys(summary.models).sort();
+  if (names.length) {
+    lines.push("", "| モデル | 入力 | 出力 | キャッシュ読み | キャッシュ作成 | 費用 (USD) |", "|---|---:|---:|---:|---:|---:|");
+    for (const name of names) {
+      const m = summary.models[name];
+      lines.push(`| ${name} | ${m.inputTokens} | ${m.outputTokens} | ${m.cacheReadInputTokens} | ${m.cacheCreationInputTokens} | ${fmt(m.costUSD)} |`);
+    }
+  }
+  lines.push("", `<!-- claude-usage:${JSON.stringify(summary)} -->`);
+  return lines.join("\n");
+}
+
+function compareSummaries(before, after) {
+  const rows = [
+    ["呼び出し回数", before.calls, after.calls, 0],
+    ["ターン数", before.turns, after.turns, 0],
+    ["利用費 (USD)", before.costUsd, after.costUsd, 4],
+    ["1回あたり利用費 (USD)", before.costPerCallUsd, after.costPerCallUsd, 4],
+    ["1回あたりターン", before.turnsPerCall, after.turnsPerCall, 1],
+  ];
+  const lines = ["### Claude利用量の比較", "", "| 項目 | 前 | 後 | 増減 | 増減率 |", "|---|---:|---:|---:|---:|"];
+  for (const [name, a, b, digits] of rows) {
+    const diff = b - a;
+    const sign = diff >= 0 ? "+" : "";
+    const rate = a ? `${sign}${fmt((diff / a) * 100, 1)}%` : "—";
+    lines.push(`| ${name} | ${fmt(a, digits)} | ${fmt(b, digits)} | ${sign}${fmt(diff, digits)} | ${rate} |`);
+  }
+  return lines.join("\n");
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+if (require.main === module) {
+  const [command, first, second] = process.argv.slice(2);
+  let text = null;
+  if (command === "summarize" && first) {
+    const summary = summarizeEntries(readJson(first), second ?? process.env.USAGE_LABEL ?? "");
+    console.log(JSON.stringify(summary));
+    text = renderSummary(summary);
+  } else if (command === "compare" && first && second) {
+    const before = readJson(first);
+    const after = readJson(second);
+    if (!before || !after) {
+      console.error("compare の入力が読めません");
+      process.exit(1);
+    }
+    text = compareSummaries(before, after);
+    console.log(text);
+  } else {
+    console.error("使い方: claude-usage.js summarize <execution_file> [ラベル] | compare <前.json> <後.json>");
+    process.exit(1);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY && text) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+}
+
+module.exports = { compareSummaries, renderSummary, summarizeEntries };
