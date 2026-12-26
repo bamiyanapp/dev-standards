@@ -9,8 +9,8 @@ const neverExists = () => false;
 
 test("変更ファイルに応じて検査を選ぶ", () => {
   assert.deepEqual(names(checksFor(["docs/foo.md"])), ["textlint", "ドキュメント到達性（索引）"]);
-  assert.deepEqual(names(checksFor(["scripts/foo.js"], neverExists)), ["validate"]);
-  assert.deepEqual(names(checksFor(["scripts/foo.test.js"])), ["validate", "node --test"]);
+  assert.deepEqual(names(checksFor(["scripts/foo.js"], neverExists)), ["validate", "lint:js"]);
+  assert.deepEqual(names(checksFor(["scripts/foo.test.js"])), ["validate", "lint:js", "node --test"]);
   assert.ok(checksFor([]).length >= 5);
 });
 
@@ -36,7 +36,7 @@ test("実装ファイルの変更で対応するテストを実行する", () =>
 });
 
 test("対応テストが無い実装ファイルではテストを実行しない", () => {
-  assert.deepEqual(names(checksFor(["scripts/foo.js"], neverExists)), ["validate"]);
+  assert.deepEqual(names(checksFor(["scripts/foo.js"], neverExists)), ["validate", "lint:js"]);
 });
 
 test("./付きパスを正規化する", () => {

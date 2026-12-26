@@ -1,0 +1,112 @@
+{
+  "agent-config-check": {
+    "uncovered": "差分の基準（base ref）に依存するため、CIで確認する"
+  },
+  "architecture-check": {
+    "uncovered": "依存関係の全体走査のため、CIで確認する"
+  },
+  "bundle-size-check": {
+    "uncovered": "ビルド成果物の計測のため、CIで確認する"
+  },
+  "cdn-fonts-check": {
+    "uncovered": "参照側の配信構成に依存するため、CIで確認する"
+  },
+  "checks-gate": {
+    "uncovered": "検査の集約そのもので、検査ではない"
+  },
+  "commitlint": {
+    "uncovered": "コミットメッセージは、push前のpreflightでは確定していない"
+  },
+  "dead-link-check": {
+    "uncovered": "外部リンクの到達確認はネットワークに依存するため、CIで確認する"
+  },
+  "dependency-risk-summary": {
+    "uncovered": "依存更新PRの判定のため、CIで確認する"
+  },
+  "detect-changes": {
+    "uncovered": "変更範囲の判定そのもので、検査ではない"
+  },
+  "doc-duplication-check": {
+    "uncovered": "重複検知は全体走査で時間がかかるため、CIで確認する"
+  },
+  "doc-reachability-check": {
+    "preflight": [
+      "ドキュメント到達性（索引）"
+    ]
+  },
+  "duplication-check": {
+    "uncovered": "重複検知は全体走査で時間がかかるため、CIで確認する"
+  },
+  "dynamodb-protection-check": {
+    "uncovered": "参照側のインフラ構成に依存するため、CIで確認する"
+  },
+  "e2e-select": {
+    "uncovered": "E2Eの対象決めそのもので、検査ではない"
+  },
+  "e2e-slots": {
+    "uncovered": "E2Eの並行枠の決めそのもので、検査ではない"
+  },
+  "eslint-rules-check": {
+    "preflight": [
+      "lint:js"
+    ]
+  },
+  "frontend-e2e-test": {
+    "uncovered": "ブラウザと本番相当の環境が要るため、CIで確認する"
+  },
+  "iac-check": {
+    "uncovered": "参照側のインフラ構成に依存するため、CIで確認する"
+  },
+  "iam-actions-check": {
+    "uncovered": "参照側のインフラ構成に依存するため、CIで確認する"
+  },
+  "integration-test": {
+    "uncovered": "外部サービスとの接続が要るため、CIで確認する"
+  },
+  "lighthouse-ci": {
+    "uncovered": "ブラウザでの計測のため、CIで確認する"
+  },
+  "merge": {
+    "uncovered": "自動マージの実行そのもので、検査ではない"
+  },
+  "package-test": {
+    "preflight": [
+      "node --test",
+      "vitest"
+    ]
+  },
+  "render-mermaid-diagrams": {
+    "uncovered": "図の生成はCI側で行うため、CIで確認する"
+  },
+  "secret-scan": {
+    "uncovered": "秘密情報の走査はCI側の道具で行うため、CIで確認する"
+  },
+  "security-headers-check": {
+    "uncovered": "参照側のインフラ構成に依存するため、CIで確認する"
+  },
+  "standards-check": {
+    "preflight": [
+      "validate",
+      "道具の版"
+    ]
+  },
+  "text-lint": {
+    "preflight": [
+      "textlint"
+    ]
+  },
+  "unit-test-targets": {
+    "uncovered": "単体テストの対象決めそのもので、検査ではない"
+  },
+  "workflow-duplication-check": {
+    "uncovered": "重複検知は全体走査で時間がかかるため、CIで確認する"
+  },
+  "workflow-security-check": {
+    "uncovered": "zizmorの実行環境がCI側にあるため、CIで確認する"
+  },
+  "workflow-syntax-check": {
+    "preflight": [
+      "workflow lint"
+    ]
+  }
+}
