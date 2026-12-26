@@ -6,6 +6,7 @@ const {
   evaluate: evaluateAiGuideCoverage,
   collectDocIndex,
 } = require("./check-ai-guide-coverage.js");
+const { findCoverageIssues, loadCoverage } = require("./check-preflight-coverage.js");
 
 const fs = require("fs");
 const path = require("path");
@@ -161,6 +162,15 @@ function validateAiGuideCoverage() {
   );
 }
 
+// reusable-ci.ymlのジョブとpreflightの対応表がずれていないかを確認する（#2269）
+function validatePreflightCoverage() {
+  if (!fs.existsSync(path.join(repoRoot, ".github/workflows/reusable-ci.yml"))) return;
+  const { checksFor } = require("./preflight.js");
+  const items = checksFor([]).map(([name]) => name);
+  const { coverage, jobs } = loadCoverage(repoRoot);
+  errors.push(...findCoverageIssues(jobs, coverage, items));
+}
+
 function main() {
   validateClaudeMd();
   validateCommitlintConfig();
@@ -168,6 +178,7 @@ function main() {
   validateSkillsSectionDrift(skillDirNames);
   errors.push(...checkSkillsLock());
   validateAiGuideCoverage();
+  validatePreflightCoverage();
 
   if (errors.length > 0) {
     console.error("検証エラー:");

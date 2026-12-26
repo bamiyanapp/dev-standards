@@ -79,6 +79,8 @@ function checksFor(rawFiles, exists = fs.existsSync) {
   if (has(/\.css$/) || has(/^stylelint\.config\.cjs$/)) checks.push(["stylelint", "npx", ["stylelint", "--config", "stylelint.config.cjs", "shared/ui/*.css"]]);
   if (has(/\.(js|cjs|mjs|jsx|json)$/)) {
     checks.push(["validate", process.execPath, ["scripts/validate.js"]]);
+    // ESLintは、CIの静的ジョブで落ちやすい。preflightでも同じ範囲を検査する（#2269）
+    if (has(/\.(js|cjs|mjs|jsx)$/)) checks.push(["lint:js", process.execPath, ["scripts/lint-js.js"]]);
     if (all) {
       // package.jsonのtestスクリプトと同じ範囲を対象にする
       checks.push(["node --test", process.execPath, ["--test", "*.test.js", "scripts/*.test.js", ".github/actions/*/*.test.js", "shared/*/*.test.js"]]);
@@ -114,6 +116,15 @@ function main() {
     process.exit(1);
   }
   console.log("\nすべての検査が成功しました。");
+  // CIのジョブのうち、preflightが覆っていない範囲を表示する（#2269）
+  try {
+    const { loadCoverage, uncoveredJobs } = require("./check-preflight-coverage.js");
+    const uncovered = uncoveredJobs(loadCoverage().coverage);
+    console.log(`\npreflightが覆っていないCIジョブ（${uncovered.length}件。CIで確認する）:`);
+    for (const { job, reason } of uncovered) console.log(`- ${job}: ${reason}`);
+  } catch {
+    // 対応表が読めない環境では、表示だけを省く。照合自体はvalidateが行う
+  }
 }
 
 if (require.main === module) main();
