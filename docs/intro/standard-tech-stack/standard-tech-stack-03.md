@@ -33,7 +33,7 @@ graph TD
 
 </details>
 
-![バックエンドAPIの構成 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-4.png?36644953fa1931a2d3f654ed5a1ee03c49f01be6)
+![バックエンドAPIの構成 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-03.png)
 
 ### 検討済み: APIをCloudFront配下の同一オリジンで提供する構成は、標準にしない
 

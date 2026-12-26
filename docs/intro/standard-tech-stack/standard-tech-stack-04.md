@@ -27,7 +27,7 @@ graph TD
 
 </details>
 
-![CI/CDの流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-5.png?36644953fa1931a2d3f654ed5a1ee03c49f01be6)
+![CI/CDの流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-04.png)
 
 
 ## 7. コミット規約・開発フロー（全プロジェクトで採用）

@@ -35,7 +35,7 @@ graph TD
 
 </details>
 
-![技術要素の採用パターン (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-1.png?beb71737bdbeb49528789ad5abe978120c826f13)
+![技術要素の採用パターン (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-01-1.png)
 
 <details>
 <summary>標準構成を全て採用した場合の全体構成（mermaid図）</summary>
@@ -55,7 +55,7 @@ graph TD
 
 </details>
 
-![標準構成を全て採用した場合の全体構成 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-2.png?36644953fa1931a2d3f654ed5a1ee03c49f01be6)
+![標準構成を全て採用した場合の全体構成 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-01-2.png)
 
 
 ## 個人情報の扱い（全プロジェクト共通）
