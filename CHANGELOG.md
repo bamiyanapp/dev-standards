@@ -1,3 +1,11 @@
+# [2.279.0](https://github.com/bamiyanapp/dev-standards/compare/v2.278.0...v2.279.0) (2026-12-26)
+
+
+### Features
+
+* **ci:** Nodeの版の正を.node-versionに置く（[#2256](https://github.com/bamiyanapp/dev-standards/issues/2256)） ([#2420](https://github.com/bamiyanapp/dev-standards/issues/2420)) ([5ad4486](https://github.com/bamiyanapp/dev-standards/commit/5ad448615cb471a122e820720dc9867b593f581e))
+* **scripts:** pending patch適用可否とラベル同期ずれの検査を追加する（[#2275](https://github.com/bamiyanapp/dev-standards/issues/2275)・[#2266](https://github.com/bamiyanapp/dev-standards/issues/2266)） ([#2419](https://github.com/bamiyanapp/dev-standards/issues/2419)) ([3f34b89](https://github.com/bamiyanapp/dev-standards/commit/3f34b897306256b04db7190b2007281c29f28114))
+
 # [2.278.0](https://github.com/bamiyanapp/dev-standards/compare/v2.277.0...v2.278.0) (2026-12-26)
 
 
