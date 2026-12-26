@@ -7,14 +7,14 @@ const { parseConfig, extendsPreset } = require("./check-renovate-preset");
 
 // issue #1600。参照側が、dev-standardsの版に取り残されていること、Renovateが動いていないことに、気づく手段が無かった。
 // 取り込みは、各プロダクトの管理である（#1527）。これは、完了条件ではなく、運用の安全網（情報提供）で、失敗させない。
-// 対象は、docs/consumer-repositories.mdの表から機械的に読む（dev-standards自身は、相対パスで参照するため、対象外）。
+// 対象は、docs/ci-cd/test-quality/consumer-repositories/consumer-repositories-02.mdの表から機械的に読む（dev-standards自身は、相対パスで参照するため、対象外）。
 // 見る項目:
 //   - Renovateの設定ファイルの有無と、共有プリセット（github>bamiyanapp/dev-standards）の継承
 //   - .github/workflows/配下の、dev-standardsへの参照（uses:の@タグと、self_ref）の版と、最新との差
 // 読めないリポジトリ（非公開など）は、失敗させず、「読めなかった」と明記する。
 // submoduleの参照は、タグでなくコミットで固定されるため、ここでは見ない。
 
-const DOC_PATH = path.join(__dirname, "..", "docs", "consumer-repositories.md");
+const DOC_PATH = path.join(__dirname, "..", "docs", "ci-cd", "test-quality", "consumer-repositories", "consumer-repositories-02.md");
 const SELF = "bamiyanapp/dev-standards";
 /** 最新との差が、この版数（マイナーバージョンの差）以上なら、一覧に載せる */
 const DEFAULT_LAG_THRESHOLD = 30;

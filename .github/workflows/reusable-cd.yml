@@ -284,7 +284,7 @@ jobs:
       - name: semantic-releaseがリリースコミット作成前に失敗した場合、ジョブを失敗させる
         if: steps.semantic-release.outcome == 'failure' && steps.check-release.outputs.release_prepared == 'false' && steps.check-release.outputs.release_pushed_directly == 'false'
         run: |
-          echo "::error::semantic-releaseの実行が失敗し、リリース用コミットも作成されませんでした。必須のdevDependencies（semantic-release本体・@semantic-release/changelog・commit-analyzer・exec・git・github・npm・release-notes-generator）が参照側リポジトリのpackage.jsonに揃っているか確認してください。詳細はdocs/reusable-workflows-reference.mdの「enable_shared_release_config」説明を参照してください。"
+          echo "::error::semantic-releaseの実行が失敗し、リリース用コミットも作成されませんでした。必須のdevDependencies（semantic-release本体・@semantic-release/changelog・commit-analyzer・exec・git・github・npm・release-notes-generator）が参照側リポジトリのpackage.jsonに揃っているか確認してください。詳細はdocs/ai-ops/automerge/reusable-workflows-reference/README.mdの「enable_shared_release_config」説明を参照してください。"
           exit 1
 
       # ローカルに作成済みのバージョン更新コミットを新しいブランチへpushする

@@ -13,15 +13,6 @@ const { collectDocs, renderDocHtml } = require("../site/scripts/generate.js");
 const repoRoot = path.resolve(__dirname, "..");
 const collected = collectDocs();
 
-function walk(dir, base) {
-  const found = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const repoPath = `${base}/${entry.name}`;
-    if (entry.isDirectory()) found.push(...walk(path.join(dir, entry.name), repoPath));
-    else found.push(repoPath);
-  }
-  return found;
-}
 
 test("リポジトリ内のMarkdownは、Web・AIガイド・サンプルコードのいずれかへ到達できる", () => {
   const skip = new Set([".git", "node_modules", "dist"]);
@@ -39,17 +30,21 @@ test("リポジトリ内のMarkdownは、Web・AIガイド・サンプルコー�
   // 明示的な対象外: README.mdはハブ自体、CHANGELOG.mdは自動生成
   const excluded = new Set(["README.md", "CHANGELOG.md"]);
   // サンプルコードのラインナップに載るものは、内容ページを作らない
-  const lineup = ["docs/sample-code-lineup.md",
-    ...walk(path.join(repoRoot, "docs", "sample-code"), "docs/sample-code")]
+  const lineup = ["docs/examples/sample-code-lineup.md",
+    ...["blue-green", "css-theme", "shared-config", "templates", "other"]
+      .map((genre) => `docs/examples/${genre}.md`)]
     .map((file) => fs.readFileSync(path.join(repoRoot, file), "utf-8")).join("\n");
   for (const file of all) {
     if (paths.has(file) || excluded.has(file)) continue;
-    if (/ai-driven-app/.test(file)) continue; // ai/配下のガイドで公開
+    if (file.startsWith("docs/ai/")) continue; // ai/配下のガイドで公開
+    // 索引（README.md）と分割ファイルは、文書ページの入口・構成要素である
+    if (file.endsWith("/README.md") || file === "docs/README.md") continue;
+    if (/\/([^/]+)\/\1-\d+\.md$/.test(file)) continue;
     assert.ok(lineup.includes(`\`${file}\``), `到達できないMarkdown: ${file}`);
   }
   // 文書内リンクからも新規ページへ飛べる。階層化された文書は
   // 見出し階層の全ページを描画して確かめる（issue #2311）
-  const external = collected.docs.find((doc) => doc.repoPath === "docs/external-skills.md");
+  const external = collected.docs.find((doc) => doc.repoPath === "docs/intro/external-skills.md");
   const html = (external.tree
     ? external.pages.map((node) => renderDocHtml(external, collected, node.path))
     : [renderDocHtml(external, collected)]).join("\n");

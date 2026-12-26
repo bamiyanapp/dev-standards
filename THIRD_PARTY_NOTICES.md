@@ -6,7 +6,7 @@
 
 - 出典: https://github.com/obra/superpowers（コミット `22f0b463e7a5e579904dd6211a520321035526f7`、プラグインのバージョン 7.0.2）
 - 含む部分: `.claude/skills/`配下の、`systematic-debugging`・`test-driven-development`・`verification-before-completion`・`receiving-code-review`・`dispatching-parallel-agents`
-- 取り込み方針: [`docs/external-skills.md`](docs/external-skills.md)
+- 取り込み方針: [`docs/intro/external-skills.md`](docs/intro/external-skills.md)
 
 ```text
 MIT License

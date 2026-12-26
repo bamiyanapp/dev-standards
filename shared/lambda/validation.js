@@ -43,7 +43,7 @@ function optionalString(value, field, { max } = {}) {
 
 // 有限の数値（NaN・Infinity・数値の文字列は拒否）。min・max（含む）の範囲と、integer（整数）を指定できる。
 // ランキングの記録のような、匿名の公開書き込みAPIでは、ドメイン知識から導ける上限・下限を、
-// 第一の防御線にする（docs/anonymous-write-api-pattern.md）
+// 第一の防御線にする（docs/backend/api-data/anonymous-write-api-pattern.md）
 function requireNumber(value, field, { min, max, integer = false } = {}) {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new ValidationError(`${field}は数値で指定してください`);
   if (integer && !Number.isInteger(value)) throw new ValidationError(`${field}は整数で指定してください`);

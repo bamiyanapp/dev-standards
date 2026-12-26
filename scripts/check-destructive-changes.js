@@ -4,7 +4,7 @@
 // デプロイ前の破壊的変更チェック（dev-standards#1832 候補7）。
 // uchi-stock（scripts/check-destructive-changes.js）を一般化したもの。
 // workflowへの組み込みは対象外で、CDのデプロイ直前にこのスクリプトを実行する想定。
-// 資料: docs/lambda-api-firebase-auth-pattern.md「デプロイ運用」
+// 資料: docs/infra-auth/lambda-api-firebase-auth-pattern/README.md「デプロイ運用」
 //
 // serverless printで現在と比較元（既定: HEAD）のserverless.ymlを解決し、
 // CloudFormationリソースの削除・置き換えにつながる変更を検出する。

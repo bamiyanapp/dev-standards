@@ -2,7 +2,7 @@
 
 // テーブル全体をScanし（ExclusiveStartKeyで全ページ）、条件つきのUpdateで補完するバックフィル
 // （dev-standards#1833／#1832候補20。karuta#1960のpagedScanBackfill.jsを共通化したもの）。
-// 資料: docs/dynamodb-safe-backfill-pattern.md
+// 資料: docs/backend/api-data/dynamodb-safe-backfill-pattern.md
 //
 // Scanから実際のUpdateまでの間に、ライブトラフィックが先に書き込むことがある。
 // buildUpdateが返す入力に、`ConditionExpression: "attribute_not_exists(<対象>)"`のような

@@ -62,5 +62,5 @@ test('formatCspViolations: 違反が無ければ空。あれば件数・指令�
   assert.match(msg, /CSP違反が2件/);
   assert.match(msg, /script-src-elem: https:\/\/evil\.example\/x\.js （https:\/\/app\/index\.html:7）/);
   assert.match(msg, /script-src-attr: \(inline\)/);
-  assert.match(msg, /security-headers-pattern\.md/);
+  assert.match(msg, /security-headers-pattern\/README\.md/);
 });

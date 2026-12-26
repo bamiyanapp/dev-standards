@@ -4,14 +4,14 @@ import { Component } from "react";
 // 操作不能になる事象への対策（karuta issue #1106由来）。アプリ全体を本コンポーネントで
 // 包んでおくと、例外発生時に真っ白画面の代わりに再読み込みボタン付きのフォールバック
 // 画面を表示できる。フォールバックのマークアップはBootstrap 5.3のユーティリティ
-// クラス（`docs/standard-tech-stack.md`の標準構成）を前提にしている。
+// クラス（`docs/intro/standard-tech-stack/README.md`の標準構成）を前提にしている。
 //
 // `reportUrl`（任意）を指定すると、捕捉した例外情報（message・stack・componentStack・
 // 発生ページのURL）をfire-and-forget（`.catch()`で送信失敗を握りつぶす。送信失敗が
 // フォールバック画面の表示を妨げてはならないため）でPOSTする。開発環境がスマートフォン
 // オンリー等でブラウザのコンソール出力を事後に確認できない場合、送信先で
 // `shared/lambda/clientErrorReporting.js`を使ってサーバーサイドのログへ残すことを想定
-// している（`docs/client-error-reporting-pattern.md`参照）。`reportUrl`未指定時は
+// している（`docs/frontend/client-error-reporting-pattern.md`参照）。`reportUrl`未指定時は
 // console.errorとフォールバック画面表示のみ行う。
 //
 // プレイ内容・入力内容等の個人情報・利用状況の詳細は本コンポーネントが呼び出し側から

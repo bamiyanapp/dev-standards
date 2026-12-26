@@ -35,7 +35,7 @@ async function main() {
   const unlinted = findUnlinted(tracked, linted);
   for (const file of unlinted) console.error(`${file}: ESLintの検査の対象になっていません（eslint.config.mjsを確認してください）`);
 
-  // 警告も失敗にする（`--max-warnings 0`と同じ。docs/code-quality-conventions.md）
+  // 警告も失敗にする（`--max-warnings 0`と同じ。docs/ci-cd/test-quality/code-quality-conventions/README.md）
   const problems = results.reduce((sum, r) => sum + r.errorCount + r.warningCount, 0);
   console.log(`ESLint: ${results.length}件のファイル（${TARGET_DIRS.join("・")}）を検査し、問題は${problems}件、検査の漏れは${unlinted.length}件でした`);
   if (problems > 0 || unlinted.length > 0) process.exitCode = 1;

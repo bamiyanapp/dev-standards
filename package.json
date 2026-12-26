@@ -11,7 +11,7 @@
     "lint:js": "node scripts/lint-js.js",
     "lint:workflows": "node scripts/check-workflows.js",
     "lint:css": "stylelint --config stylelint.config.cjs \"shared/ui/*.css\"",
-    "lint:text": "textlint --rulesdir textlint-rules --config textlint.config.cjs \"docs/*.md\" README.md CLAUDE.md \".claude/skills/**/*.md\"",
+    "lint:text": "textlint --rulesdir textlint-rules --config textlint.config.cjs \"docs/**/*.md\" README.md CLAUDE.md \".claude/skills/**/*.md\"",
     "generate:apps": "node site/scripts/generate.js",
     "fetch:apps": "node site/scripts/fetch-apps.js",
     "deps:actions": "npm --prefix .github/actions/compare-e2e-screenshots ci",

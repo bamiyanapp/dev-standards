@@ -12,7 +12,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 //   - アクセシビリティ: errorはrole="alert"、それ以外はrole="status"
 //
 // 「画面の主要な内容が取得できなかった」場合は、トーストではなく、画面内のエラー表示と
-// 再試行ボタンを出す（docs/shared-ui-components.md参照）。
+// 再試行ボタンを出す（docs/frontend/shared-ui-components/README.md参照）。
 //
 // props:
 //   containerClassName / itemClassName / closeLabel: 見た目・文言の上書き（既定はBootstrap 5.3）

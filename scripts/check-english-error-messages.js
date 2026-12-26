@@ -2,7 +2,7 @@
 
 // 利用者に返すエラー文言（error: / message: の文字列リテラル）に、
 // 日本語を含まない英語のままの文言が残っていないかを検査する
-// （issue #1724、docs/error-message-catalog-pattern.md）。
+// （issue #1724、docs/backend/ops-integration/error-message-catalog-pattern.md）。
 // 文言は日本語で書き、何が失敗したかと次にすることを添えるのが標準である。
 //
 // 誤検知を避けるため、次のものは対象外にする。
@@ -103,7 +103,7 @@ function main() {
     return;
   }
   for (const v of violations) {
-    const message = `エラー文言が英語のままです: "${v.message}"。日本語に直してください（docs/error-message-catalog-pattern.md）`;
+    const message = `エラー文言が英語のままです: "${v.message}"。日本語に直してください（docs/backend/ops-integration/error-message-catalog-pattern.md）`;
     console.log(`- ${v.file}:${v.line}: ${message}`);
     if (mode === "warn") console.log(`::warning file=${v.file},line=${v.line}::${message}`);
   }

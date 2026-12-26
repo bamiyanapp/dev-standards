@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 //
 // フックは「いつ呼ぶか」だけを担当する。データの取得と反映は呼び出し側に残す。
 // 自動の再取得では、読み込み中の表示を出さず、失敗しても画面にエラーを出さないこと
-// （docs/frontend-ui-conventions.mdの「データ更新方式」参照）。
+// （docs/frontend/frontend-ui-conventions/README.mdの「データ更新方式」参照）。
 //
 // options:
 //   intervalMs: 表示中に呼ぶ間隔（ミリ秒）。省略すると、再表示時のみ呼ぶ

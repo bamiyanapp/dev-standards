@@ -2,7 +2,7 @@
 // 同一オリジンサブリソース・設定済みAPIホストへのGETはStale-While-Revalidateで扱う。
 // 「更新後もキャッシュされた古いコードが表示され続ける」問題への対応として、
 // ページ本体だけはネットワーク優先にしている。詳細な設計判断の経緯は
-// docs/service-worker-update-pattern.mdを参照。
+// docs/frontend/service-worker-update-pattern.mdを参照。
 //
 // このファイルは汎用化のためプロダクト固有の値を一切持たない。同じディレクトリの
 // sw-config.js（プロダクト固有、dev-standardsでは共有しない）が下記のグローバルを

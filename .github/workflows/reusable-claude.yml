@@ -13,7 +13,7 @@ name: Reusable Claude
 # - CLAUDE_CODE_OAUTH_TOKEN: サブスクリプション用。`claude setup-token`（端末のCLI）で作る
 # どちらも無いときは、失敗にせず、Job Summaryに手順を出して終了する（secretの登録前に、メンションされても騒がない）
 #
-# 使い方（参照側。詳細は docs/claude-code-github-actions.md）:
+# 使い方（参照側。詳細は docs/intro/claude-code-github-actions/README.md）:
 #   on:
 #     issue_comment: { types: [created] }
 #     pull_request_review_comment: { types: [created] }
@@ -113,7 +113,7 @@ jobs:
             echo "2. \`ANTHROPIC_API_KEY\` か \`CLAUDE_CODE_OAUTH_TOKEN\` を、New repository secret で登録する"
             echo "3. もう一度、コメントで \`@claude\` と書く"
             echo ""
-            echo "手順の詳細は、dev-standardsの \`docs/claude-code-github-actions.md\` を参照。"
+            echo "手順の詳細は、dev-standardsの \`docs/intro/claude-code-github-actions/README.md\` を参照。"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: チェックアウト

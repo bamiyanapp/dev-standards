@@ -33,15 +33,15 @@ jobs:
       # issue bamiyanapp/karuta#824: dev-standards自身のArchitecture図もdogfoodingする
       # issue #580: 過去のmermaid化作業で登録漏れしていた各ドキュメントを追加
       enable_mermaid_render: true
-      mermaid_doc_paths: "docs/cicd-pipeline-specification.md\ndocs/lambda-api-firebase-auth-pattern.md\ndocs/serverless-api-dynamodb-pattern.md\ndocs/ios-safari-audio-unlock-pattern.md\ndocs/oauth-csrf-nonce-pattern.md\ndocs/websocket-client-reconnect-pattern.md\ndocs/shared-ui-components.md\ndocs/short-lived-bearer-token-pattern.md\ndocs/deterministic-seed-id-pattern.md\ndocs/standard-tech-stack.md\ndocs/ops-monitoring-pattern.md\ndocs/serverless-static-site-pattern.md\ndocs/dependency-risk-judgment-renovate-logic.md\ndocs/dependency-risk-judgment-periodic-scans.md\ndocs/async-job-polling-pattern.md\ndocs/blue-green-stage-pattern.md\n.claude/skills/git-workflow/SKILL.md\ndocs/claude-auto-pickup-architecture.md\ndocs/auto-merge-decision.md"
+      mermaid_doc_paths: "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-01.md\ndocs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-03.md\ndocs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-15.md\ndocs/infra-auth/lambda-api-firebase-auth-pattern/lambda-api-firebase-auth-pattern-02.md\ndocs/infra-auth/serverless-api-dynamodb-pattern/serverless-api-dynamodb-pattern-01.md\ndocs/infra-auth/serverless-api-dynamodb-pattern/serverless-api-dynamodb-pattern-02.md\ndocs/frontend/ios-safari-audio-unlock-pattern.md\ndocs/infra-auth/oauth-csrf-nonce-pattern.md\ndocs/infra-auth/websocket-client-reconnect-pattern.md\ndocs/frontend/shared-ui-components/shared-ui-components-12.md\ndocs/infra-auth/short-lived-bearer-token-pattern.md\ndocs/backend/api-data/deterministic-seed-id-pattern.md\ndocs/intro/standard-tech-stack/standard-tech-stack-01.md\ndocs/intro/standard-tech-stack/standard-tech-stack-02.md\ndocs/intro/standard-tech-stack/standard-tech-stack-03.md\ndocs/intro/standard-tech-stack/standard-tech-stack-04.md\ndocs/backend/ops-integration/ops-monitoring-pattern/ops-monitoring-pattern-01.md\ndocs/infra-auth/serverless-static-site-pattern/serverless-static-site-pattern-02.md\ndocs/ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/dependency-risk-judgment-renovate-logic-01.md\ndocs/ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/dependency-risk-judgment-renovate-logic-04.md\ndocs/ci-cd/cicd-security/dependency-risk-judgment-periodic-scans/dependency-risk-judgment-periodic-scans-02.md\ndocs/infra-auth/async-job-polling-pattern.md\ndocs/ci-cd/cicd-security/blue-green-stage-pattern/blue-green-stage-pattern-03.md\n.claude/skills/git-workflow/SKILL.md\ndocs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md\ndocs/ai-ops/automerge/auto-merge-decision/auto-merge-decision-01.md\ndocs/ai-ops/automerge/auto-merge-decision/auto-merge-decision-04.md"
       # issue #447: textlintの実行経路をtext-lint jobへ一本化する（従来はnpm test内の
       # lint:textスクリプトのみで実行しており、このjobは常にskippedと表示され紛らわしかった）
       # issue #2065: 自動マージの後に、待機中のイシューの拾い直しを起動する（連鎖）
       post_merge_workflows: "claude-repick.yml"
       enable_text_lint: true
-      text_lint_paths: "docs/*.md\nREADME.md\nCLAUDE.md\n.claude/skills/**/*.md"
+      text_lint_paths: "docs/**/*.md\nREADME.md\nCLAUDE.md\n.claude/skills/**/*.md"
       # issue #586: CLAUDE.md・SKILL.md間の丸ごとコピペ重複（drift事故の原因）を検知する。
-      # issue #935でdocs/blue-green-workflow-templates.mdのworkflow YAMLテンプレート
+      # issue #935でdocs/ci-cd/cicd-security/blue-green-workflow-templates.mdのworkflow YAMLテンプレート
       # 9件をdocs/examples/配下へ分離した結果、各テンプレート間で意図的に共通する
       # ボイラープレート（checkout・KVS ETag更新等）がjscpdの重複として計上される
       # ようになり、実測値が0.13%から1.09%へ上昇した。実測値に対し2倍程度の

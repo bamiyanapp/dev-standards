@@ -9,5 +9,5 @@ useDefault = true
 [allowlist]
 description = "検知パターンの説明ドキュメントは、検知の再現用に、シークレットに見える文字列を含みうる（実在のクレデンシャルではない）。このドキュメントだけ、対象外にする。"
 paths = [
-  '''docs/hardcoded-credential-detection-pattern\.md$''',
+  '''docs/privacy-ops/hardcoded-credential-detection-pattern\.md$''',
 ]

@@ -1,7 +1,7 @@
 "use strict";
 
 // serverless.yml・SAMテンプレートの AWS::CloudFront::Distribution を列挙し、セキュリティヘッダーを付ける
-// ResponseHeadersPolicyId（docs/security-headers-pattern.md）が関連付けられているかを検査する
+// ResponseHeadersPolicyId（docs/backend/api-data/security-headers-pattern/README.md）が関連付けられているかを検査する
 // （issue #1407 段階3）。DefaultCacheBehaviorと、CacheBehaviorsの各要素が対象。
 // 関連付けが無い場合は、CSPなどのヘッダーが付かないまま配信される。
 //

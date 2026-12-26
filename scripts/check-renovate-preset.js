@@ -59,7 +59,7 @@ function managerFilePatternWarnings(config) {
     for (const pattern of patterns) {
       if (typeof pattern === "string" && looksLikeUnwrappedRegex(pattern)) {
         warnings.push(
-          `managerFilePatternsの「${pattern}」は、/で囲まれていないためglobとして扱われ、正規表現としては一致しません。"/.../"の形式に直してください（docs/reusable-workflows-reference.md）`
+          `managerFilePatternsの「${pattern}」は、/で囲まれていないためglobとして扱われ、正規表現としては一致しません。"/.../"の形式に直してください（docs/ai-ops/automerge/reusable-workflows-reference/README.md）`
         );
       }
     }
@@ -77,7 +77,7 @@ function evaluate(config, optOut) {
       warnings.push(`${OPT_OUT_FILE}に、理由（reasonの、空でない文字列）を書いてください`);
     } else {
       warnings.push(
-        `renovate.jsonが、dev-standardsの共有プリセットを継承していません。"extends"へ"github>bamiyanapp/dev-standards"を足してください。継承しない場合は、${OPT_OUT_FILE}に理由を書いてください（docs/cicd-pipeline-specification.md）`
+        `renovate.jsonが、dev-standardsの共有プリセットを継承していません。"extends"へ"github>bamiyanapp/dev-standards"を足してください。継承しない場合は、${OPT_OUT_FILE}に理由を書いてください（docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md）`
       );
     }
   }

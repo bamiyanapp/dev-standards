@@ -1,13 +1,13 @@
 "use strict";
 
 // API Gateway WebSocket + DynamoDBで「接続ごとの状態をテーブルで管理し、ルーム内の
-// 全接続へブロードキャストする」構成（docs/serverless-spa-pattern.md参照）の共通ロジック。
+// 全接続へブロードキャストする」構成（docs/infra-auth/serverless-spa-pattern/README.md参照）の共通ロジック。
 // karutaのbackend/quizRoomStore.jsから、かるた固有の参加者名導出ロジック
 // （collectParticipantNames）を除いた汎用部分を切り出したもの。
 //
 // dailyRateLimit.js・opsAlertNotifier.js等と同様、このファイル自体はnpmパッケージを
 // requireしない（symlink経由で共有する場合のnode_modules解決の問題を避けるため。
-// 詳細はdocs/daily-rate-limit-pattern.md参照）。DynamoDBDocumentClientインスタンス・
+// 詳細はdocs/backend/ops-integration/daily-rate-limit-pattern.md参照）。DynamoDBDocumentClientインスタンス・
 // 各種Commandクラス・ApiGatewayManagementApiClientは呼び出し側でrequireして注入すること。
 //
 // 前提とするDynamoDBテーブル構成:

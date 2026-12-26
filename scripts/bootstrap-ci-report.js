@@ -7,7 +7,7 @@
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 
-const GUIDE_URL = "https://github.com/bamiyanapp/dev-standards/blob/main/docs/bot-token-setup.md";
+const GUIDE_URL = "https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/automerge/bot-token-setup.md";
 // このworkflowを持つOrganization。別のOrganizationからの呼び出しには、secrets: inheritが効かない（issue #2169）
 const HOME_OWNER = "bamiyanapp";
 const REPAIRED = new Set(["created", "fixed"]);

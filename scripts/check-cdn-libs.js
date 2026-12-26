@@ -58,7 +58,7 @@ function* walk(dir) {
 
 function describe(tag) {
   const sri = tag.hasIntegrity ? "" : "。integrity（SRI）も指定されていません";
-  return `HTMLがCDNからライブラリを読み込んでいます（${tag.url}）。npmで同梱してください。Renovateと脆弱性スキャンの対象になります${sri}（docs/render-blocking-resources-pattern.md）`;
+  return `HTMLがCDNからライブラリを読み込んでいます（${tag.url}）。npmで同梱してください。Renovateと脆弱性スキャンの対象になります${sri}（docs/frontend/render-blocking-resources-pattern.md）`;
 }
 
 function main() {

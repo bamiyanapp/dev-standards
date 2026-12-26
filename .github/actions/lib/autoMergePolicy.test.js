@@ -329,7 +329,7 @@ test("checkAutoMergePolicyは、PRの差分（patch）を判定に渡す。大�
 });
 
 test("文書（.md）は、ファイル名にauth・login・cognitoを含んでも、認証・認可として止めない。コードは、これまでどおり止める（#2278）", () => {
-  for (const file of ["docs/lambda-api-firebase-auth-pattern.md", "docs/login-flow.md", "docs/auth/README.md", "docs/Cognito-setup.MD", "auth.md"]) {
+  for (const file of ["docs/infra-auth/lambda-api-firebase-auth-pattern/README.md", "docs/login-flow.md", "docs/auth/README.md", "docs/Cognito-setup.MD", "auth.md"]) {
     assert.deepEqual(evaluate({ files: [file] }), { manualReview: false, reasons: [] }, file);
   }
   for (const file of ["shared/lambda/googleSessionAuth.js", "src/auth/index.js", "docs/auth/handler.js", "docs/auth.md.js", "docs/login.mdx", "docs/auth.md/x.js"]) {

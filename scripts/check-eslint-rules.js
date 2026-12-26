@@ -1,6 +1,6 @@
 "use strict";
 
-// 参照側のESLint設定が、docs/code-quality-conventions.mdの必須ルールを満たしているかを検査する
+// 参照側のESLint設定が、docs/ci-cd/test-quality/code-quality-conventions/README.mdの必須ルールを満たしているかを検査する
 // （issue #1421）。ESLint設定は参照側が個別に持つため、規約へルールを足しても、参照側へ届かない。
 // `npx eslint --print-config <代表ファイル>`の出力を見るため、設定ファイルの書き方に依存しない。
 // 必須ルールの一覧は、scripts/eslint-required-rules.jsonの1か所で管理する。
@@ -74,9 +74,9 @@ function main() {
   }
   for (const m of missing) {
     console.log(`- ${m.id}（${m.doc}）: ${m.reason}`);
-    if (mode === "warn") console.log(`::warning::ESLintの必須ルール${m.id}が、${m.reason}（docs/code-quality-conventions.md）`);
+    if (mode === "warn") console.log(`::warning::ESLintの必須ルール${m.id}が、${m.reason}（docs/ci-cd/test-quality/code-quality-conventions/README.md）`);
   }
-  console.log("既にしきい値を超えるファイルがある場合は、現状値を上限にして、段階的に下げてください（docs/code-quality-conventions.md）。");
+  console.log("既にしきい値を超えるファイルがある場合は、現状値を上限にして、段階的に下げてください（docs/ci-cd/test-quality/code-quality-conventions/README.md）。");
   if (mode === "fail") process.exit(1);
   console.log("警告のみ（失敗にはしません）。是正後に、modeをfailへ切り替えてください。");
 }

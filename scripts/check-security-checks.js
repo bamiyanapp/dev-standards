@@ -47,7 +47,7 @@ function codeownersFindings(optOut, facts) {
     name: "codeowners",
     label: "CODEOWNERS",
     reason: reason === undefined
-      ? `CODEOWNERSがありません。templates/CODEOWNERSを.github/CODEOWNERSへ置くか、${OPT_OUT_FILE}のcodeownersに理由を書いてください（docs/repository-security-settings.md）`
+      ? `CODEOWNERSがありません。templates/CODEOWNERSを.github/CODEOWNERSへ置くか、${OPT_OUT_FILE}のcodeownersに理由を書いてください（docs/ci-cd/cicd-security/repository-security-settings/README.md）`
       : `${OPT_OUT_FILE}のcodeownersに、理由（空でない文字列）を書いてください`,
   }];
 }

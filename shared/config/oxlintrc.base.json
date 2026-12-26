@@ -15,7 +15,7 @@
     // labelと入力欄の関連付けを検査する（examination#696）。htmlForの指定と、入力欄を<label>で
     // 内包する書き方（暗黙の関連付け）は、違反にならない。
     // 既存コードに違反が出るため、warnで始める。是正してから、参照側でerrorへ上げる
-    // （docs/code-quality-conventions.mdの段階的な導入方針）。
+    // （docs/ci-cd/test-quality/code-quality-conventions/README.mdの段階的な導入方針）。
     // 注意: jsx-a11yプラグインを有効にすると、他のjsx-a11yの既定の規則（click-events-have-key-events等）も、
     // warnとして出る
     "jsx-a11y/label-has-associated-control": "warn"

@@ -95,7 +95,7 @@ function main() {
     process.exit(2);
   }
   if (!fs.existsSync(input)) {
-    console.log(`::warning::${input}が無いため、E2Eの失敗の概要をスキップしました（Playwrightの設定にjsonレポーターが必要です。docs/e2e-coverage-pattern.mdを参照）`);
+    console.log(`::warning::${input}が無いため、E2Eの失敗の概要をスキップしました（Playwrightの設定にjsonレポーターが必要です。docs/ci-cd/test-quality/e2e-coverage-pattern/README.mdを参照）`);
     return;
   }
   let secrets = [];

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 // package.jsonのversionフィールドを読み込み、Viteのdefineへ埋め込む
-// __APP_VERSION__・__APP_BUILD_TIME__を返す（docs/frontend-ui-conventions.md
+// __APP_VERSION__・__APP_BUILD_TIME__を返す（docs/frontend/frontend-ui-conventions/README.md
 // 「トップページの必須構成」参照）。symlink経由で共有するため、対象の
 // package.jsonのパス解決は呼び出し側のvite.config.jsに委ねる（本ファイル自身は
 // パスを決め打ちしない）。

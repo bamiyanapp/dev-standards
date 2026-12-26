@@ -76,7 +76,7 @@ jobs:
 
       # scripts/dependency-deprecation-scan.jsはdev-standards自身のスクリプトのため、
       # 参照側リポジトリ（karuta等）では別途チェックアウトする必要がある
-      # （「reusable workflow参照のバージョン固定」docs/cicd-pipeline-specification.md参照）。
+      # （「reusable workflow参照のバージョン固定」docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md参照）。
       # refはハードコードせず、呼び出し元から渡されるself_ref（本workflow自身が
       # 呼び出された際のref）を使う（dev-standards#1144）。ハードコードする方式は
       # 過去に2度問題を起こしている（初版v2.83.0固定でのMODULE_NOT_FOUND、

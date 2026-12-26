@@ -5,12 +5,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-// docs/blue-green-stage-pattern.md のviewer-responseテンプレート。
+// docs/ci-cd/cicd-security/blue-green-stage-pattern/README.md のviewer-responseテンプレート。
 // CloudFront Functionsへそのまま貼る素のハンドラ（exportなし）のため、
 // ファイルを読んでvmで評価し、新規抽選時のみcanary Cookieを付ける契約を固定する。
 function loadHandler() {
   const code = fs.readFileSync(
-    path.join(__dirname, "..", "docs", "examples", "blue-green-viewer-response.js"),
+    path.join(__dirname, "..", "docs", "examples", "blue-green", "blue-green-viewer-response.js"),
     "utf8"
   );
   const sandbox = {};

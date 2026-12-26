@@ -39,7 +39,7 @@
 
     // dev-standardsからsymlink共有されるshared/ui/・shared/pwa/配下のプレーンJSXファイル
     // （ShareButton.jsx・NavigationOverlay.jsx等）のimport解決に必要
-    // （docs/client-only-vite-spa-pattern.md「PWA・共有UIコンポーネント導入時の注意点」）
+    // （docs/frontend/client-only-vite-spa-pattern/README.md「PWA・共有UIコンポーネント導入時の注意点」）
     "allowJs": true
   }
 }

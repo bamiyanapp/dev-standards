@@ -1,6 +1,6 @@
 // getAppVersionDefine.jsが埋め込む__APP_BUILD_TIME__（ISO文字列）を、
 // トップページ表示用の日本語ローカライズ文字列へ整形する
-// （docs/frontend-ui-conventions.md「トップページの必須構成」参照）。
+// （docs/frontend/frontend-ui-conventions/README.md「トップページの必須構成」参照）。
 //
 // 使い方:
 //   import formatBuildTime from "./formatBuildTime.js"; // symlink

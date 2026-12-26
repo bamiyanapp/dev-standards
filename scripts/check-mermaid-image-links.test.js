@@ -58,18 +58,18 @@ test("findMismatches: ブロック数とリンク数が一致する場合は空�
 
 test("findMismatches: ブロック数より画像リンク数が少ないファイルを検出する（issue #1101の再現ケース）", () => {
   const manifest = [
-    { sourceFile: "docs/cicd-pipeline-specification.md", index: 1, fileName: "cicd-pipeline-specification-1.png" },
-    { sourceFile: "docs/cicd-pipeline-specification.md", index: 2, fileName: "cicd-pipeline-specification-2.png" },
-    { sourceFile: "docs/cicd-pipeline-specification.md", index: 3, fileName: "cicd-pipeline-specification-3.png" },
+    { sourceFile: "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-01.md", index: 1, fileName: "cicd-pipeline-specification-01-1.png" },
+    { sourceFile: "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-01.md", index: 2, fileName: "cicd-pipeline-specification-01-2.png" },
+    { sourceFile: "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-01.md", index: 3, fileName: "cicd-pipeline-specification-01-3.png" },
   ];
   const files = {
-    "docs/cicd-pipeline-specification.md": "![Architecture](https://x/docs-diagrams/latest/cicd-pipeline-specification.png)",
+    "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-01.md": "![Architecture](https://x/docs-diagrams/latest/cicd-pipeline-specification-01.png)",
   };
   const mismatches = findMismatches(manifest, { readFileImpl: (p) => files[p] });
   // stale（無番号のまま残った旧リンク）も`<baseName>.png`としてマッチするため1件と数える。
   // 3個のブロックに対し1件しかないため不一致として検出される
   assert.deepEqual(mismatches, [
-    { sourceFile: "docs/cicd-pipeline-specification.md", blockCount: 3, linkCount: 1 },
+    { sourceFile: "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-01.md", blockCount: 3, linkCount: 1 },
   ]);
 });
 

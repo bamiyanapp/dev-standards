@@ -1,7 +1,7 @@
 name: Fetch Apps
 
 # issue #2083。ハブページに載せるアプリの概要・アイコンを取得し直し、変更があればPRとして出す。
-# 変更が無いときは、PRを作らない。動かし方は、docs/hub-page-fetch-apps.mdを参照する。
+# 変更が無いときは、PRを作らない。動かし方は、docs/intro/hub-page-fetch-apps.mdを参照する。
 
 on:
   schedule:

@@ -1,6 +1,6 @@
 name: "GitHub Pages Migration Kill Switch Page"
 description: >-
-  ブルーグリーン（stable/canary）デプロイパターン（docs/blue-green-stage-pattern.md参照）で
+  ブルーグリーン（stable/canary）デプロイパターン（docs/ci-cd/cicd-security/blue-green-stage-pattern/README.md参照）で
   旧URL（GitHub Pages等）からの移行時に使う、ビルドレスのkill switchページ
   （index.html + Service Worker）を生成する複合action。karuta issue #1332
   （ブルーグリーンデプロイ導入 Task 13）の実装を一般化したもの。
@@ -12,7 +12,7 @@ description: >-
   生成されるindex.html内の`__NEW_URL__`は、呼び出し元リポジトリのデプロイ
   ステップ（`sed`等）で実際のURLへ置換する想定（dev-standardsの
   `deploy-github-pages`複合actionの`build-command`入力を使う例を
-  docs/reusable-workflows-reference.mdに示す）。
+  docs/ai-ops/automerge/reusable-workflows-reference/README.mdに示す）。
 
 inputs:
   product-name:

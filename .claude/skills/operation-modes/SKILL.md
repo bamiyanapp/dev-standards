@@ -226,7 +226,7 @@ user_invocable: true
 ### `ready-for-auto`を付ける前の確認
 
 付ける前に、次を順に確かめる。付けた瞬間に着手が始まるため、見極めが品質を決める。
-型の正本は[`docs/claude-auto-pickup-issue-writing.md`](../../../docs/claude-auto-pickup-issue-writing.md)である。参照側では、取り込んだdev-standards配下の同じ文書を読む。
+型の正本は[`docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md`](../../../docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md)である。参照側では、取り込んだdev-standards配下の同じ文書を読む。
 
 - 自動着手が導入済みか。呼び出しworkflow（`claude-pickup.yml`）の有無で確かめ、未導入なら付けずに初期設定が先だと報告する
 - 投稿者がリポジトリ管理者か。他人の投稿は拾われないため、その場合は付けない
@@ -235,7 +235,7 @@ user_invocable: true
 - 設計の確定事項と理由が書かれているか。未定なら付けずに、選択肢を書いて質問する
 - 範囲が1つのPRに収まるか。収まらなければ、イシューを分ける
 - 種別と重要度のラベルを、`ready-for-auto`より先に付けたか
-- workflowの変更を含むか。含むときは、[`docs/claude-auto-pickup-workflow-issues.md`](../../../docs/claude-auto-pickup-workflow-issues.md)に従い、パッチで残す依頼の形にする
+- workflowの変更を含むか。含むときは、[`docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md`](../../../docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md)に従い、パッチで残す依頼の形にする
 - インフラ、認証、CSP本番切替、DB移行、破壊的変更、`risk: high`を含むか。含むときは付けずに、理由を書く
 - 実機・本番でしか確かめられないこと、費用が掛かる操作を含むか。含むときは付けずに、理由を書く
 

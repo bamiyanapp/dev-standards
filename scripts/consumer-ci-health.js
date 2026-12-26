@@ -8,9 +8,9 @@ const { checkRequiredChecks, renderRequiredChecks } = require("./consumer-requir
 // issue #1546。startup_failureは、壊れたworkflow自身では検知できない。
 // 1件も起動しないため、参照側へ監視を入れても導入漏れが起きる。
 // dev-standards側の定期workflowから、全参照側のrun一覧を読んで検知する。
-// 対象の一覧は、docs/consumer-repositories.mdから機械的に読む。
+// 対象の一覧は、docs/ci-cd/test-quality/consumer-repositories/consumer-repositories-02.mdから機械的に読む。
 
-const DOC_PATH = path.join(__dirname, "..", "docs", "consumer-repositories.md");
+const DOC_PATH = path.join(__dirname, "..", "docs", "ci-cd", "test-quality", "consumer-repositories", "consumer-repositories-02.md");
 const WINDOW_DAYS = 7;
 const SECURITY_MD_PATHS = ["SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"];
 const OPT_OUT_FILE = ".github/security-settings-opt-out.json";

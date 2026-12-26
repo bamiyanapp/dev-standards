@@ -8,7 +8,7 @@ name: Reusable Actions Log Scan
 # 値の形の一覧は、scripts/secret-value-patterns.jsにある。
 #
 # 手動実行（workflow_dispatch）のトリガーは、呼び出し元のworkflowが持つ。
-# 導入の手順は、docs/public-repo-secrets-in-actions-pattern.mdを参照する。
+# 導入の手順は、docs/privacy-ops/public-repo-secrets-in-actions-pattern/README.mdを参照する。
 
 on:
   workflow_call:

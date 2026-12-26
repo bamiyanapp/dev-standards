@@ -13,7 +13,7 @@
 //     buildErrorAlarms({ functionNames: Object.keys(serverless.service.functions), alarmActionTopic: "OpsAlertTopic" });
 //
 // 注意: Errorsメトリクスは、ハンドラが例外を外へ投げたときにしか増えない。例外を捕捉して500や502を
-// 返す実装では増えないため、API Gatewayの5XXErrorのアラームと併用する（docs/ops-monitoring-pattern.md）。
+// 返す実装では増えないため、API Gatewayの5XXErrorのアラームと併用する（docs/backend/ops-integration/ops-monitoring-pattern/README.md）。
 //
 // options:
 //   functionNames: serverless.ymlのfunctionsのキー

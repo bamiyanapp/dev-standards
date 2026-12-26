@@ -2,7 +2,7 @@ import { test as base } from '@playwright/test';
 import { formatCspViolations, watchCspViolations } from './cspWatcher.js';
 
 // 各テストの実行中に、CSP違反が1件でもあれば、テストを失敗させる自動fixture（dev-standards#1407 段階2）。
-// 本番と同じCSPを、previewサーバーにも付けておく（docs/security-headers-pattern.md）と、
+// 本番と同じCSPを、previewサーバーにも付けておく（docs/backend/api-data/security-headers-pattern/README.md）と、
 // E2Eが本番と同じ制約で動き、違反をテストで見つけられる。
 //
 // 使い方（e2eスペックファイル）:

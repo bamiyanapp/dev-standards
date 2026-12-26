@@ -7,7 +7,7 @@
 // このファイル自体はnpmパッケージをrequireしない（symlink経由で共有する場合、
 // Node.jsのrequire()はシンボリックリンクの実体パスを起点にnode_modulesを探索する
 // ため、呼び出し側のnode_modulesにあるパッケージを見つけられずMODULE_NOT_FOUNDに
-// なる。詳細はdocs/daily-rate-limit-pattern.md参照）。
+// なる。詳細はdocs/backend/ops-integration/daily-rate-limit-pattern.md参照）。
 //
 // 認証の無い公開エンドポイントを想定しているため、内容の真偽は検証できない前提で、
 // 悪意ある大量送信によってログの容量・コストが膨らまないよう各フィールドに

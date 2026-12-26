@@ -53,15 +53,27 @@ function checksFor(rawFiles, exists = fs.existsSync) {
   const checks = [];
   // 文章チェックは、Markdownだけでなくtextlint設定・独自ルールの変更でも走らせる
   if (has(/\.md$/) || has(/^textlint\.config\.cjs$/) || has(/^textlint-rules\//)) {
-    checks.push(["textlint", "npx", ["textlint", "--rulesdir", "textlint-rules", "--config", "textlint.config.cjs", "docs/*.md", "README.md", "CLAUDE.md", ".claude/skills/**/*.md"]]);
+    checks.push(["textlint", "npx", ["textlint", "--rulesdir", "textlint-rules", "--config", "textlint.config.cjs", "docs/**/*.md", "README.md", "CLAUDE.md", ".claude/skills/**/*.md"]]);
   }
-  // README目次の到達性は、docs追加時だけでなく目次自体（README.md）の編集時にも確かめる
-  if (has(/^docs\//) || has(/^README\.md$/)) checks.push(["ドキュメント到達性（README目次）", process.execPath, ["-e", `
-    const fs=require("fs");
-    const readme=fs.readFileSync("README.md","utf8");
-    const walk=(d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap((e)=>e.isDirectory()?walk(d+"/"+e.name):[d+"/"+e.name]);
-    const missing=walk("docs").filter((f)=>f.endsWith(".md")&&!f.startsWith("docs/examples/")&&!readme.includes("]("+f+")"));
-    if(missing.length){console.error("README目次に無いdocs: "+missing.join(", "));process.exit(1);}
+  // 索引への到達性は、docs追加時だけでなく索引自体の編集時にも確かめる。
+  // docs/配下の各文書（索引と分割ファイルを除く）は、分類・小分類・
+  // AI駆動開発ガイドのいずれかの索引からリンクされていること
+  if (has(/^docs\//) || has(/^README\.md$/)) checks.push(["ドキュメント到達性（索引）", process.execPath, ["-e", `
+    const fs=require("fs"),path=require("path");
+    const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap((e)=>
+      e.isDirectory()?(e.name==="generated"?[]:walk(path.join(dir,e.name))):[path.join(dir,e.name)]);
+    const files=walk("docs").map((f)=>f.split(path.sep).join("/"));
+    const indexes=files.filter((f)=>f.endsWith("/README.md")||f==="docs/README.md");
+    const linked=new Set();
+    for(const index of indexes){
+      const dir=path.posix.dirname(index);
+      for(const m of fs.readFileSync(index,"utf8").matchAll(/\\]\\(([^)\\s]+)\\)/g)){
+        linked.add(path.posix.normalize(path.posix.join(dir,m[1].split("#")[0])));
+      }
+    }
+    const missing=files.filter((f)=>f.endsWith(".md")&&!indexes.includes(f)
+      &&!/\\/([^/]+)\\/\\1-\\d+\\.md$/.test(f)&&!linked.has(f));
+    if(missing.length){console.error("索引に無いdocs: "+missing.join(", "));process.exit(1);}
   `]]);
   checks.push(...workflowChecks(has));
   if (has(/\.css$/) || has(/^stylelint\.config\.cjs$/)) checks.push(["stylelint", "npx", ["stylelint", "--config", "stylelint.config.cjs", "shared/ui/*.css"]]);

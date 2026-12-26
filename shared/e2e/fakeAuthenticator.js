@@ -1,4 +1,4 @@
-// 自社発行セッショントークン方式（docs/serverless-api-dynamodb-pattern.md
+// 自社発行セッショントークン方式（docs/infra-auth/serverless-api-dynamodb-pattern/README.md
 // 「認証パターン（Cognitoを使わない）」）を採用するプロダクトのE2Eテスト用。
 // 実際の署名検証（HS256等）・有効期限チェックを行わず、Authorization:
 // Bearer <トークン>のpayload（base64url）をそのまま信頼するfake

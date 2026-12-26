@@ -8,14 +8,14 @@ const alwaysExists = () => true;
 const neverExists = () => false;
 
 test("変更ファイルに応じて検査を選ぶ", () => {
-  assert.deepEqual(names(checksFor(["docs/foo.md"])), ["textlint", "ドキュメント到達性（README目次）"]);
+  assert.deepEqual(names(checksFor(["docs/foo.md"])), ["textlint", "ドキュメント到達性（索引）"]);
   assert.deepEqual(names(checksFor(["scripts/foo.js"], neverExists)), ["validate"]);
   assert.deepEqual(names(checksFor(["scripts/foo.test.js"])), ["validate", "node --test"]);
   assert.ok(checksFor([]).length >= 5);
 });
 
 test("README.mdの編集でもドキュメント到達性を確かめる", () => {
-  assert.ok(names(checksFor(["README.md"])).includes("ドキュメント到達性（README目次）"));
+  assert.ok(names(checksFor(["README.md"])).includes("ドキュメント到達性（索引）"));
 });
 
 test("textlint設定・独自ルールの変更で文章チェックを走らせる", () => {
@@ -40,7 +40,7 @@ test("対応テストが無い実装ファイルではテストを実行しな�
 });
 
 test("./付きパスを正規化する", () => {
-  assert.ok(names(checksFor(["./README.md"])).includes("ドキュメント到達性（README目次）"));
+  assert.ok(names(checksFor(["./README.md"])).includes("ドキュメント到達性（索引）"));
   assert.deepEqual(testFilesFor(["./scripts/foo.js"], alwaysExists).nodeTests, ["scripts/foo.test.js"]);
 });
 

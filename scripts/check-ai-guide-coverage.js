@@ -9,7 +9,8 @@
 //   （フェーズ1はリポジトリ作成前の対話であり、この確認だけ対象外）
 // - フェーズ1〜6のプロンプトが、書き換えずに貼る対話型であること
 // - CLAUDE.mdのルーティング表のリンク先が実在する
-// - docs/直下の文書が、READMEの索引かCLAUDE.mdのどちらかから辿れる
+// - docs/配下の文書が、同ディレクトリの索引（README.md）か
+//   CLAUDE.mdのどちらかから辿れる
 //
 // 使い方: node scripts/check-ai-guide-coverage.js
 // validate.jsからも呼ばれる。
@@ -18,11 +19,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const PHASE_DOCS = {
-  2: "ai-driven-app-phase2-minimum-app.md",
-  3: "ai-driven-app-phase3-refactoring.md",
-  4: "ai-driven-app-phase4-modernize.md",
-  5: "ai-driven-app-inventory-phase.md",
-  6: "ai-driven-app-phase6-auto-pickup.md",
+  2: "ai/ai-driven-app-phase2-minimum-app.md",
+  3: "ai/ai-driven-app-phase3-refactoring.md",
+  4: "ai/ai-driven-app-phase4-modernize.md",
+  5: "ai/ai-driven-app-inventory-phase.md",
+  6: "ai/ai-driven-app-phase6-auto-pickup.md",
 };
 
 // プロンプトは書き換えずに貼り、不足情報はAIが質問して集める。
@@ -87,10 +88,12 @@ function checkDialoguePrompt(phase, prompt) {
 }
 
 // curriculum: カリキュラム本文。claudeMd: CLAUDE.md本文。
-// readme: README本文。docNames: docs/直下のMarkdownファイル名一覧。
+// indexes: docs/配下のディレクトリ（docs/からの相対パス、直下は空文字）
+//   ごとの索引README.md本文。docPaths: docs/配下のMarkdown文書の
+//   相対パス一覧（索引README.mdを除く）。
 // exists: リンク先の実在を確かめる関数（相対パスを受け取る）。
 // 戻り値: 問題の説明の配列（空なら問題なし）。
-function evaluate({ curriculum, claudeMd, readme, docNames, exists }) {
+function evaluate({ curriculum, claudeMd, indexes, docPaths, exists }) {
   const problems = [];
   const prompts = extractPrompts(curriculum);
 
@@ -102,18 +105,21 @@ function evaluate({ curriculum, claudeMd, readme, docNames, exists }) {
   }
 
   // CLAUDE.md内のdocs/リンクは、すべて実在すること。
-  const linkPattern = /\]\((docs\/[a-z0-9-]+\.md)\)/g;
+  const linkPattern = /\]\((docs\/[a-zA-Z0-9-/]+\.md)\)/g;
   for (const match of claudeMd.matchAll(linkPattern)) {
     if (!exists(match[1])) {
       problems.push(`CLAUDE.mdのリンク先が実在しません: ${match[1]}`);
     }
   }
 
-  // docs/直下の文書は、README索引かCLAUDE.mdのどちらかから辿れること。
-  for (const name of docNames) {
-    if (!readme.includes(name) && !claudeMd.includes(name)) {
+  // docs/配下の文書は、同ディレクトリの索引かCLAUDE.mdから辿れること。
+  for (const docPath of docPaths) {
+    const dir = path.posix.dirname(docPath);
+    const index = indexes[dir === "." ? "" : dir] ?? "";
+    const name = path.posix.basename(docPath);
+    if (!index.includes(name) && !claudeMd.includes(`docs/${docPath}`)) {
       problems.push(
-        `docs/${name}がREADMEの索引にもCLAUDE.mdにも無く、辿れません`
+        `docs/${docPath}が同ディレクトリの索引にもCLAUDE.mdにも無く、辿れません`
       );
     }
   }
@@ -121,17 +127,39 @@ function evaluate({ curriculum, claudeMd, readme, docNames, exists }) {
   return problems;
 }
 
+// docs/配下を辿り、索引README.md本文と文書の相対パス一覧を集める。
+// 生成物（docs/generated/）は文書ではないため除く。
+function collectDocIndex(repoRoot) {
+  const indexes = {};
+  const docPaths = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(path.join(repoRoot, "docs", dir), {
+      withFileTypes: true,
+    })) {
+      const relative = dir ? `${dir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (relative !== "generated") walk(relative);
+      } else if (entry.name === "README.md") {
+        indexes[dir] = fs.readFileSync(
+          path.join(repoRoot, "docs", relative),
+          "utf-8"
+        );
+      } else if (entry.name.endsWith(".md")) {
+        docPaths.push(relative);
+      }
+    }
+  };
+  walk("");
+  return { indexes, docPaths };
+}
+
 function main() {
   const repoRoot = path.resolve(__dirname, "..");
   const read = (relative) => fs.readFileSync(path.join(repoRoot, relative), "utf-8");
-  const docNames = fs
-    .readdirSync(path.join(repoRoot, "docs"))
-    .filter((name) => name.endsWith(".md"));
   const problems = evaluate({
-    curriculum: read("docs/ai-driven-app-curriculum.md"),
+    curriculum: read("docs/ai/ai-driven-app-curriculum.md"),
     claudeMd: read("CLAUDE.md"),
-    readme: read("README.md"),
-    docNames,
+    ...collectDocIndex(repoRoot),
     exists: (relative) => fs.existsSync(path.join(repoRoot, relative)),
   });
   if (problems.length > 0) {
@@ -146,4 +174,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { evaluate, extractPrompts, PHASE_DOCS };
+module.exports = { evaluate, extractPrompts, collectDocIndex, PHASE_DOCS };

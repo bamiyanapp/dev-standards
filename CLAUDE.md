@@ -41,10 +41,10 @@ Claudeは設計・実装・PRのTest plan・完了報告のいずれにおいて
 - CLI操作や専用ツールが必要な検証は、Claude自身が実行可能な範囲（CI/CDでの自動検証、コードとしての自動化等）に倒し、人間に手動実行を依頼しない
 - どうしても人間による確認が必要な場合は、その確認がスマートフォンから実行可能であることを設計時点で確認し、不可能な場合は設計自体を見直す
 - Claude自身の実行環境（サンドボックス）のエグレスプロキシ制約で対象（本番ドメイン等）へ直接アクセスできない場合も、安易に人間へ手動確認を依頼しない。[`sandbox-unreachable-investigation`](.claude/skills/sandbox-unreachable-investigation/SKILL.md) Skillに従い、GitHub Actionsの一時workflowでの自己解決を先に検討する
-- E2E等でスクリーンショットによる視覚的な確認が必要な場合、Playwright HTMLレポート（アーティファクトzip）はスマートフォンからの閲覧が事実上困難なため避ける。代わりに`reusable-ci.yml`のE2Eスクリーンショット報告機能を使う。詳細は[`docs/cicd-pipeline-specification.md`](docs/cicd-pipeline-specification.md)「1. CIワークフロー」を参照。Job Summary・PRコメントへ画像として直接埋め込む
+- E2E等でスクリーンショットによる視覚的な確認が必要な場合、Playwright HTMLレポート（アーティファクトzip）はスマートフォンからの閲覧が事実上困難なため避ける。代わりに`reusable-ci.yml`のE2Eスクリーンショット報告機能を使う。詳細は[`docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md`](docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md)「1. CIワークフロー」を参照。Job Summary・PRコメントへ画像として直接埋め込む
 - Markdownドキュメントの1行が長すぎてスマートフォンでの閲覧（GitHubのdiffビュー・raw表示）が困難な場合、物理行を単純に折り返さない。日本語テキストの途中で改行すると、レンダリング時に改行位置へ不要な半角スペースが挿入されることを実機検証で確認している（issue #442）。読みにくさの実体は冗長な文（1文に複数の因果関係・手順を詰め込んでいる等）であることが多いため、文自体を短く分割・簡潔化して対処する
-- Organizationレベルで設定済みのSecrets（`AWS_ACCESS_KEY_ID`・`AWS_SECRET_ACCESS_KEY`等）の準備を、ユーザーへ尋ねない・依頼しない。`secrets.<NAME>`で参照する前提で進める。存在や権限の確認は、値を表示しない一時workflowで自己解決する。詳細は[`docs/cicd-pipeline-specification.md`](docs/cicd-pipeline-specification.md)「共通の環境変数」を参照
-- 検証端末はiPhone（iOS Safari）である。iOS SafariにはVibration API等、他のブラウザ・OSには存在するWeb APIが実装されていないことがある。そうしたAPIに依存する機能を設計・実装する際は、フィーチャー検出（`typeof`チェック等）を行う。非対応環境でも例外を投げず正常に動作すること（または対象外として設計上明示すること）を設計時点で考慮する。模範実装として`shared/hooks/useWakeLock.js`（[`docs/shared-ui-components.md`](docs/shared-ui-components.md)参照）がある
+- Organizationレベルで設定済みのSecrets（`AWS_ACCESS_KEY_ID`・`AWS_SECRET_ACCESS_KEY`等）の準備を、ユーザーへ尋ねない・依頼しない。`secrets.<NAME>`で参照する前提で進める。存在や権限の確認は、値を表示しない一時workflowで自己解決する。詳細は[`docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md`](docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md)「共通の環境変数」を参照
+- 検証端末はiPhone（iOS Safari）である。iOS SafariにはVibration API等、他のブラウザ・OSには存在するWeb APIが実装されていないことがある。そうしたAPIに依存する機能を設計・実装する際は、フィーチャー検出（`typeof`チェック等）を行う。非対応環境でも例外を投げず正常に動作すること（または対象外として設計上明示すること）を設計時点で考慮する。模範実装として`shared/hooks/useWakeLock.js`（[`docs/frontend/shared-ui-components/README.md`](docs/frontend/shared-ui-components/README.md)参照）がある
 
 # Execution Loop
 
@@ -62,7 +62,7 @@ Execution Loopは開発全体の抽象的な制御ループを示す。各ステ
 
 # Issue駆動の原則
 
-本節の背景（なぜ「残したいものは全てIssue化する」のか）は[`docs/claude-workflow-philosophy.md`](docs/claude-workflow-philosophy.md)を参照する。
+本節の背景（なぜ「残したいものは全てIssue化する」のか）は[`docs/intro/claude-workflow-philosophy.md`](docs/intro/claude-workflow-philosophy.md)を参照する。
 
 コード変更を伴う作業（実装・修正・リファクタリング・ドキュメント更新等）は、必ず対応するGitHub Issueに基づいて進める。
 
@@ -94,10 +94,10 @@ Claudeは開始時および中断復帰時に以下を把握する。
 - プロジェクト固有ルールへ反映すべきか
 - 人間による手動確認手順がある場合、スマホのみで実行可能か（「開発環境の制約（スマホオンリー）」参照）
 - PRのマージ・CI成功だけを根拠に完了・Issueクローズと判断していないか。実際にmain上で意図した効果が出ているかを再検証したか。ただし、dev-standardsの変更は例外とする。dev-standardsでのマージと、代表の参照側（karuta）での`consumer-check`の成功を、完了とする。全プロダクトへの取り込み・確認は、ゴールにしない。取り込みは、各プロダクトがRenovateと`dev-standards-adoption` Skillで管理する。`consumer-check`で動かせない変更（定期実行・secretsやAWSに依存するjob）は、代表の参照側で1回確認する。自己参照タグの更新フォローアップは、従来どおり必要である（git-workflow Skill「複合action・pinned tagを伴う変更の展開確認」参照）
-- 実在の個人情報を扱うプロダクトの場合を考える。コミット対象・コミットメッセージ・PR/Issue本文に実在の個人情報がハードコードされていないか（[`docs/public-repo-no-pii-pattern.md`](docs/public-repo-no-pii-pattern.md)参照）。リポジトリは公開が前提であり、一度コミットした個人情報は事実上消せないため、コミット前に気づくことが唯一の対策
-- `docs/`配下へ新規ドキュメントを追加した場合、「主要ドキュメント」索引への追記を忘れていないか
-- 更新したドキュメントが肥大化していないか確認する。`textlint`の`max-lines`ルール（実効行数、既定200行）が通っていても、巨大な表セルへ詰め込んだ場合は検知をすり抜ける既知の限界がある（[`docs/documentation-format-conventions.md`](docs/documentation-format-conventions.md)「ドキュメント1本のボリューム上限」参照）。独立した話題として切り出せる内容があれば分割する
-- 新規にmermaid図を追加した場合、`mermaid_doc_paths`（`.github/workflows/ci.yml`）への登録・画像埋め込みリンクの追加をしたか確認する。詳細は[`docs/documentation-format-conventions.md`](docs/documentation-format-conventions.md)「`enable_mermaid_render`との関係」を参照する。開発環境がスマホオンリーのためPRレビューは差分ビュー経由になり、未登録のままだと図として確認できない
+- 実在の個人情報を扱うプロダクトの場合を考える。コミット対象・コミットメッセージ・PR/Issue本文に実在の個人情報がハードコードされていないか（[`docs/privacy-ops/public-repo-no-pii-pattern.md`](docs/privacy-ops/public-repo-no-pii-pattern.md)参照）。リポジトリは公開が前提であり、一度コミットした個人情報は事実上消せないため、コミット前に気づくことが唯一の対策
+- `docs/`配下へ新規ドキュメントを追加した場合、該当する分類（小分類）の索引（`README.md`）への追記を忘れていないか
+- 更新したドキュメントが肥大化していないか確認する。`textlint`の`max-lines`ルール（実効行数、既定200行）が通っていても、巨大な表セルへ詰め込んだ場合は検知をすり抜ける既知の限界がある（[`docs/intro/documentation-format-conventions.md`](docs/intro/documentation-format-conventions.md)「ドキュメント1本のボリューム上限」参照）。独立した話題として切り出せる内容があれば分割する
+- 新規にmermaid図を追加した場合、`mermaid_doc_paths`（`.github/workflows/ci.yml`）への登録・画像埋め込みリンクの追加をしたか確認する。詳細は[`docs/intro/documentation-format-conventions.md`](docs/intro/documentation-format-conventions.md)「`enable_mermaid_render`との関係」を参照する。開発環境がスマホオンリーのためPRレビューは差分ビュー経由になり、未登録のままだと図として確認できない
 - 対応するissueの本文にTODO・検討事項・懸念点の列挙がある場合、今回の対応でそれぞれ解消したかを1つずつ確認する。解消していない項目があれば、フォローアップissueとして切り出す。または対応不要と判断した理由をissueに明記する。このいずれかを行ってからでなければ、元issueをクローズしない（一部だけ実装してTODOごとクローズしない）
 - 本リポジトリがdev-standardsを参照している場合（`@dev-standards/CLAUDE.md`等）がある。その場合、今回の作業で気づいたdev-standards共通のSkill・ドキュメント・ルールの不備や考慮漏れはないか考える。本プロダクト固有ではなく他の参照側リポジトリにも共通して当てはまりうる問題であるかを考える。当てはまる場合は、本リポジトリ内で個別対応するだけで終わらせない。[bamiyanapp/dev-standards](https://github.com/bamiyanapp/dev-standards)へissueとして起票する。起票時は、気づいた経緯（どの参照側リポジトリでの作業中に気づいたか）を本文に明記する
 
@@ -130,7 +130,7 @@ Claudeは開始時および中断復帰時に以下を把握する。
 
 # 主要ドキュメント
 
-`docs/`配下の各ドキュメントは、CLAUDE.md・各Skillの本文中で文脈に応じて個別に参照される。特定のルールがどのドキュメントに書かれているかを横断的に調べたい場合は、[`README.md`](README.md)「ドキュメント目次」の索引を使う（本ドキュメントでは重複記載しない）。新規ドキュメントを`docs/`配下へ追加した場合、README.md側の索引への追記を忘れないこと（Reflectionのチェック項目も参照）。
+`docs/`配下の各ドキュメントは、CLAUDE.md・各Skillの本文中で文脈に応じて個別に参照される。特定のルールがどのドキュメントに書かれているかを横断的に調べたい場合は、[`docs/README.md`](docs/README.md)の索引から分類・小分類を辿る（本ドキュメントでは重複記載しない）。ドキュメントはWeb版と同じ分類・小分類の階層で`docs/`配下に置く。新規ドキュメントは該当する分類（小分類）のディレクトリへ置き、その索引（`README.md`）への追記を忘れないこと（Reflectionのチェック項目も参照）。
 
 索引だけでは「今この文書を開くべきか」を判断できない。
 そのため、条件に当たったら開く文書を、次の表で示す。
@@ -139,22 +139,22 @@ Claudeは開始時および中断復帰時に以下を把握する。
 
 | 条件 | 読む文書 |
 |---|---|
-| 新規リポジトリの立ち上げ、ci.ymlの作成 | [`docs/reusable-workflows-reference.md`](docs/reusable-workflows-reference.md)、[`docs/repository-security-settings.md`](docs/repository-security-settings.md)、[`docs/security-checks-default-on.md`](docs/security-checks-default-on.md) |
-| READMEの作成・見直し | [`docs/product-readme-structure-guideline.md`](docs/product-readme-structure-guideline.md) |
-| 音声再生、iPhone実機の制約 | [`docs/device-capability-matrix-pattern.md`](docs/device-capability-matrix-pattern.md)、[`docs/ios-safari-audio-unlock-pattern.md`](docs/ios-safari-audio-unlock-pattern.md) |
-| LINE連携 | [`docs/line-login-liff-pattern.md`](docs/line-login-liff-pattern.md)、[`docs/line-push-budget-pattern.md`](docs/line-push-budget-pattern.md)、[`docs/line-rich-menu-pattern.md`](docs/line-rich-menu-pattern.md) |
-| 認証、スタッフ用画面、公開書き込みAPI | [`docs/authorization-test-pattern.md`](docs/authorization-test-pattern.md)、[`docs/staff-setup-window-pattern.md`](docs/staff-setup-window-pattern.md)、[`docs/anonymous-write-api-pattern.md`](docs/anonymous-write-api-pattern.md) |
-| 外部URLの取得、SNS投稿の検証 | [`docs/sns-post-verification-pattern.md`](docs/sns-post-verification-pattern.md) |
-| アクセス計測、流入元の記録 | [`docs/traffic-source-measurement-pattern.md`](docs/traffic-source-measurement-pattern.md) |
-| 秘密情報の混入防止、コミット前の確認 | [`docs/hardcoded-credential-detection-pattern.md`](docs/hardcoded-credential-detection-pattern.md)、[`docs/public-repo-secrets-in-actions-pattern.md`](docs/public-repo-secrets-in-actions-pattern.md) |
-| 共有物の取り込み、symlinkの追加 | [`docs/symlink-shared-commonjs.md`](docs/symlink-shared-commonjs.md)、[`docs/shared-api-client.md`](docs/shared-api-client.md) |
-| スキルの追加・外部スキルの取り込み | [`docs/external-skills.md`](docs/external-skills.md) |
-| リポジトリ構成を調べる | [`docs/repository-contents.md`](docs/repository-contents.md) |
-| 自動着手イシューの起票・整備 | [`docs/claude-auto-pickup-issue-writing.md`](docs/claude-auto-pickup-issue-writing.md) |
-| 自動マージが止まる変更 | [`docs/auto-merge-decision.md`](docs/auto-merge-decision.md)、[`docs/auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md) |
-| 運用監視、障害通知 | [`docs/ops-monitoring-pattern.md`](docs/ops-monitoring-pattern.md)、[`docs/ops-alert-guide-pattern.md`](docs/ops-alert-guide-pattern.md)、[`docs/ops-health-check-pattern.md`](docs/ops-health-check-pattern.md) |
-| PWA化、オフライン対応 | [`docs/pwa-initial-loading-indicator.md`](docs/pwa-initial-loading-indicator.md)、[`docs/pwa-icon-generation-pattern.md`](docs/pwa-icon-generation-pattern.md)、[`docs/service-worker-update-pattern.md`](docs/service-worker-update-pattern.md) |
-| セキュリティヘッダー、AWSへのデプロイ | [`docs/security-headers-pattern.md`](docs/security-headers-pattern.md)、[`docs/aws-oidc-deploy-pattern.md`](docs/aws-oidc-deploy-pattern.md) |
+| 新規リポジトリの立ち上げ、ci.ymlの作成 | [`docs/ai-ops/automerge/reusable-workflows-reference/README.md`](docs/ai-ops/automerge/reusable-workflows-reference/README.md)、[`docs/ci-cd/cicd-security/repository-security-settings/README.md`](docs/ci-cd/cicd-security/repository-security-settings/README.md)、[`docs/ci-cd/cicd-security/security-checks-default-on.md`](docs/ci-cd/cicd-security/security-checks-default-on.md) |
+| READMEの作成・見直し | [`docs/intro/product-readme-structure-guideline.md`](docs/intro/product-readme-structure-guideline.md) |
+| 音声再生、iPhone実機の制約 | [`docs/frontend/device-capability-matrix-pattern.md`](docs/frontend/device-capability-matrix-pattern.md)、[`docs/frontend/ios-safari-audio-unlock-pattern.md`](docs/frontend/ios-safari-audio-unlock-pattern.md) |
+| LINE連携 | [`docs/backend/ops-integration/line-login-liff-pattern.md`](docs/backend/ops-integration/line-login-liff-pattern.md)、[`docs/backend/ops-integration/line-push-budget-pattern.md`](docs/backend/ops-integration/line-push-budget-pattern.md)、[`docs/backend/ops-integration/line-rich-menu-pattern.md`](docs/backend/ops-integration/line-rich-menu-pattern.md) |
+| 認証、スタッフ用画面、公開書き込みAPI | [`docs/ci-cd/cicd-security/authorization-test-pattern.md`](docs/ci-cd/cicd-security/authorization-test-pattern.md)、[`docs/backend/ops-integration/staff-setup-window-pattern.md`](docs/backend/ops-integration/staff-setup-window-pattern.md)、[`docs/backend/api-data/anonymous-write-api-pattern.md`](docs/backend/api-data/anonymous-write-api-pattern.md) |
+| 外部URLの取得、SNS投稿の検証 | [`docs/backend/api-data/sns-post-verification-pattern.md`](docs/backend/api-data/sns-post-verification-pattern.md) |
+| アクセス計測、流入元の記録 | [`docs/backend/ops-integration/traffic-source-measurement-pattern.md`](docs/backend/ops-integration/traffic-source-measurement-pattern.md) |
+| 秘密情報の混入防止、コミット前の確認 | [`docs/privacy-ops/hardcoded-credential-detection-pattern.md`](docs/privacy-ops/hardcoded-credential-detection-pattern.md)、[`docs/privacy-ops/public-repo-secrets-in-actions-pattern/README.md`](docs/privacy-ops/public-repo-secrets-in-actions-pattern/README.md) |
+| 共有物の取り込み、symlinkの追加 | [`docs/ci-cd/test-quality/symlink-shared-commonjs.md`](docs/ci-cd/test-quality/symlink-shared-commonjs.md)、[`docs/backend/api-data/shared-api-client.md`](docs/backend/api-data/shared-api-client.md) |
+| スキルの追加・外部スキルの取り込み | [`docs/intro/external-skills.md`](docs/intro/external-skills.md) |
+| リポジトリ構成を調べる | [`docs/intro/repository-contents/README.md`](docs/intro/repository-contents/README.md) |
+| 自動着手イシューの起票・整備 | [`docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md`](docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md) |
+| 自動マージが止まる変更 | [`docs/ai-ops/automerge/auto-merge-decision/README.md`](docs/ai-ops/automerge/auto-merge-decision/README.md)、[`docs/ai-ops/automerge/auto-merge-code-scanning-gate.md`](docs/ai-ops/automerge/auto-merge-code-scanning-gate.md) |
+| 運用監視、障害通知 | [`docs/backend/ops-integration/ops-monitoring-pattern/README.md`](docs/backend/ops-integration/ops-monitoring-pattern/README.md)、[`docs/backend/ops-integration/ops-alert-guide-pattern.md`](docs/backend/ops-integration/ops-alert-guide-pattern.md)、[`docs/backend/ops-integration/ops-health-check-pattern.md`](docs/backend/ops-integration/ops-health-check-pattern.md) |
+| PWA化、オフライン対応 | [`docs/frontend/pwa-initial-loading-indicator.md`](docs/frontend/pwa-initial-loading-indicator.md)、[`docs/frontend/pwa-icon-generation-pattern.md`](docs/frontend/pwa-icon-generation-pattern.md)、[`docs/frontend/service-worker-update-pattern.md`](docs/frontend/service-worker-update-pattern.md) |
+| セキュリティヘッダー、AWSへのデプロイ | [`docs/backend/api-data/security-headers-pattern/README.md`](docs/backend/api-data/security-headers-pattern/README.md)、[`docs/infra-auth/aws-oidc-deploy-pattern.md`](docs/infra-auth/aws-oidc-deploy-pattern.md) |
 
 表に無い条件は、READMEの索引を検索して該当文書を探す。
 見つからなければ、その旨を報告し、文書の追加を検討する。
@@ -176,7 +176,7 @@ Claudeは開始時および中断復帰時に以下を把握する。
 
 # PR（MR）承認・マージ禁止
 
-本節の背景（なぜ変更を必ずPRとして出し、承認・マージを人間に委ねるのか）は[`docs/claude-workflow-philosophy.md`](docs/claude-workflow-philosophy.md)を参照する。
+本節の背景（なぜ変更を必ずPRとして出し、承認・マージを人間に委ねるのか）は[`docs/intro/claude-workflow-philosophy.md`](docs/intro/claude-workflow-philosophy.md)を参照する。
 
 Claudeは以下を一切行ってはならない。
 
@@ -186,7 +186,7 @@ Claudeは以下を一切行ってはならない。
 
 PR（MR）の作成およびコメント投稿までは許可される範囲だが、その先の承認・マージ判断は必ず人間（ユーザーやCI/自動マージの仕組み）に委ねること。CIでのテスト通過を条件に自動マージされる仕組みを採用しているリポジトリであっても、この制約は変わらない。ユーザーから明示的に「このPRを承認して」「マージして」と指示された場合でも、まず承認・マージの意図を1文で確認してから実行する。
 
-Renovateが作成したPRのうち、安全な更新は、CIの成功後にRenovateが自動でマージする。安全な更新とは、パッチ・マイナー・digest・pinの更新と、`dev-standards`の版上げ（メジャー以外）である。それ以外のPR（メジャー更新、他のbotのPR等）は、通常のPRと同様に、人間による承認・マージが必要である。Claude自身は、どちらのPRも承認・マージしない。範囲と止め方は[`docs/renovate-automerge.md`](docs/renovate-automerge.md)を参照する。どのPRが自動でマージされ、どのPRが人の確認を残すか（作成者・変更パス・必須レビュー）は、[`docs/auto-merge-decision.md`](docs/auto-merge-decision.md)を正本とする。CI/CDパイプラインの詳細仕様は[`docs/cicd-pipeline-specification.md`](docs/cicd-pipeline-specification.md)を参照する。
+Renovateが作成したPRのうち、安全な更新は、CIの成功後にRenovateが自動でマージする。安全な更新とは、パッチ・マイナー・digest・pinの更新と、`dev-standards`の版上げ（メジャー以外）である。それ以外のPR（メジャー更新、他のbotのPR等）は、通常のPRと同様に、人間による承認・マージが必要である。Claude自身は、どちらのPRも承認・マージしない。範囲と止め方は[`docs/ci-cd/cicd-security/renovate-automerge.md`](docs/ci-cd/cicd-security/renovate-automerge.md)を参照する。どのPRが自動でマージされ、どのPRが人の確認を残すか（作成者・変更パス・必須レビュー）は、[`docs/ai-ops/automerge/auto-merge-decision/README.md`](docs/ai-ops/automerge/auto-merge-decision/README.md)を正本とする。CI/CDパイプラインの詳細仕様は[`docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md`](docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md)を参照する。
 
 # PR作成後の監視方針
 

@@ -52,7 +52,7 @@ export default function createViteConfig({
   const test = {
     environment: "jsdom",
     // CIでだけ最大2回リトライする（#1743）。ローカルは0回のままにして不安定さに気づけるようにする。
-    // リトライで通ったテストは隠さず、原因調査のissueを起票する（docs/vite-spa-shared-presets.md）
+    // リトライで通ったテストは隠さず、原因調査のissueを起票する（docs/frontend/vite-spa-shared-presets.md）
     retry: process.env.CI ? 2 : 0,
     setupFiles,
     // e2e/配下はPlaywright（npm run test:e2e）専用のテストで、vitestの既定のincludeパターン
@@ -73,7 +73,7 @@ export default function createViteConfig({
     build: {
       // E2Eカバレッジ収集（monocart-reporter）が、ビルド後のバンドルファイル単位ではなく、
       // 実際のsrc/*.tsxファイル単位まで遡って集計できるようにする
-      // （docs/e2e-coverage-pattern.md、examination#450）
+      // （docs/ci-cd/test-quality/e2e-coverage-pattern/README.md、examination#450）
       sourcemap: true,
     },
     test,

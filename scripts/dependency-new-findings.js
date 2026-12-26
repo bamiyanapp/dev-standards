@@ -39,7 +39,7 @@ function selectNewFindings(added, commentBodies) {
 }
 
 // 重大度の区別（dev-standards#1373）。悪用が確認されている（CISA KEV）ものと、Criticalを、目立たせる。
-// 対応期限の目安（docs/dependency-risk-judgment-periodic-scans.md）: KEV 7日・Critical 14日・High 30日
+// 対応期限の目安（docs/ci-cd/cicd-security/dependency-risk-judgment-periodic-scans/README.md）: KEV 7日・Critical 14日・High 30日
 const DEADLINE_DAYS = Object.freeze({ kev: 7, critical: 14, high: 30 });
 
 // kevCveIds: KEVカタログに載っているCVE IDのSet（照会に失敗した時は、空のSet）
