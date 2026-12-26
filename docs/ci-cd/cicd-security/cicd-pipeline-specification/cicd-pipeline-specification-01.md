@@ -28,7 +28,7 @@ graph TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![Architecture (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/cicd-pipeline-specification-01.png)
+![Architecture (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/cicd-pipeline-specification-01.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
 
 ## 1. CI ワークフロー (`reusable-ci.yml`)

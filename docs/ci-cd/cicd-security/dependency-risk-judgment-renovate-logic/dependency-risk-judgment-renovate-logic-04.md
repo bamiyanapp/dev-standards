@@ -21,7 +21,7 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![依存関係チェーンの例 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-04-1.png)
+![依存関係チェーンの例 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-04-1.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
 上記の依存関係が分かっていれば、`library C`に新規CVEが公表された場合、`library B`・`library A`経由で`Application`まで影響が及ぶことを即座に追跡できる。
 
@@ -48,4 +48,4 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![Risk Engineとの接続 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-04-2.png)
+![Risk Engineとの接続 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-04-2.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)

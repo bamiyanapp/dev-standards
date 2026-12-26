@@ -21,7 +21,7 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![止まったPRをマージする流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-04-1.png)
+![止まったPRをマージする流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-04-1.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
 - **承認できるのは、作成者以外である**: `claude[bot]`やRenovateのPRは、管理者が承認できる。管理者自身のPRは、手動でマージする（[管理者が1人の場合](../../../ci-cd/cicd-security/repository-security-settings/README.md#管理者が1人の場合)）
 - **適用リスクがHighで止まったPRは、対象外である**: 図2の目印になるコメントが付かないため、承認しても自動ではマージされない
@@ -51,7 +51,7 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![Renovate自身のマージの流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-04-2.png)
+![Renovate自身のマージの流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-04-2.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
 - **`risk: high`でも、Renovateは止まらない**: ラベルや許可リストを見ないためである（[限界](../../../ci-cd/cicd-security/renovate-automerge.md#限界)）
 - **Renovateがマージしない更新も、図1の判定は受ける**: 当たる条件が無ければ、`merge` jobがマージする

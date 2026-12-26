@@ -44,7 +44,7 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![CIの最後の判定 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-01.png)
+![CIの最後の判定 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/auto-merge-decision-01.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
 コードオーナーの承認待ち（F）は、マージを試みたときに、GitHubが拒否して分かる。
 [`templates/CODEOWNERS`](../../../../templates/CODEOWNERS)の対象は、すべて変更パスの判定（E）にも当たる。このため、実際には先にEで止まる。
