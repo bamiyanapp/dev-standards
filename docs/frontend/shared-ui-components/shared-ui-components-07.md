@@ -1,4 +1,4 @@
-# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（7 / 13）
+# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（7 / 14）
 
 ### `shared/ui/ShareButton.jsx`
 

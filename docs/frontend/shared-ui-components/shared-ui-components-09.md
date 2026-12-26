@@ -1,4 +1,4 @@
-# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（9 / 13）
+# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（9 / 14）
 
 ### `shared/ui/renderApp.jsx`
 

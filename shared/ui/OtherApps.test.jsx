@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import OtherApps, { OTHER_APPS_HUB_URL } from "./OtherApps.jsx";
+import OtherApps, { OTHER_APPS_HUB_URL, hubLinkUrl } from "./OtherApps.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -38,5 +38,24 @@ describe("OtherApps", () => {
     const links = [...container.querySelectorAll("a")];
     expect(links).toHaveLength(1);
     expect(links[0].href).toBe(OTHER_APPS_HUB_URL);
+  });
+
+  it("category指定で絞り込み済みハブへ飛び、同じ用途を先に出す", () => {
+    const apps = [
+      { id: "me", name: "me", url: "https://example.com/me/", category: "play" },
+      { id: "life-app", name: "life-app", url: "https://example.com/life/", category: "life" },
+      { id: "play-app", name: "play-app", url: "https://example.com/play/", category: "play" },
+    ];
+    act(() => root.render(<OtherApps apps={apps} currentAppId="me" categoryLabel="遊び・ゲーム" />));
+    const links = [...container.querySelectorAll("a")];
+    expect(links[0].textContent).toBe("play-app");
+    expect(links.at(-1).href).toBe(`${OTHER_APPS_HUB_URL}#play`);
+    expect(links.at(-1).textContent).toBe("遊び・ゲームのアプリ一覧を見る →");
+  });
+
+  it("tech指定では新形のハッシュになる", () => {
+    expect(hubLinkUrl({ tech: "react" })).toBe(`${OTHER_APPS_HUB_URL}#c=all&t=react`);
+    expect(hubLinkUrl({ category: "play", tech: "react" })).toBe(`${OTHER_APPS_HUB_URL}#c=play&t=react`);
+    expect(hubLinkUrl({})).toBe(OTHER_APPS_HUB_URL);
   });
 });

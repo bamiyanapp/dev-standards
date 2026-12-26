@@ -95,6 +95,28 @@ function groupApps({ categories, apps, techs = [], techGroups = [] }, fetchedApp
     .filter((category) => category.apps.length > 0);
 }
 
+// ハブのアプリ一覧を、公開用のJSONにする（issue #2234）。
+// 載せるのは、id・name・category・description・url・loginRequired・tech（idの配列）と、
+// 用途の一覧・技術の語彙だけである。コミット数と、非公開リポジトリから拾った情報は載せない。
+// 並びは、ハブの表示と同じ（用途ごと、コミット数の多い順）である。数そのものは出さない。
+function buildPublicApps(groups, techs) {
+  return {
+    categories: groups.map((group) => ({ id: group.id, name: group.name })),
+    techs: techs.map((tech) => ({ id: tech.id, name: tech.name, group: tech.group })),
+    apps: groups.flatMap((group) =>
+      group.apps.map((app) => ({
+        id: app.id,
+        name: app.name,
+        category: app.category,
+        description: app.description,
+        url: app.url,
+        loginRequired: Boolean(app.loginRequired),
+        tech: (app.techList || []).map((tech) => tech.id),
+      })),
+    ),
+  };
+}
+
 function loadGroups(root = siteRoot) {
   return groupApps(readJson(path.join(root, "apps.json")), readJson(path.join(root, "fetched.json")).apps);
 }
@@ -1627,21 +1649,33 @@ function skillDoc(repoPath) {
 // 索引（README.md）の箇条書きから、文書の並びと説明を読む。
 // 形式は「- [`ファイル名`](相対パス): 説明」（説明は省略可）
 function indexEntries(indexPath) {
+  return indexSections(indexPath).flatMap((section) => section.entries);
+}
+
+// 索引（README.md）をグループ見出し（##）ごとに読む。見出しより前の
+// 箇条書きはtitleがnullの先頭グループになる。1つの索引が11件を超える
+// 場合は、グループ見出しで分けて小分類として扱う（文書は移動しない）
+function indexSections(indexPath) {
   let markdown;
   try {
     markdown = fs.readFileSync(path.join(repoRoot, indexPath), "utf-8");
   } catch { return []; }
   const dir = path.posix.dirname(indexPath);
-  const entries = [];
+  const sections = [{ title: null, entries: [] }];
   for (const line of markdown.split("\n")) {
+    const heading = line.match(/^##\s+(.+)$/);
+    if (heading) {
+      sections.push({ title: heading[1].trim(), entries: [] });
+      continue;
+    }
     const item = line.match(/^- \[[^\]]+\]\(([^)\s]+)\)(?::\s*(.+))?$/);
     if (!item) continue;
-    entries.push({
+    sections[sections.length - 1].entries.push({
       repoPath: path.posix.normalize(path.posix.join(dir, decodeURIComponent(item[1]))),
       description: item[2] ? item[2].trim() : "",
     });
   }
-  return entries;
+  return sections.filter((section) => section.entries.length > 0);
 }
 
 function makeDoc(repoPath, description = "") {
@@ -1685,9 +1719,34 @@ function collectDocs() {
       ? category.subgroups.map((sub) => [sub, `docs/${category.slug}/${sub.slug}/README.md`])
       : [[null, `docs/${category.slug}/README.md`]];
     for (const [subgroup, indexPath] of groups) {
-      for (const entry of indexEntries(indexPath)) {
-        if (AI_DOC_PATHS.has(entry.repoPath)) continue;
-        add(category, subgroup, makeDoc(entry.repoPath, entry.description));
+      const sections = indexSections(indexPath);
+      const grouped = sections.some((section) => section.title !== null);
+      if (!grouped) {
+        for (const entry of sections.flatMap((section) => section.entries)) {
+          if (AI_DOC_PATHS.has(entry.repoPath)) continue;
+          add(category, subgroup, makeDoc(entry.repoPath, entry.description));
+        }
+        continue;
+      }
+      // グループ見出しのある索引は、見出しごとに小分類へ分ける。
+      // 元の小分類は、見出しグループに置き換える
+      const parentSlug = subgroup ? subgroup.slug : category.slug;
+      const parentName = subgroup ? subgroup.name : null;
+      if (subgroup) {
+        category.subgroups = category.subgroups.filter((sub) => sub !== subgroup);
+      }
+      let groupIndex = 0;
+      for (const section of sections) {
+        groupIndex += 1;
+        const name = section.title === null
+          ? (parentName || category.name)
+          : (parentName ? `${parentName}・${section.title}` : section.title);
+        const group = { name, slug: `${parentSlug}-g${groupIndex}`, docs: [], indexPath, parentSlug };
+        category.subgroups.push(group);
+        for (const entry of section.entries) {
+          if (AI_DOC_PATHS.has(entry.repoPath)) continue;
+          add(category, group, makeDoc(entry.repoPath, entry.description));
+        }
       }
     }
   }
@@ -2606,6 +2665,7 @@ function main() {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
   fs.writeFileSync(path.join(distDir, "version.json"), `${JSON.stringify({ version: SITE_VERSION })}\n`);
+  fs.writeFileSync(path.join(distDir, "apps.json"), `${JSON.stringify(buildPublicApps(groups, loadTechs()), null, 2)}\n`);
   fs.writeFileSync(path.join(distDir, "index.html"), renderIndexHtml(groups, loadTechGroups()));
   const aiDir = path.join(distDir, "ai");
   fs.mkdirSync(aiDir, { recursive: true });
@@ -2626,6 +2686,14 @@ function main() {
     const categoryDir = path.join(docsDir, "category", category.slug);
     fs.mkdirSync(categoryDir, { recursive: true });
     fs.writeFileSync(path.join(categoryDir, "index.html"), renderDocsCategoryHtml(category));
+    // グループ見出しで分けた元の小分類のURLは、分類ページで受ける
+    for (const parentSlug of new Set(category.subgroups.map((sub) => sub.parentSlug).filter(Boolean))) {
+      if (parentSlug === category.slug) continue;
+      if (category.subgroups.some((sub) => sub.slug === parentSlug)) continue;
+      const aliasDir = path.join(categoryDir, parentSlug);
+      fs.mkdirSync(aliasDir, { recursive: true });
+      fs.writeFileSync(path.join(aliasDir, "index.html"), renderDocsCategoryHtml(category));
+    }
     for (const subcategory of category.subgroups) {
       const subcategoryDir = path.join(categoryDir, subcategory.slug);
       fs.mkdirSync(subcategoryDir, { recursive: true });
@@ -2680,6 +2748,7 @@ module.exports = {
   loadTechGroups,
   sortApps,
   groupApps,
+  buildPublicApps,
   loadGroups,
   renderIndexHtml,
   renderAiLandingHtml,
