@@ -44,7 +44,7 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![依存更新Risk判定フロー (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-01.png)
+![依存更新Risk判定フロー (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/dependency-risk-judgment-renovate-logic-01.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
 
 ## Risk Summaryの投稿（`enable_dependency_risk_summary`）

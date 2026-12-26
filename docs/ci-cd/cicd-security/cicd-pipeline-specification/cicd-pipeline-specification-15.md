@@ -33,6 +33,6 @@ flowchart TD
 </details>
 <!-- jscpd:ignore-end -->
 
-![リリース手順のフロー (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/cicd-pipeline-specification-15.png)
+![リリース手順のフロー (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/cicd-pipeline-specification-15.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
 - **なぜ `base_branch` へのpush後に実行するのか**: `pull_request` イベントには注意点がある。GitHub Actions が自動設定する `GITHUB_REF`/`GITHUB_REF_NAME` が固定される。固定される値は `refs/pull/<PR番号>/merge` である。ワークフローYAMLの `env:` では上書きできない（GitHub Actionsの予約変数のため）。`base_branch` への実際のpushイベント、または`base_branch`を対象とした`schedule`イベント上で実行すれば解決する。この場合、`GITHUB_REF` は素直に `refs/heads/<base_branch>` になる。`schedule`イベントもpushと同様にデフォルトブランチのrefで実行されるため、同じ解決になる。この方式に変更した経緯は[過去経緯](../../test-quality/cicd-pipeline-specification-history/README.md#semantic-releaseをbase_branchへのpush後に実行する方式への変更経緯)を参照する。ただし `base_branch` がPR必須のリポジトリルールで保護されている場合は上記4のフォールバックが必要になる。

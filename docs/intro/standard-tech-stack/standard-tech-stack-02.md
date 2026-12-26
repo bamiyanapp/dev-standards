@@ -37,4 +37,4 @@ graph TD
 
 </details>
 
-![ログインの選択肢ごとの流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-02.png)
+![ログインの選択肢ごとの流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/standard-tech-stack-02.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
