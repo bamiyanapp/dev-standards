@@ -52,4 +52,11 @@ describe("ConfirmDialog", () => {
     resolve();
     await waitFor(() => expect(button.disabled).toBe(false));
   });
+  it("見出しと説明が、ariaで関連付く", () => {
+    const { container } = render(<ConfirmDialog {...base} open onConfirm={() => {}} onCancel={() => {}} />);
+    const dialog = container.querySelector("dialog");
+    expect(dialog.getAttribute("aria-labelledby")).toBe("confirm-dialog-title");
+    expect(dialog.getAttribute("aria-describedby")).toBe("confirm-dialog-message");
+    expect(container.querySelector("#confirm-dialog-message")).toBeTruthy();
+  });
 });

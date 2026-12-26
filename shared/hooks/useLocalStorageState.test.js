@@ -42,3 +42,39 @@ describe("useLocalStorageState", () => {
     assert.equal(result.current[0], true);
   });
 });
+
+describe("useLocalStorageStateの版の移行と例外（#2257）", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  test("版が古い保存値は、migrateで移行する", () => {
+    localStorage.setItem("settings", JSON.stringify({ version: 1, value: "dark" }));
+    const { result } = renderHook(() =>
+      useLocalStorageState("settings", { theme: "light" }, (v) => v, (v) => v, {
+        version: 2,
+        migrate: (value, from) => ({ theme: value, migratedFrom: from }),
+      }),
+    );
+    assert.deepEqual(result.current[0], { theme: "dark", migratedFrom: 1 });
+  });
+
+  test("版が無い旧形式は、fromVersion=0で移行する", () => {
+    localStorage.setItem("settings", "dark");
+    const { result } = renderHook(() =>
+      useLocalStorageState("settings", "light", (v) => v, (v) => v, {
+        version: 1,
+        migrate: (value, from) => `${value}:${from}`,
+      }),
+    );
+    assert.equal(result.current[0], "dark:0");
+  });
+
+  test("壊れた保存値でも、既定値で動き続ける", () => {
+    localStorage.setItem("settings", "{壊れたJSON");
+    const { result } = renderHook(() =>
+      useLocalStorageState("settings", "light", (v) => v, (v) => v, { version: 1 }),
+    );
+    assert.equal(result.current[0], "light");
+  });
+});

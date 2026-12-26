@@ -1,4 +1,4 @@
-# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（2 / 13）
+# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（2 / 14）
 
 ## 提供するコンポーネント
 

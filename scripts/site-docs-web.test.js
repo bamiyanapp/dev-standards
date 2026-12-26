@@ -72,12 +72,13 @@ function assertFileCoverage(files, aiDocs, paths) {
 function assertIndexSizes() {
   for (const category of collected.categories) {
     const indexes = category.subgroups.length > 0 && category.slug !== "skills"
-      ? category.subgroups.map((sub) => `docs/${category.slug}/${sub.slug}/README.md`)
+      ? [...new Set(category.subgroups.map((sub) => sub.indexPath
+        || `docs/${category.slug}/${sub.slug}/README.md`))]
       : [`docs/${category.slug}/README.md`];
     for (const indexPath of indexes) {
       const markdown = fs.readFileSync(path.join(repoRoot, indexPath), "utf-8");
-      const sections = category.slug === "skills"
-        ? markdown.split(/^## /m).slice(1) : [markdown];
+      // グループ見出しで分けた索引は、見出しごとに11件以下であればよい
+      const sections = markdown.split(/^## /m);
       for (const section of sections) {
         const entries = section.split("\n").filter((line) => /^- \[/.test(line));
         assert.ok(entries.length <= DOCS_MAX_CARDS, indexPath);

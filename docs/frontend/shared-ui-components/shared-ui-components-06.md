@@ -1,4 +1,4 @@
-# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（6 / 13）
+# 共有UIコンポーネント（shared/ui/, shared/pwa/, shared/sfx/, shared/hooks/）（6 / 14）
 
 ### `shared/ui/BackToTop.jsx`
 
@@ -15,8 +15,15 @@
 
 ```jsx
 import OtherApps from "./OtherApps.jsx"; // symlink
-<OtherApps apps={apps} currentAppId="karuta" />
+<OtherApps apps={apps} currentAppId="karuta" categoryLabel="遊び・ゲーム" />
 ```
+
+`apps`に`category`があれば、自分の用途を引いて、絞り込み済みハブ（`#play`）へ飛ぶ。
+用途を直接渡すときは`category`、技術で絞り込むときは`tech`を渡す。
+同じ用途のアプリは、一覧の先頭に出る。
+URLの形は公開の約束であり、[`hub-page-url-contract.md`](../hub-page-url-contract.md)にある。
+一覧は、ハブの`apps.json`から取得してもよい。
+CSPを付けている場合は、`connect-src`へハブの出どころを足す。
 
 
 ### `shared/ui/SpeculationRules.jsx`

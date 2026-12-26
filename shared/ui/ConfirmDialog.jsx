@@ -68,6 +68,7 @@ export default function ConfirmDialog({
       ref={ref}
       className={className}
       aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message"
       onCancel={(event) => {
         // Escキーでブラウザが閉じる前に、呼び出し側の状態（open）へ反映させる
         event.preventDefault();
@@ -79,7 +80,7 @@ export default function ConfirmDialog({
           <h2 id="confirm-dialog-title" className="h5">
             {title}
           </h2>
-          <p>{message}</p>
+          <p id="confirm-dialog-message">{message}</p>
           <div className="d-flex justify-content-end gap-2">
             <button type="button" ref={cancelRef} className={cancelClassName} onClick={() => onCancel?.()} disabled={busy}>
               {cancelLabel}
