@@ -1,3 +1,10 @@
+# [2.275.0](https://github.com/bamiyanapp/dev-standards/compare/v2.274.0...v2.275.0) (2026-12-26)
+
+
+### Features
+
+* **claude:** 実験の1日の回数上限を20件から10件へ下げる（[#2397](https://github.com/bamiyanapp/dev-standards/issues/2397)） ([#2401](https://github.com/bamiyanapp/dev-standards/issues/2401)) ([0f4aac1](https://github.com/bamiyanapp/dev-standards/commit/0f4aac162fea247c85e2559ed0eaf004a7068d87))
+
 # [2.274.0](https://github.com/bamiyanapp/dev-standards/compare/v2.273.0...v2.274.0) (2026-12-26)
 
 
