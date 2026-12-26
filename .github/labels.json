@@ -1,0 +1,21 @@
+{
+  "labels": [
+    { "name": "ready-for-auto", "color": "0e8a16", "description": "自動着手の対象。内容が固まっているイシューに付ける" },
+    { "name": "auto-running", "color": "fbca04", "description": "自動着手が作業中" },
+    { "name": "needs-human", "color": "d73a4a", "description": "人の判断が要る" },
+    { "name": "auto-breaker", "color": "b60205", "description": "自動処理の停止を記録するイシュー" },
+    { "name": "priority: high", "color": "d73a4a", "description": "優先度が高い" },
+    { "name": "priority: medium", "color": "fbca04", "description": "優先度が中" },
+    { "name": "priority: low", "color": "0e8a16", "description": "優先度が低い" },
+    { "name": "risk: high", "color": "d73a4a", "description": "dependency-risk-summaryによるHigh Risk判定。Human Reviewが必須です" },
+    { "name": "risk: medium", "color": "fbca04", "description": "dependency-risk-summaryによるMedium Risk判定。自動マージ対象（issue #685）だが要確認" },
+    { "name": "risk: urgent to merge", "color": "0e8a16", "description": "維持リスク（dependency-stale-risk-classifier.js）がHigh。放置の方が危険なため優先的にマージしてください" },
+    { "name": "bug", "color": "d73a4a", "description": "不具合" },
+    { "name": "enhancement", "color": "a2eeef", "description": "機能追加・改善" },
+    { "name": "documentation", "color": "0075ca", "description": "文書の追加・更新" }
+  ],
+  "issueTemplate": {
+    "file": ".github/ISSUE_TEMPLATE/auto-pickup.md",
+    "requiredSections": ["完了条件"]
+  }
+}
