@@ -31,16 +31,11 @@ flowchartの方向は、原則`TD`（上から下）で統一する（issue #107
 - 関連するノードを`subgraph`でグループ化する。一本の長い鎖を複数の短い塊に分割する。実例は[`dependency-risk-judgment-renovate-logic.md`](../ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/README.md)の判定フロー全体図である。[`ops-monitoring-pattern.md`](../backend/ops-integration/ops-monitoring-pattern/README.md)の監視フロー図も同様である。判断基準は縦横比であり、`TD`方向を維持したまま`subgraph`で縦の長さを抑える。単に方向を変える（`TD`→`LR`）ことは縦横比の解決策として採用しない（上記のとおり`TD`統一を優先するため）
 - ノード数自体が多く、`subgraph`分割をしても縦横どちらの辺も長くなってしまう場合は、1つの図に収めようとせず、関心事ごとに複数の図へ分割する
 
-いずれの対処でも、`@mermaid-js/mermaid-cli`でローカルレンダリングし、出力画像の縦横比が1:4〜4:1程度に収まることを確認してから採用する。
-
-新規にmermaid図を追加する際・既存の図を変更する際は、この縦横比を確認することを既定の作業とする。
+いずれの対処でも、`@mermaid-js/mermaid-cli`でローカルレンダリングし、出力画像の縦横比が1:4〜4:1程度に収まることを確認してから採用する。新規にmermaid図を追加する際・既存の図を変更する際は、この縦横比の確認を既定の作業とする。
 
 ## 対象外とする基準
 
-以下は無理に表・mermaid図へ変換しない。変換のための変換を避ける。
-
-- 分岐の無い単純な逐次手順
-- 既に十分読みやすい箇条書き
+分岐の無い単純な逐次手順や、既に十分読みやすい箇条書きは、無理に表・mermaid図へ変換しない。変換のための変換を避ける。
 
 ## ドキュメントの階層（分類・小分類・索引）
 
@@ -52,19 +47,17 @@ flowchartの方向は、原則`TD`（上から下）で統一する（issue #107
 - `CLAUDE.md`（リポジトリ直下）と`.claude/skills/`配下のスキルは、ツール規約上の置き場所のため移動しない。階層は[`docs/skills/README.md`](../skills/README.md)の索引で示す
 - 長い文書のうち、Web版で6ページ以上に分割されるものは、元のMarkdownも索引（`README.md`）と分割ファイル（`<文書名>-NN.md`）の形に分ける。分割は見出し単位とし、順に読むと元の文書になる。分割ファイル2件目以降の先頭には、単独で開いても分かるよう文書名と件数の見出しを置く
 
+## 長い行
+
+1行に詰め込まず、目安は300文字とする。長い行の件数は`node scripts/check-long-lines.js`で見られる。既存の長い行が多いため、まず警告に留める。新しく書く文書では文ごとに改行する。
+
 ## ドキュメント1本のボリューム上限（肥大化したら分割する）
 
 `textlint-rules/max-lines.js`（既定200実効行、issue #537）は、コードフェンス・テーブル行・空行を除いた実効行数の超過を検知する。超過時は「ファイルの分割を検討してください」と報告する。
 
 ただし、この除外設計には既知の限界がある。**巨大な表セルに説明文を詰め込むと、実効行数には現れないため検知をすり抜ける**（issue #704で実際に発生。1セル2626文字の行があったが、実効行数としては数行分としてしか数えられなかった）。そのため、lintが0件であることをもって「分割不要」と判断しないこと。
 
-以下のいずれかに該当する場合、lintの結果に関わらず分割を検討する。
-
-- 独立したサブシステム・設定グループとして切り出せる内容がある。例として、issue #706で依存更新Risk判定を分割した。分割元は[`reusable-workflows-reference.md`](../ai-ops/automerge/reusable-workflows-reference/README.md)である。分割先は[`dependency-risk-judgment.md`](../ci-cd/cicd-security/dependency-risk-judgment.md)である
-- 表のセル・箇条書き1項目が、画面を大きくスクロールしないと読み切れない量になっている
-- ドキュメントの主題が複数に分かれ、目次（見出し）だけで全体像を把握しづらくなっている
-
-分割する際は、新規ドキュメント追加の既存手順（該当する分類（小分類）の索引への追記、mermaid図を含む場合は`mermaid_doc_paths`の更新。後述の節を参照）に従うこと。
+独立したサブシステム・設定グループとして切り出せる内容がある場合は、lintの結果に関わらず分割を検討する。例として、issue #706では[`reusable-workflows-reference.md`](../ai-ops/automerge/reusable-workflows-reference/README.md)から[`dependency-risk-judgment.md`](../ci-cd/cicd-security/dependency-risk-judgment.md)を分割した。表のセル・箇条書き1項目が大きくスクロールしないと読み切れない量の場合も同様である。主題が複数に分かれて見出しだけで全体像を把握しづらい場合も、分割を検討する。分割する際は、新規ドキュメント追加の既存手順（索引への追記、mermaid図を含む場合は`mermaid_doc_paths`の更新）に従う。
 
 ## `enable_mermaid_render`との関係（新規にmermaid図を追加する際は必ず確認する）
 
@@ -86,3 +79,11 @@ CLAUDE.md「開発環境の制約（スマホオンリー）」により、PRレ
 マージ後の初回レンダリングが完了するまで画像は表示されない（`docs-diagrams`ブランチの`latest/`は`push`イベントのたびに上書き公開されるため、埋め込み自体は最初の1回のみでよい）。
 
 既存ファイルへ図を追加・削除する場合、連番（`-1`・`-2`等）への切り替え・振り直しが必要になる。実際に[`cicd-pipeline-specification.md`](../ci-cd/cicd-security/cicd-pipeline-specification/README.md)で、後から図を追加した際にこの追従を忘れたことがある。既存の画像リンクが古いファイル名を指したまま（stale）残る・新規図のリンクが欠落する問題が発生した（[bamiyanapp/dev-standards#1101](https://github.com/bamiyanapp/dev-standards/issues/1101)）。この種の見落としは、`render-mermaid-diagrams` job（`reusable-ci.yml`）内の「mermaid画像リンクの整合性を確認する」ステップがCIで検知する。実装は`scripts/check-mermaid-image-links.js`である。mermaidブロック数と本文中の画像埋め込みリンク数が一致しない場合、CIが失敗する。
+
+## 文書の鮮度と重複候補のレポート
+
+`node scripts/docs-report.js`で、文書の鮮度（最終更新から180日以上）と重複候補（タイトルが近い組）の一覧が出る。到達性はpreflightとCIの「静的 ドキュメント到達性」、重複の確定判定はCIの「静的 ドキュメント重複」が行い、このレポートは整理の候補を出すだけである。整理の判断基準は、内容が今も正しく参照されている文書は残して更新し、同じ主題が2本ある文書は1本に統合し、役目を終えた文書は履歴へ移すか削除すること（削除は人の判断に残す）。
+
+## 作業の過程を書かない
+
+恒久の文書に書くのは仕組みの姿であり、「差分はpending patchにある」「適用までは〜」のような過程は書かない。過程はイシューとPRに残す。文書が過程を書くと適用後も残って嘘になるため、差分ファイルへの参照は`node scripts/check-doc-process.js`で確かめる。

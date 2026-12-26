@@ -3,8 +3,6 @@
 自動着手（[`claude-auto-pickup.md`](claude-auto-pickup/README.md)）の進み具合を、日時で追えるようにする（[#2185](https://github.com/bamiyanapp/dev-standards/issues/2185)）。
 イシューの「自動で着手しました」のコメントを開くと、着手・PR作成・2回目以降のコミットの日時が、並んで見える。
 
-この文書は、#2185のパッチの適用後の動きを書く。
-差分は、`.github/pending-workflow-patches/2185.patch`にある。適用までは、日時は書かれない。
 
 ## 見え方
 
