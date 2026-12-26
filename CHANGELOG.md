@@ -1,3 +1,10 @@
+# [2.277.0](https://github.com/bamiyanapp/dev-standards/compare/v2.276.0...v2.277.0) (2026-12-26)
+
+
+### Features
+
+* **ai-ops:** 軽量LLMで定型タスクを先に試す判定・検証・集計と文書を追加する（[#2402](https://github.com/bamiyanapp/dev-standards/issues/2402)） ([#2413](https://github.com/bamiyanapp/dev-standards/issues/2413)) ([ff39d37](https://github.com/bamiyanapp/dev-standards/commit/ff39d37d30527d31507e7f2256ddbe2d2bd359af))
+
 # [2.276.0](https://github.com/bamiyanapp/dev-standards/compare/v2.275.0...v2.276.0) (2026-12-26)
 
 
