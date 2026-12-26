@@ -1,0 +1,115 @@
+{
+  "components": [
+    {
+      "adopted": [
+        "[Aa]piClient"
+      ],
+      "id": "api-client",
+      "legacy": [
+        "\\bfetch\\s*\\("
+      ],
+      "name": "APIクライアント (apiClient)"
+    },
+    {
+      "adopted": [
+        "httpResponse"
+      ],
+      "id": "http-response",
+      "legacy": [],
+      "name": "Lambda応答 (httpResponse)"
+    },
+    {
+      "adopted": [
+        "lambda/validation",
+        "shared/validation"
+      ],
+      "id": "validation",
+      "legacy": [],
+      "name": "入力検証 (validation)"
+    },
+    {
+      "adopted": [
+        "dynamoPagination"
+      ],
+      "id": "dynamo-pagination",
+      "legacy": [
+        "LastEvaluatedKey"
+      ],
+      "name": "DynamoDBページング (dynamoPagination)"
+    },
+    {
+      "adopted": [
+        "dailyRateLimit"
+      ],
+      "id": "daily-rate-limit",
+      "legacy": [],
+      "name": "回数上限 (dailyRateLimit)"
+    },
+    {
+      "adopted": [
+        "NotificationProvider"
+      ],
+      "id": "notification",
+      "legacy": [
+        "window\\.alert|\\balert\\s*\\("
+      ],
+      "name": "通知 (NotificationProvider)"
+    },
+    {
+      "adopted": [
+        "ConfirmDialog"
+      ],
+      "id": "confirm-dialog",
+      "legacy": [
+        "window\\.confirm|\\bconfirm\\s*\\("
+      ],
+      "name": "確認ダイアログ (ConfirmDialog)"
+    },
+    {
+      "adopted": [
+        "useLocalStorageState"
+      ],
+      "id": "storage-hook",
+      "legacy": [
+        "localStorage\\."
+      ],
+      "name": "ストレージhook (useLocalStorageState)"
+    },
+    {
+      "adopted": [
+        "ShareButton"
+      ],
+      "id": "share-button",
+      "legacy": [
+        "navigator\\.share"
+      ],
+      "name": "共有ボタン (ShareButton)"
+    },
+    {
+      "adopted": [
+        "OtherApps"
+      ],
+      "id": "other-apps",
+      "legacy": [],
+      "name": "他のアプリ (OtherApps)"
+    },
+    {
+      "adopted": [
+        "useSpeechRecognition"
+      ],
+      "id": "speech-recognition",
+      "legacy": [
+        "webkitSpeechRecognition"
+      ],
+      "name": "音声認識 (useSpeechRecognition)"
+    },
+    {
+      "adopted": [
+        "UpdateNotifier"
+      ],
+      "id": "update-notifier",
+      "legacy": [],
+      "name": "更新通知 (UpdateNotifier)"
+    }
+  ]
+}
