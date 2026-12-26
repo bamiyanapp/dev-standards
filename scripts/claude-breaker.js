@@ -217,13 +217,16 @@ function createBreaker(env, gh = defaultGh, now = new Date()) {
   function status() {
     const { issue, state } = readIssue();
     const open = Boolean(issue) && isOpen(state, now);
+    let resumeJst = "";
+    if (state.hold === true) resumeJst = "手動停止（再開予定なし）";
+    else if (open) resumeJst = formatJst(state.resumeAt);
     return {
       open,
       issue: issue?.number ?? null,
       fails: state.fails,
       resumeAt: open ? state.resumeAt : null,
       hold: state.hold === true,
-      resumeJst: state.hold === true ? "手動停止（再開予定なし）" : open ? formatJst(state.resumeAt) : "",
+      resumeJst,
       expired: Boolean(issue) && isExpired(state, now),
     };
   }
@@ -297,7 +300,10 @@ function createBreaker(env, gh = defaultGh, now = new Date()) {
     }
 
     const tracking = writeIssue(issue, next);
-    summary(next.hold === true ? "手動停止中です（記録のイシューを閉じるまで再開しません）" : isOpen(next, now) ? `サーキットブレーカーが開いています（${formatJst(next.resumeAt)} まで）` : `基盤の失敗を記録しました（連続 ${next.fails} 回 / ${threshold} 回）`);
+    let summaryText = `基盤の失敗を記録しました（連続 ${next.fails} 回 / ${threshold} 回）`;
+    if (next.hold === true) summaryText = "手動停止中です（記録のイシューを閉じるまで再開しません）";
+    else if (isOpen(next, now)) summaryText = `サーキットブレーカーが開いています（${formatJst(next.resumeAt)} まで）`;
+    summary(summaryText);
     if (opened) announceStop(tracking, next);
     if (event === "infra") notify(env.TARGET, tracking, next, opened);
     return { event, opened, state: next, tracking };

@@ -46,8 +46,9 @@ function summarizeEntries(entries, label = "") {
 const fmt = (value, digits = 4) => Number(value).toFixed(digits);
 
 function renderSummary(summary) {
+  const labelSuffix = summary.label ? `（${summary.label}）` : "";
   const lines = [
-    `### Claude利用量${summary.label ? `（${summary.label}）` : ""}`,
+    `### Claude利用量${labelSuffix}`,
     "",
     "| 呼び出し回数 | ターン数 | 利用費 (USD) | 1回あたり利用費 | 1回あたりターン | エラー |",
     "|---:|---:|---:|---:|---:|---:|",
@@ -76,8 +77,9 @@ function compareSummaries(before, after) {
   const lines = ["### Claude利用量の比較", "", "| 項目 | 前 | 後 | 増減 | 増減率 |", "|---|---:|---:|---:|---:|"];
   for (const [name, a, b, digits] of rows) {
     const diff = b - a;
-    const rate = a ? `${diff >= 0 ? "+" : ""}${fmt((diff / a) * 100, 1)}%` : "—";
-    lines.push(`| ${name} | ${fmt(a, digits)} | ${fmt(b, digits)} | ${diff >= 0 ? "+" : ""}${fmt(diff, digits)} | ${rate} |`);
+    const sign = diff >= 0 ? "+" : "";
+    const rate = a ? `${sign}${fmt((diff / a) * 100, 1)}%` : "—";
+    lines.push(`| ${name} | ${fmt(a, digits)} | ${fmt(b, digits)} | ${sign}${fmt(diff, digits)} | ${rate} |`);
   }
   return lines.join("\n");
 }
