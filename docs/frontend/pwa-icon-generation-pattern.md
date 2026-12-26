@@ -129,3 +129,20 @@ LINE用は、アプリへコピーせず別に置く。
 
 examination `app/*/public/manifest.json`・各`index.html`（[examination#213](https://github.com/bamiyanapp/examination/issues/213)）。
 SVGからの生成は、examinationの`scripts/generate-app-icons.mjs`である。
+
+## 設定の漏れを検査する
+
+`scripts/check-pwa-config.js`で、manifestとsw-configの漏れを検査できる。
+参照側のCIから、次のように呼ぶ。
+
+```sh
+node dev-standards/scripts/check-pwa-config.js public/manifest.json public/sw-config.json
+```
+
+検査する項目は、次のとおりである。
+
+- manifestの`name`・`short_name`・`start_url`・`display`・`theme_color`・`background_color`
+- アイコン192・512と、maskableの有無
+- sw-configのキャッシュ範囲の指定と、全てキャッシュ優先になっていないこと
+
+CIへの組み込みは、参照側が選ぶ。
