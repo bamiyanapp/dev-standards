@@ -48,5 +48,5 @@ function formatViolationLine(v) {
 export function formatCspViolations(violations) {
   if (violations.length === 0) return '';
   const lines = violations.map(formatViolationLine);
-  return `CSP違反が${violations.length}件ありました。\n${lines.join('\n')}\nCSPを緩める前に、違反しているスクリプト・通信先が必要かを確認してください（docs/security-headers-pattern.md）。`;
+  return `CSP違反が${violations.length}件ありました。\n${lines.join('\n')}\nCSPを緩める前に、違反しているスクリプト・通信先が必要かを確認してください（docs/backend/api-data/security-headers-pattern/README.md）。`;
 }

@@ -24,8 +24,8 @@ function curriculumWith(overrides = {}) {
 const base = {
   curriculum: curriculumWith(),
   claudeMd: "[文書](docs/example.md)",
-  readme: "docs/example.md",
-  docNames: ["example.md"],
+  indexes: { "": "example.md" },
+  docPaths: ["example.md"],
   exists: () => true,
 };
 
@@ -48,7 +48,7 @@ test("読んだ文書名の報告指示が無いプロンプトを検知する",
   const problems = evaluate({
     ...base,
     curriculum: curriculumWith({
-      6: `ai-driven-app-phase6-auto-pickup.mdとCLAUDE.mdを読む。\n${DIALOGUE}`,
+      6: `ai/ai-driven-app-phase6-auto-pickup.mdとCLAUDE.mdを読む。\n${DIALOGUE}`,
     }),
   });
   assert.equal(problems.length, 1);
@@ -80,7 +80,17 @@ test("CLAUDE.mdのリンク切れを検知する", () => {
 });
 
 test("索引にもCLAUDE.mdにも無い文書を検知する", () => {
-  const problems = evaluate({ ...base, docNames: ["example.md", "orphan.md"] });
+  const problems = evaluate({ ...base, docPaths: ["example.md", "orphan.md"] });
   assert.equal(problems.length, 1);
   assert.match(problems[0], /orphan\.md/);
+});
+
+test("CLAUDE.mdの階層化したリンク先の切れを検知する", () => {
+  const problems = evaluate({
+    ...base,
+    claudeMd: "[文書](docs/ai-ops/automerge/auto-merge-decision/README.md)",
+    exists: () => false,
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /auto-merge-decision\/README\.md/);
 });

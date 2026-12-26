@@ -2,7 +2,7 @@
 
 // DynamoDBのキー接頭辞（`XXX#`）のうち、保持期間の一覧（docs/retention.json）に無いものを検知する
 // （issue #1958）。機能を足したときの、一覧への追記漏れ・期限の決め忘れを防ぐ。
-// 一覧の書き方と、検査の限界は、docs/dynamodb-key-retention-check.md を参照する。
+// 一覧の書き方と、検査の限界は、docs/backend/api-data/dynamodb-key-retention-check.md を参照する。
 //
 // - 一覧が無い参照側は、対象外（終了コード0）
 // - 一覧に無い接頭辞・一覧の不備は、失敗（終了コード1）

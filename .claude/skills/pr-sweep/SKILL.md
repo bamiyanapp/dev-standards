@@ -33,7 +33,7 @@ user_invocable: true
 
 ## Dependency Dashboardの「PR Closed (Blocked)」節の確認
 
-Renovateの更新PRをマージせずクローズすると、Renovateはそのメジャーライン全体への将来の提案を恒久的に停止する。この抑制は、クローズ時に理由が十分記録されないまま発生しやすい。そのため、再検討の機会が構造的に失われやすい。詳細は[`docs/renovate-adoption-lessons.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/renovate-adoption-lessons.md)「5.」を参照する。
+Renovateの更新PRをマージせずクローズすると、Renovateはそのメジャーライン全体への将来の提案を恒久的に停止する。この抑制は、クローズ時に理由が十分記録されないまま発生しやすい。そのため、再検討の機会が構造的に失われやすい。詳細は[`docs/ci-cd/cicd-security/renovate-adoption-lessons/README.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ci-cd/cicd-security/renovate-adoption-lessons/README.md)「5.」を参照する。
 
 1. 対象リポジトリでタイトルが`Dependency Dashboard`、作成者が`renovate[bot]`のissueを探す。存在しない場合（Renovate未導入または本体が無効化されている）はこの節をスキップする
 2. issue本文の「## PR Closed (Blocked)」節を探す。無い場合（現在抑制中の更新が無い）はスキップする
@@ -45,7 +45,7 @@ Renovateの更新PRをマージせずクローズすると、Renovateはその�
 
 ## 抑制中パッケージへの脆弱性検知の突き合わせ
 
-Renovateのクローズ時抑制は、クローズ理由を問わずメジャーライン全体へ無条件にかかる。脆弱性修正アラート（`vulnerabilityAlerts`等）がこの抑制をバイパスするかは未確証であり、不安定という報告もある。詳細は[`docs/renovate-adoption-lessons.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/renovate-adoption-lessons.md)「5.」を参照する。この不確実性に対処するため、Renovateの提案状態を見ない独立したスキャン（`dependency-full-scan.js`、issue #1095/#1288）がある。その結果と、抑制中パッケージ一覧を突き合わせる。
+Renovateのクローズ時抑制は、クローズ理由を問わずメジャーライン全体へ無条件にかかる。脆弱性修正アラート（`vulnerabilityAlerts`等）がこの抑制をバイパスするかは未確証であり、不安定という報告もある。詳細は[`docs/ci-cd/cicd-security/renovate-adoption-lessons/README.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ci-cd/cicd-security/renovate-adoption-lessons/README.md)「5.」を参照する。この不確実性に対処するため、Renovateの提案状態を見ない独立したスキャン（`dependency-full-scan.js`、issue #1095/#1288）がある。その結果と、抑制中パッケージ一覧を突き合わせる。
 
 1. 前節で取得した抑制中パッケージ名一覧を使う（抑制中の更新が無い場合はこの節全体をスキップする）
 2. 対象リポジトリで`dependency-full-scan.js`の直近実行結果issue（固定issue、タイトル・ラベル等で判別）を探す。無い場合（フルスキャン未導入）はこの節をスキップする
@@ -67,7 +67,7 @@ Renovateのクローズ時抑制は、クローズ理由を問わずメジャー
 4. 固定範囲内の最新版に、未修正の脆弱性が残っていないかも確認する。上位のメジャーにしか修正が出ていなければ、固定を外す検討が要る
 5. 本Skillは、固定の変更（`renovate.json`の編集）を行わない。再検討の判断は人間に委ねる
 
-固定の書き方は、[`docs/renovate-adoption-lessons.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/renovate-adoption-lessons.md)「固定を追加するときの書き方」を参照する。
+固定の書き方は、[`docs/ci-cd/cicd-security/renovate-adoption-lessons/README.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ci-cd/cicd-security/renovate-adoption-lessons/README.md)「固定を追加するときの書き方」を参照する。
 
 ## コンフリクト解消
 

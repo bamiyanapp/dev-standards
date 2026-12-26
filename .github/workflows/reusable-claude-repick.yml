@@ -14,7 +14,7 @@ name: Reusable Claude Repick
 # 拾う順は、重要度（priority: high → medium → low → なし）、次に、番号の小さい順。1回に1件だけ拾う。
 # BOT_TOKEN が無いときは、何もしない（実行の記録に、理由を残す）。
 #
-# 使い方（参照側。詳細は docs/claude-auto-pickup.md）:
+# 使い方（参照側。詳細は docs/ai-ops/auto-pickup/claude-auto-pickup/README.md）:
 #   on:
 #     schedule: [{ cron: "17 0-12 * * *" }]
 #     workflow_dispatch:

@@ -1,0 +1,15 @@
+# フロントエンド
+
+フロントエンドのドキュメントを置く。
+
+- [`client-only-vite-spa-pattern/`](client-only-vite-spa-pattern/README.md): 単一パッケージReactアプリ（Vite + TypeScript + Bootstrap）構成
+- [`vite-spa-shared-presets.md`](vite-spa-shared-presets.md): Vite + Reactアプリの共有プリセット（tsconfig・`createViteConfig`・oxlint）。不安定なテストのリトライ標準（pytestを含む）
+- [`shared-ui-components/`](shared-ui-components/README.md): 横断的UIコンポーネントのsymlink共有（`shared/ui/`・`shared/pwa/`・`shared/sfx/`）
+- [`frontend-ui-conventions/`](frontend-ui-conventions/README.md): 共通フォント・トップページの必須の表示項目等のUI規約
+- [`pwa-initial-loading-indicator.md`](pwa-initial-loading-indicator.md): PWA起動時の白画面対策
+- [`pwa-icon-generation-pattern.md`](pwa-icon-generation-pattern.md): PWAホーム画面アイコンの生成手順・manifest.json構成。SVGを正本に一式を再生成する方法も含む
+- [`device-capability-matrix-pattern.md`](device-capability-matrix-pattern.md): 端末・ブラウザ能力差を表で棚卸しし、非対応時の代替と実機確認を手順化する型
+- [`service-worker-update-pattern.md`](service-worker-update-pattern.md): Service Workerのキャッシュ更新・反映パターン
+- [`ios-safari-audio-unlock-pattern.md`](ios-safari-audio-unlock-pattern.md): iOS Safari自動再生ポリシー対策（音声要素シングルトン解錠パターン）
+- [`render-blocking-resources-pattern.md`](render-blocking-resources-pattern.md): 外部CDNの重要レンダリングパスCSS/フォントを避けるパターンである。npmバンドル化でLighthouse Performanceスコアを改善する
+- [`client-error-reporting-pattern.md`](client-error-reporting-pattern.md): レンダリング中の未捕捉例外でReactがツリー全体をアンマウントし、画面が真っ白なまま操作不能になる事象への対策（karuta issue #1106由来）。アプリ全体をError Boundaryで包み、例外発生時にリロードで復帰できるフォールバック画面を出す。加えて、開発環境の制約（スマホオンリー等）でブラウザのコンソール出力を事後に確認できない場合に備える。捕捉した例外をバックエンドAPI経由でサーバーサイドのログ（CloudWatch Logs等）にも残せるようにする（issue #1110由来）。

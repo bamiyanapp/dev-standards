@@ -5,14 +5,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-// docs/blue-green-stage-pattern.md のviewer-requestテンプレート。
+// docs/ci-cd/cicd-security/blue-green-stage-pattern/README.md のviewer-requestテンプレート。
 // CloudFront Functionsへそのまま貼る素のハンドラ（cloudfrontモジュールの
 // import付き）のため、import行を除いてvmで評価し、cf.kvsを差し替えて
 // 明示パス・強制stable・既存Cookie・重み付け抽選の契約を固定する。
 function loadHandler(kvsValues = {}, random = 0.5) {
   const code = fs
     .readFileSync(
-      path.join(__dirname, "..", "docs", "examples", "blue-green-viewer-request.js"),
+      path.join(__dirname, "..", "docs", "examples", "blue-green", "blue-green-viewer-request.js"),
       "utf8"
     )
     .replace(/^import cf from 'cloudfront';$/m, "");

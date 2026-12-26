@@ -1,5 +1,5 @@
 /* フレームワーク非依存の共通テーマ（issue #236）。
-   共通フォント（docs/frontend-ui-conventions.md）・フェードイン/アウトの
+   共通フォント（docs/frontend/frontend-ui-conventions/README.md）・フェードイン/アウトの
    共通ユーティリティ・ボタン押下時の軽い触覚的フィードバックを提供する。
    Bootstrap固有のダークモード対応（data-bs-theme・--bs-*変数の上書き）は
    含まない。Bootstrapベースのプロダクトはshared/ui/bootstrap-theme.cssを

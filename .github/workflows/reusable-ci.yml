@@ -263,7 +263,7 @@ on:
           モノレポ（frontend/・backend/が同一リポジトリ）でのfrontend/backend越境import
           （frontend側からbackend内部モジュールへの直接import等）を検知する。共有設定
           （dependency-cruiser.config.cjs）はdev-standardsからsymlinkで配布するため
-          （docs/code-quality-conventions.md参照）、参照側リポジトリはこのジョブの
+          （docs/ci-cd/test-quality/code-quality-conventions/README.md参照）、参照側リポジトリはこのジョブの
           有効化のみでよく、dependency-cruiser自体のdevDependencies追加は不要
           （jobの中でnpx経由で取得する）。frontend/backendの単一パッケージ構成では
           越境importルールは該当パスが存在せず該当しない。
@@ -292,7 +292,7 @@ on:
           コード向け、CodeQLがセキュリティ向けの静的解析であるのに対し、こちらは
           Markdownドキュメントの文章品質（表記ゆれ・文体の不統一等）を検知する。
           textlintの共有設定（textlint.config.cjs）はdev-standardsからsymlinkで
-          配布する（docs/code-quality-conventions.md参照）ため、参照側リポジトリは
+          配布する（docs/ci-cd/test-quality/code-quality-conventions/README.md参照）ため、参照側リポジトリは
           このジョブの有効化とtext_lint_pathsの指定のみでよく、textlint自体の
           devDependencies追加は不要（jobの中でnpx経由で取得する）。
         type: boolean
@@ -368,7 +368,7 @@ on:
           標準ルールセットの`generic-api-key`は、key/token/secret/password等を
           含む変数名への代入＋高エントロピー文字列を検知するため、AWS/GitHub等の
           既知形式以外のハードコードされたクレデンシアルもある程度捕捉できる
-          （issue #1337、詳細はdocs/hardcoded-credential-detection-pattern.md参照）。
+          （issue #1337、詳細はdocs/privacy-ops/hardcoded-credential-detection-pattern.md参照）。
         type: boolean
         default: false
       enable_workflow_security_check:
@@ -502,7 +502,7 @@ on:
         default: "warn"
       enable_eslint_rules_check:
         description: >-
-          参照側のESLint設定が、docs/code-quality-conventions.mdの必須ルール（complexity・max-lines・
+          参照側のESLint設定が、docs/ci-cd/test-quality/code-quality-conventions/README.mdの必須ルール（complexity・max-lines・
           no-unused-vars・eslint-plugin-sonarjs）をerror重要度で有効にしているかを検査する
           `eslint-rules-check` jobを実行するかどうか（bamiyanapp/dev-standards#1421）。
           `self_ref`の指定も必要である。`npx eslint --print-config`の出力を見るため、設定ファイルの
@@ -524,7 +524,7 @@ on:
           任意のコードを実行する経路を、閉じる（Shai-Huludのようなnpm経由の感染への対策）。
           既定は、既存の参照側を壊さないため`false`である。新規プロジェクトは、`true`で始めることを推奨する。
           スクリプトが要るパッケージ（ネイティブのビルド等）は、`true`にするとビルドが失敗しうる。
-          その場合は、`false`のまま、docs/security-checks-default-on.mdの手順で、要否を確かめる。
+          その場合は、`false`のまま、docs/ci-cd/cicd-security/security-checks-default-on.mdの手順で、要否を確かめる。
         type: boolean
         default: false
       enable_agent_config_check:
@@ -554,7 +554,7 @@ on:
           Repository Variable未設定時のフォールバックへの実アドレスの直書きを防ぐ。
           example.com・noreply等は除外される。意図的に残す場合は、参照側リポジトリの
           ルートに`.email-allowlist`（1行に1つ、完全一致のアドレスまたは`@ドメイン`）
-          を置く。詳細はdocs/public-repo-no-pii-pattern.mdを参照。
+          を置く。詳細はdocs/privacy-ops/public-repo-no-pii-pattern.mdを参照。
         type: boolean
         default: false
       enable_integration_test:
@@ -756,7 +756,7 @@ on:
         description: >-
           frontend-e2e-testジョブのnpm run test:e2eへ渡す、参照側リポジトリ固有のsecretsを
           {"KEY1":"value1","KEY2":"value2"}形式のJSON文字列で指定する（省略可）。
-          docs/client-only-vite-spa-pattern.mdの「E2Eはモックを作らず実際のAPIへ直結する」
+          docs/frontend/client-only-vite-spa-pattern.mdの「E2Eはモックを作らず実際のAPIへ直結する」
           原則を、ログイン等の対話的な同意画面を伴うE2Eでも維持できるよう、事前に取得した
           実アクセストークン等をブラウザへ注入する用途を想定している。キー名は
           reusable-ci.yml側では一切関知しない
@@ -1037,7 +1037,7 @@ jobs:
     # - --no-file-parallelism: プロセス間の集計のマージが、実行のたびに変わる（#307）
     # - --no-flush-bytecode: 呼ばれていない関数の記録が、V8の破棄で失われる（#307）。NODE_OPTIONSでは
     #   指定できないため、nodeへ直接渡す。npx -cは、workspacesの有無で変わるvitestの場所を、PATHから引くため
-    # 経緯は、docs/history/cicd-pipeline-specification-history.mdを参照。
+    # 経緯は、docs/ci-cd/test-quality/cicd-pipeline-specification-history.mdを参照。
     # 式の中の引用符のエスケープ（''）は、評価の実装で結果が変わりうるため、使わない
     env:
       UNIT_TEST_COMMAND: >-
@@ -1778,7 +1778,7 @@ jobs:
         continue-on-error: true
         run: node dev-standards/scripts/check-renovate-preset.js
       # issue #1958。DynamoDBのキー接頭辞が、保持期間の一覧（docs/retention.json）にあるかを確認する。
-      # 一覧を置いた参照側だけで動き、一覧に無い接頭辞は失敗にする（docs/dynamodb-key-retention-check.md）
+      # 一覧を置いた参照側だけで動き、一覧に無い接頭辞は失敗にする（docs/backend/api-data/dynamodb-key-retention-check.md）
       - name: DynamoDBのキー接頭辞が保持期間の一覧にあるか確認する
         if: steps.drift.outputs.changed == 'false' && hashFiles('docs/retention.json') != ''
         run: node dev-standards/scripts/check-key-retention.js
@@ -3199,7 +3199,7 @@ jobs:
 
       # issue #1101: 複数mermaid図を持つドキュメントで、図を追加・削除した際に本文側の
       # 画像埋め込みリンクの更新を手動で行う運用は、見落としを構造的に生みやすい
-      # （docs/cicd-pipeline-specification.mdで実際に発生した）。mermaidブロック数と
+      # （docs/ci-cd/cicd-security/cicd-pipeline-specification/README.mdで実際に発生した）。mermaidブロック数と
       # 画像埋め込みリンク数の不一致をここで検知し、見落としをマージ前に検出する
       - name: mermaid画像リンクの整合性を確認する
         if: steps.diagrams.outputs.found == 'true'
@@ -3669,7 +3669,7 @@ jobs:
 
       # scripts/lighthouse-ci-summary.jsはdev-standards自身のスクリプトのため、
       # 参照側リポジトリ（karuta等）では別途チェックアウトする必要がある
-      # （「reusable workflow参照のバージョン固定」docs/cicd-pipeline-specification.md参照）。
+      # （「reusable workflow参照のバージョン固定」docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md参照）。
       # 以前はrefをv2.87.0にハードコードしており、参照側リポジトリがreusable-ci.yml
       # 自体のバージョンを更新しても、このチェックアウトだけが古いバージョンに
       # 固定され続ける不具合があった（dev-standards#1022/#1023参照、karuta側で
@@ -3934,7 +3934,7 @@ jobs:
       # dependency-risk-security-summary.jsはdev-standards自身のスクリプトのため、
       # 参照側リポジトリ（karuta等）では別途チェックアウトする必要がある。
       # 「reusable workflow参照のバージョン固定」
-      # （docs/cicd-pipeline-specification.md）の方針に合わせ固定タグで参照する。
+      # （docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md）の方針に合わせ固定タグで参照する。
       # スクリプトの入出力仕様を変更した場合は、このrefの更新を忘れないこと（過去に
       # check-coverage-thresholdで更新忘れにより新規入力が黙って無視された実例がある。
       # 本ファイル内の他の「Checkout dev-standards」ステップのコメントも参照）。
@@ -4285,7 +4285,7 @@ jobs:
       # という次元を持つ（issue #645「8-1」参照）。この注記は「dev-standardsリポジトリ
       # 自身のPRである」場合のみ意味を持つため、github.repositoryで判定する
       # （.dev-standards-actions/配下は参照側リポジトリでも常にチェックアウトされるが、
-      # そのdocs/consumer-repositories.mdはdev-standards自身のものであり、参照側
+      # そのdocs/ci-cd/test-quality/consumer-repositories.mdはdev-standards自身のものであり、参照側
       # リポジトリ自身の依存更新とは無関係なため誤って表示しないようにする）
       # issue #1330: dependency-update-info.jsonを追加引数で渡し、全変更がproduction:
       # false（devDependency経由のみ）の場合は注記自体を省略する
@@ -4293,7 +4293,7 @@ jobs:
         id: fanout
         if: steps.dependency-info.outcome == 'success' && github.repository == 'bamiyanapp/dev-standards'
         continue-on-error: true
-        run: node .dev-standards-actions/scripts/consumer-repositories.js .dev-standards-actions/docs/consumer-repositories.md /tmp/dependency-update-info.json > /tmp/fanout-note.md
+        run: node .dev-standards-actions/scripts/consumer-repositories.js .dev-standards-actions/docs/ci-cd/test-quality/consumer-repositories/consumer-repositories-02.md /tmp/dependency-update-info.json > /tmp/fanout-note.md
 
       # job結果の整形（純粋なMarkdown生成）はscripts/dependency-risk-ci-results.jsの
       # CLIへ切り出し、`node script.js > 出力ファイル`という他のPhase 1スクリプトと

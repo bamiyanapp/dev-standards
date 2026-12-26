@@ -3,7 +3,7 @@
 
 // 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューの着手のコメントに書き足す（#2185）。
 // reusable-claude-pr-watch.yml が、CIの完了のたびに使う。着手の行は、reusable-claude-pickup.yml が、目印と一緒に書く。
-// 毎回、GitHubの記録から全部を作り直す。何度動いても、同じ結果になり、コメントは増えない。詳細は docs/claude-timeline.md。
+// 毎回、GitHubの記録から全部を作り直す。何度動いても、同じ結果になり、コメントは増えない。詳細は docs/ai-ops/auto-pickup/claude-timeline.md。
 
 const { execFileSync } = require("node:child_process");
 

@@ -2,7 +2,7 @@
 
 // Google IDトークン検証＋自社セッショントークン発行（dev-standards#1832 候補21）。
 // Camp-Stock（backend/src/lib/googleAuth.js・sessionToken.js・errors.js）を共通化したもの。
-// 資料: docs/serverless-api-dynamodb-pattern.md「認証パターン（Cognitoを使わない）」
+// 資料: docs/infra-auth/serverless-api-dynamodb-pattern/README.md「認証パターン（Cognitoを使わない）」
 //
 // GoogleのIDトークンは有効期限が約1時間で延長できない。初回ログイン時だけ検証し、
 // 以降はバックエンドが発行する長期セッショントークン（HS256 JWT）で認証する。

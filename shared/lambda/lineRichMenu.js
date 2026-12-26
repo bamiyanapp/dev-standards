@@ -2,7 +2,7 @@
 
 // LINEリッチメニューの登録helper（dev-standards#1832 候補18）。
 // examination（infra/bot-stack/scripts/line-rich-menu.js）とmachiasobi（bot/richmenu.js）の
-// 2実装を共通化したもの。資料: docs/line-rich-menu-pattern.md
+// 2実装を共通化したもの。資料: docs/backend/ops-integration/line-rich-menu-pattern.md
 //
 // 何度実行しても同じ結果になる（冪等）: 同名の古いメニューを置き換え、全員の既定にする。
 // 順序が要点で、先に新しいメニューを作って画像を上げ、既定に設定してから古いものを消す。

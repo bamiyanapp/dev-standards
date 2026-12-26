@@ -3,7 +3,7 @@ import { addCoverageReport } from 'monocart-reporter';
 
 // Playwright（Chromiumのみ）のE2Eテスト実行中にJS/CSSカバレッジを収集し、
 // monocart-reporterのグローバルカバレッジレポートへ追加する自動fixture
-// （docs/e2e-coverage-pattern.md参照）。playwright.config.jsのreporterに
+// （docs/ci-cd/test-quality/e2e-coverage-pattern/README.md参照）。playwright.config.jsのreporterに
 // monocart-reporterを追加し、outputDir: 'coverage'・reports: [['json-summary'], ...]
 // を指定することで、package-test（ユニットテスト）と同じ
 // coverage/coverage-summary.json形式・パスでE2E実行時のカバレッジが出力される。

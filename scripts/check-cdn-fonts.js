@@ -3,7 +3,7 @@
 // 参照側リポジトリのHTML・CSS・JS/TSに、Google FontsのCDN（fonts.googleapis.com・fonts.gstatic.com）の
 // 読み込みが残っていないかを検査する（issue #1511）。
 // dev-standardsは、CDNを避けて、npmの@fontsourceで同梱することを推奨している
-// （docs/render-blocking-resources-pattern.md）。同梱なら、CI・E2E・本番で同じフォントが使われ、
+// （docs/frontend/render-blocking-resources-pattern.md）。同梱なら、CI・E2E・本番で同じフォントが使われ、
 // 外部ドメインへの依存（CSP・到達性・遅延）も消える。
 //
 // 除外: 該当の行、または直前の行に、`dev-standards-allow-cdn-fonts`（理由を添える）と書く。
@@ -88,7 +88,7 @@ function main() {
     return;
   }
   for (const v of violations) {
-    const message = "Google FontsのCDNを読み込んでいます。npmの@fontsourceで同梱してください（docs/render-blocking-resources-pattern.md）";
+    const message = "Google FontsのCDNを読み込んでいます。npmの@fontsourceで同梱してください（docs/frontend/render-blocking-resources-pattern.md）";
     console.log(`- ${v.file}:${v.line}: ${message}`);
     if (mode === "warn") console.log(`::warning file=${v.file},line=${v.line}::${message}`);
   }

@@ -2,7 +2,7 @@ name: Consumer CI Health
 
 # dev-standards#1546。全参照側のstartup_failureを、dev-standards側から検知する。
 # startup_failureは、壊れたworkflow自身では検知できない（1件も起動しない）。
-# 対象は、docs/consumer-repositories.mdの表から機械的に読む。
+# 対象は、docs/ci-cd/test-quality/consumer-repositories/consumer-repositories-02.mdの表から機械的に読む。
 # これは完了条件ではなく、運用の安全網である（#1527）。
 # 読めないリポジトリは、失敗させず、Summaryとissueへ「読めなかった」と明記する。
 

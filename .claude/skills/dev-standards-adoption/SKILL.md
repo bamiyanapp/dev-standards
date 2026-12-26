@@ -48,7 +48,7 @@ dev-standardsの修正には、参照側プロダクトで設定の修正が要�
 
 - 該当する設定ファイル・workflowの入力・共有物のsymlinkが、プロダクトにあるか
 - `renovate.json`の`customManagers`がある場合は、`managerFilePatterns`が`/.../`形式かを確認する。`/`で囲まない正規表現はglobとして扱われ、`self_ref`が検知されない（dev-standards#1675）。導入済みなら、Dependency Dashboardの「Detected Dependencies」にregexマネージャーの欄があるかも確認する
-- 呼び出し側の`secrets: inherit`が、別のOrganizationを跨いでいないかを確認する。リポジトリの持ち主が`bamiyanapp`以外で、dev-standardsの`reusable-*.yml`を`inherit`で呼んでいれば、Secretは渡らない（dev-standards#2169）。名前を指定する書き方へ直す（[`docs/bot-token-setup.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/bot-token-setup.md)）
+- 呼び出し側の`secrets: inherit`が、別のOrganizationを跨いでいないかを確認する。リポジトリの持ち主が`bamiyanapp`以外で、dev-standardsの`reusable-*.yml`を`inherit`で呼んでいれば、Secretは渡らない（dev-standards#2169）。名前を指定する書き方へ直す（[`docs/ai-ops/automerge/bot-token-setup.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/automerge/bot-token-setup.md)）
 - 項目が指す問題（誤った書式、古い入力等）が、実際に残っているか
 - 新機能なら、プロダクトで有効にする価値があるか（例: Google Fontsを使っているか）
 - モダナイズ観点にある機能は、`node dev-standards/scripts/modernization-audit.js`の結果（未達・要確認）を、根拠にする。Claudeの自動着手も、観点の1つである
@@ -117,4 +117,4 @@ dev-standardsの修正には、参照側プロダクトで設定の修正が要�
 - コミットの本文の「影響」に、旧名と新名、参照側で必須チェックの入れ替えが要ることを書く
 - コミットの件名に、ジョブ名の変更だと分かる言葉を入れる。CHANGELOGは自動生成で、通常は件名だけが載る
 - CHANGELOGは、直接書き換えない
-- `チェックの集約`の名前は変えない（[`docs/test-strategy.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/test-strategy.md)「ジョブ名の付け方」）
+- `チェックの集約`の名前は変えない（[`docs/ci-cd/test-quality/test-strategy/README.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ci-cd/test-quality/test-strategy/README.md)「ジョブ名の付け方」）

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 // issue #646（OSS依存更新の自動安全判定基盤 Phase 1）Task G（前半: ファンアウト判定）。
-// docs/consumer-repositories.md（参照側リポジトリの正）を解析し、dev-standardsを
+// docs/ci-cd/test-quality/consumer-repositories/consumer-repositories-02.md（参照側リポジトリの正、一覧表の分割ファイル）を解析し、dev-standardsを
 // 参照している既知のリポジトリ数（ファンアウト数）を取得する。
 //
 // issue #645「8-1」参照: dev-standardsは複数リポジトリから参照される共有基盤であり、
@@ -15,7 +15,7 @@ const path = require("node:path");
 // 既知の参照側リポジトリ数を一律で注記する（判定の単純さを優先し、より精密な
 // 影響範囲特定は見送った）
 
-const DEFAULT_DOC_PATH = path.join(__dirname, "..", "docs", "consumer-repositories.md");
+const DEFAULT_DOC_PATH = path.join(__dirname, "..", "docs", "ci-cd", "test-quality", "consumer-repositories", "consumer-repositories-02.md");
 
 function toRow(cells) {
   const linkMatch = /\[([^[\]]+)\]/.exec(cells[0]);
@@ -23,7 +23,7 @@ function toRow(cells) {
   return { repo, referenceMethod: cells[1] ?? "", note: cells[2] ?? "" };
 }
 
-// docs/consumer-repositories.mdの"## 一覧"セクションにあるMarkdownテーブルを
+// docs/ci-cd/test-quality/consumer-repositories/consumer-repositories-02.mdの"## 一覧"セクションにあるMarkdownテーブルを
 // パースする。ヘッダ行・区切り行（|---|...|）は除外する
 function parseConsumerRepositoriesTable(markdown) {
   const lines = markdown.split("\n");
@@ -80,7 +80,7 @@ function renderFanOutNote(count) {
     "#### ファンアウト\n\n" +
     `⚠️ この変更は複数リポジトリから参照される**dev-standards自体**への更新です。` +
     `既知の参照側リポジトリが**${count}件**あります` +
-    "（[docs/consumer-repositories.md](https://github.com/bamiyanapp/dev-standards/blob/main/docs/consumer-repositories.md)参照）。" +
+    "（[docs/ci-cd/test-quality/consumer-repositories/README.md](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ci-cd/test-quality/consumer-repositories/README.md)参照）。" +
     "影響範囲が広い可能性があるため、通常より慎重な確認を推奨します。\n"
   );
 }

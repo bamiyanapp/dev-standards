@@ -4,7 +4,7 @@ name: Reusable Claude PR Watch
 # 自動着手の作業は、PRを作るところで終わる。CIの結果は、見ない。
 # このworkflowは、CIの完了のイベントで起動して、失敗を、新しい短い作業で直す。待機も、ポーリングも、しない。
 #
-# 動き（1回の起動で、1つのコミットの状態を見る。詳細は docs/claude-pr-watch.md）:
+# 動き（1回の起動で、1つのコミットの状態を見る。詳細は docs/ai-ops/auto-pickup/claude-pr-watch.md）:
 # - 対象のPR: ブランチが branch_prefix で始まり、作成者がClaudeのアプリ（claude[bot]）の、開いているPR。
 #   またはラベル watch_label が付いたPR
 # - 最新のコミットでなければ、何もしない（新しいコミットのCIが、別に起動する）
@@ -18,7 +18,7 @@ name: Reusable Claude PR Watch
 # 直しは、着手と同じ待ち行列で、1件ずつ動く。直すあいだは、PRに auto-running を付ける（着手の同時1件・1日の上限に数える）。
 # 承認・マージ・クローズは、しない。テストのスキップ・無効化で通すことも、しない（reusable-claude-pickup.yml と同じ歯止め）。
 #
-# 使い方（参照側。詳細は docs/claude-pr-watch.md）:
+# 使い方（参照側。詳細は docs/ai-ops/auto-pickup/claude-pr-watch.md）:
 #   on:
 #     workflow_run:
 #       workflows: ["CI"]
@@ -103,7 +103,7 @@ on:
 jobs:
   timeline:
     name: "作業の日時を書く"
-    # PR作成と、2回目以降のコミットの日時を、イシューの着手のコメントへ書き足す（#2185。docs/claude-timeline.md）
+    # PR作成と、2回目以降のコミットの日時を、イシューの着手のコメントへ書き足す（#2185。docs/ai-ops/auto-pickup/claude-timeline.md）
     if: >-
       github.event_name == 'workflow_run'
       && github.event.workflow_run.event == 'pull_request'

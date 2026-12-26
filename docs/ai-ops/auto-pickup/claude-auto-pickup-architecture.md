@@ -1,0 +1,140 @@
+# イシュー自動消化の構成と流れ（図）
+
+[`claude-auto-pickup.md`](claude-auto-pickup/README.md)の仕組みを、図にまとめる。文章での説明は、そちらを参照する。
+導入の手順は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup/README.md)にある。カリキュラム上の位置づけは、[`ai-driven-app-phase6-auto-pickup.md`](../../ai/ai-driven-app-phase6-auto-pickup.md)にある。
+
+## 構成
+
+参照側のリポジトリには、薄い入口のworkflowを4つ置く。中身は、dev-standardsの共通workflowである。
+CIの失敗を直す流れは、[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)のパッチの適用後の動きを書く。
+GitHub Actionsは、リポジトリ自身のgitの中のworkflowだけを読む。このため、入口のファイルは、参照側ごとに置く。
+
+<!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
+
+```mermaid
+flowchart TD
+    subgraph U["利用者（スマホのブラウザ）"]
+        L["イシューにラベルを付ける<br/>（ready-for-auto）"]
+        M["PRの承認・マージ<br/>（workflowを変えるPRだけ）"]
+    end
+    subgraph P["参照側リポジトリ"]
+        C1["claude-pickup.yml<br/>ラベルで起動<br/>Secret: CLAUDE_CODE_OAUTH_TOKEN"]
+        C2["claude-repick.yml<br/>毎時17分に起動<br/>Secret: BOT_TOKEN"]
+        C3["claude.yml<br/>@claude で起動"]
+        C4["claude-pr-watch.yml<br/>CIの完了で起動<br/>Secret: CLAUDE_CODE_OAUTH_TOKEN"]
+    end
+    subgraph D["dev-standards（共通）"]
+        R1["reusable-claude-pickup.yml<br/>判定・実行・後始末"]
+        R2["reusable-claude-repick.yml<br/>待機分を付け直す"]
+        R3["reusable-claude.yml<br/>@claude に応答する"]
+        R4["reusable-claude-pr-watch.yml<br/>CIの失敗を直す（2回まで）"]
+    end
+    A["claude-code-action<br/>Claudeが実装し、PRを作る・直す"]
+    CI["CI → 自動マージ"]
+    L --> C1
+    C1 -->|uses| R1
+    C2 -->|uses| R2
+    C3 -->|uses| R3
+    CI -->|"完了のイベント"| C4
+    C4 -->|uses| R4
+    R1 --> A
+    R3 --> A
+    R4 -->|"失敗したとき"| A
+    R2 -->|"BOT_TOKENで付け直す"| L
+    A --> CI
+    CI -.-> M
+```
+
+</details>
+<!-- jscpd:ignore-end -->
+
+![構成図 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-1.png?ed4ab4fc51c1263c4303a58233f302ada9150d8e)
+
+- 利用者の作業は、ラベルを付けることと、workflowを変えるPRの承認・マージである
+- Secretsは、参照側に登録する。`CLAUDE_CODE_OAUTH_TOKEN`は着手とCIの失敗の直しに、`BOT_TOKEN`は拾い直しに使う
+- 通常のPRは、CIが通れば、自動でマージされる。workflowを変えるPRは、人の承認とマージが要る
+
+## ラベルの状態
+
+イシューの状態は、ラベルで表す。着手すると、`ready-for-auto`が`auto-running`に変わる。
+
+<!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
+
+```mermaid
+stateDiagram-v2
+    state "待機<br/>ready-for-auto" as W
+    state "作業中<br/>auto-running" as A
+    state "PR作成" as P
+    state "要判断<br/>needs-human" as H
+    [*] --> W: ラベルを付ける
+    W --> A: 条件を満たす
+    W --> W: 依存待ち・他が作業中・上限<br/>連鎖と毎時で、拾い直す
+    A --> P: Claudeが実装してPRを作る
+    A --> H: PRが作られない
+    P --> P: CIが失敗したら、別の作業で直す（2回まで）
+    P --> H: 直らない
+    P --> [*]: CIが通り、マージされ、イシューが閉じる
+    H --> W: 答えて、ラベルを付け直す
+    H --> [*]: 直す箇所が無ければ、人が閉じる
+```
+
+</details>
+<!-- jscpd:ignore-end -->
+
+![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?ed4ab4fc51c1263c4303a58233f302ada9150d8e)
+
+- 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（100件）に達したときである
+- 待機した分は、1件が終わるたび、PRがマージされるたび、または毎時に、拾い直す。重要度の高い順に、1件ずつである
+- 要判断（`needs-human`）は、PRが作られなかったときと、PRのCIの失敗が、自動で直らなかったときに付く
+- CIの失敗を直すあいだは、イシューではなく、PRに`auto-running`が付く。着手と合わせて、同時に1件だけ動く
+- 質問があれば、答えて、ラベルを付け直す。[直す箇所が無かったとき](claude-auto-pickup/README.md#直す箇所が無かったとき)は、人が閉じる
+- workflowの変更を含むイシューは、PRがマージされても、閉じない。[パッチの適用](claude-auto-pickup-workflow-issues.md)のあとに閉じる
+
+## 1件の流れ
+
+ラベルを付けてから、イシューが閉じるまでの流れである。
+
+<!-- jscpd:ignore-start -->
+<details>
+<summary>ソースを表示（mermaid記法）</summary>
+
+```mermaid
+sequenceDiagram
+    participant U as 利用者
+    participant I as イシュー
+    box rgb(255,247,237) GitHub Actions の実行環境
+        participant A as GitHub Actions
+        participant C as Claude
+    end
+    participant P as PR・CI
+    U->>I: ラベル ready-for-auto を付ける
+    I->>A: labeledイベントで、pickupを起動
+    A->>A: 判定ジョブ（管理者・投稿者・依存・上限などを確かめる）
+    A->>I: auto-running に付け替え、着手のコメント
+    A->>C: 作業ジョブで、準備のコマンドを動かし、起動
+    C->>C: 完了条件に沿って実装する
+    C->>C: 実行環境の中で検査する（テスト・lint・ビルド。通るまで直す）
+    A->>P: PRを作る（gh pr create。本文に Closes を書く）
+    A->>I: 後片付けジョブ（auto-running を外す。PRが無ければ needs-human）
+    A->>A: 次の待機分を拾い直す（連鎖）
+    P->>A: CIの完了のイベントで、見届けを起動
+    opt CIが失敗した（2回まで）
+        A->>C: 失敗のログを渡して、新しい短い作業を起動
+        C->>P: 直して、同じブランチへpushする
+        A->>I: 直らなければ needs-human と理由
+    end
+    P->>P: CIが通ると、自動でマージする
+    P->>A: マージ後に、拾い直しを起動する
+    P->>I: イシューが閉じる
+```
+
+</details>
+<!-- jscpd:ignore-end -->
+
+![1件の着手の流れ (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-3.png?ed4ab4fc51c1263c4303a58233f302ada9150d8e)
+
+着手してよい条件は、[着手してよい条件](claude-auto-pickup/README.md#着手してよい条件)にある。

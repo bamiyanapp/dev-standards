@@ -139,8 +139,8 @@ const REAL_2219_CODEQL = {
   status: "modified",
   patch: ["@@ -1,6 +1,6 @@", " name: Reusable CodeQL", " ", "-# CodeQLは他のCIジョブ（reusable-ci.ymlのfrontend-test/backend-test等）とは独立した", "+# CodeQLは他のCIジョブ（reusable-ci.ymlのpackage-test等）とは独立した", " # ワークフローとして提供する。理由:"].join("\n"),
 };
-const OLD_PATHS = "docs/cicd-pipeline-specification.md\\ndocs/lambda-api-firebase-auth-pattern.md\\n.claude/skills/git-workflow/SKILL.md\\ndocs/claude-auto-pickup-architecture.md";
-const REAL_2220_CI = diff([mermaid(OLD_PATHS)], [mermaid(`${OLD_PATHS}\\ndocs/auto-merge-decision.md`)], ".github/workflows/ci.yml");
+const OLD_PATHS = "docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md\\ndocs/infra-auth/lambda-api-firebase-auth-pattern/README.md\\n.claude/skills/git-workflow/SKILL.md\\ndocs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md";
+const REAL_2220_CI = diff([mermaid(OLD_PATHS)], [mermaid(`${OLD_PATHS}\\ndocs/ai-ops/automerge/auto-merge-decision/README.md`)], ".github/workflows/ci.yml");
 
 test("実例 #2218: 権限を write に広げる差分は、止まる（対象外のファイルでもあり、権限の拡大でもある）", () => {
   assert.match(classifyWorkflowFile(REAL_2218_PR_WATCH).reasons[0], /対象外/);

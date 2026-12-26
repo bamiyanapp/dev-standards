@@ -2,7 +2,10 @@
 "use strict";
 
 const { checkSkillsLock } = require("./skills-lock.js");
-const { evaluate: evaluateAiGuideCoverage } = require("./check-ai-guide-coverage.js");
+const {
+  evaluate: evaluateAiGuideCoverage,
+  collectDocIndex,
+} = require("./check-ai-guide-coverage.js");
 
 const fs = require("fs");
 const path = require("path");
@@ -148,15 +151,11 @@ function validateSkillsSectionDrift(skillDirNames) {
 // AI駆動開発ガイドのプロンプトと文書導線が切れていないかを確認する。
 function validateAiGuideCoverage() {
   const read = (relative) => fs.readFileSync(path.join(repoRoot, relative), "utf-8");
-  const docNames = fs
-    .readdirSync(path.join(repoRoot, "docs"))
-    .filter((name) => name.endsWith(".md"));
   errors.push(
     ...evaluateAiGuideCoverage({
-      curriculum: read("docs/ai-driven-app-curriculum.md"),
+      curriculum: read("docs/ai/ai-driven-app-curriculum.md"),
       claudeMd: read("CLAUDE.md"),
-      readme: read("README.md"),
-      docNames,
+      ...collectDocIndex(repoRoot),
       exists: (relative) => fs.existsSync(path.join(repoRoot, relative)),
     })
   );

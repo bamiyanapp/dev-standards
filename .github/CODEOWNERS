@@ -1,5 +1,5 @@
 # AIエージェントの設定・CI・依存更新の経路は、コードオーナーの承認なしに変更させない。
-# 雛形: templates/CODEOWNERS。方針: docs/repository-security-settings.md「AI設定ファイルの保護」
+# 雛形: templates/CODEOWNERS。方針: docs/ci-cd/cicd-security/repository-security-settings/README.md「AI設定ファイルの保護」
 # 設定画面（Rulesets）で「コードオーナーのレビューを必須」にすると、効力を持つ。
 
 # AIコーディングツールの設定（hooks・許可・MCP・スキル・指示書）

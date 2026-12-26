@@ -8,10 +8,10 @@ import { useEffect } from "react";
 // 気づかないことがある。アプリがフォアグラウンドに戻るたびに明示的に
 // registration.update()を呼び、新バージョンの検知（UpdateNotifierが拾う
 // controllerchangeイベント）を確実にする。詳細な経緯・キャッシュ戦略の全体像は
-// docs/service-worker-update-pattern.mdを参照
+// docs/frontend/service-worker-update-pattern.mdを参照
 const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
-// サイトルートが配信する/sw.jsを登録する（詳細はdocs/service-worker-update-pattern.md）。
+// サイトルートが配信する/sw.jsを登録する（詳細はdocs/frontend/service-worker-update-pattern.md）。
 // 複数の独立ビルドアプリで同一サイトを構成する場合、各アプリはこのコンポーネントを
 // dev-standards側からsymlinkして複製する（sync-manifest.local.json参照）。
 // GitHub Pagesのプロジェクトページ等、サイトルート以外のbasePath配下（例: /app-name/）へ

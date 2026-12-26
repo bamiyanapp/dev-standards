@@ -8,7 +8,7 @@
 // dailyRateLimit.js・clientErrorReporting.jsと同様、このファイル自体はnpmパッケージを
 // requireしない（symlink経由で共有する場合、Node.jsのrequire()はシンボリックリンクの
 // 実体パスを起点にnode_modulesを探索するため、呼び出し側のnode_modulesにあるパッケージを
-// 見つけられずMODULE_NOT_FOUNDになる。詳細はdocs/daily-rate-limit-pattern.md参照）。
+// 見つけられずMODULE_NOT_FOUNDになる。詳細はdocs/backend/ops-integration/daily-rate-limit-pattern.md参照）。
 // SNSイベントのパース等、実際のLambdaハンドラの実装は呼び出し側に委ねる。
 
 // CloudWatch AlarmのSNS通知内容から、どのアプリの何が異常かが分かるLINEメッセージ本文を

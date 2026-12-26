@@ -4,7 +4,7 @@ description: 作業開始から終了までのGitブランチ戦略および基�
 ---
 # Git Workflow
 
-本Skillの各手順がなぜこのような形になっているか（Issue駆動・PR経由でのアウトプットという前提）の背景は[`docs/claude-workflow-philosophy.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/claude-workflow-philosophy.md)を参照する。
+本Skillの各手順がなぜこのような形になっているかの背景を参照する。Issue駆動・PR経由でのアウトプットという前提である。参照先は[背景文書](https://github.com/bamiyanapp/dev-standards/blob/main/docs/intro/claude-workflow-philosophy.md)である。
 
 ## 作業開始
 
@@ -54,7 +54,7 @@ git-conventions Skillを使用する。
 
 ## Issueのクローズ運用（CI自動マージとの対応）
 
-このリポジトリ群は`reusable-ci.yml`の`enable_auto_merge`（既定`true`）により、CIがgreenになるとPRが自動的にマージされる運用になっている。この自動マージを前提に、Issueのクローズ判断を以下のとおり標準化する。どのPRが自動でマージされ、どのPRが人の確認を残すかは、[`docs/auto-merge-decision.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/auto-merge-decision.md)を参照する。
+このリポジトリ群は`reusable-ci.yml`の`enable_auto_merge`（既定`true`）により、CIがgreenになるとPRが自動的にマージされる運用になっている。この自動マージを前提に、Issueのクローズ判断を以下のとおり標準化する。どのPRが自動でマージされ、どのPRが人の確認を残すかは、[`docs/ai-ops/automerge/auto-merge-decision/README.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/automerge/auto-merge-decision/README.md)を参照する。
 
 1. **PR本文に対応Issueへの参照キーワードを必ず含める。**
    - 対応するIssueと同一リポジトリで変更が完結し、そのPRのマージのみでIssueの完了条件を満たす場合: `Closes #N`（またはGitHubが対応する同義語）を使う。マージ時にGitHubが自動的にIssueをクローズする

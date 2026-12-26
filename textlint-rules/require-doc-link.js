@@ -5,7 +5,7 @@ const path = require("path");
 
 // 他ドキュメントへの参照がバックティックのコード書式のままで、Markdownリンクに
 // なっていないケースを検知する独自ルール（issue #786）。
-// docs/ai-driven-app-curriculum.mdで同種の問題が2度発生した（issue #780・#784）。
+// docs/ai/ai-driven-app-curriculum.mdで同種の問題が2度発生した（issue #780・#784）。
 //
 // スコープを意図的に絞る。対象は以下の、参照先が一意に決まるケースのみとする。
 //   1. "docs/<name>.md" 形式（リポジトリルートからの相対パスとして明確）

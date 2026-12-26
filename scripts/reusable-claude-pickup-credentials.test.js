@@ -80,7 +80,7 @@ test("認証情報が無いときは、注釈・Summary・イシューのすべ�
     assert.match(text, /ANTHROPIC_API_KEY.*CLAUDE_CODE_OAUTH_TOKEN.*完全に一致/);
     assert.match(text, /ラベルを付けたイシューと同じリポジトリ（o\/r）/);
     assert.match(text, /ready-for-auto を、一度外して、付け直す/);
-    const [, doc] = /https:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/main\/(docs\/[\w-]+\.md)/.exec(text);
+    const [, doc] = /https:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/main\/(docs\/[\w/-]+\.md)/.exec(text);
     assert.ok(fs.existsSync(path.join(root, doc)), doc);
   }
   // 注釈は、改行をそのまま書くと、1行目で切れる

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-// モダナイズ観点（docs/ai-driven-app-phase4-modernize.md「モダナイズ観点リストと達成条件」）の達成状況を、
+// モダナイズ観点（docs/ai/ai-driven-app-phase4-modernize.md「モダナイズ観点リストと達成条件」）の達成状況を、
 // リポジトリのファイルから機械的に判定して表にする（issue #1463）。
 // 観点ごとにissueを起票して手作業で突き合わせると、確認だけでセッションの大半を使い、見落としも出る。
 // 達成済みの観点は索引issueの表へ根拠とともに記録し、未達の観点だけをissueにする運用を支える。

@@ -1,0 +1,23 @@
+# このリポジトリに含まれるもの（3 / 5）
+
+- `scripts/verify-lambda-package.js`: `serverless package`で作ったzipを展開し、全ハンドラを読み込めるかを検証する（issue #1452）。禁止ファイル（テスト等）の混入も検出する。`deploy-serverless`複合actionの`verify-package: true`で使う。`package.individually: true`の構成は対象外である。
+- `.github/actions/resolve-serverless-backend-url/`: backendのAPI Gateway URLを解決する複合action（issue #1173）。Serverless Frameworkの`osls info`を使う。ブルーグリーン（stable/canary）パターンでは、スタックの削除・再作成のたびにURLが変わる。このため毎回都度解決する必要がある。`stage`・`working-directory`を入力に取り、`backend-url`を出力する。依存パッケージのインストールは呼び出し元の責務である。
+- `.github/actions/verify-security-headers/`: 本番のヘッダーを実測する（[`security-headers-pattern.md`](../../backend/api-data/security-headers-pattern/README.md)、#1615）
+- `templates/SECURITY.md`: 新規リポジトリへコピーするSECURITY.mdの雛形（[`repository-security-settings.md`](../../ci-cd/cicd-security/repository-security-settings/README.md)、#1618）
+- `templates/CODEOWNERS`: 新規リポジトリへコピーするCODEOWNERSの雛形。AI設定・CI・依存更新の経路を保護する（[`repository-security-settings.md`](../../ci-cd/cicd-security/repository-security-settings/README.md)、#1752）
+- `scripts/check-agent-config.js`: PRによるAI設定ファイルの変更を検知する（[`repository-security-settings.md`](../../ci-cd/cicd-security/repository-security-settings/README.md)、#1753）。`reusable-ci.yml`の`enable_agent_config_check`で使う。変更の一覧を、警告として出す。追加された行にhooksや権限のバイパス等があれば、失敗にする。
+- `.github/actions/generate-dev-standards-version-doc/`: 採用中バージョンをREADME等へ表示する複合action（issue #1197）。`.github/workflows/*.yml`内の`uses:`参照を走査する。対象Markdownファイル内のマーカー（`<!-- dev-standards-version:start -->`〜`<!-- dev-standards-version:end -->`）間へ書き込む。`markdown-path`（既定`README.md`）・`workflows-dir`（既定`.github/workflows`）を入力に取る。バージョンが複数混在する場合は不一致の旨を明示する。karuta issue #1898/#1899の実装を一般化したものである。
+- `scripts/preflight.js`: PRを出す前に、変更ファイルに関係する検査だけをローカルで実行する。文章チェック・索引への到達性・workflow lint・対応テスト等をまとめて走らせる。使い方は`node scripts/preflight.js [変更ファイル...]`である。省略時は全体を実行する
+- `scripts/check-tool-versions.js`: CIが`npx -p <名前>@<版>`で固定した道具の版を、`package-lock.json`の版と比べる（[#2254](https://github.com/bamiyanapp/dev-standards/issues/2254)）。完全に固定した道具は版の一致、メジャーだけを固定した道具はメジャーの一致を求める。`package.json`に無い道具は、比べない。テストと`preflight.js`が走らせる
+- `scripts/validate.js`: `CLAUDE.md`・`commitlint.config.cjs`・`.claude/skills/*/SKILL.md`の整合を検証する。CLAUDE.mdのSkills節と実ディレクトリのドリフトも検知する
+- `eslint.config.mjs` / `scripts/lint-js.js`: dev-standards自身のJSをESLintで検査する（`npm run lint:js`、#2106）。参照側と共有する設定は`shared/config/eslint.config.shared.js`である。詳細は[`eslint-shared-config.md`](../../ci-cd/test-quality/eslint-shared-config/README.md)を参照する
+- `scripts/check-workflows.js`: `.github/workflows/`配下をactionlintで検証する。`uses:`と`self_ref:`のバージョン一致も確かめる。参照側から実行した場合は、参照側自身のworkflowを対象にする
+- `default.json`: 参照側へ共有するRenovate設定のプリセットである。参照側は`renovate.json`の`extends`で継承する。`renovate.json`はdev-standards自身のRenovate設定である
+- `textlint.config.cjs` / `textlint-rules/` / `.textlintignore`: 文章チェック（textlint）の共有設定・独自ルール・除外一覧である
+- `stylelint.config.cjs`: 共有CSS（`shared/ui/*.css`）のstylelint設定である
+- `dependency-cruiser.config.cjs`: 依存関係の循環等を検知するdependency-cruiserの共有設定である
+- `vitest.config.mjs`: 共有コンポーネントの`*.test.jsx`を実行するVitest設定である
+- `.gitleaks.toml` / `.gitleaksignore`: ハードコードされたクレデンシャルの検知設定と、誤検知の除外一覧である。詳細は[`hardcoded-credential-detection-pattern.md`](../../privacy-ops/hardcoded-credential-detection-pattern.md)を参照する
+- `skills-lock.json`: 外部から取り込んだSkillの出どころとハッシュを記録する。`scripts/validate.js`が実体との一致を検証する
+- `package.json` / `package-lock.json`: dev-standards自身の依存とスクリプト定義である。`CHANGELOG.md`はsemantic-releaseが更新する変更履歴である
+- `SECURITY.md`: 脆弱性の報告方法を記す。雛形は`templates/SECURITY.md`にある。`THIRD_PARTY_NOTICES.md`は第三者ライセンスの表示である

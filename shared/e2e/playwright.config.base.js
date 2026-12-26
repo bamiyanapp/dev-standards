@@ -1,7 +1,7 @@
 // Playwrightの設定の土台。monocart-reporterの設定は、coverageFixture.jsと対で正しく動くものであり、
 // 片方だけを配布して片方を書き写させると、書き写しの過程で条件が緩くなる事故が起きる
 // （entryFilterが緩くなり、他アプリのコードがカバレッジへ混入した。dev-standards#1360・examination#687）。
-// そのため、設定そのものを配布する。docs/e2e-coverage-pattern.mdを参照。
+// そのため、設定そのものを配布する。docs/ci-cd/test-quality/e2e-coverage-pattern/README.mdを参照。
 //
 // 使い方（参照側のplaywright.config.js）:
 //   import { defineConfig, devices } from '@playwright/test';

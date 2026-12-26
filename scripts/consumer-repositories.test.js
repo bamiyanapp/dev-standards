@@ -61,10 +61,10 @@ test("parseConsumerRepositoriesTable: テーブルが無いMarkdownでは空配�
   assert.deepEqual(parseConsumerRepositoriesTable("# タイトルのみ\n\n本文。\n"), []);
 });
 
-test("実際のdocs/consumer-repositories.mdをパースできる（回帰確認）", () => {
+test("実際のdocs/ci-cd/test-quality/consumer-repositories/consumer-repositories-02.mdをパースできる（回帰確認）", () => {
   const fs = require("node:fs");
   const path = require("node:path");
-  const markdown = fs.readFileSync(path.join(__dirname, "..", "docs", "consumer-repositories.md"), "utf-8");
+  const markdown = fs.readFileSync(path.join(__dirname, "..", "docs", "ci-cd", "test-quality", "consumer-repositories", "consumer-repositories-02.md"), "utf-8");
   const repos = listConsumerRepositories(markdown);
   assert.ok(repos.length > 0, "実際のドキュメントから1件以上の参照側リポジトリを取得できること");
   assert.ok(repos.some((r) => r.repo === "bamiyanapp/karuta"));
@@ -75,7 +75,7 @@ test("renderFanOutNote: 件数を含む注記を生成する", () => {
   const note = renderFanOutNote(8);
   assert.match(note, /8件/);
   assert.match(note, /dev-standards自体/);
-  assert.match(note, /docs\/consumer-repositories\.md/);
+  assert.match(note, /docs\/ci-cd\/test-quality\/consumer-repositories\/README\.md/);
 });
 
 test("renderFanOutNote: 0件の場合はnullを返す（解析失敗等で誤った安心を与えないため）", () => {

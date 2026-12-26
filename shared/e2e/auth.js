@@ -1,5 +1,5 @@
 // 事前に取得したトークン（refresh token等）をCookieとして注入し、対話的なログインを自動操作せずに、
-// 認証済みの状態を作る。Cognito + Lambda@Edgeの認証パターン（docs/serverless-static-site-pattern.md）を
+// 認証済みの状態を作る。Cognito + Lambda@Edgeの認証パターン（docs/infra-auth/serverless-static-site-pattern/README.md）を
 // 採るプロダクトで共通に使える。
 //
 // Cookie名は引数で受け取る（examinationは'refresh_token'）。値を環境変数から直接読まない

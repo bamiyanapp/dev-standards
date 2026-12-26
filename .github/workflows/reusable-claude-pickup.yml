@@ -20,7 +20,7 @@ name: Reusable Claude Pickup
 # 承認・マージは、しない。許可するコマンドは gh pr create・gh pr view だけ（reusable-claude.yml と同じ）。
 # 権限は、呼び出し側のjobが与えたものだけ（このworkflowは permissions を宣言しない）。
 #
-# 使い方（参照側。詳細は docs/claude-auto-pickup.md）:
+# 使い方（参照側。詳細は docs/ai-ops/auto-pickup/claude-auto-pickup/README.md）:
 #   on:
 #     issues: { types: [labeled] }
 #   jobs:
@@ -173,7 +173,7 @@ jobs:
           - リポジトリ: ラベルを付けたイシューと同じリポジトリ（$REPO）に登録する
           - 登録したあと: ラベル $LABEL を、一度外して、付け直す
 
-          確認の手順（スマホでできます）: https://github.com/bamiyanapp/dev-standards/blob/main/docs/claude-auto-pickup-missing-credentials.md"
+          確認の手順（スマホでできます）: https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-missing-credentials.md"
             if ! POSTED=$(gh api --paginate "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
               --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$MARK\"))) | .id"); then
               echo "::warning::コメントの一覧を読めませんでした。重複を避けるため、イシューには書きません"

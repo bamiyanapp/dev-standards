@@ -3,7 +3,7 @@
 // CORSの許可オリジンの判定（dev-standards#1835。karuta#2185のcors.jsを共通化したもの）。
 // 許可オリジンの一覧は、プロダクト側が持つ。API GatewayのCORS設定（serverless.ymlのcustom.allowedOrigins等）と
 // 同じ内容になるため、片方だけを更新するとCORSが壊れる。一覧の一致は、shared/config/readYamlList.jsで
-// テストする（docs/serverless-api-hardening-checklist.md「CORSの許可オリジンの一致テスト」）。
+// テストする（docs/backend/api-data/serverless-api-hardening-checklist/README.md「CORSの許可オリジンの一致テスト」）。
 //
 // allowedOrigins: 許可するオリジンの配列。先頭は、許可されないオリジンのときに返す、既定のオリジン（本番）にする
 // event: API Gatewayのイベント。リクエストの`origin`・`Origin`ヘッダーを見る

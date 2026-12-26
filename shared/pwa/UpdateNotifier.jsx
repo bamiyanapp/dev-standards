@@ -10,11 +10,11 @@ import { hasNewVersion } from "./updateVersionCheck.js";
 // インストールではなく既存バージョンからの切り替わりの場合のみ）controllerchange
 // イベントを「更新」とみなし、再読み込みを促すバナーを表示する。入力中のフォーム等を
 // 妨げないよう、自動的な強制リロードはしない。詳細な経緯・キャッシュ戦略の全体像は
-// docs/service-worker-update-pattern.mdを参照。
+// docs/frontend/service-worker-update-pattern.mdを参照。
 //
-// クラス名はBootstrap 5.3向け（docs/standard-tech-stack.mdの標準構成、issue #289）。
+// クラス名はBootstrap 5.3向け（docs/intro/standard-tech-stack/README.mdの標準構成、issue #289）。
 // daisyUI構成のプロダクト（examination等）はこのファイルをsymlink共有せず、個別コピーで
-// daisyUIのクラス名に置き換えて管理する（docs/service-worker-update-pattern.md参照）。
+// daisyUIのクラス名に置き換えて管理する（docs/frontend/service-worker-update-pattern.md参照）。
 // 新バージョン判定の純粋関数はupdateVersionCheck.jsへ分離している。
 // symlink共有する場合は、同じディレクトリへそちらもsymlinkすること
 

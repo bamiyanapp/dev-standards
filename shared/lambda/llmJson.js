@@ -2,7 +2,7 @@
 
 // LLMの緩いJSON出力を救済してパースする共有コード（dev-standards#1832候補19）。
 // 元実装: machiasobi bot/llm-json.js、examination infra/bot-stack/functions/geminiConversation.js。
-// 設計判断の背景はdocs/llm-dual-format-response-pattern.md（パターン2）。
+// 設計判断の背景はdocs/backend/api-data/llm-dual-format-response-pattern.md（パターン2）。
 // 同文書は当初「コードの共有ではなく設計判断の共有」としていたが、2実装になったため共有化する。
 
 const CONTROL = { "\n": "\\n", "\r": "\\r", "\t": "\\t" };

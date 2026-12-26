@@ -1,0 +1,23 @@
+# このリポジトリに含まれるもの（4 / 5）
+
+- `shared/`: symlinkで参照側へ共有するコード群である。`shared/ui/`・`shared/pwa/`・`shared/sfx/`・`shared/hooks/`は画面側の部品である。`shared/lambda/`はバックエンド側の部品である。`shared/api/`は共通APIクライアントである。`shared/config/`はtsconfig・oxlint等の共有プリセットである。`shared/e2e/`はE2Eテストの共通部品である。詳細は[`shared-ui-components.md`](../../frontend/shared-ui-components/README.md)・[`vite-spa-shared-presets.md`](../../frontend/vite-spa-shared-presets.md)を参照する
+- `.github/actions/check-coverage-threshold/`: カバレッジ集計を読み、閾値を下回れば失敗させる複合actionである
+- `.github/actions/check-rollback-staleness/`: ロールバック用kill switchの放置を検知する複合actionである
+- `.github/actions/commit-via-pr/`: 変更を直接pushし、拒否されたらPR経由へ切り替えてコミットする複合actionである
+- `.github/actions/compare-e2e-screenshots/`: E2Eスクリーンショットを前回分とピクセル単位で比較する複合actionである
+- `.github/actions/copy-changelog-script/`: 本体の変換スクリプトを、呼び出し元へコピーする複合actionである
+- `.github/actions/copy-release-config/`: 本体のrelease設定を、呼び出し元へコピーする複合actionである
+- `.github/actions/github-pages-migration-page/`: 旧URLからの移行時に使うkill switchページを生成する複合actionである
+- `.github/actions/merge-pr/`: 現在のPRをsquash mergeし、作業ブランチを削除する複合actionである
+- `.github/workflows/ci.yml`: dev-standards自身のCIである。`cleanup-branches.yml`は不要ブランチの手動削除である。`periodic-scans.yml`は自身への定期スキャンである
+- `.github/workflows/consumer-check.yml`: 参照側で検証するworkflowである
+- `.github/workflows/consumer-ci-health.yml`: 参照側CIの起動失敗と、設定の不足、必須チェック名の不一致を検知するworkflowである
+- `.github/workflows/fetch-apps.yml`: ハブページのアプリの概要・アイコンを取得し直し、変更があればPRを出すworkflowである。PRを出す処理は、`site/scripts/open-apps-pr.js`にある。詳細は[`hub-page-fetch-apps.md`](../hub-page-fetch-apps.md)を参照する
+- 定期スキャン系のreusable workflowは以下である。`reusable-dependency-full-scan.yml` / `reusable-dependency-deprecation-scan.yml`である。加えて`reusable-runtime-version-scan.yml`もそうである。`reusable-lambda-runtime-eol-scan.yml`もそうである。`reusable-secret-full-scan.yml`もそうである。詳細は[`dependency-risk-judgment-periodic-scans.md`](../../ci-cd/cicd-security/dependency-risk-judgment-periodic-scans/README.md)を参照する
+- `.github/workflows/reusable-actions-log-scan.yml`: 実行ログに、秘密情報の形の値が無いかを点検する reusable workflowである。本体は`scripts/actions-log-scan.js`、値の形の一覧は`scripts/secret-value-patterns.js`である。詳細は[`public-repo-secrets-in-actions-pattern.md`](../../privacy-ops/public-repo-secrets-in-actions-pattern/README.md)を参照する。`actions-log-scan.yml`は、dev-standards自身の呼び出しである
+- ブルーグリーン運用系のreusable workflowは以下である。`reusable-canary-status.yml` / `reusable-promote-canary.yml` / `reusable-rollback-to-stable.yml`である。詳細は[`blue-green-stage-pattern.md`](../../ci-cd/cicd-security/blue-green-stage-pattern/README.md)を参照する
+- `.github/workflows/reusable-backup-dynamodb.yml`: DynamoDBテーブルのオンデマンドバックアップを取得する reusable workflowである
+- `.github/workflows/reusable-claude.yml`: `@claude`のメンションに、Claude Codeが応答する reusable workflowである。詳細は[`claude-code-github-actions.md`](../claude-code-github-actions/README.md)を参照する。`claude.yml`は、dev-standards自身の呼び出しである
+- `.github/workflows/reusable-claude-pickup.yml`: ラベルを付けたイシューへ、自動で着手し、PRまで作る reusable workflowである。詳細は[`claude-auto-pickup.md`](../../ai-ops/auto-pickup/claude-auto-pickup/README.md)を参照する。
+- `.github/workflows/reusable-claude-pr-watch.yml`: 自動着手のPRのCIが失敗したら、Claudeが直す reusable workflowである。判定は`scripts/pr-watch-judge.js`、直しの前後は`scripts/pr-watch-steps.js`で行う。詳細は[`claude-pr-watch.md`](../../ai-ops/auto-pickup/claude-pr-watch.md)を参照する。
+- `scripts/claude-timeline.js`: 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメントに書き足す。詳細は[`claude-timeline.md`](../../ai-ops/auto-pickup/claude-timeline.md)を参照する。
