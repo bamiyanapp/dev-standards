@@ -1,3 +1,10 @@
+# [2.281.0](https://github.com/bamiyanapp/dev-standards/compare/v2.280.0...v2.281.0) (2026-12-26)
+
+
+### Features
+
+* **test-quality:** CI予算・Python標準・カバレッジ閾値の検査を追加する（[#2264](https://github.com/bamiyanapp/dev-standards/issues/2264)・[#2272](https://github.com/bamiyanapp/dev-standards/issues/2272)・[#2268](https://github.com/bamiyanapp/dev-standards/issues/2268)） ([#2428](https://github.com/bamiyanapp/dev-standards/issues/2428)) ([c95ce3b](https://github.com/bamiyanapp/dev-standards/commit/c95ce3b8e13e4ca535ba84a77dc8dcdbea00c83e))
+
 # [2.280.0](https://github.com/bamiyanapp/dev-standards/compare/v2.279.0...v2.280.0) (2026-12-26)
 
 
