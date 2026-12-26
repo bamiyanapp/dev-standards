@@ -1,3 +1,10 @@
+# [2.274.0](https://github.com/bamiyanapp/dev-standards/compare/v2.273.0...v2.274.0) (2026-12-26)
+
+
+### Features
+
+* **claude:** バッチ利用量の計測と比較、手動停止、実験設定パッチを追加する（[#2397](https://github.com/bamiyanapp/dev-standards/issues/2397)） ([#2398](https://github.com/bamiyanapp/dev-standards/issues/2398)) ([457db96](https://github.com/bamiyanapp/dev-standards/commit/457db96eb5c907a844076734c1906e65f3a16049))
+
 # [2.273.0](https://github.com/bamiyanapp/dev-standards/compare/v2.272.0...v2.273.0) (2026-12-25)
 
 
