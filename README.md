@@ -50,6 +50,7 @@
 - [`claude-timeline.md`](docs/claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
 - [`claude-auto-pickup-architecture.md`](docs/claude-auto-pickup-architecture.md): イシュー自動消化の構成・ラベルの状態遷移・1件の着手の流れを、mermaid図で示す（構成図・状態遷移図・シーケンス図）
 - [`claude-auto-pickup-breaker.md`](docs/claude-auto-pickup-breaker.md): 基盤の失敗（利用枠・認証・障害）が連続3回続いたら、翌月まで自動処理を止める仕組み。スマホでの再開の手順
+- [`claude-batch-cost-experiment.md`](docs/claude-batch-cost-experiment.md): バッチの呼び出し回数と利用費を抑える実験。計測と比較、手動停止、追跡の仕方
 - [`claude-auto-pickup-workflow-issues.md`](docs/claude-auto-pickup-workflow-issues.md): workflowの変更を含むイシューを、自動着手へ渡すときの分担。差分をパッチで残し、あとから適用する流れと、順番の付け方
 - [`auto-merge-decision.md`](docs/auto-merge-decision.md): PRが自動でマージされるか、人の確認が要るかの判定を、表とmermaid図でまとめた正本。CI・承認後・Renovateの3つの経路を示す（#2198）
 - [`auto-merge-code-scanning-gate.md`](docs/auto-merge-code-scanning-gate.md): 自動マージの前に、コードスキャン（CodeQL）の結果を確かめる仕組み。高以上の新しい指摘が残る間は、マージしない（#1961）

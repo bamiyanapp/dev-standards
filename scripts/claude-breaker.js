@@ -23,7 +23,7 @@ const DEFAULT_THRESHOLD = 3;
 const STATE_PATTERN = /<!-- claude-breaker:(\{[^\n]*\}) -->/;
 const JST_MS = 9 * 3600_000;
 
-const emptyState = () => ({ fails: 0, resumeAt: null, firstFailAt: null, lastFailAt: null });
+const emptyState = () => ({ fails: 0, resumeAt: null, hold: false, firstFailAt: null, lastFailAt: null });
 
 // ---- 結果の分類 ----
 
@@ -59,8 +59,9 @@ function classifyResult({ outcome, entries }) {
 
 // ---- 状態の遷移 ----
 
-const isOpen = (state, now) => Boolean(state.resumeAt) && now < new Date(state.resumeAt);
-const isExpired = (state, now) => Boolean(state.resumeAt) && now >= new Date(state.resumeAt);
+// hold（手動停止）が真なら、時刻によらず止め続け、記録のイシューを閉じるまで再開しない（#2397）
+const isOpen = (state, now) => state.hold === true || (Boolean(state.resumeAt) && now < new Date(state.resumeAt));
+const isExpired = (state, now) => state.hold !== true && Boolean(state.resumeAt) && now >= new Date(state.resumeAt);
 
 // 翌月1日0時（日本時間）
 function nextMonthStartJst(now) {
@@ -77,6 +78,8 @@ function formatJst(date) {
 
 // 戻り値: { state, opened }。opened は、この呼び出しで、新しく止めたか
 function reduce(state, event, now, threshold = DEFAULT_THRESHOLD) {
+  // 手動停止中は、成功でも自動では解かない（記録のイシューを閉じるまで止める）
+  if (state.hold === true) return { state: { ...emptyState(), ...state }, opened: false };
   if (event === "ok") return { state: emptyState(), opened: false };
   // 再開の時刻を過ぎたら、新しく数え直す
   const current = isExpired(state, now) ? emptyState() : { ...emptyState(), ...state };
@@ -85,6 +88,7 @@ function reduce(state, event, now, threshold = DEFAULT_THRESHOLD) {
   const next = {
     fails: current.fails + 1,
     resumeAt: current.resumeAt,
+    hold: current.hold === true,
     firstFailAt: current.firstFailAt ?? now.toISOString(),
     lastFailAt: now.toISOString(),
   };
@@ -102,6 +106,7 @@ function parseState(body) {
     const value = JSON.parse(match[1]);
     const validTime = (time) => time == null || (typeof time === "string" && !Number.isNaN(new Date(time).getTime()));
     if (!Number.isInteger(value.fails) || value.fails < 0 || !validTime(value.resumeAt)) return null;
+    if (value.hold !== undefined && typeof value.hold !== "boolean") return null;
     return { ...emptyState(), ...value };
   } catch {
     return null;
@@ -110,7 +115,20 @@ function parseState(body) {
 
 function renderBody(state, now, threshold) {
   const lines = [];
-  if (isOpen(state, now)) {
+  if (state.hold === true) {
+    lines.push(
+      "## 状態: 止まっています（手動停止）",
+      "",
+      "- 再開の予定: **ありません**。月を跨いでも、自動では再開しません",
+      "- 理由: 手動で止めています。準備が完成するまで、自動の着手と、自動の修正は、動きません",
+      "",
+      "## 再開する方法（スマホでできます）",
+      "",
+      "**このイシューを閉じる**。閉じると、すぐに再開します。",
+      "",
+      "待機中のイシューは、再開すると、重要度の高い順に、自動で着手されます。",
+    );
+  } else if (isOpen(state, now)) {
     lines.push(
       "## 状態: 止まっています",
       "",
@@ -204,7 +222,8 @@ function createBreaker(env, gh = defaultGh, now = new Date()) {
       issue: issue?.number ?? null,
       fails: state.fails,
       resumeAt: open ? state.resumeAt : null,
-      resumeJst: open ? formatJst(state.resumeAt) : "",
+      hold: state.hold === true,
+      resumeJst: state.hold === true ? "手動停止（再開予定なし）" : open ? formatJst(state.resumeAt) : "",
       expired: Boolean(issue) && isExpired(state, now),
     };
   }
@@ -265,7 +284,7 @@ function createBreaker(env, gh = defaultGh, now = new Date()) {
     const { issue, state } = readIssue();
     const { state: next, opened } = reduce(state, event, now, threshold);
 
-    if (next.fails === 0 && !next.resumeAt) {
+    if (next.fails === 0 && !next.resumeAt && next.hold !== true) {
       if (issue && event === "ok") {
         attempt(() => closeIssue(issue.number, "基盤の呼び出しが成功したため、失敗の記録を閉じました。"));
         summary(`失敗の記録（#${issue.number}）を閉じました`);
@@ -278,7 +297,7 @@ function createBreaker(env, gh = defaultGh, now = new Date()) {
     }
 
     const tracking = writeIssue(issue, next);
-    summary(isOpen(next, now) ? `サーキットブレーカーが開いています（${formatJst(next.resumeAt)} まで）` : `基盤の失敗を記録しました（連続 ${next.fails} 回 / ${threshold} 回）`);
+    summary(next.hold === true ? "手動停止中です（記録のイシューを閉じるまで再開しません）" : isOpen(next, now) ? `サーキットブレーカーが開いています（${formatJst(next.resumeAt)} まで）` : `基盤の失敗を記録しました（連続 ${next.fails} 回 / ${threshold} 回）`);
     if (opened) announceStop(tracking, next);
     if (event === "infra") notify(env.TARGET, tracking, next, opened);
     return { event, opened, state: next, tracking };

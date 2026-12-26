@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { classifyResult, formatJst, isInfraSignature, nextMonthStartJst, parseState, reduce, renderBody } = require("./claude-breaker.js");
+const { classifyResult, formatJst, isOpen, isInfraSignature, nextMonthStartJst, parseState, reduce, renderBody } = require("./claude-breaker.js");
 
 // 実際の失敗（run 51708646182）の結果。1ターン・費用0・モデルの利用が空
 const INFRA = { type: "result", subtype: "success", is_error: true, duration_ms: 477, num_turns: 1, total_cost_usd: 0, modelUsage: {} };
@@ -81,7 +81,7 @@ test("回数の閾値は、変えられる", () => {
 });
 
 test("成功で、連続が0に戻る。開いている間でも、成功なら、閉じる（実行中だった作業が、成功したとき）", () => {
-  assert.deepEqual(reduce({ fails: 2, resumeAt: null }, "ok", NOW).state, { fails: 0, resumeAt: null, firstFailAt: null, lastFailAt: null });
+  assert.deepEqual(reduce({ fails: 2, resumeAt: null }, "ok", NOW).state, { fails: 0, resumeAt: null, hold: false, firstFailAt: null, lastFailAt: null });
   assert.equal(reduce({ fails: 3, resumeAt: "2026-12-31T15:00:00.000Z" }, "ok", NOW).state.resumeAt, null);
   assert.equal(reduce({ fails: 2 }, "ok", NOW).opened, false);
 });
@@ -108,7 +108,7 @@ test("再開の時刻を過ぎたら、数え直す。再開後の最初の失�
 });
 
 test("本文の目印: 書いたものを読み戻せる。壊れた目印・欠けた値は、読まない", () => {
-  const state = { fails: 3, resumeAt: "2026-12-31T15:00:00.000Z", firstFailAt: "2026-12-25T02:00:00.000Z", lastFailAt: "2026-12-25T02:05:00.000Z" };
+  const state = { fails: 3, resumeAt: "2026-12-31T15:00:00.000Z", hold: false, firstFailAt: "2026-12-25T02:00:00.000Z", lastFailAt: "2026-12-25T02:05:00.000Z" };
   const body = renderBody(state, NOW, 3);
   assert.deepEqual(parseState(body), state);
   assert.match(body, /状態: 止まっています/);
@@ -120,4 +120,17 @@ test("本文の目印: 書いたものを読み戻せる。壊れた目印・欠
     assert.equal(parseState(bad), null, String(bad));
   }
   assert.equal(parseState("<!-- claude-breaker:{\"fails\":1} -->").resumeAt, null, "欠けた値は、既定で補う");
+});
+
+test("手動停止（hold）は、月を跨いでも解けず、成功でも自動では解かない", () => {
+  const held = { fails: 3, resumeAt: "2026-12-31T15:00:00.000Z", hold: true, firstFailAt: null, lastFailAt: null };
+  const after = at("2027-02-01T00:00:00Z");
+  assert.equal(isOpen(held, after), true);
+  assert.equal(reduce(held, "ok", after).state.hold, true);
+  assert.equal(reduce(held, "infra", after).state.fails, 3);
+  const body = renderBody(held, after, 3);
+  assert.match(body, /手動停止/);
+  assert.match(body, /自動では再開しません/);
+  assert.deepEqual(parseState(body), held);
+  assert.equal(parseState('<!-- claude-breaker:{"fails":1,"hold":"yes"} -->'), null);
 });
