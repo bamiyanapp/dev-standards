@@ -1,3 +1,10 @@
+# [2.276.0](https://github.com/bamiyanapp/dev-standards/compare/v2.275.0...v2.276.0) (2026-12-26)
+
+
+### Features
+
+* **site:** ドキュメントWebに版チェックによる更新通知を入れる（[#2410](https://github.com/bamiyanapp/dev-standards/issues/2410)） ([#2411](https://github.com/bamiyanapp/dev-standards/issues/2411)) ([2da4499](https://github.com/bamiyanapp/dev-standards/commit/2da44993d27915e7ce83039bd7ac69b79cfc9010))
+
 # [2.275.0](https://github.com/bamiyanapp/dev-standards/compare/v2.274.0...v2.275.0) (2026-12-26)
 
 
