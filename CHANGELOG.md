@@ -1,3 +1,13 @@
+# [2.280.0](https://github.com/bamiyanapp/dev-standards/compare/v2.279.0...v2.280.0) (2026-12-26)
+
+
+### Features
+
+* **backend:** APIクライアントtimeout・LLM入口・検証スキーマ・S3アップロードの共通部品を追加する（[#2248](https://github.com/bamiyanapp/dev-standards/issues/2248)・[#2250](https://github.com/bamiyanapp/dev-standards/issues/2250)・[#2249](https://github.com/bamiyanapp/dev-standards/issues/2249)・[#2270](https://github.com/bamiyanapp/dev-standards/issues/2270)・[#2271](https://github.com/bamiyanapp/dev-standards/issues/2271)） ([#2426](https://github.com/bamiyanapp/dev-standards/issues/2426)) ([4996782](https://github.com/bamiyanapp/dev-standards/commit/4996782cb0604770889fb47194c3ec45ba92ad07))
+* **scripts:** PWA設定・文書鮮度・過程記述・長い行の検査を追加する（[#2265](https://github.com/bamiyanapp/dev-standards/issues/2265)・[#2262](https://github.com/bamiyanapp/dev-standards/issues/2262)・[#2415](https://github.com/bamiyanapp/dev-standards/issues/2415)・[#2277](https://github.com/bamiyanapp/dev-standards/issues/2277)） ([#2424](https://github.com/bamiyanapp/dev-standards/issues/2424)) ([bd79a84](https://github.com/bamiyanapp/dev-standards/commit/bd79a84d8c4eee7d618e742aef53276b80eaca37))
+* **scripts:** 共通部品の採用状況と依存の版ずれを集計する（[#2253](https://github.com/bamiyanapp/dev-standards/issues/2253)・[#2273](https://github.com/bamiyanapp/dev-standards/issues/2273)） ([#2427](https://github.com/bamiyanapp/dev-standards/issues/2427)) ([903c0c0](https://github.com/bamiyanapp/dev-standards/commit/903c0c0e145369ec68d64356c8e5bac8b431b6a2))
+* **ui:** ハブ導線・日時整形・QR・音声・保存・確認ダイアログの共通部品を追加する（[#2233](https://github.com/bamiyanapp/dev-standards/issues/2233)・[#2234](https://github.com/bamiyanapp/dev-standards/issues/2234)・[#2259](https://github.com/bamiyanapp/dev-standards/issues/2259)・[#2261](https://github.com/bamiyanapp/dev-standards/issues/2261)・[#2263](https://github.com/bamiyanapp/dev-standards/issues/2263)・[#2257](https://github.com/bamiyanapp/dev-standards/issues/2257)・[#2255](https://github.com/bamiyanapp/dev-standards/issues/2255)） ([#2425](https://github.com/bamiyanapp/dev-standards/issues/2425)) ([d1d1b58](https://github.com/bamiyanapp/dev-standards/commit/d1d1b58f2c1c507d99f98ec485ba0c4741e19faa))
+
 # [2.279.0](https://github.com/bamiyanapp/dev-standards/compare/v2.278.0...v2.279.0) (2026-12-26)
 
 
