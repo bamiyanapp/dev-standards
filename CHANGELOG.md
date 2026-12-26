@@ -1,3 +1,10 @@
+# [2.278.0](https://github.com/bamiyanapp/dev-standards/compare/v2.277.0...v2.278.0) (2026-12-26)
+
+
+### Features
+
+* **preflight:** lint:js追加とCI未カバー表示を入れる（[#2269](https://github.com/bamiyanapp/dev-standards/issues/2269)） ([#2418](https://github.com/bamiyanapp/dev-standards/issues/2418)) ([6f8d08c](https://github.com/bamiyanapp/dev-standards/commit/6f8d08cba6a8ee28683793899d9a61248715a370))
+
 # [2.277.0](https://github.com/bamiyanapp/dev-standards/compare/v2.276.0...v2.277.0) (2026-12-26)
 
 
