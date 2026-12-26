@@ -143,6 +143,66 @@ function fontStylesheetLink(rootPrefix) {
   return `<link rel="stylesheet" href="${rootPrefix}${FONT_STYLESHEET}">`;
 }
 
+// 更新通知（issue #2410）。このサイトにはmanifestもService Workerも無く、
+// ホーム画面のショートカットはiOSのWebクリップとして開かれるため、
+// バックグラウンドから戻ると古いページが復元されたままになることがある。
+// 他のアプリの更新通知（shared/pwa/UpdateNotifier.jsx）はService Worker前提で
+// 使えないため、生成時に版情報（dist/version.json）を出し、各ページが
+// 復帰時と一定間隔で取得して比べる。版はActionsのコミットSHAとし、
+// 手元生成では生成時刻にする。同じ生成物の中では1つの値にそろえる
+const SITE_VERSION = process.env.GITHUB_SHA || `local-${Date.now()}`;
+const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+
+function renderUpdateNoticeScript(rootPrefix) {
+  return `<script>
+(function () {
+  var current = ${JSON.stringify(SITE_VERSION).replace(/</g, "\\u003c")};
+  var versionUrl = ${JSON.stringify(`${rootPrefix}version.json`)};
+  var shown = false;
+  function show() {
+    if (shown) return;
+    shown = true;
+    var banner = document.createElement("div");
+    banner.setAttribute("role", "status");
+    banner.style.cssText = "position:fixed;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));"
+      + "z-index:1000;display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;"
+      + "border-radius:14px;background:#2f5aa8;color:#fff;box-shadow:0 4px 16px rgb(0 0 0 / 30%)";
+    var text = document.createElement("span");
+    text.textContent = "新しいバージョンがあります";
+    text.style.cssText = "flex:1;min-width:0";
+    var update = document.createElement("button");
+    update.type = "button";
+    update.textContent = "更新する";
+    update.style.cssText = "flex:none;min-height:44px;padding:0 1rem;border:none;border-radius:10px;"
+      + "background:#fff;color:#2f5aa8;font:inherit;font-weight:bold;cursor:pointer";
+    update.addEventListener("click", function () { window.location.reload(); });
+    var close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "更新通知を閉じる");
+    close.style.cssText = "flex:none;min-width:44px;min-height:44px;border:none;border-radius:10px;"
+      + "background:transparent;color:#fff;font:inherit;cursor:pointer";
+    close.addEventListener("click", function () { banner.remove(); });
+    banner.append(text, update, close);
+    document.body.appendChild(banner);
+  }
+  function check() {
+    if (shown || document.hidden || typeof fetch !== "function") return;
+    fetch(versionUrl, { cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        if (data && data.version && data.version !== current) show();
+      })
+      .catch(function () { /* 圏外などでは何も出さず、次の確認に任せる */ });
+  }
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("pageshow", check);
+  setInterval(check, ${UPDATE_CHECK_INTERVAL_MS});
+  check();
+})();
+</script>`;
+}
+
 // @fontsourceの400.css・700.cssを1つにまとめ、参照されるwoff2だけを
 // dist/fonts/files/へコピーする。unicode-rangeで分割されているため、
 // ブラウザは表示に必要な分だけ取得する
@@ -548,6 +608,7 @@ ${sections}
 <script>
 ${renderClientScript()}
 </script>
+${renderUpdateNoticeScript("")}
 </body>
 </html>
 `;
@@ -1363,6 +1424,7 @@ ${fontStylesheetLink(avatarPrefix)}
 <body>
 ${body}
 ${COPY_SCRIPT}
+${renderUpdateNoticeScript(avatarPrefix)}
 </body>
 </html>
 `;
@@ -2542,6 +2604,7 @@ function main() {
 
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
+  fs.writeFileSync(path.join(distDir, "version.json"), `${JSON.stringify({ version: SITE_VERSION })}\n`);
   fs.writeFileSync(path.join(distDir, "index.html"), renderIndexHtml(groups, loadTechGroups()));
   const aiDir = path.join(distDir, "ai");
   fs.mkdirSync(aiDir, { recursive: true });
@@ -2650,6 +2713,9 @@ module.exports = {
   AVATAR_FILE,
   GITHUB_PROFILE_URL,
   FONT_STYLESHEET,
+  SITE_VERSION,
+  UPDATE_CHECK_INTERVAL_MS,
+  renderUpdateNoticeScript,
   copyFontAssets,
   README_START_MARKER,
   README_END_MARKER,
