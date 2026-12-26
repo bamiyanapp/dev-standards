@@ -1426,7 +1426,7 @@ const DOC_TREE = [
           "claude-auto-pickup-auth-troubleshooting",
           "claude-auto-pickup-issue-writing", "claude-pr-watch", "claude-timeline",
           "claude-auto-pickup-architecture", "claude-auto-pickup-breaker",
-          "claude-auto-pickup-workflow-issues",
+          "claude-auto-pickup-workflow-issues", "claude-batch-cost-experiment",
         ],
       },
       {
