@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { createLinter } = require("actionlint");
 const { checkVersionConsistency } = require("./check-dev-standards-refs.js");
+const { checkNodeVersion } = require("./check-node-version.js");
 const { filterKnownFalsePositives } = require("./lint-workflow-results.js");
 
 // 参照側リポジトリ（karuta等）はdev-standardsをsubmodule経由で取り込み、
@@ -56,7 +57,7 @@ async function main() {
     totalIssues += results.length;
   }
 
-  const versionIssues = checkVersionConsistency(files, workflowsDir, repoRoot);
+  const versionIssues = [...checkVersionConsistency(files, workflowsDir, repoRoot), ...checkNodeVersion(repoRoot)];
   for (const issue of versionIssues) {
     console.error(issue);
   }

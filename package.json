@@ -49,5 +49,8 @@
     "textlint": "^16.0.0",
     "textlint-rule-preset-ja-technical-writing": "^12.0.2",
     "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }
