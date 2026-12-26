@@ -154,3 +154,40 @@ test("空本文の応答はnullを返す（content-length 0・本文が空文字
   assert.equal(await c1.delete("/a"), null);
   assert.equal(await c2.delete("/a"), null);
 });
+
+test("timeoutMs: 時間切れはkind timeoutで、既定ではリトライしない", async () => {
+  let n = 0;
+  const hanging = (u, i) => new Promise((resolve, reject) => {
+    n++;
+    i.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+  });
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: hanging, sleep: noSleep, timeoutMs: 5 });
+  await assert.rejects(client.get("/a", { retry: { count: 2 } }), (e) => e instanceof ApiError && e.kind === "timeout");
+  assert.equal(n, 1);
+  assert.ok(!isRetryable(new ApiError("timeout", "x")));
+  assert.match(messageForApiError(new ApiError("timeout", "x")), /時間切れ/);
+});
+
+test("timeoutMs: リクエストごとの上書きが効き、間に合えば成功する", async () => {
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: async () => ok({ n: 2 }), timeoutMs: 1 });
+  assert.deepEqual(await client.get("/a", { timeoutMs: 1000 }), { n: 2 });
+});
+
+test("呼び出し側の中断は、timeoutではなくAbortErrorのまま", async () => {
+  const controller = new AbortController();
+  const hanging = (u, i) => new Promise((resolve, reject) => {
+    i.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+  });
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: hanging, timeoutMs: 10000 });
+  const promise = client.get("/a", { signal: controller.signal });
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort();
+  await assert.rejects(promise, (e) => e.name === "AbortError" && !(e instanceof ApiError));
+});
+
+test("responseType: textは文字列、noneはnullを返す", async () => {
+  const textResponse = { ok: true, status: 200, text: async () => "plain", headers: { get: () => null } };
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: async () => textResponse });
+  assert.equal(await client.get("/a", { responseType: "text" }), "plain");
+  assert.equal(await client.get("/a", { responseType: "none" }), null);
+});
