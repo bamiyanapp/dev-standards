@@ -6,10 +6,13 @@
 //   - baseUrlは呼び出し側が注入する（環境変数→createApiClientの1箇所だけで受け取る）
 //   - fetchは差し替え可能（既定はグローバルfetch）。テストやSSRで使う
 //   - クエリ文字列はURLSearchParamsで組み立てる。undefined・nullの値は付けない
-//   - 失敗はApiErrorとして投げる。kindは次の3つ
+//   - 失敗はApiErrorとして投げる。kindは次の4つ
 //       "network": 通信自体の失敗（fetchが例外を投げた。中断は除く）
 //       "http":    2xx以外（statusにHTTPステータス）
 //       "parse":   応答がJSONでない
+//       "timeout": timeoutMsを超えた（既定ではリトライしない）
+//   - timeoutMsは、クライアント全体の既定と、リクエストごとの上書きができる。既定は無制限
+//   - responseTypeは "json"（既定）・"text"・"none" のどれか。JSON以外の応答は"text"で受ける
 //   - 画面への通知（alert等）は行わない。失敗をどう見せるかは呼び出し側の責務
 //
 // リトライ（retry: { count, baseDelayMs, maxDelayMs }）は指数バックオフで、既定はリトライなし。
@@ -54,15 +57,39 @@ export function isRetryable(error) {
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // 空本文（204、content-lengthが0、本文が空文字列）はnullを返す。DELETE等が200で空本文を返す構成に対応する
-async function readJson(response) {
-  if (response.status === 204 || response.headers?.get?.("content-length") === "0") return null;
+async function readBody(response, responseType) {
+  if (responseType === "none" || response.status === 204 || response.headers?.get?.("content-length") === "0") return null;
   try {
+    if (responseType === "text") return await response.text();
     if (typeof response.text !== "function") return await response.json();
     const text = await response.text();
     return text === "" ? null : JSON.parse(text);
   } catch (cause) {
     throw new ApiError("parse", "応答がJSONではありません", { cause });
   }
+}
+
+// timeoutMsがあれば、呼び出し側のsignalと合成したsignalを作る。
+// 時間切れかどうかは、timedOut()で分かる。呼び出し側の中断は、AbortErrorのまま投げる
+function withTimeout(signal, timeoutMs) {
+  if (!timeoutMs || timeoutMs <= 0) return { signal, timedOut: () => false, done: () => {} };
+  const controller = new AbortController();
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    controller.abort();
+  }, timeoutMs);
+  const onAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener?.("abort", onAbort, { once: true });
+  return {
+    signal: controller.signal,
+    timedOut: () => expired,
+    done: () => {
+      clearTimeout(timer);
+      signal?.removeEventListener?.("abort", onAbort);
+    },
+  };
 }
 
 // getHeadersの値を、undefined・nullを除いて取り込む。例外はApiErrorにせずそのまま投げる（認証SDKの失敗を通信失敗と区別する）
@@ -76,16 +103,20 @@ async function buildHeaders(getHeaders, hasBody, forceRefresh) {
 
 // 1回分の通信。失敗はApiError（中断はAbortErrorのまま）で投げる。
 // request関数の複雑度を、参照側のsonarjs（cognitive-complexity、上限15）に収めるため分けている（#1470・#1486）
-async function fetchOnce(fetchImpl, url, init) {
+async function fetchOnce(fetchImpl, url, init, { timeoutMs, responseType } = {}) {
+  const timeout = withTimeout(init.signal, timeoutMs);
   let response;
   try {
-    response = await fetchImpl(url, init);
+    response = await fetchImpl(url, { ...init, signal: timeout.signal });
   } catch (cause) {
+    if (timeout.timedOut()) throw new ApiError("timeout", "通信が時間切れになりました", { cause });
     if (cause?.name === "AbortError") throw cause;
     throw new ApiError("network", "通信に失敗しました", { cause });
+  } finally {
+    timeout.done();
   }
   if (!response.ok) throw new ApiError("http", `HTTP ${response.status}`, { status: response.status });
-  return readJson(response);
+  return readBody(response, responseType);
 }
 
 async function buildInit(ctx, method, { body, signal }, forceRefresh) {
@@ -109,7 +140,10 @@ async function request(ctx, method, url, options = {}) {
   let forceRefresh = false;
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetchOnce(ctx.fetchImpl, url, await buildInit(ctx, method, options, forceRefresh));
+      return await fetchOnce(ctx.fetchImpl, url, await buildInit(ctx, method, options, forceRefresh), {
+        timeoutMs: options.timeoutMs ?? ctx.timeoutMs,
+        responseType: options.responseType,
+      });
     } catch (error) {
       if (isRefreshable401(error, ctx, refreshed)) {
         refreshed = true;
@@ -123,14 +157,15 @@ async function request(ctx, method, url, options = {}) {
   }
 }
 
-export function createApiClient({ baseUrl, fetch: fetchImpl = globalThis.fetch, sleep = defaultSleep, getHeaders, shouldRefreshOn401 }) {
+export function createApiClient({ baseUrl, fetch: fetchImpl = globalThis.fetch, sleep = defaultSleep, getHeaders, shouldRefreshOn401, timeoutMs }) {
   if (!baseUrl) throw new Error("baseUrlは必須です");
-  const ctx = { fetchImpl, sleep, getHeaders, shouldRefreshOn401 };
+  const ctx = { fetchImpl, sleep, getHeaders, shouldRefreshOn401, timeoutMs };
+  const pick = ({ signal, retry, timeoutMs: perRequest, responseType }) => ({ signal, retry, timeoutMs: perRequest, responseType });
   return {
-    get: (path, { params, signal, retry } = {}) => request(ctx, "GET", buildUrl(baseUrl, path, params), { signal, retry }),
-    delete: (path, { params, signal, retry } = {}) => request(ctx, "DELETE", buildUrl(baseUrl, path, params), { signal, retry }),
-    post: (path, { body, signal, retry } = {}) => request(ctx, "POST", buildUrl(baseUrl, path), { body: body ?? {}, signal, retry }),
-    put: (path, { body, signal, retry } = {}) => request(ctx, "PUT", buildUrl(baseUrl, path), { body: body ?? {}, signal, retry }),
+    get: (path, { params, ...rest } = {}) => request(ctx, "GET", buildUrl(baseUrl, path, params), pick(rest)),
+    delete: (path, { params, ...rest } = {}) => request(ctx, "DELETE", buildUrl(baseUrl, path, params), pick(rest)),
+    post: (path, { body, ...rest } = {}) => request(ctx, "POST", buildUrl(baseUrl, path), { body: body ?? {}, ...pick(rest) }),
+    put: (path, { body, ...rest } = {}) => request(ctx, "PUT", buildUrl(baseUrl, path), { body: body ?? {}, ...pick(rest) }),
   };
 }
 
@@ -138,6 +173,7 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = globalThis.fetch, 
 // messagesで一部を上書きできる。キーは、"network"・"parse"・"http"・"http:<status>"・"default"。
 const DEFAULT_MESSAGES = {
   network: "通信に失敗しました。接続を確認して、もう一度お試しください。",
+  timeout: "通信が時間切れになりました。接続を確認して、もう一度お試しください。",
   parse: "データを読み取れませんでした。時間をおいてお試しください。",
   http: "処理に失敗しました。時間をおいてお試しください。",
   "http:401": "ログインの有効期限が切れました。もう一度ログインしてください。",

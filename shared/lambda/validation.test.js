@@ -62,3 +62,17 @@ test("requireNumber: 有限の数値のみ通し、範囲と整数を検証す�
 test("requireNumber: エラー文言に、入力値を含めない", () => {
   assert.throws(() => v.requireNumber(123456, "タイム", { max: 100 }), (e) => !e.message.includes("123456"));
 });
+
+const { defineSchema } = require("./validation.js");
+
+test("defineSchema: 画面側とサーバー側で同じスキーマを使う", () => {
+  const validate = defineSchema({
+    name: { type: "string", required: true, max: 100 },
+    count: { type: "number", min: 0, integer: true },
+    memo: { type: "string", max: 1000 },
+  });
+  assert.deepEqual(validate({ name: " 札 ", count: 3 }), { name: "札", count: 3, memo: null });
+  assert.throws(() => validate({ count: 3 }), /nameは文字列で指定してください/);
+  assert.throws(() => validate({ name: "札", count: -1 }), /countは0以上/);
+  assert.throws(() => validate({ name: "札", count: 1.5 }), /countは整数/);
+});

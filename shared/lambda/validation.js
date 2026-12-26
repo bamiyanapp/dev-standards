@@ -80,4 +80,40 @@ function requireExactlyOneOf(body, fields) {
   return present[0];
 }
 
-module.exports = { ValidationError, requireObject, requireString, optionalString, requireNumber, requireBoolean, optionalDate, requireExactlyOneOf };
+// スキーマ定義から検証関数を作る（dev-standards#2270）。
+// 画面側とサーバー側で、同じスキーマを使うための形である。
+// 外部パッケージに依存しないため、配布の制約（symlink・依存は製品側）に合う。
+// 例: defineSchema({ name: { type: "string", required: true, max: 100 },
+//                     count: { type: "number", min: 0, integer: true } })
+function validateField(value, field, rule) {
+  const missing = value === undefined || value === null;
+  if (rule.type === "string") {
+    return rule.required ? requireString(value, field, { max: rule.max }) : optionalString(value, field, { max: rule.max });
+  }
+  if (rule.type === "number") {
+    if (missing && !rule.required) return null;
+    return requireNumber(value, field, rule);
+  }
+  if (rule.type === "boolean") {
+    if (missing && !rule.required) return null;
+    return requireBoolean(value, field);
+  }
+  if (rule.type === "date") {
+    const date = optionalDate(value, field);
+    if (rule.required && date === null) throw new ValidationError(`${field}は必須です`);
+    return date;
+  }
+  throw new Error(`未知の型です: ${rule.type}`);
+}
+
+function defineSchema(fields) {
+  return function validate(body) {
+    requireObject(body);
+    const result = {};
+    for (const [field, rule] of Object.entries(fields)) {
+      result[field] = validateField(body[field], field, rule);
+    }
+    return result;
+  };
+}
+module.exports = { ValidationError, requireObject, requireString, optionalString, requireNumber, requireBoolean, optionalDate, requireExactlyOneOf, defineSchema };

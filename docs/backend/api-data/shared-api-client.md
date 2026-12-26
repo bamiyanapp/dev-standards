@@ -14,8 +14,8 @@ const items = await api.get("/items", { params: { q: "鳥", page: undefined } })
 await api.post("/items", { body: { name: "x" } });
 ```
 
-- `get`・`delete`は`(path, { params, signal, retry })`を取る
-- `post`・`put`は`(path, { body, signal, retry })`を取る
+- `get`・`delete`は`(path, { params, signal, retry, timeoutMs, responseType })`を取る
+- `post`・`put`は`(path, { body, signal, retry, timeoutMs, responseType })`を取る
 - `fetch`は`createApiClient({ fetch })`で差し替えられる（テスト・SSR用）
 - 応答が204、または本文が空（`content-length: 0`・空文字列）ならnullを返す
 
@@ -49,10 +49,11 @@ export const api = createApiClient({
 | `network` | 通信自体の失敗 |
 | `http` | 2xx以外。`status`にHTTPステータス |
 | `parse` | 応答がJSONでない |
+| `timeout` | `timeoutMs`を超えた |
 
 画面への通知（`alert`等）は、クライアントでは行わない。失敗をどう見せるかは呼び出し側の責務である。
 
-利用者へ見せる文言は、`messageForApiError(error, messages)`で種別から選ぶ。`error.message`（内部メッセージ）は表示しない。`messages`で一部を上書きできる。キーは`network`・`parse`・`http`・`http:<status>`・`default`である。`shared/ui/NotificationProvider.jsx`の`notify`と組み合わせて使う。
+利用者へ見せる文言は、`messageForApiError(error, messages)`で種別から選ぶ。`error.message`（内部メッセージ）は表示しない。`messages`で一部を上書きできる。キーは`network`・`parse`・`timeout`・`http`・`http:<status>`・`default`である。`shared/ui/NotificationProvider.jsx`の`notify`と組み合わせて使う。
 
 ## リトライ
 
@@ -63,6 +64,32 @@ export const api = createApiClient({
 - `AbortSignal`で中断された場合は、リトライせずに`AbortError`を投げる
 
 方針は[`serverless-api-hardening-checklist.md`](serverless-api-hardening-checklist/README.md)の「外部API呼び出し」と同じである。
+
+## タイムアウトとJSON以外の応答
+
+`timeoutMs`は、クライアント全体の既定と、リクエストごとの上書きができる。
+既定は無制限である。
+時間切れは`kind`が`timeout`の`ApiError`になる。
+既定ではリトライの対象に含めない。
+応答が遅いだけの更新系を再送すると、二重登録の恐れがあるためである。
+呼び出し側の`AbortSignal`による中断は、これまでどおり`AbortError`のまま投げる。
+
+`responseType`は、`"json"`（既定）・`"text"`・`"none"`のどれかである。
+JSON以外の応答（プレーンテキスト等）は`"text"`で受け取る。
+本文を読まないときは`"none"`にすると、nullを返す。
+
+## 独自のAPI部品からの移行
+
+独自の薄いAPI部品（`api/client.js`等）がある参照側は、次の順で移す。
+
+1. `baseUrl`・認証ヘッダー・401の再取得を、`createApiClient`の引数へ移す
+2. タイムアウトを持つ部品は、`timeoutMs`へ置き換える
+3. JSON以外の応答を受ける箇所は、`responseType: "text"`へ置き換える
+4. 呼び出し側のエラー文言を、`messageForApiError`へ寄せる
+
+画面・hookからの`fetch`直接呼び出しは、共有のESLint規則（`shared/config/eslint.shared-rules.js`）が警告する。
+既定は警告であり、採用が進んだら各プロダクトがエラーへ上げる。
+`fetch`を直接呼んでよいファイル（api層等）は、参照側のflat configで規則を`off`にし、理由をコメントで残す。
 
 ## 配布
 
