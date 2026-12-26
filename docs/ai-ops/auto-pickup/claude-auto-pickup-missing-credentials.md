@@ -5,6 +5,16 @@ Secretを登録したつもりでも、workflowから見えていないと、こ
 操作は、すべてスマホのブラウザで行える。Secretの値は、どの手順でも表示しない。
 
 導入の手順は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup/README.md)を参照する。
+作り方と課金の違いは、[`claude-code-github-actions.md`](../../intro/claude-code-github-actions/README.md#認証)にある。
+
+症状は、次のとおりである。
+
+- ラベルを付けても、ブランチもPRもできない
+- Actionsタブの`Claude Pickup`の実行は、成功（緑）で終わる。ただし、「Claudeが作業する」のジョブが、スキップになる
+- 「着手の判定」のジョブの注釈に、「着手しない: 認証情報がありません」と出る
+
+この表示は、workflowが認証情報を空として受け取ったという意味である。
+値が違うのではなく、Secretsがworkflowから見えていない。
 
 ## 1. 止まった理由を見る
 
@@ -39,6 +49,7 @@ Actionsタブでは、次のように見る。
 | タブ | Secretsのタブである | 隣のVariablesのタブに登録した |
 | 登録先 | Repository secretsの一覧にある | Environment secretsに登録した |
 | 名前 | `CLAUDE_CODE_OAUTH_TOKEN`か`ANTHROPIC_API_KEY`である | つづりの誤り、`_`の抜け |
+| 値の種類と名前の組み合わせ | OAuthトークンは`CLAUDE_CODE_OAUTH_TOKEN`、APIキーは`ANTHROPIC_API_KEY`である | APIキーとOAuthトークンの名前を取り違えた |
 
 OrganizationのSecretを使うときは、対象のリポジトリが、そのSecretを使える範囲に入っているかも見る。
 
