@@ -1,0 +1,5 @@
+{
+  "targets": ["shared/lambda/*.test.js"],
+  "thresholds": { "lines": 97, "branches": 96, "functions": 95 },
+  "note": "実測（行99.66・分岐98.25・関数97.87）から2点下に置く"
+}
