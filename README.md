@@ -17,6 +17,7 @@
 - 監視対象チャンネル: 設定ファイルでの手動登録は行わない。frontendにGoogleアカウントでログインすると、そのアカウントのYouTubeチャンネル登録（サブスクライブ）一覧を取得する。取得した一覧は`POST /channels`（`backend/src/channelsApiLambda.js`）経由でDynamoDBへ永続化する。`discover`関数はこのDynamoDBのチャンネル一覧（`backend/src/lib/channelsStore.js`）から新着検知する。そのため、デプロイ後は一度frontendにログインしてチャンネル一覧を同期させる必要がある（「5. フロントエンド」参照）
 - 処理済み動画IDの記録: DynamoDB（`backend/src/lib/dynamoStore.js`。テーブルは`serverless.yml`でコード管理）
 - LINE Messaging API（`LINE_CHANNEL_ACCESS_TOKEN`・`LINE_USER_ID`）は任意設定。未設定の間はLINE通知のみスキップされる（実行結果はCloudWatch Logsで確認する）
+- イシュー自動着手（claude-pickup）の仕組みはdev-standards `docs/claude-auto-pickup-setup.md`を参照する。
 
 ## セットアップ
 
