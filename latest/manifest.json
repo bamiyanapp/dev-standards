@@ -1,133 +1,133 @@
 [
   {
-    "sourceFile": "docs/cicd-pipeline-specification.md",
+    "sourceFile": "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-01.md",
     "index": 1,
-    "fileName": "cicd-pipeline-specification-1.png"
+    "fileName": "cicd-pipeline-specification-01.png"
   },
   {
-    "sourceFile": "docs/cicd-pipeline-specification.md",
-    "index": 2,
-    "fileName": "cicd-pipeline-specification-2.png"
-  },
-  {
-    "sourceFile": "docs/cicd-pipeline-specification.md",
-    "index": 3,
-    "fileName": "cicd-pipeline-specification-3.png"
-  },
-  {
-    "sourceFile": "docs/lambda-api-firebase-auth-pattern.md",
+    "sourceFile": "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-03.md",
     "index": 1,
-    "fileName": "lambda-api-firebase-auth-pattern.png"
+    "fileName": "cicd-pipeline-specification-03.png"
   },
   {
-    "sourceFile": "docs/serverless-api-dynamodb-pattern.md",
+    "sourceFile": "docs/ci-cd/cicd-security/cicd-pipeline-specification/cicd-pipeline-specification-15.md",
     "index": 1,
-    "fileName": "serverless-api-dynamodb-pattern-1.png"
+    "fileName": "cicd-pipeline-specification-15.png"
   },
   {
-    "sourceFile": "docs/serverless-api-dynamodb-pattern.md",
-    "index": 2,
-    "fileName": "serverless-api-dynamodb-pattern-2.png"
+    "sourceFile": "docs/infra-auth/lambda-api-firebase-auth-pattern/lambda-api-firebase-auth-pattern-02.md",
+    "index": 1,
+    "fileName": "lambda-api-firebase-auth-pattern-02.png"
   },
   {
-    "sourceFile": "docs/ios-safari-audio-unlock-pattern.md",
+    "sourceFile": "docs/infra-auth/serverless-api-dynamodb-pattern/serverless-api-dynamodb-pattern-01.md",
+    "index": 1,
+    "fileName": "serverless-api-dynamodb-pattern-01.png"
+  },
+  {
+    "sourceFile": "docs/infra-auth/serverless-api-dynamodb-pattern/serverless-api-dynamodb-pattern-02.md",
+    "index": 1,
+    "fileName": "serverless-api-dynamodb-pattern-02.png"
+  },
+  {
+    "sourceFile": "docs/frontend/ios-safari-audio-unlock-pattern.md",
     "index": 1,
     "fileName": "ios-safari-audio-unlock-pattern.png"
   },
   {
-    "sourceFile": "docs/oauth-csrf-nonce-pattern.md",
+    "sourceFile": "docs/infra-auth/oauth-csrf-nonce-pattern.md",
     "index": 1,
     "fileName": "oauth-csrf-nonce-pattern.png"
   },
   {
-    "sourceFile": "docs/websocket-client-reconnect-pattern.md",
+    "sourceFile": "docs/infra-auth/websocket-client-reconnect-pattern.md",
     "index": 1,
     "fileName": "websocket-client-reconnect-pattern.png"
   },
   {
-    "sourceFile": "docs/shared-ui-components.md",
+    "sourceFile": "docs/frontend/shared-ui-components/shared-ui-components-12.md",
     "index": 1,
-    "fileName": "shared-ui-components.png"
+    "fileName": "shared-ui-components-12.png"
   },
   {
-    "sourceFile": "docs/short-lived-bearer-token-pattern.md",
+    "sourceFile": "docs/infra-auth/short-lived-bearer-token-pattern.md",
     "index": 1,
     "fileName": "short-lived-bearer-token-pattern.png"
   },
   {
-    "sourceFile": "docs/deterministic-seed-id-pattern.md",
+    "sourceFile": "docs/backend/api-data/deterministic-seed-id-pattern.md",
     "index": 1,
     "fileName": "deterministic-seed-id-pattern.png"
   },
   {
-    "sourceFile": "docs/standard-tech-stack.md",
+    "sourceFile": "docs/intro/standard-tech-stack/standard-tech-stack-01.md",
     "index": 1,
-    "fileName": "standard-tech-stack-1.png"
+    "fileName": "standard-tech-stack-01-1.png"
   },
   {
-    "sourceFile": "docs/standard-tech-stack.md",
+    "sourceFile": "docs/intro/standard-tech-stack/standard-tech-stack-01.md",
     "index": 2,
-    "fileName": "standard-tech-stack-2.png"
+    "fileName": "standard-tech-stack-01-2.png"
   },
   {
-    "sourceFile": "docs/standard-tech-stack.md",
-    "index": 3,
-    "fileName": "standard-tech-stack-3.png"
-  },
-  {
-    "sourceFile": "docs/standard-tech-stack.md",
-    "index": 4,
-    "fileName": "standard-tech-stack-4.png"
-  },
-  {
-    "sourceFile": "docs/standard-tech-stack.md",
-    "index": 5,
-    "fileName": "standard-tech-stack-5.png"
-  },
-  {
-    "sourceFile": "docs/ops-monitoring-pattern.md",
+    "sourceFile": "docs/intro/standard-tech-stack/standard-tech-stack-02.md",
     "index": 1,
-    "fileName": "ops-monitoring-pattern.png"
+    "fileName": "standard-tech-stack-02.png"
   },
   {
-    "sourceFile": "docs/serverless-static-site-pattern.md",
+    "sourceFile": "docs/intro/standard-tech-stack/standard-tech-stack-03.md",
     "index": 1,
-    "fileName": "serverless-static-site-pattern-1.png"
+    "fileName": "standard-tech-stack-03.png"
   },
   {
-    "sourceFile": "docs/serverless-static-site-pattern.md",
+    "sourceFile": "docs/intro/standard-tech-stack/standard-tech-stack-04.md",
+    "index": 1,
+    "fileName": "standard-tech-stack-04.png"
+  },
+  {
+    "sourceFile": "docs/backend/ops-integration/ops-monitoring-pattern/ops-monitoring-pattern-01.md",
+    "index": 1,
+    "fileName": "ops-monitoring-pattern-01.png"
+  },
+  {
+    "sourceFile": "docs/infra-auth/serverless-static-site-pattern/serverless-static-site-pattern-02.md",
+    "index": 1,
+    "fileName": "serverless-static-site-pattern-02-1.png"
+  },
+  {
+    "sourceFile": "docs/infra-auth/serverless-static-site-pattern/serverless-static-site-pattern-02.md",
     "index": 2,
-    "fileName": "serverless-static-site-pattern-2.png"
+    "fileName": "serverless-static-site-pattern-02-2.png"
   },
   {
-    "sourceFile": "docs/dependency-risk-judgment-renovate-logic.md",
+    "sourceFile": "docs/ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/dependency-risk-judgment-renovate-logic-01.md",
     "index": 1,
-    "fileName": "dependency-risk-judgment-renovate-logic-1.png"
+    "fileName": "dependency-risk-judgment-renovate-logic-01.png"
   },
   {
-    "sourceFile": "docs/dependency-risk-judgment-renovate-logic.md",
+    "sourceFile": "docs/ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/dependency-risk-judgment-renovate-logic-04.md",
+    "index": 1,
+    "fileName": "dependency-risk-judgment-renovate-logic-04-1.png"
+  },
+  {
+    "sourceFile": "docs/ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/dependency-risk-judgment-renovate-logic-04.md",
     "index": 2,
-    "fileName": "dependency-risk-judgment-renovate-logic-2.png"
+    "fileName": "dependency-risk-judgment-renovate-logic-04-2.png"
   },
   {
-    "sourceFile": "docs/dependency-risk-judgment-renovate-logic.md",
-    "index": 3,
-    "fileName": "dependency-risk-judgment-renovate-logic-3.png"
-  },
-  {
-    "sourceFile": "docs/dependency-risk-judgment-periodic-scans.md",
+    "sourceFile": "docs/ci-cd/cicd-security/dependency-risk-judgment-periodic-scans/dependency-risk-judgment-periodic-scans-02.md",
     "index": 1,
-    "fileName": "dependency-risk-judgment-periodic-scans.png"
+    "fileName": "dependency-risk-judgment-periodic-scans-02.png"
   },
   {
-    "sourceFile": "docs/async-job-polling-pattern.md",
+    "sourceFile": "docs/infra-auth/async-job-polling-pattern.md",
     "index": 1,
     "fileName": "async-job-polling-pattern.png"
   },
   {
-    "sourceFile": "docs/blue-green-stage-pattern.md",
+    "sourceFile": "docs/ci-cd/cicd-security/blue-green-stage-pattern/blue-green-stage-pattern-03.md",
     "index": 1,
-    "fileName": "blue-green-stage-pattern.png"
+    "fileName": "blue-green-stage-pattern-03.png"
   },
   {
     "sourceFile": ".claude/skills/git-workflow/SKILL.md",
@@ -135,33 +135,33 @@
     "fileName": "SKILL.png"
   },
   {
-    "sourceFile": "docs/claude-auto-pickup-architecture.md",
+    "sourceFile": "docs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md",
     "index": 1,
     "fileName": "claude-auto-pickup-architecture-1.png"
   },
   {
-    "sourceFile": "docs/claude-auto-pickup-architecture.md",
+    "sourceFile": "docs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md",
     "index": 2,
     "fileName": "claude-auto-pickup-architecture-2.png"
   },
   {
-    "sourceFile": "docs/claude-auto-pickup-architecture.md",
+    "sourceFile": "docs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md",
     "index": 3,
     "fileName": "claude-auto-pickup-architecture-3.png"
   },
   {
-    "sourceFile": "docs/auto-merge-decision.md",
+    "sourceFile": "docs/ai-ops/automerge/auto-merge-decision/auto-merge-decision-01.md",
     "index": 1,
-    "fileName": "auto-merge-decision-1.png"
+    "fileName": "auto-merge-decision-01.png"
   },
   {
-    "sourceFile": "docs/auto-merge-decision.md",
+    "sourceFile": "docs/ai-ops/automerge/auto-merge-decision/auto-merge-decision-04.md",
+    "index": 1,
+    "fileName": "auto-merge-decision-04-1.png"
+  },
+  {
+    "sourceFile": "docs/ai-ops/automerge/auto-merge-decision/auto-merge-decision-04.md",
     "index": 2,
-    "fileName": "auto-merge-decision-2.png"
-  },
-  {
-    "sourceFile": "docs/auto-merge-decision.md",
-    "index": 3,
-    "fileName": "auto-merge-decision-3.png"
+    "fileName": "auto-merge-decision-04-2.png"
   }
 ]
