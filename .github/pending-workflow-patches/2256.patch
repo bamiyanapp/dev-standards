@@ -1,0 +1,52 @@
+diff --git a/.github/workflows/fetch-apps.yml b/.github/workflows/fetch-apps.yml
+index 188b173..ab9c560 100644
+--- a/.github/workflows/fetch-apps.yml
++++ b/.github/workflows/fetch-apps.yml
+@@ -36,7 +36,7 @@ jobs:
+       - name: Node.jsを準備する
+         uses: actions/setup-node@v7
+         with:
+-          node-version: "24"
++          node-version: "26"
+ 
+       # 一部のアプリの取得に失敗しても、そのアプリは前回の結果が残る。取れた分はPRにし、失敗は最後に知らせる
+       - name: 概要・アイコンを取得する
+diff --git a/.github/workflows/reusable-ci.yml b/.github/workflows/reusable-ci.yml
+index 9d4b41e..bc900e5 100644
+--- a/.github/workflows/reusable-ci.yml
++++ b/.github/workflows/reusable-ci.yml
+@@ -14,7 +14,7 @@ on:
+       node_version:
+         description: "frontend/backendのビルド・テストに使うNode.jsのバージョン"
+         type: string
+-        default: "24"
++        default: "26"
+       workspaces:
+         description: "frontend/backendがnpm workspaces構成（ルート直下に単一のpackage-lock.jsonのみを持つ）かどうか。trueの場合、依存インストールをリポジトリルートで行う。"
+         type: boolean
+diff --git a/.github/workflows/reusable-consumer-check.yml b/.github/workflows/reusable-consumer-check.yml
+index c92054d..c3f7383 100644
+--- a/.github/workflows/reusable-consumer-check.yml
++++ b/.github/workflows/reusable-consumer-check.yml
+@@ -23,7 +23,7 @@ on:
+       node_version:
+         required: false
+         type: string
+-        default: "22"
++        default: "26"
+       commands:
+         description: "実行するコマンド（1行1つ）。`dir::command`形式で、dirは参照側のルートからの相対パス"
+         required: true
+diff --git a/.github/workflows/reusable-promote-canary.yml b/.github/workflows/reusable-promote-canary.yml
+index 2445e4b..3ed5616 100644
+--- a/.github/workflows/reusable-promote-canary.yml
++++ b/.github/workflows/reusable-promote-canary.yml
+@@ -68,7 +68,7 @@ on:
+       node_version:
+         description: "デプロイ・ビルドに使うNode.jsのバージョン。"
+         type: string
+-        default: "22"
++        default: "26"
+       workspaces:
+         description: "呼び出し元がnpm workspaces構成かどうか。trueの場合、依存インストールをリポジトリルートで一括実行する。"
+         type: boolean
