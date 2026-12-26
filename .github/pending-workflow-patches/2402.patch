@@ -1,0 +1,134 @@
+diff --git a/.github/workflows/local-llm-shadow.yml b/.github/workflows/local-llm-shadow.yml
+new file mode 100644
+index 0000000..b260fab
+--- /dev/null
++++ b/.github/workflows/local-llm-shadow.yml
+@@ -0,0 +1,128 @@
++# シャドーモード専用（#2402）。PRは作らず、結果だけを成果物とJob Summaryへ残す。
++# workflowファイルのため連携pushできず、pending patchとして本人が適用する。
++# モデルと推論エンジンは、リポジトリ変数でURLとSHA256を固定してから使う。
++# 未設定のままでは失敗して止まる（版が固定されていないモデルを動かさない）。
++name: local-llm-shadow
++
++on:
++  workflow_dispatch:
++    inputs:
++      cases_file:
++        description: "シャドーモードのケース一覧（JSON配列）のパス"
++        required: true
++        default: ".github/local-llm/cases.json"
++
++permissions:
++  contents: read
++
++concurrency:
++  group: local-llm-shadow
++  cancel-in-progress: false
++
++jobs:
++  shadow:
++    runs-on: ubuntu-latest
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@v7
++        with:
++          persist-credentials: false
++      - uses: actions/setup-node@v7
++        with:
++          node-version: "26"
++      - name: モデルと推論エンジンの固定を確認する
++        env:
++          MODEL_URL: ${{ vars.LOCAL_LLM_MODEL_URL }}
++          MODEL_SHA256: ${{ vars.LOCAL_LLM_MODEL_SHA256 }}
++          ENGINE_URL: ${{ vars.LOCAL_LLM_ENGINE_URL }}
++          ENGINE_SHA256: ${{ vars.LOCAL_LLM_ENGINE_SHA256 }}
++        run: |
++          set -eu
++          for name in MODEL_URL MODEL_SHA256 ENGINE_URL ENGINE_SHA256; do
++            if [ -z "$(printenv "$name")" ]; then
++              echo "::error::$name が未設定です。版とハッシュを固定してから実行してください"
++              exit 1
++            fi
++          done
++          curl -fsSL "$MODEL_URL" -o "$RUNNER_TEMP/model.gguf"
++          echo "$MODEL_SHA256  $RUNNER_TEMP/model.gguf" | sha256sum -c -
++          curl -fsSL "$ENGINE_URL" -o "$RUNNER_TEMP/engine.tar.gz"
++          echo "$ENGINE_SHA256  $RUNNER_TEMP/engine.tar.gz" | sha256sum -c -
++          mkdir -p "$RUNNER_TEMP/engine"
++          tar -xzf "$RUNNER_TEMP/engine.tar.gz" -C "$RUNNER_TEMP/engine"
++      - name: ケースごとに生成・検証・テストする
++        env:
++          CASES_FILE: ${{ inputs.cases_file }}
++        run: |
++          set -u
++          results="$RUNNER_TEMP/results.json"
++          echo "[]" > "$results"
++          count="$(jq -r 'if type == "array" then length else -1 end' "$CASES_FILE")"
++          if [ "$count" -lt 0 ]; then
++            echo "::error::ケース一覧はJSON配列で指定してください"
++            exit 1
++          fi
++          if [ "$count" -gt 20 ]; then
++            echo "::error::1回の実行は20件までです（$count 件）"
++            exit 1
++          fi
++          for i in $(seq 0 $((count - 1))); do
++            task="$RUNNER_TEMP/task.json"
++            jq ".[$i]" "$CASES_FILE" > "$task"
++            start="$(date +%s%3N)"
++            eligible=true
++            passed=false
++            if ! node scripts/local-llm-shadow.js classify "$task" > /dev/null; then
++              eligible=false
++            else
++              node scripts/local-llm-shadow.js prompt "$task" > "$RUNNER_TEMP/prompt.txt"
++              # 推論エンジンの実行ファイル名は、固定した配布物に合わせてここで決める
++              "$RUNNER_TEMP/engine/llama-cli" \
++                -m "$RUNNER_TEMP/model.gguf" \
++                -f "$RUNNER_TEMP/prompt.txt" \
++                -n 2048 --temp 0 \
++                > "$RUNNER_TEMP/engine.out" 2> "$RUNNER_TEMP/engine.log" || true
++              # 生成物の前後に説明やログが混ざる場合に備え、diff部分だけを取り出す
++              sed -n '/^diff --git /,$p' "$RUNNER_TEMP/engine.out" > "$RUNNER_TEMP/patch.diff"
++              if node scripts/local-llm-shadow.js validate "$RUNNER_TEMP/patch.diff" "$task" > /dev/null \
++                && git apply --check "$RUNNER_TEMP/patch.diff"; then
++                git apply "$RUNNER_TEMP/patch.diff"
++                test_command="$(jq -r '.testCommand // ""' "$task")"
++                # 許可リストの接頭辞だけでは、; や $() で別のコマンドを足せてしまう
++                case "$test_command" in
++                  *";"*|*"&"*|*"|"*|*'$'*|*'`'*|*">"*|*"<"*|*"("*|*")"*|"")
++                    echo "::warning::シェルの記号を含むテストコマンドは実行しません"
++                    test_command=""
++                    ;;
++                esac
++                case "$test_command" in
++                  "node --test "*|"npm test"|"npx textlint "*)
++                    if eval "$test_command"; then passed=true; fi
++                    ;;
++                  *)
++                    echo "::warning::許可されていないテストコマンドのため実行しません: $test_command"
++                    ;;
++                esac
++                git checkout -- .
++                git clean -fd -e node_modules
++              fi
++            fi
++            end="$(date +%s%3N)"
++            jq --argjson eligible "$eligible" --argjson passed "$passed" \
++              --argjson durationMs "$((end - start))" \
++              '. += [{eligible: $eligible, testPassed: $passed, durationMs: $durationMs,
++                      escalated: ($eligible and ($passed | not)), ciPassed: null,
++                      claudeCostAvoidedUsd: 0}]' \
++              "$results" > "$results.tmp" && mv "$results.tmp" "$results"
++          done
++          node scripts/local-llm-shadow.js summarize "$results" | tee "$RUNNER_TEMP/summary.json"
++          {
++            echo "### 軽量LLM シャドーモード結果（#2402）"
++            echo '```json'
++            cat "$RUNNER_TEMP/summary.json"
++            echo '```'
++          } >> "$GITHUB_STEP_SUMMARY"
++      - uses: actions/upload-artifact@v7
++        with:
++          name: local-llm-shadow-results
++          path: ${{ runner.temp }}/results.json

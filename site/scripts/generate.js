@@ -1481,6 +1481,7 @@ const DOC_CATEGORIES = [
     subgroups: [
       { name: "イシューの自動着手", slug: "auto-pickup" },
       { name: "自動マージ・承認", slug: "automerge" },
+      { name: "費用とモデルの選定", slug: "cost-model" },
     ],
   },
   { name: "フロントエンド", slug: "frontend" },

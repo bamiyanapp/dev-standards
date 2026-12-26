@@ -2,7 +2,7 @@
 
 自動着手とCI失敗の自動修正は、Claudeの呼び出し回数と利用費が多い。
 まず開発共通プロジェクト（dev-standards）で小さく試し、効果があれば他へ適用する。
-環境は現状通りGitHub Actionsを使う。ローカルLLMは使わない。
+環境は現状通りGitHub Actionsを使う。この実験ではローカルLLMは使わない。
 
 ## 実験前の実績（比較の基準）
 
@@ -49,6 +49,7 @@ node scripts/claude-usage.js compare <前.json> <後.json>
 - ラベルでモデルと上限を階層化する（難所だけOpus、定型は上限を下げる）。
 - 読み込む文脈（CLAUDE.md・スキル）を、必要な分だけに絞る。
 - 失敗したSonnet実行を、Opusで1回だけ再着手する。
+- 軽量LLMで定型タスクを先に試す（#2402、[`local-llm-shadow.md`](../cost-model/local-llm-shadow.md)）。
 
 関連: [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md)・[`claude-auto-pickup.md`](claude-auto-pickup.md)
 
