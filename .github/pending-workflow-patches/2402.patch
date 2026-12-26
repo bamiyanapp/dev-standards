@@ -1,13 +1,15 @@
 diff --git a/.github/workflows/local-llm-shadow.yml b/.github/workflows/local-llm-shadow.yml
 new file mode 100644
-index 0000000..b260fab
+index 0000000..557a689
 --- /dev/null
 +++ b/.github/workflows/local-llm-shadow.yml
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,153 @@
 +# シャドーモード専用（#2402）。PRは作らず、結果だけを成果物とJob Summaryへ残す。
 +# workflowファイルのため連携pushできず、pending patchとして本人が適用する。
 +# モデルと推論エンジンは、リポジトリ変数でURLとSHA256を固定してから使う。
 +# 未設定のままでは失敗して止まる（版が固定されていないモデルを動かさない）。
++# 本体はリポジトリに入れず実行時に取得する。取得物はSHA256をキーに
++# Actionsキャッシュへ置き、2回目以降は外部からの取得を省く。
 +name: local-llm-shadow
 +
 +on:
@@ -50,12 +52,35 @@ index 0000000..b260fab
 +              exit 1
 +            fi
 +          done
-+          curl -fsSL "$MODEL_URL" -o "$RUNNER_TEMP/model.gguf"
-+          echo "$MODEL_SHA256  $RUNNER_TEMP/model.gguf" | sha256sum -c -
-+          curl -fsSL "$ENGINE_URL" -o "$RUNNER_TEMP/engine.tar.gz"
-+          echo "$ENGINE_SHA256  $RUNNER_TEMP/engine.tar.gz" | sha256sum -c -
++      # モデルは約6GBある。ジョブごとに外部から取得すると開始が遅れるため、
++      # SHA256をキーにキャッシュする。キーが変われば別物として取得し直す。
++      - name: モデルと推論エンジンをキャッシュから復元する
++        id: local-llm-cache
++        uses: actions/cache@v6
++        with:
++          path: ~/.cache/local-llm
++          key: local-llm-${{ vars.LOCAL_LLM_MODEL_SHA256 }}-${{ vars.LOCAL_LLM_ENGINE_SHA256 }}
++      - name: モデルと推論エンジンを取得して検証する
++        env:
++          MODEL_URL: ${{ vars.LOCAL_LLM_MODEL_URL }}
++          MODEL_SHA256: ${{ vars.LOCAL_LLM_MODEL_SHA256 }}
++          ENGINE_URL: ${{ vars.LOCAL_LLM_ENGINE_URL }}
++          ENGINE_SHA256: ${{ vars.LOCAL_LLM_ENGINE_SHA256 }}
++          CACHE_HIT: ${{ steps.local-llm-cache.outputs.cache-hit }}
++        run: |
++          set -eu
++          start="$(date +%s)"
++          mkdir -p "$HOME/.cache/local-llm"
++          if [ "$CACHE_HIT" != "true" ]; then
++            curl -fsSL "$MODEL_URL" -o "$HOME/.cache/local-llm/model.gguf"
++            curl -fsSL "$ENGINE_URL" -o "$HOME/.cache/local-llm/engine.tar.gz"
++          fi
++          # キャッシュ経由でも、使う前に必ずハッシュを確かめる
++          echo "$MODEL_SHA256  $HOME/.cache/local-llm/model.gguf" | sha256sum -c -
++          echo "$ENGINE_SHA256  $HOME/.cache/local-llm/engine.tar.gz" | sha256sum -c -
 +          mkdir -p "$RUNNER_TEMP/engine"
-+          tar -xzf "$RUNNER_TEMP/engine.tar.gz" -C "$RUNNER_TEMP/engine"
++          tar -xzf "$HOME/.cache/local-llm/engine.tar.gz" -C "$RUNNER_TEMP/engine"
++          echo "モデル取得: cache-hit=$CACHE_HIT 経過 $(( $(date +%s) - start )) 秒"
 +      - name: ケースごとに生成・検証・テストする
 +        env:
 +          CASES_FILE: ${{ inputs.cases_file }}
@@ -84,7 +109,7 @@ index 0000000..b260fab
 +              node scripts/local-llm-shadow.js prompt "$task" > "$RUNNER_TEMP/prompt.txt"
 +              # 推論エンジンの実行ファイル名は、固定した配布物に合わせてここで決める
 +              "$RUNNER_TEMP/engine/llama-cli" \
-+                -m "$RUNNER_TEMP/model.gguf" \
++                -m "$HOME/.cache/local-llm/model.gguf" \
 +                -f "$RUNNER_TEMP/prompt.txt" \
 +                -n 2048 --temp 0 \
 +                > "$RUNNER_TEMP/engine.out" 2> "$RUNNER_TEMP/engine.log" || true
