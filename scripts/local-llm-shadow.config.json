@@ -1,0 +1,4 @@
+{
+  "model": { "name": "Qwen3.5-9B Q4_K_M（GGUF）", "url": "", "sha256": "" },
+  "engine": { "name": "llama.cpp の llama-server（Linux x64・CPU）", "url": "", "sha256": "" }
+}

@@ -1,6 +1,6 @@
 # シャドーモード専用（#2402）。PRは作らず、結果だけを成果物とJob Summaryへ残す。
-# workflowファイルのため連携pushできず、pending patchとして本人が適用する。
-# モデルと推論エンジンは、リポジトリ変数でURLとSHA256を固定してから使う。
+# モデルと推論エンジンは、設定ファイル（scripts/local-llm-shadow.config.json）に
+# URLとSHA256を固定してから使う。秘密ではないため、リポジトリ変数にはしない。
 # 未設定のままでは失敗して止まる（版が固定されていないモデルを動かさない）。
 # 本体はリポジトリに入れず実行時に取得する。取得物はSHA256をキーに
 # Actionsキャッシュへ置き、2回目以降は外部からの取得を省く。
@@ -14,7 +14,7 @@ on:
       cases_file:
         description: "シャドーモードのケース一覧（JSON配列）のパス"
         required: true
-        default: ".github/local-llm/cases.json"
+        default: "scripts/local-llm-shadow-cases.json"
 
 permissions:
   contents: read
@@ -31,6 +31,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # ケースは、過去のコミットへ切り替えて再現する。全履歴が要る
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -38,19 +40,8 @@ jobs:
       - name: 依存を入れる（textlintのケース用）
         run: npm ci --ignore-scripts
       - name: モデルと推論エンジンの固定を確認する
-        env:
-          MODEL_URL: ${{ vars.LOCAL_LLM_MODEL_URL }}
-          MODEL_SHA256: ${{ vars.LOCAL_LLM_MODEL_SHA256 }}
-          ENGINE_URL: ${{ vars.LOCAL_LLM_ENGINE_URL }}
-          ENGINE_SHA256: ${{ vars.LOCAL_LLM_ENGINE_SHA256 }}
-        run: |
-          set -eu
-          for name in MODEL_URL MODEL_SHA256 ENGINE_URL ENGINE_SHA256; do
-            if [ -z "$(printenv "$name")" ]; then
-              echo "::error::$name が未設定です。版とハッシュを固定してから実行してください"
-              exit 1
-            fi
-          done
+        id: config
+        run: node scripts/local-llm-config.js export >> "$GITHUB_OUTPUT"
       # モデルは約6GBある。ジョブごとに外部から取得すると開始が遅れるため、
       # SHA256をキーにキャッシュする。キーが変われば別物として取得し直す。
       - name: モデルと推論エンジンをキャッシュから復元する
@@ -58,13 +49,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/local-llm
-          key: local-llm-${{ vars.LOCAL_LLM_MODEL_SHA256 }}-${{ vars.LOCAL_LLM_ENGINE_SHA256 }}
+          key: local-llm-${{ steps.config.outputs.model_sha256 }}-${{ steps.config.outputs.engine_sha256 }}
       - name: モデルと推論エンジンを取得して検証する
         env:
-          MODEL_URL: ${{ vars.LOCAL_LLM_MODEL_URL }}
-          MODEL_SHA256: ${{ vars.LOCAL_LLM_MODEL_SHA256 }}
-          ENGINE_URL: ${{ vars.LOCAL_LLM_ENGINE_URL }}
-          ENGINE_SHA256: ${{ vars.LOCAL_LLM_ENGINE_SHA256 }}
+          MODEL_URL: ${{ steps.config.outputs.model_url }}
+          MODEL_SHA256: ${{ steps.config.outputs.model_sha256 }}
+          ENGINE_URL: ${{ steps.config.outputs.engine_url }}
+          ENGINE_SHA256: ${{ steps.config.outputs.engine_sha256 }}
           CACHE_HIT: ${{ steps.local-llm-cache.outputs.cache-hit }}
         run: |
           set -eu
