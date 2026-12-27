@@ -1,3 +1,10 @@
+# [2.288.0](https://github.com/bamiyanapp/dev-standards/compare/v2.287.0...v2.288.0) (2026-12-27)
+
+
+### Features
+
+* **ai-ops:** シャドーモードの設定ファイルに値を入れ、時間上限をランナーでの実測に合わせる（[#2402](https://github.com/bamiyanapp/dev-standards/issues/2402)） ([9b6649c](https://github.com/bamiyanapp/dev-standards/commit/9b6649c867889b4667665c4a1e7ae7833b9d1354))
+
 # [2.287.0](https://github.com/bamiyanapp/dev-standards/compare/v2.286.0...v2.287.0) (2026-12-27)
 
 
