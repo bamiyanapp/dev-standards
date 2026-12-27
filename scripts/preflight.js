@@ -46,6 +46,13 @@ function workflowChecks(has) {
   return checks;
 }
 
+// CIの「静的 mermaid図」が落とす、図の画像リンクの食い違いを、手元で確かめる（#2269）。
+// 文書を分割・改名すると、画像の名前が変わる。ci.ymlのmermaid_doc_pathsに登録された文書が対象になる
+function mermaidChecks(has) {
+  if (!has(/\.md$/) && !has(/^\.github\/workflows\/ci\.yml$/)) return [];
+  return [["mermaid図の画像リンク", process.execPath, ["scripts/check-mermaid-image-links.js", "--registered"]]];
+}
+
 function checksFor(rawFiles, exists = fs.existsSync) {
   const files = rawFiles.map(normalize);
   const all = files.length === 0;
@@ -75,6 +82,7 @@ function checksFor(rawFiles, exists = fs.existsSync) {
       &&!/\\/([^/]+)\\/\\1-\\d+\\.md$/.test(f)&&!linked.has(f));
     if(missing.length){console.error("索引に無いdocs: "+missing.join(", "));process.exit(1);}
   `]]);
+  checks.push(...mermaidChecks(has));
   checks.push(...workflowChecks(has));
   if (has(/\.css$/) || has(/^stylelint\.config\.cjs$/)) checks.push(["stylelint", "npx", ["stylelint", "--config", "stylelint.config.cjs", "shared/ui/*.css"]]);
   if (has(/\.(js|cjs|mjs|jsx|json)$/)) {

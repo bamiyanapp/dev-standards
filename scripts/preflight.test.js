@@ -8,7 +8,7 @@ const alwaysExists = () => true;
 const neverExists = () => false;
 
 test("変更ファイルに応じて検査を選ぶ", () => {
-  assert.deepEqual(names(checksFor(["docs/foo.md"])), ["textlint", "ドキュメント到達性（索引）"]);
+  assert.deepEqual(names(checksFor(["docs/foo.md"])), ["textlint", "ドキュメント到達性（索引）", "mermaid図の画像リンク"]);
   assert.deepEqual(names(checksFor(["scripts/foo.js"], neverExists)), ["validate", "lint:js"]);
   assert.deepEqual(names(checksFor(["scripts/foo.test.js"])), ["validate", "lint:js", "node --test"]);
   assert.ok(checksFor([]).length >= 5);
@@ -68,4 +68,12 @@ test("preflightの文章チェックは、リポジトリのlockfileの版のtex
   assert.equal(command, "npx");
   assert.equal(args[0], "textlint");
   assert.ok(!args.some((arg) => /@\d/.test(arg)), "preflightのtextlintに、版を書いてはならない");
+});
+
+test("Markdownかci.ymlの変更では、mermaid図の画像リンクの食い違いを確かめる（#2269）", () => {
+  const itemsFor = (files) => names(checksFor(files, neverExists));
+  assert.ok(itemsFor(["docs/ai-ops/README.md"]).includes("mermaid図の画像リンク"));
+  assert.ok(itemsFor([".github/workflows/ci.yml"]).includes("mermaid図の画像リンク"));
+  assert.ok(itemsFor([]).includes("mermaid図の画像リンク"));
+  assert.ok(!itemsFor(["scripts/foo.js"]).includes("mermaid図の画像リンク"));
 });

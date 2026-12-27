@@ -76,7 +76,10 @@
     ]
   },
   "render-mermaid-diagrams": {
-    "uncovered": "図の生成はCI側で行うため、CIで確認する"
+    "preflight": [
+      "mermaid図の画像リンク"
+    ],
+    "uncovered": "図の描画そのものは、ブラウザが要るため、CIで確認する"
   },
   "secret-scan": {
     "uncovered": "秘密情報の走査はCI側の道具で行うため、CIで確認する"
