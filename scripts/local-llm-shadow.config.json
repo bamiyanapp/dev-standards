@@ -1,4 +1,12 @@
 {
-  "model": { "name": "Qwen3.5-9B Q4_K_M（GGUF）", "url": "", "sha256": "" },
-  "engine": { "name": "llama.cpp の llama-server（Linux x64・CPU）", "url": "", "sha256": "" }
+  "model": {
+    "name": "unsloth/Qwen3.5-9B-GGUF Qwen3.5-9B-Q4_K_M.gguf",
+    "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf",
+    "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+  },
+  "engine": {
+    "name": "llama.cpp b13735 llama-b13735-bin-ubuntu-x64.tar.gz",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13735/llama-b13735-bin-ubuntu-x64.tar.gz",
+    "sha256": "225f8bc8050b5a897390e2d686dff5c61603c1f830351d2c2563855ad09f9dd5"
+  }
 }
