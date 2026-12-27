@@ -1,3 +1,10 @@
+# [2.283.0](https://github.com/bamiyanapp/dev-standards/compare/v2.282.0...v2.283.0) (2026-12-27)
+
+
+### Features
+
+* **preflight:** mermaid図の画像リンクの食い違いを、手元で確かめる（[#2269](https://github.com/bamiyanapp/dev-standards/issues/2269)） ([#2436](https://github.com/bamiyanapp/dev-standards/issues/2436)) ([3c765a3](https://github.com/bamiyanapp/dev-standards/commit/3c765a3fff9c2adab1b6cfd45a75ada0fad4e0c6))
+
 # [2.282.0](https://github.com/bamiyanapp/dev-standards/compare/v2.281.0...v2.282.0) (2026-12-27)
 
 
