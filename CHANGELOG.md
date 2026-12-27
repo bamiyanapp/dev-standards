@@ -1,3 +1,10 @@
+# [2.286.0](https://github.com/bamiyanapp/dev-standards/compare/v2.285.0...v2.286.0) (2026-12-27)
+
+
+### Features
+
+* **ai-ops:** 軽量LLMのシャドーモードのworkflowを適用する（[#2402](https://github.com/bamiyanapp/dev-standards/issues/2402)） ([fa4a1ce](https://github.com/bamiyanapp/dev-standards/commit/fa4a1cec46829adc0fbc4ffa395c2edc1f72d1ef))
+
 # [2.285.0](https://github.com/bamiyanapp/dev-standards/compare/v2.284.0...v2.285.0) (2026-12-27)
 
 
