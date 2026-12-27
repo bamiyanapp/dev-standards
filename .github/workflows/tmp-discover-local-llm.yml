@@ -77,11 +77,11 @@ jobs:
             echo "## 推論エンジン（llama.cpp）の最近のリリース"
             jq -r '.[:12][]|"- \(.tag_name) prerelease=\(.prerelease) 配布物=\(.assets|length)件 \(.published_at[0:10])"' <<<"$rels"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          # Linux x64（CPU）の配布物を持つ、最新の正式リリースを選ぶ（tar.gzを優先する）
-          rel="$(jq -c '[.[]|select(.prerelease|not)|select(any(.assets[]; .name|test("bin-ubuntu-x64\\.(tar\\.gz|zip)$")))]|first // empty' <<<"$rels")"
+          # Linux x64（CPU）の配布物を持つ、最新のリリースを選ぶ（llama.cppのビルドは、全て prerelease 扱いである）
+          rel="$(jq -c '[.[]|select(any(.assets[]; .name|test("bin-ubuntu-x64\\.(tar\\.gz|zip)$")))]|first // empty' <<<"$rels")"
           if [ -z "$rel" ]; then
             echo "::error::Linux x64（CPU）の配布物を持つリリースが見つかりません。配布物の名前を確かめてください"
-            jq -r '.[:5][]|.tag_name, (.assets[]|"  \(.name)")' <<<"$rels" | head -40
+            jq -r '.[0].assets[].name|select(test("ubuntu|linux";"i"))' <<<"$rels"
             exit 1
           fi
           tag="$(jq -r .tag_name <<<"$rel")"
