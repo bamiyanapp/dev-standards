@@ -154,6 +154,15 @@ jobs:
             echo "- 思考の出力（<think>）を含む: $(jq -r '.choices[0].message.content|contains("<think>")' <<<"$resp")"
             echo "- 速度: $(jq -c '.timings|{prompt_per_second,predicted_per_second}' <<<"$resp")"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # 実際のケースに近い大きさ（数千トークン）の入力で、速度を測り直す
+          for lines in 800 2000; do
+            body="$(seq 1 "$lines" | sed 's/^/行 /; s/$/ の内容を確かめる。/' | paste -sd' ')"
+            req="$(jq -n --arg b "$body" '{model:"local",messages:[{role:"user",content:("次の文章の最初の行番号と最後の行番号だけを答えてください。\n\n"+$b)}],temperature:0,max_tokens:60,stream:false,chat_template_kwargs:{enable_thinking:false}}')"
+            t0="$(date +%s)"
+            resp="$(curl -fsS --max-time 900 http://127.0.0.1:8080/v1/chat/completions -H 'content-type: application/json' -d "$req")"
+            echo "- 長い入力（${lines}行）: 全体 $(( $(date +%s) - t0 )) 秒 / $(jq -c '.timings|{prompt_n,prompt_per_second,predicted_n,predicted_per_second}' <<<"$resp")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          echo "- CPU: $(nproc) コア / メモリ: $(free -g | awk '/Mem:/{print $2}') GB" | tee -a "$GITHUB_STEP_SUMMARY"
           kill %1 2> /dev/null || true
       - name: 設定ファイルへ書く値（そのまま使える形）
         env:
