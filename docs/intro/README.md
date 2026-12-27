@@ -18,5 +18,7 @@
 - [`cleanup-branches-pattern.md`](cleanup-branches-pattern.md): 不要なブランチを一覧にして、まとめて削除する再利用workflowの使い方
 - [`claude-code-github-actions/`](claude-code-github-actions/README.md): IssueやPRのコメントで`@claude`と書くと、Claude Codeが応答・実装する構成と、参照側への展開手順
 - [`claude-code-github-actions-operations/`](claude-code-github-actions-operations/README.md): `@claude`応答の導入後の運用（モデル・トークンの期限・費用・停止と撤去）
+- [`shared-adoption-status.md`](shared-adoption-status.md): 共通部品の採用状況（自動生成）。未採用の理由は `scripts/shared-adoption-exceptions.json` に記録する
+- [依存の版ずれ](dependency-alignment.md)
 - [インセプションデッキ](inception-deck.md)
 - [インセプションデッキの雛形](inception-deck-template.md)

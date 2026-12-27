@@ -95,6 +95,28 @@ function groupApps({ categories, apps, techs = [], techGroups = [] }, fetchedApp
     .filter((category) => category.apps.length > 0);
 }
 
+// ハブのアプリ一覧を、公開用のJSONにする（issue #2234）。
+// 載せるのは、id・name・category・description・url・loginRequired・tech（idの配列）と、
+// 用途の一覧・技術の語彙だけである。コミット数と、非公開リポジトリから拾った情報は載せない。
+// 並びは、ハブの表示と同じ（用途ごと、コミット数の多い順）である。数そのものは出さない。
+function buildPublicApps(groups, techs) {
+  return {
+    categories: groups.map((group) => ({ id: group.id, name: group.name })),
+    techs: techs.map((tech) => ({ id: tech.id, name: tech.name, group: tech.group })),
+    apps: groups.flatMap((group) =>
+      group.apps.map((app) => ({
+        id: app.id,
+        name: app.name,
+        category: app.category,
+        description: app.description,
+        url: app.url,
+        loginRequired: Boolean(app.loginRequired),
+        tech: (app.techList || []).map((tech) => tech.id),
+      })),
+    ),
+  };
+}
+
 function loadGroups(root = siteRoot) {
   return groupApps(readJson(path.join(root, "apps.json")), readJson(path.join(root, "fetched.json")).apps);
 }
@@ -2643,6 +2665,7 @@ function main() {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
   fs.writeFileSync(path.join(distDir, "version.json"), `${JSON.stringify({ version: SITE_VERSION })}\n`);
+  fs.writeFileSync(path.join(distDir, "apps.json"), `${JSON.stringify(buildPublicApps(groups, loadTechs()), null, 2)}\n`);
   fs.writeFileSync(path.join(distDir, "index.html"), renderIndexHtml(groups, loadTechGroups()));
   const aiDir = path.join(distDir, "ai");
   fs.mkdirSync(aiDir, { recursive: true });
@@ -2725,6 +2748,7 @@ module.exports = {
   loadTechGroups,
   sortApps,
   groupApps,
+  buildPublicApps,
   loadGroups,
   renderIndexHtml,
   renderAiLandingHtml,
