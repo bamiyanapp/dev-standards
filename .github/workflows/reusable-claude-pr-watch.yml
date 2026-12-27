@@ -327,7 +327,9 @@ jobs:
           repository: bamiyanapp/dev-standards
           ref: ${{ inputs.self_ref }}
           path: .dev-standards-classify
-          sparse-checkout: scripts/claude-breaker.js
+          sparse-checkout: |
+            scripts/claude-breaker.js
+            scripts/claude-usage.js
           sparse-checkout-cone-mode: false
 
       - name: Claudeの実行の結果を分類する（基盤の失敗か）
@@ -338,6 +340,13 @@ jobs:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
           OUTCOME: ${{ steps.claude.outcome }}
         run: node .dev-standards-classify/scripts/claude-breaker.js classify
+
+      - name: Claudeの利用量を記録する（呼び出し回数・利用費の比較用）
+        if: steps.prepare.outputs.action == 'fix'
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: node .dev-standards-classify/scripts/claude-usage.js summarize "$EXECUTION_FILE" CI失敗修正
 
   finish:
     name: "後片付け"

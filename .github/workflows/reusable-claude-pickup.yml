@@ -310,7 +310,9 @@ jobs:
           repository: bamiyanapp/dev-standards
           ref: ${{ inputs.self_ref }}
           path: .dev-standards-classify
-          sparse-checkout: scripts/claude-breaker.js
+          sparse-checkout: |
+            scripts/claude-breaker.js
+            scripts/claude-usage.js
           sparse-checkout-cone-mode: false
 
       - name: Claudeの実行の結果を分類する（基盤の失敗か）
@@ -350,6 +352,15 @@ jobs:
           echo "over_turns=$OVER" >> "$GITHUB_OUTPUT"
           echo "::warning title=ターンの上限を超えました::${OVER}ターン（上限 ${MAX_TURNS}）。失敗にはせず、PRの有無を、後片付けで確認します"
           echo "ターンの上限を超えました（${OVER}ターン / 上限 ${MAX_TURNS}）。失敗にはしません" >> "$GITHUB_STEP_SUMMARY"
+
+      # 判定のstepの後ろに置く（判定のstepは、Claudeのstepの直後に続く決まりのため）。
+      # 判定が失敗しても、利用量は記録する
+      - name: Claudeの利用量を記録する（呼び出し回数・利用費の比較用）
+        if: always() && inputs.self_ref != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: node .dev-standards-classify/scripts/claude-usage.js summarize "$EXECUTION_FILE" 着手
 
   finish:
     name: "後片付け"

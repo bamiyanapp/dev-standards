@@ -19,6 +19,11 @@ jobs:
     uses: ./.github/workflows/reusable-claude-pickup.yml
     with:
       self_ref: ${{ github.sha }}
+      # 実験（#2397）: 上限を半分にし、1日10件まで。効果を見て、他へ適用するか決める
+      model: "claude-sonnet-5-6"
+      max_turns: "50"
+      timeout_minutes: 30
+      daily_limit: "10"
       node_version: "26"
       setup_command: npm ci
       check_tools: Bash(npm run lint:text:*),Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)
