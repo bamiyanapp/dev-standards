@@ -8,7 +8,7 @@ Claudeはまだ呼ばない。失敗したケースの引き継ぎデータを�
 
 - 実行器までは、模擬の推論サーバーでテスト済みである。
 - 実モデルでの動作は、モデルと推論エンジンの版を固定してから確かめる。
-- 生成ジョブのworkflowは `.github/pending-workflow-patches/2402.patch` にある。
+- 生成ジョブのworkflowは `.github/workflows/local-llm-shadow.yml` にある（手動起動のみ）。
   推論エンジンを `127.0.0.1` で起動し、実行器を呼ぶ形である。
 
 ## 使い方
