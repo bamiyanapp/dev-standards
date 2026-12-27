@@ -13,8 +13,9 @@ GitHub Actions上で軽量なオープンウェイトLLMを動かし、定型タ
 ## 現在の状態
 
 - 判定・文脈組み立て・パッチ検証・結果集計の道具は `scripts/local-llm-shadow.js` にある。
+- 通しの実行器と失敗時の引き継ぎデータは [`local-llm-runner.md`](local-llm-runner.md) にある。
 - 生成ジョブのworkflowは `.github/pending-workflow-patches/2402.patch` にある。
-- workflowは連携pushできないため、本人がローカルで適用してPRを作る。
+- workflowは連携pushできないため、パッチを適用してPRを作る。
 - シャドーモード20件の実測と、本投入するか見送るかの判断はまだである。
 - 判断が固まるまで、生成したパッチでPRは作らない。
 
@@ -44,7 +45,6 @@ node scripts/local-llm-shadow.js summarize <results.json>
 ```
 
 対象外・拒否の場合は終了コード2になる。
-workflow側はこれを見て、Claudeへ回すかどうかを決める。
 
 ## 対象外と変更禁止
 
@@ -133,6 +133,7 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 | 設計・完了条件・判断 | Issue #2402 |
 | Sonnet化と計測の実験 | Issue #2397 と [`claude-batch-cost-experiment.md`](../auto-pickup/claude-batch-cost-experiment.md) |
 | 判定・検証・集計の道具 | `scripts/local-llm-shadow.js` |
+| 通しの実行器 | `scripts/local-llm-run.js` |
 | モデルと取得先の固定 | リポジトリ変数 `LOCAL_LLM_MODEL_URL`・`LOCAL_LLM_MODEL_SHA256` |
 | 生成ジョブの差分 | `.github/pending-workflow-patches/2402.patch` |
 | シャドーモードの結果 | 各実行のJob Summaryと成果物、判断は #2402 のコメント |
