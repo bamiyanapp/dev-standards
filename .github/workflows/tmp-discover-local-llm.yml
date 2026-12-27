@@ -1,0 +1,173 @@
+# 一時workflow（#2402）。設定ファイルへ書く値を、Actionsで確かめて決める。調査が終わったら削除する。
+# 作業ブランチへのpushだけで動く（デフォルトブランチへのマージは要らない）。
+# 候補を探す → 選ぶ → 取得してSHA256を確かめる → 推論エンジンで実際に1回生成する、までを1回で行う。
+name: tmp-discover-local-llm
+
+on:
+  push:
+    branches: [claude/wizardly-babbage-lane7b]
+    paths: [.github/workflows/tmp-discover-local-llm.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: モデルの候補を探す（Hugging Face・GGUF）
+        run: |
+          set -euo pipefail
+          {
+            echo "## モデルの候補（Hugging Face・GGUF）"
+            for q in "Qwen3.5-9B" "Qwen3.5 9B"; do
+              curl -fsS "https://huggingface.co/api/models?search=$(printf %s "$q" | jq -sRr @uri)&filter=gguf&limit=50&sort=downloads&direction=-1" \
+                | jq -r '.[] | "\(.id)  downloads=\(.downloads)"'
+            done | sort -u
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: モデルを選び、ファイルの大きさとSHA256を取得する
+        id: model
+        run: |
+          set -euo pipefail
+          candidates="$(curl -fsS "https://huggingface.co/api/models?search=Qwen3.5-9B&filter=gguf&limit=100&sort=downloads&direction=-1" | jq -r '.[].id')"
+          pick=""
+          for owner in Qwen unsloth bartowski lmstudio-community; do
+            found="$(printf '%s\n' "$candidates" | grep -iE "^${owner}/Qwen3\.5-9B(-GGUF)?$" | head -n 1 || true)"
+            if [ -n "$found" ]; then pick="$found"; break; fi
+          done
+          if [ -z "$pick" ]; then
+            echo "::error::期待した名前（Qwen3.5-9B）のGGUFが見つかりません。候補の一覧を見て、選び直してください"
+            exit 1
+          fi
+          info="$(curl -fsS "https://huggingface.co/api/models/$pick")"
+          rev="$(jq -r .sha <<<"$info")"
+          license="$(jq -r '[.tags[]|select(startswith("license:"))]|first // "不明"' <<<"$info")"
+          tree="$(curl -fsS "https://huggingface.co/api/models/$pick/tree/$rev")"
+          {
+            echo "## 選んだモデル"
+            echo "- リポジトリ: $pick"
+            echo "- 版（revision）: $rev"
+            echo "- ライセンス: $license"
+            echo "- GGUFファイル（名前 / 大きさ / SHA256）:"
+            jq -r '.[]|select(.path|endswith(".gguf"))|"  - \(.path) / \((.lfs.size // .size)/1048576|floor) MB / \(.lfs.oid // "なし")"' <<<"$tree"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          file="$(jq -r '[.[]|select(.path|test("Q4_K_M\\.gguf$"))|select(.path|test("-[0-9]+-of-[0-9]+")|not)]|first|.path // empty' <<<"$tree")"
+          if [ -z "$file" ]; then
+            echo "::error::Q4_K_M の単一ファイルが見つかりません。上の一覧から選び直してください"
+            exit 1
+          fi
+          oid="$(jq -r --arg f "$file" '.[]|select(.path==$f)|.lfs.oid' <<<"$tree")"
+          size="$(jq -r --arg f "$file" '.[]|select(.path==$f)|.lfs.size' <<<"$tree")"
+          {
+            echo "pick=$pick"
+            echo "rev=$rev"
+            echo "file=$file"
+            echo "oid=$oid"
+            echo "size=$size"
+          } >> "$GITHUB_OUTPUT"
+      - name: 推論エンジン（llama.cpp）の最新リリースを調べる
+        id: engine
+        run: |
+          set -euo pipefail
+          rel="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest)"
+          tag="$(jq -r .tag_name <<<"$rel")"
+          {
+            echo "## 推論エンジン（llama.cpp ${tag}）のLinux向け配布物"
+            jq -r '.assets[]|select(.name|test("ubuntu|linux";"i"))|"- \(.name) / \((.size/1048576)|floor) MB / \(.digest // "digestなし")"' <<<"$rel"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          # CPU向け（GPU・Vulkan等でない）のLinux x64を、tar.gz優先で選ぶ
+          asset="$(jq -c '[.assets[]|select(.name|test("bin-ubuntu-x64\\.tar\\.gz$"))]|first // empty' <<<"$rel")"
+          if [ -z "$asset" ]; then
+            asset="$(jq -c '[.assets[]|select(.name|test("bin-ubuntu-x64\\.zip$"))]|first // empty' <<<"$rel")"
+          fi
+          if [ -z "$asset" ]; then
+            echo "::error::Linux x64（CPU）の配布物が見つかりません。上の一覧から選び直してください"
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "name=$(jq -r .name <<<"$asset")"
+            echo "url=$(jq -r .browser_download_url <<<"$asset")"
+            echo "digest=$(jq -r '.digest // ""' <<<"$asset")"
+          } >> "$GITHUB_OUTPUT"
+      - name: モデルと推論エンジンを取得し、SHA256を計算して照合する
+        id: fetch
+        env:
+          MODEL_URL: https://huggingface.co/${{ steps.model.outputs.pick }}/resolve/${{ steps.model.outputs.rev }}/${{ steps.model.outputs.file }}
+          MODEL_OID: ${{ steps.model.outputs.oid }}
+          MODEL_SIZE: ${{ steps.model.outputs.size }}
+          ENGINE_URL: ${{ steps.engine.outputs.url }}
+          ENGINE_DIGEST: ${{ steps.engine.outputs.digest }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/llm" "$RUNNER_TEMP/engine"
+          start="$(date +%s)"
+          curl -fL --retry 3 -sS "$MODEL_URL" -o "$HOME/llm/model.gguf"
+          curl -fL --retry 3 -sS "$ENGINE_URL" -o "$HOME/llm/engine.pkg"
+          model_sha="$(sha256sum "$HOME/llm/model.gguf" | cut -d' ' -f1)"
+          engine_sha="$(sha256sum "$HOME/llm/engine.pkg" | cut -d' ' -f1)"
+          model_size="$(stat -c %s "$HOME/llm/model.gguf")"
+          {
+            echo "## 取得と照合（経過 $(( $(date +%s) - start )) 秒）"
+            echo "- モデル: 計算したSHA256=$model_sha / 配布元の申告=$MODEL_OID / 一致=$([ "$model_sha" = "$MODEL_OID" ] && echo はい || echo いいえ)"
+            echo "- モデルの大きさ: 実測=$model_size / 申告=$MODEL_SIZE / 一致=$([ "$model_size" = "$MODEL_SIZE" ] && echo はい || echo いいえ)"
+            echo "- 推論エンジン: 計算したSHA256=$engine_sha / 配布元のdigest=${ENGINE_DIGEST:-なし} / 一致=$([ "sha256:$engine_sha" = "$ENGINE_DIGEST" ] && echo はい || echo 判定なし)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$model_sha" != "$MODEL_OID" ]; then echo "::error::モデルのSHA256が、配布元の申告と一致しません"; exit 1; fi
+          if [ -n "$ENGINE_DIGEST" ] && [ "sha256:$engine_sha" != "$ENGINE_DIGEST" ]; then echo "::error::推論エンジンのSHA256が、配布元のdigestと一致しません"; exit 1; fi
+          echo "model_sha=$model_sha" >> "$GITHUB_OUTPUT"
+          echo "engine_sha=$engine_sha" >> "$GITHUB_OUTPUT"
+      - name: 推論エンジンを展開し、実際に1回生成する（本番のworkflowと同じ起動オプション）
+        env:
+          ENGINE_NAME: ${{ steps.engine.outputs.name }}
+        run: |
+          set -euo pipefail
+          case "$ENGINE_NAME" in
+            *.tar.gz) tar -xzf "$HOME/llm/engine.pkg" -C "$RUNNER_TEMP/engine" ;;
+            *.zip) unzip -q "$HOME/llm/engine.pkg" -d "$RUNNER_TEMP/engine" ;;
+          esac
+          server="$(find "$RUNNER_TEMP/engine" -type f -name llama-server | head -n 1)"
+          [ -n "$server" ] || { echo "::error::配布物に llama-server が見つかりません"; find "$RUNNER_TEMP/engine" -maxdepth 2 | head -30; exit 1; }
+          chmod +x "$server"
+          { echo "## 起動と生成"; echo "- 配布物の形式: $ENGINE_NAME"; echo "- llama-server の場所: ${server#"$RUNNER_TEMP"/engine/}"; echo "- バージョン: $("$server" --version 2>&1 | head -n 3 | tr '\n' ' ')"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          started="$(date +%s)"
+          "$server" -m "$HOME/llm/model.gguf" --host 127.0.0.1 --port 8080 -c 16384 --jinja > "$RUNNER_TEMP/engine.log" 2>&1 &
+          for _ in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1; then break; fi
+            sleep 5
+          done
+          curl -fsS http://127.0.0.1:8080/health > /dev/null || { echo "::error::10分以内に起動しませんでした"; tail -n 40 "$RUNNER_TEMP/engine.log"; exit 1; }
+          echo "- 起動までの時間: $(( $(date +%s) - started )) 秒" | tee -a "$GITHUB_STEP_SUMMARY"
+          resp="$(curl -fsS http://127.0.0.1:8080/v1/chat/completions -H 'content-type: application/json' \
+            -d '{"model":"local","messages":[{"role":"user","content":"次の文を、短く言い換えてください。出力は言い換えた文だけにしてください。\n\n今日は、とても天気がよいです。"}],"temperature":0,"max_tokens":80,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}')"
+          {
+            echo "- 応答: $(jq -r '.choices[0].message.content' <<<"$resp" | head -c 300 | tr '\n' ' ')"
+            echo "- 思考の出力（<think>）を含む: $(jq -r '.choices[0].message.content|contains("<think>")' <<<"$resp")"
+            echo "- 速度: $(jq -c '.timings|{prompt_per_second,predicted_per_second}' <<<"$resp")"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          kill %1 2> /dev/null || true
+      - name: 設定ファイルへ書く値（そのまま使える形）
+        env:
+          PICK: ${{ steps.model.outputs.pick }}
+          FILE: ${{ steps.model.outputs.file }}
+          REV: ${{ steps.model.outputs.rev }}
+          TAG: ${{ steps.engine.outputs.tag }}
+          ENGINE_NAME: ${{ steps.engine.outputs.name }}
+          ENGINE_URL: ${{ steps.engine.outputs.url }}
+          MODEL_SHA: ${{ steps.fetch.outputs.model_sha }}
+          ENGINE_SHA: ${{ steps.fetch.outputs.engine_sha }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## 設定ファイルへ書く値"
+            echo "CONFIG_JSON_BEGIN"
+            jq -n --arg pick "$PICK" --arg file "$FILE" --arg rev "$REV" --arg tag "$TAG" --arg ename "$ENGINE_NAME" \
+              --arg eurl "$ENGINE_URL" --arg msha "$MODEL_SHA" --arg esha "$ENGINE_SHA" '{
+                model: {name: "\($pick) \($file)", url: "https://huggingface.co/\($pick)/resolve/\($rev)/\($file)", sha256: $msha},
+                engine: {name: "llama.cpp \($tag) \($ename)", url: $eurl, sha256: $esha}
+              }'
+            echo "CONFIG_JSON_END"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
