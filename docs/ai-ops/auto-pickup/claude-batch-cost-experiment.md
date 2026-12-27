@@ -22,10 +22,10 @@ API換算の中央見積もりは約480ドルだった（当時はOpus既定）�
 | CI失敗修正 | Sonnet明示 | 30 | 15分 | 合算10件 |
 | 拾い直し | — | — | — | 10件 |
 
-設定は `.github/pending-workflow-patches/2397.patch` にある。
-workflowは連携pushできないため、本人がローカルで適用してPRを作る。
-適用が終わるまで、記録イシュー（#2285）の手動停止で自動バッチを止めておく。
+設定は、呼び出し側のworkflow（`claude-pickup.yml`・`claude-pr-watch.yml`・`claude-repick.yml`）へ適用済みである。
+適用のPRがマージされるまで、記録イシュー（#2285）の手動停止で自動バッチを止めておく。
 月を跨いでも自動では再開しない。再開は #2285 を閉じることで行う。
+再開してから、1週間または着手20件の実測で、効果を判断する。
 
 ## 計測と比較
 
@@ -61,7 +61,7 @@ node scripts/claude-usage.js compare <前.json> <後.json>
 |---|---|
 | 実験の目的・完了条件・判断 | Issue #2397 |
 | 自動バッチの停止と再開 | 記録Issue #2285（手動停止。閉じると再開） |
-| 実験設定の差分 | `.github/pending-workflow-patches/2397.patch` |
+| 実験設定 | `.github/workflows/claude-pickup.yml`・`claude-pr-watch.yml`・`claude-repick.yml` の `with:` |
 | 実行ごとの利用量 | 各実行のJob Summaryの表と目印JSON（`claude-usage:`） |
 | 集計と比較の道具 | `scripts/claude-usage.js`（`summarize`・`compare`） |
 | 手動停止の判定 | `scripts/claude-breaker.js`（状態の目印の `"hold":true`） |
