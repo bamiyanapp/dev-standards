@@ -1,3 +1,15 @@
+# [2.282.0](https://github.com/bamiyanapp/dev-standards/compare/v2.281.0...v2.282.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **site:** マージ済みPR [#2425](https://github.com/bamiyanapp/dev-standards/issues/2425)のbuildPublicAppsをgenerate.jsへ戻す（[#2234](https://github.com/bamiyanapp/dev-standards/issues/2234)） ([a6fe73e](https://github.com/bamiyanapp/dev-standards/commit/a6fe73e62e5322aee2961b4c0bb249e1fa0448ec)), closes [#2222](https://github.com/bamiyanapp/dev-standards/issues/2222)
+
+
+### Features
+
+* **auto-pickup:** 認証文書統合・回答再開・基盤失敗救済と設計・監査文書を追加する（[#2222](https://github.com/bamiyanapp/dev-standards/issues/2222)・[#2215](https://github.com/bamiyanapp/dev-standards/issues/2215)・[#2240](https://github.com/bamiyanapp/dev-standards/issues/2240)・[#2252](https://github.com/bamiyanapp/dev-standards/issues/2252)・[#2258](https://github.com/bamiyanapp/dev-standards/issues/2258)・[#2260](https://github.com/bamiyanapp/dev-standards/issues/2260)・[#2267](https://github.com/bamiyanapp/dev-standards/issues/2267)・[#2251](https://github.com/bamiyanapp/dev-standards/issues/2251)） ([9be1021](https://github.com/bamiyanapp/dev-standards/commit/9be1021f8ea40205447d4c1261e1a7de95b6511d))
+
 # [2.281.0](https://github.com/bamiyanapp/dev-standards/compare/v2.280.0...v2.281.0) (2026-12-26)
 
 
