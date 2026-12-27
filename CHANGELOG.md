@@ -1,3 +1,10 @@
+# [2.284.0](https://github.com/bamiyanapp/dev-standards/compare/v2.283.0...v2.284.0) (2026-12-27)
+
+
+### Features
+
+* **ai-ops:** 軽量LLMの通しの実行器と引き継ぎデータを追加する（[#2402](https://github.com/bamiyanapp/dev-standards/issues/2402)） ([#2446](https://github.com/bamiyanapp/dev-standards/issues/2446)) ([3a43bac](https://github.com/bamiyanapp/dev-standards/commit/3a43baca979944f9e04ce46cbe403ef550335205))
+
 # [2.283.0](https://github.com/bamiyanapp/dev-standards/compare/v2.282.0...v2.283.0) (2026-12-27)
 
 
