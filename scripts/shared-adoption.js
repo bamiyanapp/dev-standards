@@ -11,7 +11,8 @@
 //   node scripts/shared-adoption.js --github [--write]
 // --root は、リポジトリ名のディレクトリが並ぶ場所を走査する。
 // --github は、site/apps.json の公開リポジトリを浅くcloneして走査する。
-// --write は、結果を docs/intro/shared-adoption-status.md へ書く。
+// --write は、結果を docs/intro/shared-adoption-status/ へ、索引と分割ファイルの形で書く。
+// 3ページ以上になる文書は、元のMarkdownも索引＋分割ファイルに分ける決まりのためである。
 // --json は、機械可読のJSONを標準出力へ出す。
 
 const { execFileSync } = require("node:child_process");
@@ -61,8 +62,10 @@ function summarize(repos, config, exceptions = []) {
   });
 }
 
-function renderMarkdown(summary, repoNames) {
-  const lines = [
+// 文書は、導入・前半・後半の3件に分ける。1件にまとめると3ページ以上になり、
+// 元のMarkdownも索引＋分割ファイルに分ける決まり（site-docs-hierarchy.test.js）に触れる
+function renderSections(summary, repoNames) {
+  const intro = [
     "# 共通部品の採用状況",
     "",
     "この文書は、`node scripts/shared-adoption.js --write` で自動生成する。手で編集しない。",
@@ -75,23 +78,51 @@ function renderMarkdown(summary, repoNames) {
     "```",
     repoNames.join("、"),
     "```",
-  ];
+    "",
+  ].join("\n");
   const half = Math.ceil(summary.length / 2);
   const groups = [
     ["部品ごとの採用状況（前半）", summary.slice(0, half)],
     ["部品ごとの採用状況（後半）", summary.slice(half)],
   ];
+  const sections = [{ title: "走査したリポジトリ", markdown: intro }];
   for (const [title, rows] of groups) {
-    lines.push("", `## ${title}`, "", "| 部品 | 採用 | 未採用（理由） |", "|---|---|---|");
+    const lines = [`## ${title}`, "", "| 部品 | 採用 | 未採用（理由） |", "|---|---|---|"];
     for (const row of rows) {
       const notAdopted = row.notAdopted
         .map((entry) => `${entry.repo}（${entry.reason || "理由なし"}${entry.legacy ? "・個別実装あり" : ""}）`)
         .join("、");
       lines.push(`| ${row.name} | ${row.adopted.length}件: ${row.adopted.join("、") || "なし"} | ${notAdopted || "なし"} |`);
     }
+    lines.push("");
+    sections.push({ title, markdown: lines.join("\n") });
   }
-  lines.push("");
-  return lines.join("\n");
+  return sections;
+}
+
+function renderMarkdown(summary, repoNames) {
+  return renderSections(summary, repoNames).map((section) => section.markdown).join("\n");
+}
+
+// 索引（README.md）と分割ファイル（shared-adoption-status-NN.md）の組を返す。
+// 分割ファイル2件目以降の先頭には、単独で開いても分かるよう文書名の見出しを置く
+function renderMarkdownFiles(summary, repoNames) {
+  const sections = renderSections(summary, repoNames);
+  const files = sections.map((section, index) => {
+    const name = `shared-adoption-status-${String(index + 1).padStart(2, "0")}.md`;
+    const heading = index === 0 ? "" : `# 共通部品の採用状況（${index + 1} / ${sections.length}）\n\n`;
+    return { name, content: heading + section.markdown };
+  });
+  const index = [
+    "# 共通部品の採用状況",
+    "",
+    "この文書は、`node scripts/shared-adoption.js --write` で自動生成する。手で編集しない。",
+    `本文は長さのため、見出し単位で${sections.length}件のファイルへ分割して置く。順に読むと元の文書になる。`,
+    "",
+    ...sections.map((section, i) => `- [${i + 1} / ${sections.length}：${section.title}](${files[i].name})`),
+    "",
+  ].join("\n");
+  return [{ name: "README.md", content: index }, ...files];
 }
 
 function readRepoFiles(dir) {
@@ -153,15 +184,25 @@ function main(argv) {
     console.log(JSON.stringify({ repos: repos.map((repo) => repo.name), summary }, null, 2));
     return;
   }
-  const markdown = renderMarkdown(summary, repos.map((repo) => repo.name));
+  const repoNames = repos.map((repo) => repo.name);
   if (argv.includes("--write")) {
-    fs.writeFileSync(path.join(ROOT, "docs/intro/shared-adoption-status.md"), markdown);
-    console.log("docs/intro/shared-adoption-status.md を更新しました");
+    const dir = path.join(ROOT, "docs/intro/shared-adoption-status");
+    fs.mkdirSync(dir, { recursive: true });
+    const files = renderMarkdownFiles(summary, repoNames);
+    for (const file of files) fs.writeFileSync(path.join(dir, file.name), file.content);
+    // 分割数が減ったときに、古い分割ファイルが残らないようにする
+    const keep = new Set(files.map((file) => file.name));
+    for (const name of fs.readdirSync(dir)) {
+      if (/^shared-adoption-status-\d+\.md$/.test(name) && !keep.has(name)) {
+        fs.rmSync(path.join(dir, name));
+      }
+    }
+    console.log("docs/intro/shared-adoption-status/ を更新しました");
   } else {
-    console.log(markdown);
+    console.log(renderMarkdown(summary, repoNames));
   }
 }
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { analyzeRepo, summarize, renderMarkdown };
+module.exports = { analyzeRepo, summarize, renderMarkdown, renderMarkdownFiles };

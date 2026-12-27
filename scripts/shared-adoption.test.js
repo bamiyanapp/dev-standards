@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { analyzeRepo, renderMarkdown, summarize } = require("./shared-adoption.js");
+const { analyzeRepo, renderMarkdown, renderMarkdownFiles, summarize } = require("./shared-adoption.js");
 const config = require("./shared-adoption.config.json");
 
 test("設定には10部品以上ある", () => {
@@ -39,4 +39,25 @@ test("summarize: 採用数・未採用・理由なしを出す", () => {
   const markdown = renderMarkdown(summary, repos.map((repo) => repo.name));
   assert.match(markdown, /理由なし/);
   assert.match(markdown, /自動生成/);
+});
+
+test("renderMarkdownFiles: 索引と分割ファイルの組を返す", () => {
+  const repos = [{ name: "karuta", files: [{ path: "a.js", content: "createApiClient({})" }] }];
+  const summary = summarize(repos, config, []);
+  const files = renderMarkdownFiles(summary, ["karuta"]);
+  assert.deepEqual(files.map((file) => file.name), [
+    "README.md",
+    "shared-adoption-status-01.md",
+    "shared-adoption-status-02.md",
+    "shared-adoption-status-03.md",
+  ]);
+  assert.match(files[0].content, /shared-adoption-status-01\.md/);
+  assert.match(files[2].content, /^# 共通部品の採用状況（2 \/ 3）/);
+  // 分割ファイルをつなぐと、1件にまとめた文書に戻る（見出しの追加分を除く）
+  const joined = files.slice(1)
+    .map((file, index) => (index === 0
+      ? file.content
+      : file.content.replace(/^# [^\n]*\n\n/, "")))
+    .join("\n");
+  assert.equal(joined, renderMarkdown(summary, ["karuta"]));
 });
