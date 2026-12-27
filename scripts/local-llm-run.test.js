@@ -69,6 +69,10 @@ test("extractDiff: 前後の説明とコードフェンスを捨てる", () => {
   const body = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n";
   assert.equal(extractDiff(`説明です。\n\`\`\`diff\n${body}\`\`\`\n以上です。`), body);
   assert.equal(extractDiff(body), body);
+  // 末尾が、空の文脈行（空白1文字だけの行）でも、削らない。削ると、パッチが壊れる
+  const blankContext = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n-a\n+b\n \n";
+  assert.equal(extractDiff(blankContext), blankContext);
+  assert.equal(extractDiff(`${blankContext}\n\n`), blankContext);
   assert.equal(extractDiff("diffが無い出力"), "");
   assert.equal(extractDiff(undefined), "");
 });

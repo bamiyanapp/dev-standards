@@ -29,6 +29,10 @@ const ALLOWED_KINDS = new Set([
   "doc-wording",
 ]);
 
+// シャドーモードだけで試す種別。本番の対象（上のALLOWED_KINDS）には入れない（#2402）。
+// テスト付きの小さなバグ修正が、どこまで軽量モデルで足りるかを、種別ごとに測るために置く
+const SHADOW_ONLY_KINDS = new Set(["small-fix"]);
+
 const MAX_FILES = 2;
 // 文脈は8k〜16kトークン程度に抑える。超えるものは対象から外し、Claudeへ回す
 const MAX_CONTEXT_TOKENS = 16000;
@@ -93,10 +97,12 @@ function taskScopeReasons(task, files) {
   return reasons;
 }
 
-function classifyTask(task) {
+// shadow: true のときだけ、シャドーモード専用の種別も対象にする。既定は本番の対象だけである
+function classifyTask(task, { shadow = false } = {}) {
   if (!task || typeof task !== "object") return { eligible: false, reasons: ["taskが読めない"] };
   const reasons = [];
-  if (!ALLOWED_KINDS.has(task.kind)) reasons.push(`対象外の種別: ${task.kind ?? "(なし)"}`);
+  const kindAllowed = ALLOWED_KINDS.has(task.kind) || (shadow && SHADOW_ONLY_KINDS.has(task.kind));
+  if (!kindAllowed) reasons.push(`対象外の種別: ${task.kind ?? "(なし)"}`);
   const files = Array.isArray(task.files) ? task.files : [];
   reasons.push(...taskScopeReasons(task, files));
   const contextTokens = taskContextTokens(task, files);
@@ -106,8 +112,8 @@ function classifyTask(task) {
   return { eligible: reasons.length === 0, reasons, contextTokens };
 }
 
-function buildPrompt(task) {
-  const verdict = classifyTask(task);
+function buildPrompt(task, options) {
+  const verdict = classifyTask(task, options);
   if (!verdict.eligible) return { ok: false, reasons: verdict.reasons, prompt: "" };
   const parts = [
     "あなたは定型タスクのパッチ生成器です。次のイシューに対する最小の修正を、unified diff形式のパッチだけを出力してください。",
@@ -228,6 +234,16 @@ function summarizeResults(records) {
     avoidedCalls: succeeded.length,
     avoidedCostUsd: succeeded.reduce((sum, row) => sum + num(row.claudeCostAvoidedUsd), 0),
   };
+  // 種別ごとの成功率。どの種別までなら軽量モデルで足りるかを、数字で見るために出す
+  const byKind = {};
+  for (const row of eligible) {
+    const kind = typeof row.kind === "string" ? row.kind : "(未指定)";
+    byKind[kind] ??= { eligible: 0, succeeded: 0, successRate: 0 };
+    byKind[kind].eligible += 1;
+    if (row.testPassed === true) byKind[kind].succeeded += 1;
+  }
+  for (const entry of Object.values(byKind)) entry.successRate = entry.succeeded / entry.eligible;
+  metrics.byKind = byKind;
   // 本投入の目安（#2402）: 成功率50%以上、中央値15分以内。
   // 成功率30%未満は見送り候補。標本が20件未満では判断しない
   let decision = "inconclusive";
@@ -286,4 +302,12 @@ if (require.main === module) {
   process.exit(exitCode);
 }
 
-module.exports = { buildPrompt, classifyTask, isForbiddenPath, summarizeResults, validatePatch };
+module.exports = {
+  ALLOWED_KINDS,
+  SHADOW_ONLY_KINDS,
+  buildPrompt,
+  classifyTask,
+  isForbiddenPath,
+  summarizeResults,
+  validatePatch,
+};

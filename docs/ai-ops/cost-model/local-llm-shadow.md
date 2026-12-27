@@ -15,7 +15,7 @@ GitHub Actions上で軽量なオープンウェイトLLMを動かし、定型タ
 - 判定・文脈組み立て・パッチ検証・結果集計の道具は `scripts/local-llm-shadow.js` にある。
 - 通しの実行器と失敗時の引き継ぎデータは [`local-llm-runner.md`](local-llm-runner.md) にある。
 - 生成ジョブのworkflowは `.github/workflows/local-llm-shadow.yml` にある。手動起動のみで、PRは作らない。
-- 起動には、モデルと推論エンジンのURLとSHA256を、リポジトリ変数4件に登録しておく必要がある。未登録なら、変数の確認の段で止まる。
+- 起動には、設定ファイルへ、モデルと推論エンジンのURLとSHA256を書いておく必要がある。今は空で、起動しても、設定の確認で止まる。
 - シャドーモード20件の実測と、本投入するか見送るかの判断はまだである。
 - 判断が固まるまで、生成したパッチでPRは作らない。
 
@@ -24,6 +24,7 @@ GitHub Actions上で軽量なオープンウェイトLLMを動かし、定型タ
 1. 対象は、1〜2ファイルで完結し、テストで機械判定できる定型タスクに限る。
    例は文言修正、lint・textlint修正、リネーム追随、テスト期待値の更新である。
    単純なテスト追加と、ドキュメントの文言統一も対象に含める。
+   シャドーモードでは、小さなバグ修正（`small-fix`）も測る。本番の対象には入れない。
 2. 文脈は決定的に組み立てる。
    Issue本文、対象ファイル、関連テストだけを渡し、約16kトークン以内に抑える。
    ドキュメント全量やスキル群は読ませない。
@@ -77,11 +78,10 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 ## モデルの取得とキャッシュ
 
 モデル本体はリポジトリに入れない。
-依存として、取得先URLとSHA256だけをリポジトリ変数に置き、実行時に取得する。
-変数は `LOCAL_LLM_MODEL_URL` と `LOCAL_LLM_MODEL_SHA256` である。
-推論エンジンも `LOCAL_LLM_ENGINE_URL` と `LOCAL_LLM_ENGINE_SHA256` で同じ形にする。
-配布元、revision、ファイル名、SHA256は、初回実行前に固定して記録する。
-未設定のままでは、生成ジョブは失敗して止まる。
+取得先URLとSHA256だけを、設定ファイル `scripts/local-llm-shadow.config.json` に置き、実行時に取得する。
+どちらも秘密ではないため、リポジトリ変数にはしない。変更をPRで見られ、履歴が残る。
+モデル（`model`）と推論エンジン（`engine`）に、それぞれ `url` と `sha256` がある。
+これらは、初回実行前に固定して書く。未設定のままでは、生成ジョブは失敗して止まる。
 
 約6GBをジョブごとに外部から取得すると、開始が遅れる。
 取得はケースごとではなく、20件までをまとめた1ジョブで1回だけである。
@@ -134,6 +134,7 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 | Sonnet化と計測の実験 | Issue #2397 と [`claude-batch-cost-experiment.md`](../auto-pickup/claude-batch-cost-experiment.md) |
 | 判定・検証・集計の道具 | `scripts/local-llm-shadow.js` |
 | 通しの実行器 | `scripts/local-llm-run.js` |
-| モデルと取得先の固定 | リポジトリ変数 `LOCAL_LLM_MODEL_URL`・`LOCAL_LLM_MODEL_SHA256` |
+| モデルと取得先の固定 | `scripts/local-llm-shadow.config.json` |
+| ケースの定義 | `scripts/local-llm-shadow-cases.json`（動かせるもの）と `-pending.json` |
 | 生成ジョブ | `.github/workflows/local-llm-shadow.yml` |
 | シャドーモードの結果 | 各実行のJob Summaryと成果物、判断は #2402 のコメント |

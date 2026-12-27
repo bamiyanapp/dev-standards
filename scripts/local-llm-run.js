@@ -15,20 +15,37 @@
 // cases.json は、task.json（local-llm-shadow.js の形）の配列。1回の実行は20件まで。
 // task.json には、テストコマンド `testCommand` を足せる。許可するのは次の3種類だけである。
 //   node --test <パス...> / npx --no-install textlint <パス...> / npm test
+//
+// 過去の変更を再現するケースは、中身を書かず、場所だけを書ける（定義ファイル）。
+//   baseRef: 変更の直前のコミット。実行前に、作業ツリーをここへ切り替える
+//   files[].path: baseRef での内容を、gitから読む
+//   tests[].path: reference.mergeCommit での内容を、gitから読み、テストの実行中だけ置く
+// 実行が終わると、作業ツリーを元の場所へ戻す。履歴が要るため、全履歴を取得して動かす。
 
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { execFileSync, spawnSync } = require("node:child_process");
+const { spawnSync } = require("node:child_process");
 const { buildPrompt, classifyTask, summarizeResults, validatePatch } = require("./local-llm-shadow.js");
+const {
+  assertCleanTree,
+  assertGitRef,
+  currentPlace,
+  git,
+  materializeCase,
+  placeTests,
+  prepareFailure,
+  safePaths,
+} = require("./local-llm-cases.js");
 
 const MAX_CASES = 20;
 const GENERATE_TIMEOUT_MS = 10 * 60 * 1000;
 const TEST_TIMEOUT_MS = 15 * 60 * 1000;
 const MAX_HANDOFF_PATCH_CHARS = 8000;
 const MAX_HANDOFF_OUTPUT_CHARS = 4000;
-const SAFE_ARG = /^[\w./@-]+$/;
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
+// シャドーモードでは、シャドーモード専用の種別も対象にする
+const SHADOW = { shadow: true };
 
 // モデルの出力から、diff部分だけを取り出す。前後の説明文やコードフェンスは捨てる
 function extractDiff(text) {
@@ -38,14 +55,10 @@ function extractDiff(text) {
   let body = source.slice(start);
   const fence = body.search(/^```/m);
   if (fence >= 0) body = body.slice(0, fence);
-  return `${body.trimEnd()}\n`;
-}
-
-function safePaths(paths) {
-  return (
-    paths.length > 0 &&
-    paths.every((item) => SAFE_ARG.test(item) && !item.startsWith("-") && !item.split("/").includes(".."))
-  );
+  // 末尾の改行だけを整える。行末の空白は消さない（空の文脈行は、空白1文字だけの行だからである）
+  let end = body.length;
+  while (end > 0 && body[end - 1] === "\n") end -= 1;
+  return `${body.slice(0, end)}\n`;
 }
 
 // テストコマンドを、シェルを通さずに実行できる形へ直す。許可外は null
@@ -122,16 +135,6 @@ async function generateViaEndpoint({
   }
 }
 
-function git(workdir, args) {
-  return execFileSync("git", args, { cwd: workdir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-}
-
-function assertCleanTree(workdir) {
-  if (git(workdir, ["status", "--porcelain", "--untracked-files=no"]).trim() !== "") {
-    throw new Error("作業ツリーに未コミットの変更があります。クリーンな状態で実行してください");
-  }
-}
-
 // 許可されたコマンドだけを、シェルを通さずに実行する
 function runAllowedTest(command, workdir) {
   const parsed = parseTestCommand(command);
@@ -195,6 +198,8 @@ function renderHandoffMarkdown(handoff) {
 async function runCase({ task, workdir, generate, runTest = runAllowedTest, now = Date.now }) {
   const startedAt = now();
   const record = {
+    id: task.id ?? null,
+    kind: task.kind ?? null,
     eligible: false,
     patchAccepted: false,
     testPassed: false,
@@ -211,13 +216,13 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
     return { record: out, handoff };
   };
 
-  const verdict = classifyTask(task);
+  const verdict = classifyTask(task, SHADOW);
   if (!verdict.eligible) return finish({ reasons: verdict.reasons });
   record.eligible = true;
 
   let raw;
   try {
-    raw = await generate(buildPrompt(task).prompt, task);
+    raw = await generate(buildPrompt(task, SHADOW).prompt, task);
   } catch (error) {
     return finish({ stage: "generate", reasons: [`生成に失敗: ${error.message}`] }, {});
   }
@@ -239,10 +244,15 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
     }
     git(workdir, ["apply", patchFile]);
     let outcome;
+    let restoreTests = () => {};
     try {
+      restoreTests = placeTests(workdir, task.tests);
       outcome = runTest(task.testCommand, workdir);
+    } catch (error) {
+      outcome = { passed: false, output: "", reason: `テストを動かせません: ${error.message}` };
     } finally {
-      // 適用したファイルだけを元に戻す（他の作業を巻き込まない）
+      // 置いたテストと、適用したファイルだけを元に戻す（他の作業を巻き込まない）
+      restoreTests();
       git(workdir, ["checkout", "--", ...checked.files]);
     }
     if (!outcome.passed) {
@@ -261,10 +271,26 @@ async function runCases({ cases, workdir, generate, runTest }) {
   assertCleanTree(workdir);
   const results = [];
   const handoffs = [];
-  for (const [index, task] of cases.entries()) {
-    const { record, handoff } = await runCase({ task, workdir, generate, runTest });
-    results.push(record);
-    if (handoff) handoffs.push({ index, handoff });
+  const home = currentPlace(workdir);
+  try {
+    for (const [index, source] of cases.entries()) {
+      let task;
+      try {
+        // 先に中身を読み、そのあとで基準のコミットへ切り替える（読む先は、どちらでも同じ履歴である）
+        task = materializeCase(source, workdir);
+        if (source.baseRef) git(workdir, ["checkout", "-q", "--detach", assertGitRef(source.baseRef)]);
+      } catch (error) {
+        results.push(prepareFailure(source, error));
+        continue;
+      }
+      const { record, handoff } = await runCase({ task, workdir, generate, runTest });
+      results.push(record);
+      if (handoff) handoffs.push({ index, handoff });
+      // 戻し漏れがあれば、次のケースへ進まず止める（他のケースの結果を汚さない）
+      assertCleanTree(workdir);
+    }
+  } finally {
+    git(workdir, ["checkout", "-q", home]);
   }
   return { results, handoffs };
 }
