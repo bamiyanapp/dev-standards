@@ -1,3 +1,10 @@
+# [2.285.0](https://github.com/bamiyanapp/dev-standards/compare/v2.284.0...v2.285.0) (2026-12-27)
+
+
+### Features
+
+* **claude:** バッチの実験設定（Sonnet・上限を半分・1日10件）と利用量の記録を適用する（[#2397](https://github.com/bamiyanapp/dev-standards/issues/2397)） ([7e43b33](https://github.com/bamiyanapp/dev-standards/commit/7e43b33cb6593f874b73594f86ff1a9af8da2460)), closes [#2285](https://github.com/bamiyanapp/dev-standards/issues/2285) [#2285](https://github.com/bamiyanapp/dev-standards/issues/2285)
+
 # [2.284.0](https://github.com/bamiyanapp/dev-standards/compare/v2.283.0...v2.284.0) (2026-12-27)
 
 
