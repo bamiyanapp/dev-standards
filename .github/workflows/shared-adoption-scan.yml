@@ -1,0 +1,56 @@
+name: Shared Adoption Scan
+
+# issue #2253。公開している参照側のリポジトリを走査し、共通部品の採用状況を更新する。
+# 変更があれば、PRとして出す。変更が無いときは、PRを作らない。
+# 結果は、docs/intro/shared-adoption-status.mdにある。理由の記録先は、scripts/shared-adoption-exceptions.jsonである。
+
+on:
+  schedule:
+    # 毎週月曜 12:17（日本時間）
+    - cron: "17 3 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# 同じブランチへpushするため、1件ずつ動かす
+concurrency:
+  group: shared-adoption-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: "共通部品の採用状況の走査"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: チェックアウトする
+        uses: actions/checkout@v7
+        with:
+          # 手動実行で別のブランチを選んでも、mainとの差分だけをPRにする
+          ref: main
+          persist-credentials: false
+
+      - name: Node.jsを準備する
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      # 公開リポジトリだけを、浅くcloneして走査する。トークンは使わない
+      - name: 採用状況を走査して、文書を作り直す
+        run: node scripts/shared-adoption.js --github --write
+
+      - name: 変更があれば、PRを出す
+        env:
+          # GITHUB_TOKENで作ったPRでは、CIが起動しない
+          GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+          HAS_BOT_TOKEN: ${{ secrets.BOT_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_BOT_TOKEN" != "true" ]; then
+            echo "::warning::BOT_TOKENが無いため、GITHUB_TOKENでPRを出します。このPRでは、CIが起動しません"
+          fi
+          node scripts/open-adoption-pr.js | tee -a "$GITHUB_STEP_SUMMARY"
