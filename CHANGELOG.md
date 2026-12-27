@@ -1,3 +1,10 @@
+# [2.287.0](https://github.com/bamiyanapp/dev-standards/compare/v2.286.0...v2.287.0) (2026-12-27)
+
+
+### Features
+
+* **ai-ops:** シャドーモードのケース定義と、基準コミットでの再現・設定ファイル化を追加する（[#2402](https://github.com/bamiyanapp/dev-standards/issues/2402)） ([2d2f195](https://github.com/bamiyanapp/dev-standards/commit/2d2f19560df85241449a67b7cd7724027d412d59))
+
 # [2.286.0](https://github.com/bamiyanapp/dev-standards/compare/v2.285.0...v2.286.0) (2026-12-27)
 
 
