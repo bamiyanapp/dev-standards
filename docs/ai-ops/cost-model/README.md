@@ -5,3 +5,4 @@
 こちらは、その次の候補として、モデル側の選定と下請けの仕組みを置く。
 
 - [`local-llm-shadow.md`](local-llm-shadow.md): GitHub Actions上の軽量LLMで定型タスクを先に試し、失敗時だけClaudeへ回す仕組み。シャドーモードの指標と本投入の判断（#2402）
+- [`local-llm-runner.md`](local-llm-runner.md): 軽量LLMの実行器（1件を通しで動かす）と、失敗時にSonnetへ渡す引き継ぎデータ。Claudeはまだ呼ばない。
