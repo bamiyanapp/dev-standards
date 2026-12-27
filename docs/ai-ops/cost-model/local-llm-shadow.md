@@ -14,8 +14,8 @@ GitHub Actions上で軽量なオープンウェイトLLMを動かし、定型タ
 
 - 判定・文脈組み立て・パッチ検証・結果集計の道具は `scripts/local-llm-shadow.js` にある。
 - 通しの実行器と失敗時の引き継ぎデータは [`local-llm-runner.md`](local-llm-runner.md) にある。
-- 生成ジョブのworkflowは `.github/pending-workflow-patches/2402.patch` にある。
-- workflowは連携pushできないため、パッチを適用してPRを作る。
+- 生成ジョブのworkflowは `.github/workflows/local-llm-shadow.yml` にある。手動起動のみで、PRは作らない。
+- 起動には、モデルと推論エンジンのURLとSHA256を、リポジトリ変数4件に登録しておく必要がある。未登録なら、変数の確認の段で止まる。
 - シャドーモード20件の実測と、本投入するか見送るかの判断はまだである。
 - 判断が固まるまで、生成したパッチでPRは作らない。
 
@@ -135,5 +135,5 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 | 判定・検証・集計の道具 | `scripts/local-llm-shadow.js` |
 | 通しの実行器 | `scripts/local-llm-run.js` |
 | モデルと取得先の固定 | リポジトリ変数 `LOCAL_LLM_MODEL_URL`・`LOCAL_LLM_MODEL_SHA256` |
-| 生成ジョブの差分 | `.github/pending-workflow-patches/2402.patch` |
+| 生成ジョブ | `.github/workflows/local-llm-shadow.yml` |
 | シャドーモードの結果 | 各実行のJob Summaryと成果物、判断は #2402 のコメント |
