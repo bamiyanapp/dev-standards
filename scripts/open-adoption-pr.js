@@ -6,7 +6,7 @@
 
 const { openBotPr, runCommand, runUrlFromEnv } = require("./open-bot-pr.js");
 
-const PATHS = ["docs/intro/shared-adoption-status.md"];
+const PATHS = ["docs/intro/shared-adoption-status"];
 // 固定の名前にして、前回のPRが開いたままでも、PRを増やさずに最新の結果へ置き換える
 const BRANCH = "chore/shared-adoption";
 const TITLE = "docs(shared): 共通部品の採用状況を更新する";
