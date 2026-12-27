@@ -39,7 +39,7 @@ const {
 } = require("./local-llm-cases.js");
 
 const MAX_CASES = 20;
-const GENERATE_TIMEOUT_MS = 10 * 60 * 1000;
+const GENERATE_TIMEOUT_MS = 15 * 60 * 1000;
 const TEST_TIMEOUT_MS = 15 * 60 * 1000;
 const MAX_HANDOFF_PATCH_CHARS = 8000;
 const MAX_HANDOFF_OUTPUT_CHARS = 4000;
