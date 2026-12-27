@@ -7,7 +7,8 @@
 - `templates/CODEOWNERS`: 新規リポジトリへコピーするCODEOWNERSの雛形。AI設定・CI・依存更新の経路を保護する（[`repository-security-settings.md`](../../ci-cd/cicd-security/repository-security-settings/README.md)、#1752）
 - `scripts/check-agent-config.js`: PRによるAI設定ファイルの変更を検知する（[`repository-security-settings.md`](../../ci-cd/cicd-security/repository-security-settings/README.md)、#1753）。`reusable-ci.yml`の`enable_agent_config_check`で使う。変更の一覧を、警告として出す。追加された行にhooksや権限のバイパス等があれば、失敗にする。
 - `.github/actions/generate-dev-standards-version-doc/`: 採用中バージョンをREADME等へ表示する複合action（issue #1197）。`.github/workflows/*.yml`内の`uses:`参照を走査する。対象Markdownファイル内のマーカー（`<!-- dev-standards-version:start -->`〜`<!-- dev-standards-version:end -->`）間へ書き込む。`markdown-path`（既定`README.md`）・`workflows-dir`（既定`.github/workflows`）を入力に取る。バージョンが複数混在する場合は不一致の旨を明示する。karuta issue #1898/#1899の実装を一般化したものである。
-- `scripts/preflight.js`: PRを出す前に、変更ファイルに関係する検査だけをローカルで実行する。文章チェック・索引への到達性・workflow lint・対応テスト等をまとめて走らせる。使い方は`node scripts/preflight.js [変更ファイル...]`である。省略時は全体を実行する
+- `scripts/preflight.js`: PRを出す前に、変更ファイルに関係する検査だけをローカルで実行する。文章チェック・索引への到達性・図の画像リンク・workflow lint・対応テスト等をまとめて走らせる。使い方は`node scripts/preflight.js [変更ファイル...]`である。省略時は全体を実行する
+- `scripts/check-mermaid-image-links.js`: mermaid図の数と、本文の画像リンクの数を比べる（[#1101](https://github.com/bamiyanapp/dev-standards/issues/1101)）。`--registered`で、`ci.yml`に登録した文書を、手元で調べる。`preflight.js`が走らせる（[#2269](https://github.com/bamiyanapp/dev-standards/issues/2269)）
 - `scripts/check-tool-versions.js`: CIが`npx -p <名前>@<版>`で固定した道具の版を、`package-lock.json`の版と比べる（[#2254](https://github.com/bamiyanapp/dev-standards/issues/2254)）。完全に固定した道具は版の一致、メジャーだけを固定した道具はメジャーの一致を求める。`package.json`に無い道具は、比べない。テストと`preflight.js`が走らせる
 - `scripts/validate.js`: `CLAUDE.md`・`commitlint.config.cjs`・`.claude/skills/*/SKILL.md`の整合を検証する。CLAUDE.mdのSkills節と実ディレクトリのドリフトも検知する
 - `eslint.config.mjs` / `scripts/lint-js.js`: dev-standards自身のJSをESLintで検査する（`npm run lint:js`、#2106）。参照側と共有する設定は`shared/config/eslint.config.shared.js`である。詳細は[`eslint-shared-config.md`](../../ci-cd/test-quality/eslint-shared-config/README.md)を参照する
@@ -19,5 +20,3 @@
 - `vitest.config.mjs`: 共有コンポーネントの`*.test.jsx`を実行するVitest設定である
 - `.gitleaks.toml` / `.gitleaksignore`: ハードコードされたクレデンシャルの検知設定と、誤検知の除外一覧である。詳細は[`hardcoded-credential-detection-pattern.md`](../../privacy-ops/hardcoded-credential-detection-pattern.md)を参照する
 - `skills-lock.json`: 外部から取り込んだSkillの出どころとハッシュを記録する。`scripts/validate.js`が実体との一致を検証する
-- `package.json` / `package-lock.json`: dev-standards自身の依存とスクリプト定義である。`CHANGELOG.md`はsemantic-releaseが更新する変更履歴である
-- `SECURITY.md`: 脆弱性の報告方法を記す。雛形は`templates/SECURITY.md`にある。`THIRD_PARTY_NOTICES.md`は第三者ライセンスの表示である

@@ -1,5 +1,7 @@
 # このリポジトリに含まれるもの（4 / 5）
 
+- `package.json` / `package-lock.json`: dev-standards自身の依存とスクリプト定義である。`CHANGELOG.md`はsemantic-releaseが更新する変更履歴である
+- `SECURITY.md`: 脆弱性の報告方法を記す。雛形は`templates/SECURITY.md`にある。`THIRD_PARTY_NOTICES.md`は第三者ライセンスの表示である
 - `shared/`: symlinkで参照側へ共有するコード群である。`shared/ui/`・`shared/pwa/`・`shared/sfx/`・`shared/hooks/`は画面側の部品である。`shared/lambda/`はバックエンド側の部品である。`shared/api/`は共通APIクライアントである。`shared/config/`はtsconfig・oxlint等の共有プリセットである。`shared/e2e/`はE2Eテストの共通部品である。詳細は[`shared-ui-components.md`](../../frontend/shared-ui-components/README.md)・[`vite-spa-shared-presets.md`](../../frontend/vite-spa-shared-presets.md)を参照する
 - `.github/actions/check-coverage-threshold/`: カバレッジ集計を読み、閾値を下回れば失敗させる複合actionである
 - `.github/actions/check-rollback-staleness/`: ロールバック用kill switchの放置を検知する複合actionである
@@ -20,4 +22,3 @@
 - `.github/workflows/reusable-claude.yml`: `@claude`のメンションに、Claude Codeが応答する reusable workflowである。詳細は[`claude-code-github-actions.md`](../claude-code-github-actions/README.md)を参照する。`claude.yml`は、dev-standards自身の呼び出しである
 - `.github/workflows/reusable-claude-pickup.yml`: ラベルを付けたイシューへ、自動で着手し、PRまで作る reusable workflowである。詳細は[`claude-auto-pickup.md`](../../ai-ops/auto-pickup/claude-auto-pickup/README.md)を参照する。
 - `.github/workflows/reusable-claude-pr-watch.yml`: 自動着手のPRのCIが失敗したら、Claudeが直す reusable workflowである。判定は`scripts/pr-watch-judge.js`、直しの前後は`scripts/pr-watch-steps.js`で行う。詳細は[`claude-pr-watch.md`](../../ai-ops/auto-pickup/claude-pr-watch.md)を参照する。
-- `scripts/claude-timeline.js`: 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメントに書き足す。詳細は[`claude-timeline.md`](../../ai-ops/auto-pickup/claude-timeline.md)を参照する。
