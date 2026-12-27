@@ -8,6 +8,8 @@
 - [`standard-tech-stack/`](standard-tech-stack/README.md): 標準技術スタックの索引・新規プロジェクトの立ち上げ手順
 - [`repository-contents/`](repository-contents/README.md): このリポジトリに含まれるファイル・ディレクトリの一覧
 - [`documentation-format-conventions.md`](documentation-format-conventions.md): ドキュメントの表現形式（文章・表・mermaid図）の選び方
+- [インセプションデッキ](inception-deck.md)
+- [インセプションデッキの雛形](inception-deck-template.md)
 - [`product-readme-structure-guideline.md`](product-readme-structure-guideline.md): 参照側リポジトリ（アプリ本体）のトップレベルREADME.mdが備えるべき記載観点（必須項目・該当時のみ記載する項目）
 - [`external-skills.md`](external-skills.md): 外部のスキル集（superpowers等）から、共通スキルを取り込む方針・取り込み済みの一覧・除外の理由・更新の手順。プラグインの有効化を共通設定へ入れない理由もまとめる
 
@@ -20,5 +22,3 @@
 - [`claude-code-github-actions-operations/`](claude-code-github-actions-operations/README.md): `@claude`応答の導入後の運用（モデル・トークンの期限・費用・停止と撤去）
 - [`shared-adoption-status.md`](shared-adoption-status.md): 共通部品の採用状況（自動生成）。未採用の理由は `scripts/shared-adoption-exceptions.json` に記録する
 - [依存の版ずれ](dependency-alignment.md)
-- [インセプションデッキ](inception-deck.md)
-- [インセプションデッキの雛形](inception-deck-template.md)
