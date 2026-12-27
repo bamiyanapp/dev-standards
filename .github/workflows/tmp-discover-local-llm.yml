@@ -68,24 +68,30 @@ jobs:
             echo "oid=$oid"
             echo "size=$size"
           } >> "$GITHUB_OUTPUT"
-      - name: 推論エンジン（llama.cpp）の最新リリースを調べる
+      - name: 推論エンジン（llama.cpp）の、Linux向け配布物を持つ最新のリリースを調べる
         id: engine
         run: |
           set -euo pipefail
-          rel="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest)"
+          rels="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=40")"
+          {
+            echo "## 推論エンジン（llama.cpp）の最近のリリース"
+            jq -r '.[:12][]|"- \(.tag_name) prerelease=\(.prerelease) 配布物=\(.assets|length)件 \(.published_at[0:10])"' <<<"$rels"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Linux x64（CPU）の配布物を持つ、最新の正式リリースを選ぶ（tar.gzを優先する）
+          rel="$(jq -c '[.[]|select(.prerelease|not)|select(any(.assets[]; .name|test("bin-ubuntu-x64\\.(tar\\.gz|zip)$")))]|first // empty' <<<"$rels")"
+          if [ -z "$rel" ]; then
+            echo "::error::Linux x64（CPU）の配布物を持つリリースが見つかりません。配布物の名前を確かめてください"
+            jq -r '.[:5][]|.tag_name, (.assets[]|"  \(.name)")' <<<"$rels" | head -40
+            exit 1
+          fi
           tag="$(jq -r .tag_name <<<"$rel")"
           {
-            echo "## 推論エンジン（llama.cpp ${tag}）のLinux向け配布物"
+            echo "## 選んだリリース: ${tag} のLinux向け配布物"
             jq -r '.assets[]|select(.name|test("ubuntu|linux";"i"))|"- \(.name) / \((.size/1048576)|floor) MB / \(.digest // "digestなし")"' <<<"$rel"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          # CPU向け（GPU・Vulkan等でない）のLinux x64を、tar.gz優先で選ぶ
           asset="$(jq -c '[.assets[]|select(.name|test("bin-ubuntu-x64\\.tar\\.gz$"))]|first // empty' <<<"$rel")"
           if [ -z "$asset" ]; then
-            asset="$(jq -c '[.assets[]|select(.name|test("bin-ubuntu-x64\\.zip$"))]|first // empty' <<<"$rel")"
-          fi
-          if [ -z "$asset" ]; then
-            echo "::error::Linux x64（CPU）の配布物が見つかりません。上の一覧から選び直してください"
-            exit 1
+            asset="$(jq -c '[.assets[]|select(.name|test("bin-ubuntu-x64\\.zip$"))]|first' <<<"$rel")"
           fi
           {
             echo "tag=$tag"
