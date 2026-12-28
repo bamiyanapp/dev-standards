@@ -1,3 +1,10 @@
+# [2.304.0](https://github.com/bamiyanapp/dev-standards/compare/v2.303.0...v2.304.0) (2026-12-28)
+
+
+### Features
+
+* **local-llm:** 軽量LLMのPRでCIが失敗したとき、軽量LLM自身が10回まで直し、直せなければClaudeへ渡す ([3132b7e](https://github.com/bamiyanapp/dev-standards/commit/3132b7e013f7e8af92ed0fb6f1cf530a470e318a)), closes [#2531](https://github.com/bamiyanapp/dev-standards/issues/2531)
+
 # [2.303.0](https://github.com/bamiyanapp/dev-standards/compare/v2.302.1...v2.303.0) (2026-12-28)
 
 
