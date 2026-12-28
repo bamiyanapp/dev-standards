@@ -1,3 +1,10 @@
+# [2.305.0](https://github.com/bamiyanapp/dev-standards/compare/v2.304.0...v2.305.0) (2026-12-28)
+
+
+### Features
+
+* **pr-watch:** 失敗ログを、ルールだけで絞ってからClaudeへ渡す ([#2544](https://github.com/bamiyanapp/dev-standards/issues/2544)) ([6574e24](https://github.com/bamiyanapp/dev-standards/commit/6574e2477bd1406675f8ec9f51d071d943290b9c)), closes [#2532](https://github.com/bamiyanapp/dev-standards/issues/2532)
+
 # [2.304.0](https://github.com/bamiyanapp/dev-standards/compare/v2.303.0...v2.304.0) (2026-12-28)
 
 
