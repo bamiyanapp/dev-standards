@@ -1,0 +1,103 @@
+{
+  "profile": "dev-standards",
+  "root": "..",
+  "siteTitle": "bamiyanapp Works",
+  "docsTitle": "開発共通ドキュメント",
+  "homeLabel": "アプリ一覧",
+  "repoUrl": "https://github.com/bamiyanapp/dev-standards",
+  "avatar": "avatar.png",
+  "categories": [
+    {
+      "name": "入門・全体像",
+      "slug": "intro"
+    },
+    {
+      "name": "AIエージェント運用",
+      "slug": "ai-ops",
+      "subgroups": [
+        {
+          "name": "イシューの自動着手",
+          "slug": "auto-pickup"
+        },
+        {
+          "name": "自動マージ・承認",
+          "slug": "automerge"
+        },
+        {
+          "name": "費用とモデルの選定",
+          "slug": "cost-model"
+        }
+      ]
+    },
+    {
+      "name": "フロントエンド",
+      "slug": "frontend"
+    },
+    {
+      "name": "インフラ・認証",
+      "slug": "infra-auth"
+    },
+    {
+      "name": "バックエンド実装パターン",
+      "slug": "backend",
+      "subgroups": [
+        {
+          "name": "API・データ",
+          "slug": "api-data"
+        },
+        {
+          "name": "運用・外部連携",
+          "slug": "ops-integration"
+        }
+      ]
+    },
+    {
+      "name": "CI/CD・品質",
+      "slug": "ci-cd",
+      "subgroups": [
+        {
+          "name": "CI/CD・セキュリティ",
+          "slug": "cicd-security"
+        },
+        {
+          "name": "テスト・コード品質",
+          "slug": "test-quality"
+        }
+      ]
+    },
+    {
+      "name": "個人情報・秘密情報",
+      "slug": "privacy-ops"
+    },
+    {
+      "name": "CLAUDE.mdとスキル",
+      "slug": "skills",
+      "subgroups": [
+        {
+          "name": "開発の進め方",
+          "slug": "skill-dev"
+        },
+        {
+          "name": "Git・PR・レビュー",
+          "slug": "skill-git"
+        },
+        {
+          "name": "調査・検証",
+          "slug": "skill-debug"
+        },
+        {
+          "name": "Cline向けルール",
+          "slug": "clinerules"
+        },
+        {
+          "name": "ループ運用",
+          "slug": "skill-loop"
+        }
+      ]
+    },
+    {
+      "name": "サンプルコード",
+      "slug": "examples"
+    }
+  ]
+}

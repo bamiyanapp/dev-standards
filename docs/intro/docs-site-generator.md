@@ -5,14 +5,14 @@ dev-standardsの文書サイト（[`bamiyanapp.github.io/dev-standards/docs/`](h
 
 ## 現在の範囲
 
-段階3（参照側から呼べる複合action）まで、できている。
+段階4（dev-standards自身も、同じ設定の仕組みで生成する）まで、できている。
 
 | 段階 | 内容 | 状態 |
 | --- | --- | --- |
 | 1 | 生成処理を、設定で動く形に切り出す | できている |
 | 2 | 階層のない文書と、READMEの表の説明に対応する | できている |
 | 3 | 参照側から呼べる複合actionにする | できている |
-| 4 | dev-standards自身も、この部品を使う形に直す | これから |
+| 4 | dev-standards自身も、この部品を使う形に直す | できている |
 | 5 | 導入手順を、`dev-standards-adoption`に載せる | これから |
 
 ## 使い方
@@ -79,6 +79,13 @@ jobs:
 - `SECURITY.md`・`THIRD_PARTY_NOTICES.md`の収集
 - 「かんたんAI駆動開発ガイド」へのリンク
 - 更新通知（`version.json`の確認）
+
+## dev-standards自身の設定
+
+dev-standards自身も、同じ設定の仕組みで生成する。設定は、`site/docs-site.json`である。
+- `profile`が`dev-standards`のときだけ、スキル・`CLAUDE.md`・Cline向けルール・サンプルコード・AIガイドなど、dev-standards専用の収集と外枠を使う
+- 分類（`categories`）は、このファイルで定める。コードには書かない
+- 環境変数`DOCS_SITE_CONFIG`を渡さないときは、このファイルを読む
 
 ## 文書の集め方
 
