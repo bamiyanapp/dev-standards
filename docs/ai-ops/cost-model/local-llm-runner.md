@@ -33,7 +33,7 @@ node scripts/local-llm-run.js run <cases.json> --endpoint http://127.0.0.1:8080 
 
 - 生成先は、同じマシン上（127.0.0.1・localhost）だけである。
   リポジトリの内容を外のサーバーへ送らない。実行前に確かめて止める。
-- テストコマンドは、`node --test` と `npx --no-install textlint` と `npm test` だけである。
+- テストコマンドは、`node --test`・`npx --no-install textlint`・`npm test`・`npm run lint:text` だけである。
   シェルを通さずに実行する。`;` や `$()` を含むものは実行しない。
 - 作業ツリーに未コミットの変更があれば、実行しない。
 - 1回の実行は20件までである（プロジェクトごとの上限ではなく、ケース一覧1つの上限である）。

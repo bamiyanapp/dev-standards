@@ -14,7 +14,7 @@
 //
 // cases.json は、task.json（local-llm-shadow.js の形）の配列。1回の実行は20件まで。
 // task.json には、テストコマンド `testCommand` を足せる。許可するのは次の3種類だけである。
-//   node --test <パス...> / npx --no-install textlint <パス...> / npm test
+//   node --test <パス...> / npx --no-install textlint <パス...> / npm test / npm run lint:text
 //
 // 過去の変更を再現するケースは、中身を書かず、場所だけを書ける（定義ファイル）。
 //   baseRef: 変更の直前のコミット。実行前に、作業ツリーをここへ切り替える
@@ -54,6 +54,8 @@ function parseTestCommand(command) {
   if (typeof command !== "string") return null;
   const parts = command.trim().split(/\s+/);
   if (command.trim() === "npm test") return { file: "npm", args: ["test"] };
+  // 文書全体の検査。設定ファイルの指定が要るため、引数は取らず、この形だけを許す（#2470）
+  if (command.trim() === "npm run lint:text") return { file: "npm", args: ["run", "lint:text"] };
   if (parts[0] === "node" && parts[1] === "--test" && safePaths(parts.slice(2))) {
     return { file: "node", args: ["--test", ...parts.slice(2)] };
   }
@@ -203,7 +205,7 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
     if (!outcome.passed) {
       return finish({ stage: "test", patchAccepted: true, reasons: [outcome.reason || "テストが失敗しました"] }, { patchText, testOutput: outcome.output });
     }
-    return finish({ stage: "passed", patchAccepted: true, testPassed: true });
+    return finish({ stage: "passed", patchAccepted: true, testPassed: true, patch: patchText });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
