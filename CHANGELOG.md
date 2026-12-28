@@ -1,3 +1,10 @@
+# [2.289.0](https://github.com/bamiyanapp/dev-standards/compare/v2.288.1...v2.289.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** モデルにdiffを書かせず、変更前後の行を書かせて、diffはgitで作る（[#2402](https://github.com/bamiyanapp/dev-standards/issues/2402)） ([#2463](https://github.com/bamiyanapp/dev-standards/issues/2463)) ([f457337](https://github.com/bamiyanapp/dev-standards/commit/f457337f3120fedad46cc2d9ec8e4ea4b6e0529f))
+
 ## [2.288.1](https://github.com/bamiyanapp/dev-standards/compare/v2.288.0...v2.288.1) (2026-12-28)
 
 
