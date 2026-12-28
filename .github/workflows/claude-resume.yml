@@ -1,16 +1,15 @@
 name: Claude Resume
 
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers] 再開できる人を、check ジョブで、書き込み権限のある人か起票者に絞っている
     types: [created]
 
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   check:
+    permissions:
+      contents: read
     if: >
       !github.event.issue.pull_request &&
       (startsWith(github.event.comment.body, '回答') || startsWith(github.event.comment.body, '再開')) &&
@@ -44,6 +43,8 @@ jobs:
   resume:
     needs: check
     if: needs.check.outputs.authorized == 'true'
+    permissions:
+      issues: write
     uses: ./.github/workflows/reusable-claude-resume.yml
     with:
       issue_number: ${{ github.event.issue.number }}

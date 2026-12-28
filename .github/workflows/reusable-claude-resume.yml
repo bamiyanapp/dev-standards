@@ -14,9 +14,7 @@ on:
         default: ""
 
 permissions:
-  contents: write
   issues: write
-  pull-requests: write
 
 jobs:
   resume:
@@ -25,8 +23,10 @@ jobs:
       - name: 回答を記録し、着手を再開する
         env:
           GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          ANSWER: ${{ inputs.answer }}
         run: |
-          gh issue comment ${{ inputs.issue_number }} --repo ${{ github.repository }} \
-            --body "回答を受け取りました。再開します。回答: ${{ inputs.answer }}"
-          gh issue edit ${{ inputs.issue_number }} --repo ${{ github.repository }} \
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body "回答を受け取りました。再開します。回答: $ANSWER"
+          gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
             --remove-label needs-human --add-label ready-for-auto

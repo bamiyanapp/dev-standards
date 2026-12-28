@@ -68,9 +68,7 @@
   },
   "reusable-claude-resume.yml": {
     "permissions": {
-      "contents": "write",
-      "issues": "write",
-      "pull-requests": "write"
+      "issues": "write"
     },
     "requiredInputs": [
       "issue_number"
