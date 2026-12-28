@@ -1,3 +1,10 @@
+# [2.293.0](https://github.com/bamiyanapp/dev-standards/compare/v2.292.0...v2.293.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** シャドーモードで、モデルの出力に混ざった区切り線を、失敗にする（[#2477](https://github.com/bamiyanapp/dev-standards/issues/2477)） ([#2478](https://github.com/bamiyanapp/dev-standards/issues/2478)) ([82aff27](https://github.com/bamiyanapp/dev-standards/commit/82aff27d1d54caede86ca1c53bd09dd6e15ce0fe)), closes [#2073](https://github.com/bamiyanapp/dev-standards/issues/2073)
+
 # [2.292.0](https://github.com/bamiyanapp/dev-standards/compare/v2.291.0...v2.292.0) (2026-12-28)
 
 
