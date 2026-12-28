@@ -1,0 +1,23 @@
+name: tmp-read-artifact
+on:
+  push:
+    branches: ["claude/tmp-read-artifact-*"]
+    paths: [".github/workflows/tmp-read-artifact.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/52254895100/artifacts" --jq '.artifacts[]|select(.name=="local-llm-shadow-results")|.id')"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "$RUNNER_TEMP/a.zip"
+          unzip -o -q "$RUNNER_TEMP/a.zip" -d "$RUNNER_TEMP/a"
+          echo "===RESULT-BEGIN==="
+          cat "$RUNNER_TEMP/a/results.json"
+          echo "===RESULT-END==="
