@@ -101,12 +101,20 @@ test("checkRepoSettings: Dependabot無効は理由つきopt-outで警告しな�
   assert.match(broken.findings.join("、"), /JSONとして読めない/);
 });
 
-test("renderTrigger: 開いている理由を区別する（#1820）", () => {
-  const { renderTrigger } = require("./consumer-ci-health");
-  assert.match(renderTrigger({ hasStartupFailure: false, hasSettingsFindings: true }), /startup_failureはありません/);
-  assert.match(renderTrigger({ hasStartupFailure: true, hasSettingsFindings: false }), /startup_failureが発生/);
-  assert.match(renderTrigger({ hasStartupFailure: true, hasSettingsFindings: true }), /両方/);
-  assert.strictEqual(renderTrigger({ hasStartupFailure: false, hasSettingsFindings: false }), "");
+test("buildReports: startup_failureと設定の警告を、別のissueに分ける（#2461）", () => {
+  const { buildReports } = require("./consumer-ci-health");
+  const ok = { repo: "o/a", findings: [], unreadable: [] };
+  const warn = { repo: "o/b", findings: ["secret scanningが無効"], unreadable: [] };
+  const settingsOnly = buildReports({ results: [{ repo: "o/a", runs: [] }], settings: [warn], requiredChecks: [ok] });
+  assert.strictEqual(settingsOnly.startup.hasFindings, false, "設定の警告だけでは、startup_failureのissueを開かない");
+  assert.strictEqual(settingsOnly.settings.hasFindings, true);
+  assert.match(settingsOnly.settings.markdown, /startup_failureの検知は、別のissue/);
+  const checksOnly = buildReports({ results: [{ repo: "o/a", runs: [] }], settings: [ok], requiredChecks: [warn] });
+  assert.strictEqual(checksOnly.settings.hasFindings, true, "必須チェックの不一致も、設定の警告に含める");
+  const failing = buildReports({ results: [{ repo: "o/a", runs: [{ name: "ci", url: "u", createdAt: "d" }] }], settings: [ok], requiredChecks: [ok] });
+  assert.deepStrictEqual([failing.startup.hasFindings, failing.settings.hasFindings], [true, false], "起動失敗だけなら、設定のissueは開かない");
+  const none = buildReports({ results: [{ repo: "o/a", runs: [] }], settings: [ok], requiredChecks: [ok] });
+  assert.deepStrictEqual([none.startup.hasFindings, none.settings.hasFindings], [false, false]);
 });
 
 test("checkRepoSettings: 非公開の脆弱性報告が無効なら警告する（#1658）", async () => {

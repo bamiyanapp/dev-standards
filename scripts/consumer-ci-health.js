@@ -163,13 +163,21 @@ function render(results) {
   return { markdown: lines.join("\n") + "\n", hasFindings: failing.length > 0 };
 }
 
-// issue #1820。トラッキングissueの題名はstartup_failureだが、設定の警告だけでも
-// 開いたままになる。本文の先頭で、開いている理由を区別して示す
-function renderTrigger({ hasStartupFailure, hasSettingsFindings }) {
-  if (hasStartupFailure && hasSettingsFindings) return "> ⚠ startup_failureと、リポジトリ設定の警告の両方があります。\n\n";
-  if (hasStartupFailure) return "> ❌ startup_failureが発生しています。\n\n";
-  if (hasSettingsFindings) return "> ⚠ startup_failureはありません。リポジトリ設定の警告だけで、このissueが開いています。\n\n";
-  return "";
+// issue #2461。設定の警告だけで、startup_failureのissueが開いたままにならないよう、
+// 結果を2つのトラッキングissueに分ける（#1820の本文の先頭で理由を示す方式は、やめた）。
+//   startup: 壊れたworkflowの起動失敗（重要度高）
+//   settings: リポジトリ設定・必須チェックの警告（情報）
+function buildReports({ results, settings, requiredChecks }) {
+  const rendered = render(results);
+  const hasSettingsFindings = [...settings, ...requiredChecks].some((r) => r.findings.length > 0);
+  const settingsLead = "リポジトリ設定と、必須チェックの警告である。startup_failureの検知は、別のissueで扱う。\n\n";
+  return {
+    startup: { hasFindings: rendered.hasFindings, markdown: rendered.markdown },
+    settings: {
+      hasFindings: hasSettingsFindings,
+      markdown: settingsLead + renderSettings(settings) + renderRequiredChecks(requiredChecks),
+    },
+  };
 }
 
 async function main() {
@@ -181,24 +189,17 @@ async function main() {
   for (const repo of repos) settings.push(await checkRepoSettings(repo, opts));
   const requiredChecks = [];
   for (const repo of repos) requiredChecks.push(await checkRequiredChecks(repo, opts));
-  const rendered = render(results);
   // 必須チェックの不一致も、ルールセットの設定の問題なので、設定の警告に含める（#2099）
-  const hasSettingsFindings = [...settings, ...requiredChecks].some((r) => r.findings.length > 0);
-  const markdown =
-    renderTrigger({ hasStartupFailure: rendered.hasFindings, hasSettingsFindings }) +
-    rendered.markdown +
-    renderSettings(settings) +
-    renderRequiredChecks(requiredChecks);
-  const hasFindings = rendered.hasFindings || hasSettingsFindings;
-  console.log(markdown);
+  const reports = buildReports({ results, settings, requiredChecks });
+  console.log(reports.startup.markdown);
+  console.log(reports.settings.markdown);
   if (process.env.GITHUB_OUTPUT) {
-    const delim = "EOF_BODY";
     fs.appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `has_findings=${hasFindings}\n` +
-        `has_startup_failure=${rendered.hasFindings}\n` +
-        `has_settings_findings=${hasSettingsFindings}\n` +
-        `body<<${delim}\n${markdown}${delim}\n`,
+      `has_startup_failure=${reports.startup.hasFindings}\n` +
+        `startup_body<<EOF_STARTUP\n${reports.startup.markdown}EOF_STARTUP\n` +
+        `has_settings_findings=${reports.settings.hasFindings}\n` +
+        `settings_body<<EOF_SETTINGS\n${reports.settings.markdown}EOF_SETTINGS\n`,
     );
   }
 }
@@ -210,4 +211,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { sinceDate, checkRepo, checkRepoSettings, render, renderSettings, renderTrigger };
+module.exports = { sinceDate, checkRepo, checkRepoSettings, render, renderSettings, buildReports };

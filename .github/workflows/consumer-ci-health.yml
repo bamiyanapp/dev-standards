@@ -35,14 +35,25 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: node scripts/consumer-ci-health.js | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: トラッキングissueを同期する
+      - name: startup_failureのトラッキングissueを同期する
         uses: ./.github/actions/tracking-issue-sync
         with:
           title: "参照側でstartup_failureが発生している"
-          has-findings: ${{ steps.health.outputs.has_findings }}
-          body: ${{ steps.health.outputs.body }}
+          has-findings: ${{ steps.health.outputs.has_startup_failure }}
+          body: ${{ steps.health.outputs.startup_body }}
           labels: '["bug","priority: high"]'
           close-comment: "再スキャンの結果、startup_failureが検知されなくなったため自動クローズします。"
+          github-token: ${{ github.token }}
+
+      # issue #2461。設定の警告は、startup_failureとは別のissueにする（警告だけで、高の不具合が開いたままにならない）
+      - name: リポジトリ設定の警告のトラッキングissueを同期する
+        uses: ./.github/actions/tracking-issue-sync
+        with:
+          title: "参照側のリポジトリ設定・必須チェックに警告がある"
+          has-findings: ${{ steps.health.outputs.has_settings_findings }}
+          body: ${{ steps.health.outputs.settings_body }}
+          labels: '["enhancement","priority: medium"]'
+          close-comment: "再スキャンの結果、設定の警告が無くなったため自動クローズします。"
           github-token: ${{ github.token }}
 
   # issue #1600。参照側の、dev-standardsの版遅れと、Renovate未導入を、情報として出す。
