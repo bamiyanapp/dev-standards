@@ -1073,6 +1073,31 @@ function renderCodeBlock(text, lang) {
 // ガイド文書（Markdown）を、スマホで読めるWebページの本文へ再構成する。
 // ガイド本文（context === "guide"）では、トップページと重複するプロンプトの
 // コードブロックを載せず、コピー先への案内だけ残す
+// 表の列ごとの最小幅（em）。いちばん長いセルの文字数から決める（issue #2524）。
+// 全角は1文字を1、半角は0.55と数える。上限を超える文は、列の中で折り返す。
+// 列の最小幅の合計が画面より広いときは、.table-wrapの中を、横にスクロールする
+const TABLE_COLUMN_MIN_EM = 4;
+const TABLE_COLUMN_MAX_EM = 9;
+const TABLE_COLUMN_PADDING_EM = 1.5;
+
+function tableTextLength(markdownCell) {
+  const text = markdownCell
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[`*]/g, "");
+  let length = 0;
+  for (const char of text) length += char.codePointAt(0) > 0x7f ? 1 : 0.55;
+  return length;
+}
+
+function tableColumnWidths(head, rows) {
+  return head.map((cell, index) => {
+    const longest = Math.max(tableTextLength(cell), ...rows.map((row) => tableTextLength(row[index] || "")));
+    const width = Math.ceil(longest) + TABLE_COLUMN_PADDING_EM;
+    return Math.min(TABLE_COLUMN_MAX_EM, Math.max(TABLE_COLUMN_MIN_EM, width));
+  });
+}
+
 function renderGuideMarkdown(markdown, context, options = {}) {
   copyBlockCount = 0;
   const lines = markdown.split("\n");
@@ -1187,7 +1212,8 @@ function renderGuideMarkdown(markdown, context, options = {}) {
           rows = rows.map((row) => row.filter((_, index) => !drop.includes(index)));
         }
       }
-      html.push(`<div class="table-wrap"><table><thead><tr>${head.map((cell) => `<th>${renderInline(cell, context)}</th>`).join("")}</tr></thead>`
+      const widths = tableColumnWidths(head, rows);
+      html.push(`<div class="table-wrap"><table><thead><tr>${head.map((cell, index) => `<th style="min-width:${widths[index]}em">${renderInline(cell, context)}</th>`).join("")}</tr></thead>`
         + `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${renderInline(cell, context)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }
@@ -2791,6 +2817,8 @@ module.exports = {
   flattenDocTree,
   markdownWeight,
   renderDocHtml,
+  renderGuideMarkdown,
+  tableColumnWidths,
   renderExampleHtml,
   buildPageTree,
   renderPageTreeHtml,
