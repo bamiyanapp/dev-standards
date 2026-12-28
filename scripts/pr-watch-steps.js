@@ -14,6 +14,7 @@ const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const { createBreaker } = require("./claude-breaker.js");
 const { FAILED, judge, marker } = require("./pr-watch-judge.js");
+const { packLogs } = require("./pr-watch-log.js");
 
 // 自動着手のPRの作成者（claude-code-actionのアプリ）
 const BATCH_AUTHOR = "claude[bot]";
@@ -235,10 +236,10 @@ function createSteps(env, gh = defaultGh, now = new Date()) {
       `CIが失敗しました（失敗: ${names}）。自動で直します（${attempts + 1}回目 / 上限 ${maxAttempts}回）。実行: ${runUrl}\n${marker("attempt", headSha)}`,
     );
     addLabel(number, RUNNING_LABEL);
-    const share = Math.floor(LOG_MAX_BYTES / Math.max(runs.length, 1));
-    const log = runs.map((run) => `=== ${run.name}（実行 ${run.id}）===\n${tailLog(run.log, share)}`).join("\n\n");
+    // 失敗の要点（テスト名・エラーの行と前後・末尾）だけを渡す。絞れないときは、従来の末尾200行（#2532）
+    const { log, before, after } = packLogs(runs, LOG_MAX_BYTES, tailLog);
     output({ action: "fix", failed: names, conflict: pr.mergeable_state === "dirty", log });
-    summary(`直します（${attempts + 1}回目 / 上限 ${maxAttempts}回）`);
+    summary(`直します（${attempts + 1}回目 / 上限 ${maxAttempts}回）。ログ: 元 ${before} バイト → 渡した ${after} バイト`);
   }
 
   // 基盤の失敗で、直しが動かなかったときは、直す回数に数えない。目印のコメントを消すと、CIの再実行で、再び見届ける
