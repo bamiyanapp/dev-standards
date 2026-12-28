@@ -19,6 +19,10 @@
 #                  変えられないイシューは、理由を出して、全体を止める
 #   propose      : issue_numbers の実行だけ（#2492）。成功した件はPRにし、失敗した件は
 #                  引き継ぎをコメントして ready-for-auto を付け、Claudeへ渡す
+#
+# 起動は、2つある。
+#   手動        : workflow_dispatch（このファイル）
+#   ラベル      : local-llm-on-label.yml が、ラベル local-llm-ok の付与で、このworkflowを呼ぶ（#2499）
 name: local-llm-shadow
 
 on:
@@ -32,6 +36,20 @@ on:
         description: "ラベル local-llm-ok のイシュー番号（カンマ区切り・20件まで）。cases_file とは同時に指定しない"
         required: false
         default: ""
+  # 入力は、workflow_dispatch と同じにそろえる（scripts/local-llm-on-label.test.js が確かめる）
+  workflow_call:
+    inputs:
+      cases_file:
+        type: string
+        required: false
+        default: ""
+      issue_numbers:
+        type: string
+        required: false
+        default: ""
+    secrets:
+      BOT_TOKEN:
+        required: false
 
 permissions:
   contents: read

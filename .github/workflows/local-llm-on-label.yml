@@ -1,0 +1,53 @@
+# ラベル local-llm-ok が付いたら、そのイシュー1件を、軽量LLMで動かす（#2499）。
+# 動かす本体は local-llm-shadow.yml である（issue_numbers に、そのイシューの番号を渡す）。
+# ラベルを付けられるのは、書き込み権限のある人だけである。イシュー本文は、付ける前に、人が読んで確かめる。
+# 結果は、PR（成功）か、Claudeへの引き継ぎ（失敗）で返る。実行が途中で止まったときは、イシューへ知らせる。
+name: local-llm-on-label
+run-name: 軽量LLM（ラベル）#${{ github.event.issue.number }}
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# 同じイシューの実行は、1件ずつにする（ラベルを付け直しても、重ならない）
+concurrency:
+  group: local-llm-on-label-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: ${{ github.event.label.name == 'local-llm-ok' }}
+    # 呼ばれる側のjobが使う最大の権限に合わせる（propose が、PR・コメント・ブランチを書く）
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+    uses: ./.github/workflows/local-llm-shadow.yml
+    with:
+      issue_numbers: ${{ github.event.issue.number }}
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+
+  # 実行が、成功以外で終わったら、イシューへ知らせる（スマホからは、Actionsの失敗に気づきにくい）
+  report:
+    needs: run
+    if: ${{ always() && github.event.label.name == 'local-llm-ok' && needs.run.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: 止まったことを、イシューへ知らせる
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RUN_RESULT: ${{ needs.run.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eu
+          body="軽量LLMの実行が、途中で止まりました（結果: ${RUN_RESULT}）。実行: ${RUN_URL}"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}/comments" -f body="${body}" --silent
