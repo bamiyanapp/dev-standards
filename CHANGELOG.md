@@ -1,3 +1,10 @@
+## [2.300.2](https://github.com/bamiyanapp/dev-standards/compare/v2.300.1...v2.300.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ci:** 回答再開の workflow で、コメント本文をシェルに埋め込まず、権限を絞る（[#2215](https://github.com/bamiyanapp/dev-standards/issues/2215)） ([6bb57d6](https://github.com/bamiyanapp/dev-standards/commit/6bb57d61e8d36902424c44a822e1524183006dba))
+
 ## [2.300.1](https://github.com/bamiyanapp/dev-standards/compare/v2.300.0...v2.300.1) (2026-12-28)
 
 
