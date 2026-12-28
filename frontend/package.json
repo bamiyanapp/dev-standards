@@ -12,7 +12,7 @@
     "test:e2e": "NODE_OPTIONS=--preserve-symlinks playwright test"
   },
   "dependencies": {
-    "@fontsource/m-plus-rounded-1c": "^5.2.5",
+    "@fontsource/m-plus-rounded-1c": "^6.0.0",
     "bootstrap": "^5.3.8",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.8",
