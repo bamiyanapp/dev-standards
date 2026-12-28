@@ -1,3 +1,10 @@
+# [2.299.0](https://github.com/bamiyanapp/dev-standards/compare/v2.298.0...v2.299.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** 軽量LLMの結果を台帳に残し、マージでイシューを閉じる（[#2501](https://github.com/bamiyanapp/dev-standards/issues/2501)） ([#2503](https://github.com/bamiyanapp/dev-standards/issues/2503)) ([45b2b47](https://github.com/bamiyanapp/dev-standards/commit/45b2b47d192c29f2dd1409c09dc500d56c6b1c84))
+
 # [2.298.0](https://github.com/bamiyanapp/dev-standards/compare/v2.297.0...v2.298.0) (2026-12-28)
 
 
