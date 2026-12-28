@@ -27,6 +27,13 @@ workflow（`local-llm-shadow.yml`）は、手動で起動する。入力は2つ�
   `prepare` が、本文をケースへ変え、成果物 `issue-cases` で各ジョブへ渡す。
   1件でも変えられないイシューがあれば、理由を出して、全体を止める。
   イシューを読むため、`prepare` だけに `issues: read` を与える。
+- `issue_numbers` の実行では、最後に job `propose` が、結果をイシューとPRへ返す（#2492）。
+  - 成功した件は、パッチを適用して、PRを出す。ブランチは `local-llm/issue-<番号>` で、再実行では、同じPRを更新する。
+    PRには、ラベル `local-llm-pr` を付け、本文に「内容は、人が読んで確かめていない」と書く。`Closes` は使わず、`Refs` にする。
+  - 失敗した件は、引き継ぎデータをイシューへコメントし、`ready-for-auto` を付けて、Claudeへ渡す。
+    `needs-human` が付いたイシューには、渡さない。
+  - 権限は、`propose` だけに、`contents`・`pull-requests`・`issues` の書き込みを与える。
+  - `BOT_TOKEN` が無いと、`GITHUB_TOKEN` で出す。このときPRでは、CIが起動しない。
 
 1件ごとの流れは次のとおりである。
 
