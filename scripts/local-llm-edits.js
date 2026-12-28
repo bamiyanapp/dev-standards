@@ -20,33 +20,42 @@ const START = /^<{5,9}\s*SEARCH\s*$/;
 const MIDDLE = /^={5,9}\s*$/;
 const END = /^>{5,9}\s*REPLACE\s*$/;
 
+// ブロックの途中に、区切り線が混ざっていないかを見る。混ざっていれば、その理由を返す（#2477）。
+// 変更前の行に開始線・終了線が混ざる、変更後の行に開始線・区切り線が混ざる、のは、出力が崩れているしるしである
+function markerProblem(state, line) {
+  const mark = line.trim();
+  if (state === "search" && (START.test(line) || END.test(line))) return `変更前の行に、区切り線（${mark}）が混ざっている`;
+  if (state === "replace" && (START.test(line) || MIDDLE.test(line))) return `変更後の行に、区切り線（${mark}）が混ざっている`;
+  return null;
+}
+
+// 1行を読んで、ブロックの状態を進める。区切り線が混ざったブロックには、problem を付ける
+function feed(cur, source, edits) {
+  const line = source.trimEnd();
+  if (cur.state === "out") {
+    const named = FILE_LINE.exec(line.trim());
+    if (named) cur.file = named[1];
+    else if (START.test(line)) Object.assign(cur, { state: "search", search: [], replace: [], problem: null });
+    return;
+  }
+  if (cur.state === "search" && MIDDLE.test(line)) {
+    cur.state = "replace";
+    return;
+  }
+  if (cur.state === "replace" && END.test(line)) {
+    edits.push({ path: cur.file, search: cur.search.join("\n"), replace: cur.replace.join("\n"), ...(cur.problem ? { problem: cur.problem } : {}) });
+    cur.state = "out";
+    return;
+  }
+  cur.problem = cur.problem ?? markerProblem(cur.state, line);
+  cur[cur.state].push(source);
+}
+
 // 出力から、変更のブロックを取り出す。前後の説明文やコードフェンスは捨てる
 function parseEdits(raw) {
   const edits = [];
-  let file = null;
-  let state = "out";
-  let search = [];
-  let replace = [];
-  for (const source of String(raw ?? "").replace(/\r\n/g, "\n").split("\n")) {
-    const line = source.trimEnd();
-    if (state === "out") {
-      const named = FILE_LINE.exec(line.trim());
-      if (named) file = named[1];
-      else if (START.test(line)) {
-        state = "search";
-        search = [];
-        replace = [];
-      }
-    } else if (state === "search") {
-      if (MIDDLE.test(line)) state = "replace";
-      else search.push(source);
-    } else if (END.test(line)) {
-      edits.push({ path: file, search: search.join("\n"), replace: replace.join("\n") });
-      state = "out";
-    } else {
-      replace.push(source);
-    }
-  }
+  const cur = { file: null, state: "out", search: [], replace: [], problem: null };
+  for (const source of String(raw ?? "").replace(/\r\n/g, "\n").split("\n")) feed(cur, source, edits);
   return edits;
 }
 
@@ -160,6 +169,8 @@ function extractDiff(text) {
 // 出力から、適用するdiffを作る。変更のブロックを優先し、無ければ、diffそのものを受け入れる
 function patchFromOutput(raw, task, workdir) {
   const edits = parseEdits(raw);
+  const broken = edits.flatMap((edit, index) => (edit.problem ? [`ブロック${index + 1}: ${edit.problem}`] : []));
+  if (broken.length > 0) return { failure: { stage: "extract", reasons: [...broken, "出力が崩れているため、差分を作らない"] } };
   if (edits.length > 0) {
     const built = buildPatch(edits, task, workdir);
     return built.ok ? { patchText: built.patchText } : { failure: { stage: built.stage, reasons: built.reasons } };

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { applyEdit, buildPatch, locate, parseEdits } = require("./local-llm-edits.js");
+const { applyEdit, buildPatch, locate, parseEdits, patchFromOutput } = require("./local-llm-edits.js");
 const { runCase } = require("./local-llm-run.js");
 
 function block(file, search, replace) {
@@ -50,6 +50,35 @@ test("parseEdits: FILE行が無いブロックは、pathがnullになる。ブ�
   assert.deepEqual(parseEdits(block("", "x", "y")), [{ path: null, search: "x", replace: "y" }]);
   assert.deepEqual(parseEdits("diff --git a/x b/x\n"), []);
   assert.deepEqual(parseEdits("<<<<<<< SEARCH\nx\n=======\ny\n"), []);
+});
+
+test("parseEdits: 変更後の行に混ざった区切り線を、problem として記録する（#2477）", () => {
+  const stray = "FILE: a.md\n<<<<<<< SEARCH\n古い行\n=======\n新しい行\n=======\n新しい行（重複）\n>>>>>>> REPLACE\n";
+  const [edit] = parseEdits(stray);
+  assert.match(edit.problem, /変更後の行に、区切り線（=======）/);
+  assert.equal(edit.replace, "新しい行\n=======\n新しい行（重複）");
+  const reopened = "FILE: a.md\n<<<<<<< SEARCH\n古い行\n=======\n新しい行\n<<<<<<< SEARCH\n別の行\n>>>>>>> REPLACE\n";
+  assert.match(parseEdits(reopened)[0].problem, /変更後の行に、区切り線（<<<<<<< SEARCH）/);
+});
+
+test("parseEdits: 変更前の行に混ざった開始線・終了線も、problem にする。崩れていないブロックには付けない（#2477）", () => {
+  const closedEarly = "FILE: a.md\n<<<<<<< SEARCH\n古い行\n>>>>>>> REPLACE\n";
+  assert.equal(parseEdits(closedEarly).length, 0);
+  const reopened = "FILE: a.md\n<<<<<<< SEARCH\n古い行\n<<<<<<< SEARCH\n別の行\n=======\n新しい行\n>>>>>>> REPLACE\n";
+  assert.match(parseEdits(reopened)[0].problem, /変更前の行に、区切り線（<<<<<<< SEARCH）/);
+  const clean = parseEdits("FILE: a.md\n<<<<<<< SEARCH\n古い行\n=======\n新しい行\n>>>>>>> REPLACE\n");
+  assert.deepEqual(clean, [{ path: "a.md", search: "古い行", replace: "新しい行" }]);
+});
+
+test("patchFromOutput: 区切り線が混ざったブロックは、extract の失敗にして、差分を作らない（#2477）", () => {
+  const stray = "FILE: a.md\n<<<<<<< SEARCH\n古い行\n=======\n新しい行\n=======\n新しい行（重複）\n>>>>>>> REPLACE\n";
+  const out = patchFromOutput(stray, { files: [{ path: "a.md" }] }, "/nonexistent");
+  assert.equal(out.patchText, undefined);
+  assert.equal(out.failure.stage, "extract");
+  assert.match(out.failure.reasons[0], /^ブロック1: 変更後の行に、区切り線/);
+  // 崩れたブロックが1つでもあれば、ほかのブロックが正しくても、全体を失敗にする
+  const mixed = block("a.md", "x", "y") + stray;
+  assert.match(patchFromOutput(mixed, { files: [{ path: "a.md" }] }, "/nonexistent").failure.reasons[0], /^ブロック2:/);
 });
 
 test("locate・applyEdit: 完全一致を使い、複数か所・見つからない・空は、エラーにする", () => {
@@ -129,6 +158,19 @@ test("runCase: 変更前の行が見つからないときは、applyの失敗と
   assert.equal(record.escalated, true);
   assert.match(record.reasons[0], /見つからない/);
   assert.match(handoff.failedPatch, /存在しない行/);
+});
+
+test("runCase: 区切り線が混ざった出力は、extractの失敗になり、ファイルを変えず、出力を引き継ぎに残す（#2477）", async () => {
+  const dir = makeRepo();
+  const before = fs.readFileSync(path.join(dir, "docs/example.md"), "utf8");
+  const raw = "FILE: docs/example.md\n<<<<<<< SEARCH\n" + before.split("\n")[0] + "\n=======\n短い文。\n=======\n短い文。\n>>>>>>> REPLACE\n";
+  const { record, handoff } = await runCase({ task, workdir: dir, generate: async () => raw });
+  assert.equal(record.stage, "extract");
+  assert.equal(record.escalated, true);
+  assert.equal(record.testPassed, false);
+  assert.match(record.reasons[0], /区切り線/);
+  assert.match(handoff.failedPatch, /短い文。\n=======\n短い文。/);
+  assert.equal(fs.readFileSync(path.join(dir, "docs/example.md"), "utf8"), before);
 });
 
 test("runCase: ブロックもdiffも無い出力は、extractの失敗になる", async () => {
