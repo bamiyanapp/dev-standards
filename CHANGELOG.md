@@ -1,3 +1,10 @@
+# [2.307.0](https://github.com/bamiyanapp/dev-standards/compare/v2.306.0...v2.307.0) (2026-12-28)
+
+
+### Features
+
+* **ai:** 状況の要約を、1日1回、固定の1イシューへまとめる ([9f68b4a](https://github.com/bamiyanapp/dev-standards/commit/9f68b4aa030b95697d7ef4e8fb5e113544f9ede7)), closes [#2542](https://github.com/bamiyanapp/dev-standards/issues/2542)
+
 # [2.306.0](https://github.com/bamiyanapp/dev-standards/compare/v2.305.0...v2.306.0) (2026-12-28)
 
 
