@@ -5,7 +5,7 @@
 上限（同時1件・1日の件数）で待機したイシューは、自動で拾い直される（[#2007](https://github.com/bamiyanapp/dev-standards/issues/2007)）。
 共通workflowは、`reusable-claude-repick.yml`である。
 
-- 日本時間の9時台〜21時台に、毎時17分に動く。1回に1件だけ拾う
+- 24時間、毎時17分に動く。1回に1件だけ拾う。24時間にしても、1日の着手の件数は、1日の上限（`daily_limit`）で止まる
 - 拾う順は、重要度（`priority: high`・`medium`・`low`・なし）の高い順である。同じなら、番号の小さい順にする
 - 作業中（`auto-running`）、要判断（`needs-human`）、上限に達した日は、拾わない
 - 本文に`依存: #N`と書くと、#Nが開いている間は、拾わない。着手の判定も、同じ確認をする
@@ -20,7 +20,7 @@
 name: Claude Repick
 on:
   schedule:
-    - cron: "17 0-12 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   issues: read

@@ -16,7 +16,7 @@ name: Reusable Claude Repick
 #
 # 使い方（参照側。詳細は docs/ai-ops/auto-pickup/claude-auto-pickup/README.md）:
 #   on:
-#     schedule: [{ cron: "17 0-12 * * *" }]
+#     schedule: [{ cron: "17 * * * *" }]
 #     workflow_dispatch:
 #   jobs:
 #     repick:
