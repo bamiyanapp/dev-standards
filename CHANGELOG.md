@@ -1,3 +1,10 @@
+# [2.292.0](https://github.com/bamiyanapp/dev-standards/compare/v2.291.0...v2.292.0) (2026-12-28)
+
+
+### Features
+
+* **site:** ハブページの「開発共通」のカードを、開発共通ドキュメントへ向ける ([#2474](https://github.com/bamiyanapp/dev-standards/issues/2474)) ([4348ff8](https://github.com/bamiyanapp/dev-standards/commit/4348ff85c70ad58b271dbd412b4ac2de58569433))
+
 # [2.291.0](https://github.com/bamiyanapp/dev-standards/compare/v2.290.0...v2.291.0) (2026-12-28)
 
 
