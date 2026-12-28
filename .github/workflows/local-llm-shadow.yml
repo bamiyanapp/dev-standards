@@ -9,7 +9,7 @@
 #
 # 1件ずつ別ジョブ（matrix）で動かす（#2468）。
 #   prepare  : モデルと推論エンジンを1回だけ取得・検証してキャッシュへ置き、ケースのid一覧を出す
-#   shadow   : 1件ずつ別ジョブ。キャッシュは復元だけを行う（20件が同時に外へ取りに行かない）
+#   shadow   : 1件ずつ別ジョブ（同時は1件）。キャッシュは復元だけを行う（外へは取りに行かない）
 #   aggregate: 各ジョブの結果を元の順に合算して、集計を出す。結果を残さなかった件は失敗として数える
 name: local-llm-shadow
 
@@ -83,7 +83,8 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 5
+      # 無料枠（同時20ジョブ）は、同じアカウントのほかのCIと分け合う。1件ずつにして、影響を避ける
+      max-parallel: 1
       matrix:
         case_id: ${{ fromJSON(needs.prepare.outputs.ids) }}
     steps:
