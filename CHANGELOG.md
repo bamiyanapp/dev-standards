@@ -1,3 +1,10 @@
+# [2.298.0](https://github.com/bamiyanapp/dev-standards/compare/v2.297.0...v2.298.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** ラベル local-llm-ok を付けたら、軽量LLMが自動で動く（[#2499](https://github.com/bamiyanapp/dev-standards/issues/2499)） ([c8fc7bd](https://github.com/bamiyanapp/dev-standards/commit/c8fc7bdfa79262ebc33c86615bfb9ad066f36e7c))
+
 # [2.297.0](https://github.com/bamiyanapp/dev-standards/compare/v2.296.0...v2.297.0) (2026-12-28)
 
 
