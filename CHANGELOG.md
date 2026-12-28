@@ -1,3 +1,10 @@
+# [2.303.0](https://github.com/bamiyanapp/dev-standards/compare/v2.302.1...v2.303.0) (2026-12-28)
+
+
+### Features
+
+* **local-llm:** 軽量LLMのPRに claude-watch を付け、CIの失敗を既存の仕組みに拾わせる ([#2537](https://github.com/bamiyanapp/dev-standards/issues/2537)) ([a1f8a01](https://github.com/bamiyanapp/dev-standards/commit/a1f8a01c6adc0977e331ea1d80811570a62fb313)), closes [#2531](https://github.com/bamiyanapp/dev-standards/issues/2531)
+
 ## [2.302.1](https://github.com/bamiyanapp/dev-standards/compare/v2.302.0...v2.302.1) (2026-12-28)
 
 
