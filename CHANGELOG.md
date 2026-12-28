@@ -1,3 +1,10 @@
+## [2.300.1](https://github.com/bamiyanapp/dev-standards/compare/v2.300.0...v2.300.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ci:** 設定の警告だけで、startup_failureのissueが開かないよう、2つのissueに分ける（[#2461](https://github.com/bamiyanapp/dev-standards/issues/2461)） ([96680de](https://github.com/bamiyanapp/dev-standards/commit/96680de5ba35bd5c8d6d6aec76291bcc59264ef7))
+
 # [2.300.0](https://github.com/bamiyanapp/dev-standards/compare/v2.299.0...v2.300.0) (2026-12-28)
 
 
