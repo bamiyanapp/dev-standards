@@ -1,3 +1,11 @@
+# [2.291.0](https://github.com/bamiyanapp/dev-standards/compare/v2.290.0...v2.291.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** シャドーモードで、変更前の行の空白の違いを許して探す（[#2471](https://github.com/bamiyanapp/dev-standards/issues/2471)） ([ec97cf8](https://github.com/bamiyanapp/dev-standards/commit/ec97cf8e207301bdd75a7ab77b32c9fd4feff7fb)), closes [#2073](https://github.com/bamiyanapp/dev-standards/issues/2073) [#2073](https://github.com/bamiyanapp/dev-standards/issues/2073)
+* **ai-ops:** シャドーモードで、文書の検査と、本物のイシューを試せるようにする（[#2470](https://github.com/bamiyanapp/dev-standards/issues/2470)） ([8692eca](https://github.com/bamiyanapp/dev-standards/commit/8692ecaf7b3812849a2d30bb2ec5a26c51d5ec34))
+
 # [2.290.0](https://github.com/bamiyanapp/dev-standards/compare/v2.289.0...v2.290.0) (2026-12-28)
 
 
