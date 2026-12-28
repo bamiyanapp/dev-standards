@@ -5,13 +5,13 @@ dev-standardsの文書サイト（[`bamiyanapp.github.io/dev-standards/docs/`](h
 
 ## 現在の範囲
 
-段階2（階層のない文書への対応）まで、できている。
+段階3（参照側から呼べる複合action）まで、できている。
 
 | 段階 | 内容 | 状態 |
 | --- | --- | --- |
 | 1 | 生成処理を、設定で動く形に切り出す | できている |
 | 2 | 階層のない文書と、READMEの表の説明に対応する | できている |
-| 3 | 参照側から呼べる複合actionにする | これから |
+| 3 | 参照側から呼べる複合actionにする | できている |
 | 4 | dev-standards自身も、この部品を使う形に直す | これから |
 | 5 | 導入手順を、`dev-standards-adoption`に載せる | これから |
 
@@ -28,6 +28,37 @@ node scripts/build-docs-site.js --config <設定JSON> --out <出力先>
 依存を入れない環境（テストなど）では、`--skip-fonts true`を付けると、フォントの複製を省ける。公開用のサイトでは、付けない。
 文書のページは、`<出力先>/docs/`の下に置かれる。サイトのトップから見て、`/docs/`になる。
 
+## 参照側のworkflowから使う
+
+複合action`build-docs-site`を呼ぶ。公開先への配置は、呼び出し側で行う。
+
+```yaml
+jobs:
+  docs-site:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: docs
+        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@<タグ>
+        with:
+          config: docs-site.json
+          out-dir: docs-site-dist
+      # 出力先の docs/ を、公開先（S3・GitHub Pagesなど）の /docs/ へ置く
+```
+
+| 入力 | 内容 | 既定 |
+| --- | --- | --- |
+| `config` | 設定のJSONのパス（呼び出し側のルートから） | 必須 |
+| `out-dir` | 出力先（呼び出し側のルートから）。既存の内容は消える | 必須 |
+| `node-version` | 生成に使うNode.js | `24` |
+
+出力`out-dir`は、出力先の絶対パスである。
+共通フォントの依存は、このactionのリポジトリ（dev-standards）の`site/`で`npm ci`する。呼び出し側では、何も入れない。
+
 ## 設定のJSON
 
 | 項目 | 内容 | 既定 |
@@ -39,6 +70,7 @@ node scripts/build-docs-site.js --config <設定JSON> --out <出力先>
 | `repoUrl` | 文書内のGitHubリンクを、サイト内のページへ置き換えるときのリポジトリ | dev-standards |
 | `categories` | 分類の一覧（`name`・`slug`・`subgroups`・`docs`）。`docs`に文書のパスを並べると、その分類に入る。省略すると、分類なし | なし |
 | `descriptionsFrom` | 文書の説明を読むMarkdown。表の行（`\| [名前](パス) \| 説明 \|`）から読む。リポジトリのルートからのパス | なし |
+| `fontsDir` | フォントの置き場（出力先からの相対パス）。参照側のアプリが、同じ場所に`fonts/`を持つときの重なりを避ける | `fonts` |
 | `avatar` | ファビコンに使う画像。設定JSONからの相対パス。省略するとアイコンを付けない | なし |
 
 設定を渡したときは、dev-standards専用の要素を出さない。
@@ -69,7 +101,7 @@ node scripts/build-docs-site.js --config <設定JSON> --out <出力先>
 
 ## 既知の制約
 
-- 出力の`fonts/`は、サイトのルートに置かれる。参照側のアプリが、同じ場所に同じ名前のファイルを持つときは、配置を分ける必要がある（段階3で扱う）
+- フォントは、既定ではサイトのルートの`fonts/`に置かれる。参照側のアプリと重なるときは、`fontsDir`で置き場を変える
 - 文書のページは、`docs/`の下に出る。出力先を変える設定は、まだ無い
 - 生成には、`site/`で`npm ci`した依存（共通フォント）が要る
 

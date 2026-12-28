@@ -6,6 +6,7 @@
 - `.github/actions/check-coverage-threshold/`: カバレッジ集計を読み、閾値を下回れば失敗させる複合actionである
 - `.github/actions/check-rollback-staleness/`: ロールバック用kill switchの放置を検知する複合actionである
 - `.github/actions/commit-via-pr/`: 変更を直接pushし、拒否されたらPR経由へ切り替えてコミットする複合actionである
+- `.github/actions/build-docs-site/`: 参照側の文書を、スマホで読みやすい静的サイトにする複合actionである（[`docs-site-generator.md`](../docs-site-generator.md)）
 - `.github/actions/compare-e2e-screenshots/`: E2Eスクリーンショットを前回分とピクセル単位で比較する複合actionである
 - `.github/actions/copy-changelog-script/`: 本体の変換スクリプトを、呼び出し元へコピーする複合actionである
 - `.github/actions/copy-release-config/`: 本体のrelease設定を、呼び出し元へコピーする複合actionである
