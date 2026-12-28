@@ -21,6 +21,13 @@ node scripts/local-llm-run.js run <cases.json> --endpoint http://127.0.0.1:8080 
   --out results.json --handoff-dir handoff
 ```
 
+workflow（`local-llm-shadow.yml`）は、手動で起動する。入力は2つで、どちらか1つだけ指定する。
+- `cases_file`: 用意したケース一覧のパス。空なら、既定の13件である。
+- `issue_numbers`: ラベル `local-llm-ok` のイシュー番号（カンマ区切り・20件まで）。
+  `prepare` が、本文をケースへ変え、成果物 `issue-cases` で各ジョブへ渡す。
+  1件でも変えられないイシューがあれば、理由を出して、全体を止める。
+  イシューを読むため、`prepare` だけに `issues: read` を与える。
+
 1件ごとの流れは次のとおりである。
 
 1. 判定する。対象外なら生成せず、今までどおりClaudeへ回す。

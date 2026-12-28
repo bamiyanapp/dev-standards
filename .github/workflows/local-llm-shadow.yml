@@ -11,15 +11,25 @@
 #   prepare  : モデルと推論エンジンを1回だけ取得・検証してキャッシュへ置き、ケースのid一覧を出す
 #   shadow   : 1件ずつ別ジョブ（同時は1件）。キャッシュは復元だけを行う（外へは取りに行かない）
 #   aggregate: 各ジョブの結果を元の順に合算して、集計を出す。結果を残さなかった件は失敗として数える
+#
+# ケースの出どころは、2つのうちの1つである（両方を指定したら止める）。
+#   cases_file   : 用意したケース一覧（既定は scripts/local-llm-shadow-cases.json）
+#   issue_numbers: ラベル local-llm-ok を付けたイシューの番号（カンマ区切り・20件まで）。
+#                  prepare で、イシュー本文をケースへ変え（#2481）、成果物 issue-cases で各ジョブへ渡す。
+#                  変えられないイシューは、理由を出して、全体を止める
 name: local-llm-shadow
 
 on:
   workflow_dispatch:
     inputs:
       cases_file:
-        description: "シャドーモードのケース一覧（JSON配列）のパス"
-        required: true
-        default: "scripts/local-llm-shadow-cases.json"
+        description: "シャドーモードのケース一覧（JSON配列）のパス（空なら、既定の一覧）"
+        required: false
+        default: ""
+      issue_numbers:
+        description: "ラベル local-llm-ok のイシュー番号（カンマ区切り・20件まで）。cases_file とは同時に指定しない"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -29,12 +39,15 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CASES_FILE: ${{ inputs.cases_file }}
+  CASES_FILE: ${{ inputs.issue_numbers != '' && 'issue-cases/cases.json' || inputs.cases_file != '' && inputs.cases_file || 'scripts/local-llm-shadow-cases.json' }}
 
 jobs:
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
     outputs:
       ids: ${{ steps.ids.outputs.ids }}
     steps:
@@ -44,6 +57,33 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
+      # イシュー番号の指定は、数字とカンマだけを受け付ける。ケースへ変えられないイシューがあれば、ここで止める
+      - name: イシューをケースへ変える（issue_numbers を指定したときだけ）
+        if: ${{ inputs.issue_numbers != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBERS: ${{ inputs.issue_numbers }}
+          CASES_FILE_INPUT: ${{ inputs.cases_file }}
+        run: |
+          set -eu
+          if [ -n "$CASES_FILE_INPUT" ]; then
+            echo "::error::issue_numbers と cases_file は、同時に指定できません"
+            exit 1
+          fi
+          case "$ISSUE_NUMBERS" in
+            *[!0-9,]* | ,* | *, | *,,*)
+              echo "::error::issue_numbers は、数字をカンマで区切って書いてください"
+              exit 1
+              ;;
+          esac
+          mkdir -p issue-cases
+          node scripts/local-llm-issue-case.js --strict --repo "$GITHUB_REPOSITORY" --out "$CASES_FILE" $(echo "$ISSUE_NUMBERS" | tr ',' ' ')
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.issue_numbers != '' }}
+        with:
+          name: issue-cases
+          path: issue-cases/cases.json
+          if-no-files-found: error
       - name: ケースのid一覧を取り出す（idの不備は、ここで止める）
         id: ids
         run: echo "ids=$(node scripts/local-llm-run.js ids "$CASES_FILE")" >> "$GITHUB_OUTPUT"
@@ -81,6 +121,9 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       # 無料枠（同時20ジョブ）は、同じアカウントのほかのCIと分け合う。1件ずつにして、影響を避ける
@@ -93,6 +136,11 @@ jobs:
           persist-credentials: false
           # ケースは、過去のコミットへ切り替えて再現する。全履歴が要る
           fetch-depth: 0
+      - name: ケースを受け取る（issue_numbers を指定したときだけ）
+        if: ${{ inputs.issue_numbers != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name issue-cases --dir issue-cases
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -189,6 +237,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: ケースを受け取る（issue_numbers を指定したときだけ）
+        if: ${{ inputs.issue_numbers != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name issue-cases --dir issue-cases
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
