@@ -1,3 +1,10 @@
+## [2.302.1](https://github.com/bamiyanapp/dev-standards/compare/v2.302.0...v2.302.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **site:** 文書サイトの表に列の最小幅を持たせ、縦に潰れず、横にスクロールさせる ([#2524](https://github.com/bamiyanapp/dev-standards/issues/2524)) ([#2526](https://github.com/bamiyanapp/dev-standards/issues/2526)) ([a84344f](https://github.com/bamiyanapp/dev-standards/commit/a84344f69616e4cc344a842beb21e8af23ade190))
+
 # [2.302.0](https://github.com/bamiyanapp/dev-standards/compare/v2.301.0...v2.302.0) (2026-12-28)
 
 
