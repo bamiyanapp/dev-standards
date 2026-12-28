@@ -23,15 +23,15 @@ const siteRoot = path.resolve(__dirname, "..");
 
 // 文書サイトの設定（issue #2518）。環境変数DOCS_SITE_CONFIGにJSONのパスを渡すと、
 // 参照側のリポジトリの文書だけを、サイトにできる。渡さないときは、dev-standards自身の
-// 設定（従来の動き）になる。設定の項目は、docs/intro/docs-site-generator.mdを参照する
-const docsConfigPath = process.env.DOCS_SITE_CONFIG
-  ? path.resolve(process.env.DOCS_SITE_CONFIG) : null;
-const docsConfig = docsConfigPath ? JSON.parse(fs.readFileSync(docsConfigPath, "utf-8")) : null;
-const repoRoot = docsConfig
-  ? path.resolve(path.dirname(docsConfigPath), docsConfig.root || ".")
-  : path.resolve(siteRoot, "..");
+// 設定（site/docs-site.json）になる。設定の項目は、docs/intro/docs-site-generator.mdを参照する
+const docsConfigPath = path.resolve(process.env.DOCS_SITE_CONFIG || path.join(siteRoot, "docs-site.json"));
+const docsConfig = JSON.parse(fs.readFileSync(docsConfigPath, "utf-8"));
+// dev-standards自身の設定（profile: "dev-standards"）か、参照側の設定か。
+// 自身のときだけ、スキル・CLAUDE.md・サンプルコードなど、dev-standards専用の収集と外枠を使う
+const STANDALONE = docsConfig.profile !== "dev-standards";
+const repoRoot = path.resolve(path.dirname(docsConfigPath), docsConfig.root || ".");
 // 文書内のGitHubのリンクを、サイト内のページへ置き換えるときのリポジトリ
-const REPO_URL = (docsConfig && docsConfig.repoUrl) || "https://github.com/bamiyanapp/dev-standards";
+const REPO_URL = docsConfig.repoUrl || "https://github.com/bamiyanapp/dev-standards";
 
 function repoBlobPattern() {
   const base = REPO_URL.replace(/^https?:\/\//, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -161,13 +161,13 @@ function renderIcon(app) {
 }
 
 // ハブページの名前・紹介。名前は、ここだけを直せば差し替えられる（issue #2120）
-const SITE_TITLE = (docsConfig && docsConfig.siteTitle) || "bamiyanapp Works";
+const SITE_TITLE = docsConfig.siteTitle || "bamiyanapp Works";
 const SITE_SUBTITLE = "作ったアプリの一覧";
 const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリを作っています。";
 // アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
 const AVATAR_FILE = "avatar.png";
 // 文書サイトだけを作る設定では、avatarの設定があるときだけ、アイコンを付ける
-const HAS_AVATAR = !docsConfig || Boolean(docsConfig.avatar);
+const HAS_AVATAR = Boolean(docsConfig.avatar);
 // トップのユーザーアイコンのリンク先。GitHubアカウントのプロフィールで、
 // contribution graph（芝）が見えるページへ飛ぶ
 const GITHUB_PROFILE_URL = "https://github.com/bamiyanapp";
@@ -179,7 +179,7 @@ const MAX_TECH_TAGS = 6;
 // dist/fonts/へコピーしてセルフホストする（docs/frontend-ui-conventions.md）
 // 文書サイトの設定にfontsDirがあれば、そこへ置く。参照側のアプリが、サイトのルートにfonts/を
 // 持つときの、名前の重なりを避けるため（issue #2518）。既定は、従来どおり「fonts」
-const FONTS_DIR = (docsConfig && docsConfig.fontsDir) || "fonts";
+const FONTS_DIR = docsConfig.fontsDir || "fonts";
 const FONT_STYLESHEET = `${FONTS_DIR}/m-plus-rounded-1c.css`;
 const FONT_FAMILY = "'M PLUS Rounded 1c', system-ui, -apple-system, \"Hiragino Sans\", sans-serif";
 
@@ -1468,7 +1468,7 @@ ${HAS_AVATAR ? `<link rel="icon" type="image/png" href="${avatarPrefix}${AVATAR_
 <body>
 ${body}
 ${COPY_SCRIPT}
-${docsConfig ? "" : renderUpdateNoticeScript(avatarPrefix)}
+${STANDALONE ? "" : renderUpdateNoticeScript(avatarPrefix)}
 </body>
 </html>
 `;
@@ -1569,9 +1569,9 @@ ${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
 // （分類→小分類→文書）で分ける。長い文書はスマホ画面で4スクロール分
 // 目安以下になるよう、見出し単位で分割する。3ページ以上になる文書は
 // 元のMarkdownも索引＋分割ファイルへ分け、ページ一覧から直接飛べるようにする
-const DOCS_TITLE = (docsConfig && docsConfig.docsTitle) || "開発共通ドキュメント";
+const DOCS_TITLE = docsConfig.docsTitle || "開発共通ドキュメント";
 // 文書サイトの一番上のパンくずの名前（戻り先は、文書サイトの1つ上のページ）
-const HOME_LABEL = (docsConfig && docsConfig.homeLabel) || "アプリ一覧";
+const HOME_LABEL = docsConfig.homeLabel || "アプリ一覧";
 const PAGE_TREE_TITLE = "ページツリー";
 const DOCS_MAX_CARDS = 11;
 // スマホ画面4スクロール分の目安（表示行数換算）。ヒーローとパンくずの分を
@@ -1582,47 +1582,8 @@ const DOC_PART_WEIGHT = 105;
 // ディレクトリ構成（docs/<分類>/[<小分類>/]）と各索引（README.md）の
 // 記載順から導出する。CLAUDE.mdとスキルはツール規約上の置き場所のため
 // 移動せず、docs/skills/README.mdの索引で階層を示す
-const DOC_CATEGORIES = [
-  { name: "入門・全体像", slug: "intro" },
-  {
-    name: "AIエージェント運用", slug: "ai-ops",
-    subgroups: [
-      { name: "イシューの自動着手", slug: "auto-pickup" },
-      { name: "自動マージ・承認", slug: "automerge" },
-      { name: "費用とモデルの選定", slug: "cost-model" },
-    ],
-  },
-  { name: "フロントエンド", slug: "frontend" },
-  { name: "インフラ・認証", slug: "infra-auth" },
-  {
-    name: "バックエンド実装パターン", slug: "backend",
-    subgroups: [
-      { name: "API・データ", slug: "api-data" },
-      { name: "運用・外部連携", slug: "ops-integration" },
-    ],
-  },
-  {
-    name: "CI/CD・品質", slug: "ci-cd",
-    subgroups: [
-      { name: "CI/CD・セキュリティ", slug: "cicd-security" },
-      { name: "テスト・コード品質", slug: "test-quality" },
-    ],
-  },
-  { name: "個人情報・秘密情報", slug: "privacy-ops" },
-  {
-    name: "CLAUDE.mdとスキル", slug: "skills",
-    subgroups: [
-      { name: "開発の進め方", slug: "skill-dev" },
-      { name: "Git・PR・レビュー", slug: "skill-git" },
-      { name: "調査・検証", slug: "skill-debug" },
-      { name: "Cline向けルール", slug: "clinerules" },
-      { name: "ループ運用", slug: "skill-loop" },
-    ],
-  },
-  {
-    name: "サンプルコード", slug: "examples",
-  },
-];
+// 分類は、site/docs-site.json（dev-standards自身の設定）で定める（issue #2518）
+const DOC_CATEGORIES = docsConfig.categories || [];
 
 function walkFiles(dir, base) {
   const found = [];
@@ -1733,7 +1694,7 @@ function tableDescriptions(relativePath) {
 }
 
 function collectDocs() {
-  const categories = (docsConfig ? (docsConfig.categories || []) : DOC_CATEGORIES).map((node) => ({
+  const categories = DOC_CATEGORIES.map((node) => ({
     name: node.name,
     slug: node.slug,
     subgroups: (node.subgroups || []).map((sub) => ({
@@ -1791,7 +1752,7 @@ function collectDocs() {
   }
   // 参照側の設定: 分類ごとに、文書を並べて指定できる（階層のない文書のため。issue #2518）。
   // 説明は、descriptionsFromのMarkdownの表（| [名前](パス) | 説明 |）から読む
-  if (docsConfig) {
+  if (STANDALONE) {
     const described = tableDescriptions(docsConfig.descriptionsFrom);
     for (const node of docsConfig.categories || []) {
       const category = categories.find((item) => item.slug === node.slug);
@@ -1805,7 +1766,7 @@ function collectDocs() {
   }
   // CLAUDE.mdとスキルは、docs/skills/README.mdの小分類見出しごとに並べる
   const skillsCategory = categories.find((category) => category.slug === "skills");
-  const skillsIndex = docsConfig ? "" : fs.readFileSync(path.join(repoRoot, "docs/skills/README.md"), "utf-8");
+  const skillsIndex = STANDALONE ? "" : fs.readFileSync(path.join(repoRoot, "docs/skills/README.md"), "utf-8");
   const sections = skillsIndex.split(/^## /m).slice(1);
   sections.forEach((section, index) => {
     const subgroup = skillsCategory.subgroups[index];
@@ -1862,10 +1823,10 @@ function collectDocs() {
     add(category && category.slug !== "skills" ? category : null,
       subgroup, makeDoc(file));
   }
-  for (const file of docsConfig ? [] : walkFiles(path.join(repoRoot, ".claude", "skills"), ".claude/skills")) {
+  for (const file of STANDALONE ? [] : walkFiles(path.join(repoRoot, ".claude", "skills"), ".claude/skills")) {
     if (!seen.has(file)) add(null, null, skillDoc(file));
   }
-  if (!docsConfig && !seen.has("CLAUDE.md")) {
+  if (!STANDALONE && !seen.has("CLAUDE.md")) {
     const markdown = fs.readFileSync(path.join(repoRoot, "CLAUDE.md"), "utf-8");
     add(null, null, {
       repoPath: "CLAUDE.md", slug: "claude-md", title: "CLAUDE.md（恒久ルール）",
@@ -1874,7 +1835,7 @@ function collectDocs() {
   }
   // ルート直下とCline向けルールの文書も落とさない（通常は索引から入る）。
   // README.mdはハブ自体、CHANGELOG.mdは自動生成のため対象外
-  for (const [repoPath, slug] of docsConfig ? [] : [
+  for (const [repoPath, slug] of STANDALONE ? [] : [
     ["SECURITY.md", "security"],
     ["THIRD_PARTY_NOTICES.md", "third-party-notices"],
   ]) {
@@ -1886,7 +1847,7 @@ function collectDocs() {
       });
     }
   }
-  for (const file of docsConfig ? [] : walkFiles(path.join(repoRoot, ".clinerules"), ".clinerules")) {
+  for (const file of STANDALONE ? [] : walkFiles(path.join(repoRoot, ".clinerules"), ".clinerules")) {
     if (!file.endsWith(".md") || seen.has(file)) continue;
     const markdown = fs.readFileSync(path.join(repoRoot, file), "utf-8");
     add(null, null, {
@@ -2318,7 +2279,7 @@ function renderDocsIndexHtml(collected = collectDocs()) {
   const body = `${renderBreadcrumb([{ label: HOME_LABEL, href: "../" }, { label: DOCS_TITLE }])}
   <header class="hero">
     <h1>${DOCS_TITLE}</h1>
-    <p class="lead">${docsConfig ? `ドキュメント全${collected.docs.length}件を、スマホで読みやすく再構成しました。` : `開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。`}</p>
+    <p class="lead">${STANDALONE ? `ドキュメント全${collected.docs.length}件を、スマホで読みやすく再構成しました。` : `開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。`}</p>
     <p class="lead"><a class="btn" href="tree/">${PAGE_TREE_TITLE}</a></p>
   </header>
   <main>
@@ -2333,12 +2294,12 @@ ${cards}
     </section>
   </main>
   <footer>
-${docsConfig ? "" : `    <p class="bottom-link"><a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a></p>
+${STANDALONE ? "" : `    <p class="bottom-link"><a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a></p>
 `}  </footer>
 ${renderDocsSearchScript(collected)}`;
   return renderAiPage({
     title: DOCS_TITLE,
-    description: docsConfig
+    description: STANDALONE
       ? `${DOCS_TITLE}を、スマホで読みやすく再構成した一覧です。`
       : "開発共通のドキュメント・CLAUDE.md・スキル全量を、スマホで読みやすく再構成した一覧です。",
     body,
