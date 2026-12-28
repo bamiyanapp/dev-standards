@@ -1,0 +1,49 @@
+name: "Build docs site"
+description: >-
+  参照側のリポジトリの文書（docsなど）を、スマホで読みやすい静的サイトにする
+  （dev-standardsの文書サイトと同じ生成処理。issue #2518）。設定のJSON（config）に、
+  文書のあるルート・サイト名・分類・フォントの置き場などを書く。出力先（out-dir）に、
+  docs/（文書のページ）とフォントができる。公開先（S3・GitHub Pagesなど）への配置は、
+  呼び出し側のworkflowで行う。設定の項目は、docs/intro/docs-site-generator.mdを参照する
+
+inputs:
+  config:
+    description: "設定のJSONのパス（呼び出し側のリポジトリのルートからの相対パス）"
+    required: true
+  out-dir:
+    description: "サイトの出力先（呼び出し側のリポジトリのルートからの相対パス）。既存の内容は消える"
+    required: true
+  node-version:
+    description: "生成に使うNode.jsのバージョン"
+    required: false
+    default: "24"
+
+outputs:
+  out-dir:
+    description: "サイトの出力先の絶対パス"
+    value: ${{ steps.build.outputs.out-dir }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+    # 共通フォントの依存は、このactionのリポジトリ（dev-standards）のsite/にある。
+    # github.action_pathは.github/actions/build-docs-siteを指すため、3つ上がリポジトリのルート
+    - name: Install generator dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}/../../../site
+      run: npm ci --no-audit --no-fund
+    - name: Build the docs site
+      id: build
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        INPUTS_CONFIG: ${{ inputs.config }}
+        INPUTS_OUT_DIR: ${{ inputs.out-dir }}
+      run: |
+        node "${{ github.action_path }}/../../../site/scripts/build-docs-site.js" \
+          --config "${INPUTS_CONFIG}" --out "${INPUTS_OUT_DIR}"
+        echo "out-dir=$(cd "${INPUTS_OUT_DIR}" && pwd)" >> "$GITHUB_OUTPUT"

@@ -99,6 +99,22 @@ test("設定の文書が見つからないときは、分類を示して失敗�
   assert.throws(() => build(root, path.join(root, "out")), /docs\/missing\.md/);
 });
 
+test("fontsDirを設定すると、フォントの置き場とリンクが、その場所になる", () => {
+  const root = makeFixture();
+  fs.writeFileSync(path.join(root, "docs-site.json"), JSON.stringify({
+    root: ".", fontsDir: "docs-assets/fonts",
+  }));
+  const out = path.join(root, "out");
+  build(root, out);
+  const plan = fs.readFileSync(path.join(out, "docs", "plan", "index.html"), "utf-8");
+  assert.match(plan, /href="\.\.\/\.\.\/docs-assets\/fonts\/m-plus-rounded-1c\.css"/);
+  assert.doesNotMatch(plan, /href="\.\.\/\.\.\/fonts\//);
+  if (fontsInstalled) {
+    assert.ok(fs.existsSync(path.join(out, "docs-assets", "fonts", "m-plus-rounded-1c.css")));
+    assert.ok(!fs.existsSync(path.join(out, "fonts")));
+  }
+});
+
 test("引数が足りないときは、使い方を出して失敗する", () => {
   assert.throws(() => execFileSync(process.execPath, [buildScript], { encoding: "utf-8", stdio: "pipe" }),
     /使い方/);

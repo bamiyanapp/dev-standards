@@ -177,7 +177,10 @@ const MAX_TECH_TAGS = 6;
 // 名前だけ書いても端末に無い環境では丸いフォントにならない。外部CDNは使わず、
 // karutaと同じ@fontsource/m-plus-rounded-1cをsiteの依存として入れ、生成時に
 // dist/fonts/へコピーしてセルフホストする（docs/frontend-ui-conventions.md）
-const FONT_STYLESHEET = "fonts/m-plus-rounded-1c.css";
+// 文書サイトの設定にfontsDirがあれば、そこへ置く。参照側のアプリが、サイトのルートにfonts/を
+// 持つときの、名前の重なりを避けるため（issue #2518）。既定は、従来どおり「fonts」
+const FONTS_DIR = (docsConfig && docsConfig.fontsDir) || "fonts";
+const FONT_STYLESHEET = `${FONTS_DIR}/m-plus-rounded-1c.css`;
 const FONT_FAMILY = "'M PLUS Rounded 1c', system-ui, -apple-system, \"Hiragino Sans\", sans-serif";
 
 function fontStylesheetLink(rootPrefix) {
@@ -251,7 +254,7 @@ function copyFontAssets(
   distDir,
   packageDir = path.join(siteRoot, "node_modules", "@fontsource", "m-plus-rounded-1c")
 ) {
-  const fontsDir = path.join(distDir, "fonts");
+  const fontsDir = path.join(distDir, FONTS_DIR);
   const filesDir = path.join(fontsDir, "files");
   fs.mkdirSync(filesDir, { recursive: true });
   const stylesheets = [400, 700].map((weight) => {
