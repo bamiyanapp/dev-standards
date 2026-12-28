@@ -1,0 +1,32 @@
+name: Claude Resume (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      issue_number:
+        description: 再開するイシューの番号
+        required: true
+        type: number
+      answer:
+        description: 回答の本文
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 回答を記録し、着手を再開する
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment ${{ inputs.issue_number }} --repo ${{ github.repository }} \
+            --body "回答を受け取りました。再開します。回答: ${{ inputs.answer }}"
+          gh issue edit ${{ inputs.issue_number }} --repo ${{ github.repository }} \
+            --remove-label needs-human --add-label ready-for-auto

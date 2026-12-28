@@ -1,0 +1,50 @@
+name: Claude Resume
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  check:
+    if: >
+      !github.event.issue.pull_request &&
+      (startsWith(github.event.comment.body, '回答') || startsWith(github.event.comment.body, '再開')) &&
+      contains(github.event.issue.labels.*.name, 'needs-human') &&
+      github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    outputs:
+      authorized: ${{ steps.check.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions/lib/resumeCommand.js
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.comment.user.login }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          PERMISSION=$(gh api "repos/${{ github.repository }}/collaborators/$AUTHOR/permission" --jq .permission)
+          AUTHORIZED=$(node -e "
+            const { isAuthorized } = require('./.github/actions/lib/resumeCommand.js');
+            console.log(isAuthorized({
+              author: process.env.AUTHOR,
+              issueAuthor: process.env.ISSUE_AUTHOR,
+              permission: '$PERMISSION',
+              isBot: false,
+              labels: ['needs-human'],
+            }));
+          ")
+          echo "authorized=$AUTHORIZED" >> "$GITHUB_OUTPUT"
+  resume:
+    needs: check
+    if: needs.check.outputs.authorized == 'true'
+    uses: ./.github/workflows/reusable-claude-resume.yml
+    with:
+      issue_number: ${{ github.event.issue.number }}
+      answer: ${{ github.event.comment.body }}
