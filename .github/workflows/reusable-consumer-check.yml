@@ -23,7 +23,7 @@ on:
       node_version:
         required: false
         type: string
-        default: "22"
+        default: "26"
       commands:
         description: "実行するコマンド（1行1つ）。`dir::command`形式で、dirは参照側のルートからの相対パス"
         required: true
