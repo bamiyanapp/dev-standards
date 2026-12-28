@@ -1,3 +1,10 @@
+# [2.302.0](https://github.com/bamiyanapp/dev-standards/compare/v2.301.0...v2.302.0) (2026-12-28)
+
+
+### Features
+
+* **site:** add the build-docs-site composite action and a configurable fonts directory ([1afad70](https://github.com/bamiyanapp/dev-standards/commit/1afad70d020ad38831964386709d9d489472af0e)), closes [#2518](https://github.com/bamiyanapp/dev-standards/issues/2518)
+
 # [2.301.0](https://github.com/bamiyanapp/dev-standards/compare/v2.300.3...v2.301.0) (2026-12-28)
 
 
