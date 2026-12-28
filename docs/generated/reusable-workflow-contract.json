@@ -53,9 +53,28 @@
     ],
     "requiredSecrets": []
   },
+  "reusable-claude-recover.yml": {
+    "permissions": {
+      "contents": "read",
+      "issues": "write"
+    },
+    "requiredInputs": [],
+    "requiredSecrets": []
+  },
   "reusable-claude-repick.yml": {
     "permissions": {},
     "requiredInputs": [],
+    "requiredSecrets": []
+  },
+  "reusable-claude-resume.yml": {
+    "permissions": {
+      "contents": "write",
+      "issues": "write",
+      "pull-requests": "write"
+    },
+    "requiredInputs": [
+      "issue_number"
+    ],
     "requiredSecrets": []
   },
   "reusable-claude.yml": {
