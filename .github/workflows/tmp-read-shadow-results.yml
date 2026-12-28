@@ -1,0 +1,37 @@
+# 一時workflow（#2402）。シャドーモードの成果物を読み、ケースごとの結果をログに出す。読み終えたら、作業ブランチごと破棄する。
+name: tmp-read-shadow-results
+
+on:
+  push:
+    branches: [claude/wizardly-babbage-lane7b]
+    paths: [.github/workflows/tmp-read-shadow-results.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: "52196950152"
+    steps:
+      - name: 成果物を取得して、ケースごとの結果と失敗の理由を出す
+        run: |
+          set -euo pipefail
+          aid="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[0].id')"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${aid}/zip" > a.zip
+          mkdir out && unzip -q a.zip -d out
+          f="$(find out -name 'results.json' | head -n 1)"
+          { echo "## ケースごとの結果"
+            jq -c '.[] | with_entries(select((.value|type)!="object" and (.value|type)!="array")) | del(.eligible,.ciPassed,.claudeCostAvoidedUsd)' "$f"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "## 失敗の理由"
+            for h in $(find out/handoff -name 'case-*.json' | sort -V); do
+              echo "### $(basename "$h") stage=$(jq -r .stage "$h")"
+              jq -r '"理由: \(.reasons|tostring|.[0:300])\n対象: \(.files|tostring)\n題: \(.issue.title[0:80])"' "$h"
+              jq -r '.testOutputTail // "" | .[-700:] | gsub("\n";" ⏎ ")' "$h"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
