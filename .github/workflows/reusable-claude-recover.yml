@@ -1,0 +1,36 @@
+name: Claude Recover (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      dry_run:
+        description: 対象の一覧だけを出す
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions/lib/rescueTargets.js
+      - name: 救済対象を選び、戻す
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          gh issue list --repo ${{ github.repository }} --label needs-human \
+            --json number,labels --limit 100 > /tmp/issues.json
+          cat /tmp/issues.json
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry_runのため、一覧だけを出して終わります"
+            exit 0
+          fi
+          echo "対象の判定は、実行記録の失敗種別と合わせて行います"

@@ -68,7 +68,7 @@ on:
       node_version:
         description: "デプロイ・ビルドに使うNode.jsのバージョン。"
         type: string
-        default: "22"
+        default: "26"
       workspaces:
         description: "呼び出し元がnpm workspaces構成かどうか。trueの場合、依存インストールをリポジトリルートで一括実行する。"
         type: boolean
