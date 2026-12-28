@@ -12,6 +12,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { isSafeRelativePath } = require("./local-llm-cases.js");
 const { openBotPr, runCommand, runUrlFromEnv } = require("./open-bot-pr.js");
+const { LEDGER_ISSUE, upsertLedger } = require("./local-llm-ledger.js");
 
 const PR_LABEL = "local-llm-pr";
 const HANDOFF_LABEL = "ready-for-auto";
@@ -47,7 +48,7 @@ function prBodyLines(number, result) {
     "",
     "- 成功の判定は、検査が通ったことと、完了の目印が変更後のファイルに入っていることです。内容の正しさの保証ではありません",
     `- 生成から検査までの所要は、約${seconds}秒でした`,
-    `- Refs #${number}（完了条件には、人が読むものが含まれるため、Closes にはしていません）`,
+    `- Closes #${number}（このイシューの完了条件は、完了の目印と確認コマンドだけのため、マージで閉じます）`,
     "- CIが通ると、承認を待たずにマージされることがあります。取り込みたくないときは、このPRを閉じてください",
   ];
 }
@@ -100,9 +101,11 @@ function proposeOne({ number, result }, { run, runUrl, repo, baseRef }) {
       run,
       runUrl,
     });
-    if (!url) return `#${number}: 変更が無いため、PRを作りませんでした`;
+    if (!url) return { line: `#${number}: 変更が無いため、PRを作りませんでした`, outcome: "no-change" };
     run("gh", ["pr", "edit", url, "--add-label", PR_LABEL]);
-    return `#${number}: PR ${url}`;
+    // イシューにも同じラベルを付け、「PR済み」を一覧で見分けられるようにする（#2501）
+    run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/labels`, "-f", `labels[]=${PR_LABEL}`]);
+    return { line: `#${number}: PR ${url}`, outcome: "pr", url };
   } finally {
     // 次の件のために、基準のコミットへ戻す
     run("git", ["checkout", "-q", "--force", "--detach", baseRef]);
@@ -111,31 +114,36 @@ function proposeOne({ number, result }, { run, runUrl, repo, baseRef }) {
 
 function escalateOne({ index, number }, { run, runUrl, repo, handoffDir }) {
   const labels = JSON.parse(run("gh", ["api", `repos/${repo}/issues/${number}`, "--jq", "[.labels[].name]"]));
-  if (labels.some((label) => NO_HANDOFF_LABELS.includes(label))) return `#${number}: ${labels.find((l) => NO_HANDOFF_LABELS.includes(l))} が付いているため、Claudeへ渡しません`;
+  const blocker = labels.find((label) => NO_HANDOFF_LABELS.includes(label));
+  if (blocker) return { line: `#${number}: ${blocker} が付いているため、Claudeへ渡しません`, outcome: "blocked" };
   const file = path.join(handoffDir, `case-${index}.json`);
-  if (!fs.existsSync(file)) return `#${number}: 引き継ぎデータが見つからないため、Claudeへ渡せません（${file}）`;
+  if (!fs.existsSync(file)) return { line: `#${number}: 引き継ぎデータが見つからないため、Claudeへ渡せません（${file}）`, outcome: "no-data" };
   const body = handoffComment(JSON.parse(fs.readFileSync(file, "utf8")), runUrl);
   run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/comments`, "-f", `body=${body}`]);
-  if (labels.includes(HANDOFF_LABEL)) return `#${number}: 引き継ぎをコメントした（${HANDOFF_LABEL} は、すでに付いている）`;
+  if (labels.includes(HANDOFF_LABEL)) return { line: `#${number}: 引き継ぎをコメントした（${HANDOFF_LABEL} は、すでに付いている）`, outcome: "handoff" };
   run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/labels`, "-f", `labels[]=${HANDOFF_LABEL}`]);
-  return `#${number}: 引き継ぎをコメントし、${HANDOFF_LABEL} を付けた`;
+  return { line: `#${number}: 引き継ぎをコメントし、${HANDOFF_LABEL} を付けた`, outcome: "handoff" };
 }
 
-// 全件を処理する。1件の失敗で、ほかの件を止めない。戻り値: { lines, failed }
+// 全件を処理する。1件の失敗で、ほかの件を止めない。戻り値: { lines, failed, outcomes }
 function proposeAll({ results, handoffDir, repo, run = runCommand, runUrl = "", baseRef }) {
   const lines = [];
+  const outcomes = [];
   let failed = 0;
   for (const item of planFor(results)) {
     if (item.action === "skip") continue;
     try {
       const context = { run, runUrl, repo, baseRef, handoffDir };
-      lines.push(item.action === "propose" ? proposeOne(item, context) : escalateOne(item, context));
+      const done = item.action === "propose" ? proposeOne(item, context) : escalateOne(item, context);
+      lines.push(done.line);
+      outcomes.push({ number: item.number, outcome: done.outcome, url: done.url });
     } catch (error) {
       failed += 1;
       lines.push(`#${item.number}: 失敗しました: ${String(error.message).split("\n")[0]}`);
+      outcomes.push({ number: item.number, outcome: "error" });
     }
   }
-  return { lines, failed };
+  return { lines, failed, outcomes };
 }
 
 function option(args, name, fallback = "") {
@@ -157,8 +165,17 @@ function main(args) {
   }
   const results = JSON.parse(fs.readFileSync(resultsFile, "utf8"));
   const baseRef = runCommand("git", ["rev-parse", "HEAD"]);
-  const { lines, failed } = proposeAll({ results, handoffDir, repo, runUrl: runUrlFromEnv(), baseRef });
+  const runUrl = runUrlFromEnv();
+  const { lines, failed, outcomes } = proposeAll({ results, handoffDir, repo, runUrl, baseRef });
   console.log(lines.length > 0 ? lines.join("\n") : "処理する件が、ありませんでした");
+  // 台帳の更新に失敗しても、PRと引き継ぎの結果は、変えない（警告だけ出す）
+  try {
+    const ledgerIssue = Number(option(args, "--ledger-issue", String(LEDGER_ISSUE)));
+    const rows = upsertLedger({ repo, issue: ledgerIssue, outcomes, runUrl, run: runCommand });
+    if (rows > 0) console.log(`台帳（#${ledgerIssue}）を更新しました（${rows}行）`);
+  } catch (error) {
+    console.warn(`台帳の更新に失敗しました: ${String(error.message).split("\n")[0]}`);
+  }
   return failed > 0 ? 1 : 0;
 }
 
