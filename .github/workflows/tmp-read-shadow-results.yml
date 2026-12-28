@@ -31,3 +31,14 @@ jobs:
             jq -c '(if type=="array" then . else (.results // []) end)[] | with_entries(select((.value|type)!="object" and (.value|type)!="array")) | map_values(if type=="string" then .[0:160] else . end)' "$f"
           } | tee -a "$GITHUB_STEP_SUMMARY"
           { echo "## 入れ子の項目（1件目）"; jq -c '(if type=="array" then .[0] else (.results[0]) end) | with_entries(select((.value|type)=="object" or (.value|type)=="array")) | map_values(tostring|.[0:300])' "$f"; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 失敗したケースの引き継ぎ（失敗の段階と理由）を出す
+        run: |
+          set -euo pipefail
+          for f in $(find out/handoff -name 'case-*.json' | sort -V); do
+            { echo "### $(basename "$f")"
+              jq -c 'keys' "$f"
+              jq -r 'with_entries(select((.value|type)=="string" or (.value|type)=="number" or (.value|type)=="boolean")) | to_entries[] | "\(.key): \(.value|tostring|.[0:600]|gsub("\n";" ⏎ "))"' "$f"
+              jq -r 'with_entries(select((.value|type)=="object" or (.value|type)=="array")) | to_entries[] | "\(.key)[\(.value|type)]: \(.value|tostring|.[0:1200]|gsub("\n";" ⏎ "))"' "$f"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
