@@ -29,11 +29,13 @@ workflow（`local-llm-shadow.yml`）は、手動で起動する。入力は2つ�
   イシューを読むため、`prepare` だけに `issues: read` を与える。
 - `issue_numbers` の実行では、最後に job `propose` が、結果をイシューとPRへ返す（#2492）。
   - 成功した件は、パッチを適用して、PRを出す。ブランチは `local-llm/issue-<番号>` で、再実行では、同じPRを更新する。
-    PRには、ラベル `local-llm-pr` を付け、本文に「内容は、人が読んで確かめていない」と書く。`Closes` は使わず、`Refs` にする。
+    PRには、ラベル `local-llm-pr` を付け、本文に「内容は、人が読んで確かめていない」と書く。本文は `Closes` を使い、マージでイシューを閉じる（#2501）。
   - 失敗した件は、引き継ぎデータをイシューへコメントし、`ready-for-auto` を付けて、Claudeへ渡す。
     `needs-human` が付いたイシューには、渡さない。
   - 権限は、`propose` だけに、`contents`・`pull-requests`・`issues` の書き込みを与える。
   - `BOT_TOKEN` が無いと、`GITHUB_TOKEN` で出す。このときPRでは、CIが起動しない。
+- 結果の台帳は、#2501 の1つのコメントにある。実行のたびに、同じコメントを更新する（`scripts/local-llm-ledger.js`）。
+  更新に失敗しても、PRと引き継ぎの結果は、変えない。
 
 1件ごとの流れは次のとおりである。
 

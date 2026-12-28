@@ -37,6 +37,11 @@ function handoffDir(handoff) {
 const HANDOFF = { stage: "test", reasons: ["テストが失敗しました"], guidance: "直してください。", files: ["docs/example.md"], failedPatch: PATCH, testOutputTail: "NG 1件" };
 const base = { repo: "o/r", baseRef: "abc1234" };
 
+// 結果の種類だけを取り出す（台帳へ書く）
+function outcomesOf({ results, labels = [], dir = handoffDir(HANDOFF), fail = null }) {
+  return proposeAll({ ...base, results, handoffDir: dir, run: fakeRun({ labels, fail }).run }).outcomes;
+}
+
 test("planFor: 成功（パッチあり）はPR、それ以外はClaudeへ渡す。イシューでないidは、何もしない", () => {
   const plan = planFor([passed, failed, { id: "case-x", stage: "passed", patch: PATCH }, { id: "issue-5", stage: "passed" }]);
   assert.deepEqual(plan.map((item) => item.action), ["propose", "escalate", "skip", "escalate"]);
@@ -52,19 +57,21 @@ test("patchPaths: パッチが触るファイルを返す。安全でないパ�
   assert.equal(patchPaths("説明だけ"), null);
 });
 
-test("prBodyLines: 軽量LLMが作った・未確認と、Refs（Closesにしない）を書く", () => {
+test("prBodyLines: 軽量LLMが作った・未確認と、Closes（マージでイシューを閉じる・#2501）を書く", () => {
   const text = prBodyLines(2483, passed).join("\n");
   assert.match(text, /イシュー #2483 から作った変更です。\*\*内容は、人が読んで確かめていません。\*\*/);
-  assert.match(text, /Refs #2483/);
-  assert.doesNotMatch(text, /Closes #/);
+  assert.match(text, /Closes #2483/);
+  assert.doesNotMatch(text, /Refs #/);
   assert.match(text, /約142秒/);
 });
 
 test("proposeAll: 成功した件は、パッチを適用して、PRを出し、ラベルを付けて、基準のコミットへ戻る", () => {
   const { run, calls } = fakeRun();
-  const { lines, failed: count } = proposeAll({ ...base, results: [passed], handoffDir: "/none", run, runUrl: "https://example.test/run/1" });
+  const { lines, failed: count, outcomes } = proposeAll({ ...base, results: [passed], handoffDir: "/none", run, runUrl: "https://example.test/run/1" });
   assert.equal(count, 0);
   assert.deepEqual(lines, ["#2483: PR https://github.com/o/r/pull/9"]);
+  assert.deepEqual(outcomes, [{ number: 2483, outcome: "pr", url: "https://github.com/o/r/pull/9" }]);
+  assert.ok(calls.some((line) => line.includes("repos/o/r/issues/2483/labels") && line.includes("labels[]=local-llm-pr")), "イシューにも、PR済みのラベルを付ける");
   const order = ["git apply", "git checkout -B local-llm/issue-2483", "push --force origin HEAD:refs/heads/local-llm/issue-2483", "gh pr create", "gh pr edit https://github.com/o/r/pull/9 --add-label local-llm-pr", "git checkout -q --force --detach abc1234"];
   let at = -1;
   for (const part of order) {
@@ -82,6 +89,7 @@ test("proposeAll: 失敗した件は、引き継ぎをコメントし、ready-fo
   const { run, calls } = fakeRun({ labels: ["enhancement"] });
   const { lines } = proposeAll({ ...base, results: [failed], handoffDir: handoffDir(HANDOFF), run });
   assert.deepEqual(lines, ["#9: 引き継ぎをコメントし、ready-for-auto を付けた"]);
+  assert.deepEqual(outcomesOf({ results: [failed], labels: ["enhancement"] }), [{ number: 9, outcome: "handoff", url: undefined }]);
   const comment = calls.find((line) => line.includes("/comments"));
   assert.match(comment, /軽量LLMで失敗したため、Claudeへ渡します（test）/);
   assert.match(comment, /失敗したパッチ/);
@@ -115,4 +123,10 @@ test("handoffComment: 長すぎるコメントは、上限で切る", () => {
   const long = handoffComment({ ...HANDOFF, testOutputTail: "x".repeat(70000) }, "");
   assert.ok(long.length < 61000);
   assert.match(long, /長いため、ここで切りました/);
+});
+
+test("proposeAll: 結果の種類を返す（保留・データなし・失敗も、台帳に残せる）", () => {
+  assert.equal(outcomesOf({ results: [failed], labels: ["needs-human"] })[0].outcome, "blocked");
+  assert.equal(outcomesOf({ results: [failed], dir: "/none" })[0].outcome, "no-data");
+  assert.equal(outcomesOf({ results: [passed], fail: "gh pr create" })[0].outcome, "error");
 });

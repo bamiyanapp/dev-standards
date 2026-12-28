@@ -25,13 +25,14 @@
 
 ## 付ける条件
 
-次の5つを、すべて満たすときだけ付ける。
+次の6つを、すべて満たすときだけ付ける。
 
 1. 1〜2ファイルの、文言・リンク・textlint・テスト期待値の修正である。
 2. 直したあとに確かめる手段がある。許可した形は、[実行器の文書](local-llm-runner.md)の「使い方」にある。
 3. workflow・秘密情報・外部への書き込みを含まない。`risk: high` と `needs-human` が付いていない。
 4. 下の「完了の目印」を書ける。
 5. まだ解決していない。完了の目印が、リポジトリ全体に、まだ無いことを、付ける前に `git grep` で確かめる。
+6. 完了条件は、完了の目印と確認コマンドだけにする。PRのマージで、イシューが自動で閉じるためである（#2501）。人が読む項目は、書かない。
 
 5つ目は、本物のイシュー2件の失敗から足した。
 #2204 と #2073 は、試した時点で、すでに解決済み・変更済みだった（#2402）。
@@ -65,3 +66,15 @@
 ## 外すとき
 
 結果が出たとき、または、条件を満たさなくなったときに外す。
+
+## 進み具合の見方（#2501）
+
+スマホのブラウザで開ける、絞り込みのリンクである。
+
+- 待ち: [PRも引き継ぎも、まだのイシュー](https://github.com/bamiyanapp/dev-standards/issues?q=is%3Aissue+is%3Aopen+label%3Alocal-llm-ok+-label%3Alocal-llm-pr+-label%3Aready-for-auto)
+- PR済み（マージ待ち）: [PRが出たイシュー](https://github.com/bamiyanapp/dev-standards/issues?q=is%3Aissue+is%3Aopen+label%3Alocal-llm-ok+label%3Alocal-llm-pr)
+- 引き継ぎ待ち（失敗）: [Claudeへ渡したイシュー](https://github.com/bamiyanapp/dev-standards/issues?q=is%3Aissue+is%3Aopen+label%3Alocal-llm-ok+label%3Aready-for-auto)
+- 結果のPR: [軽量LLMが作ったPR](https://github.com/bamiyanapp/dev-standards/pulls?q=is%3Apr+label%3Alocal-llm-pr)
+- 件数と履歴: [#2501 の台帳のコメント](https://github.com/bamiyanapp/dev-standards/issues/2501)。実行のたびに、同じコメントを更新する。
+
+マージされたイシューは、自動で閉じるため、開いた一覧には、残らない。
