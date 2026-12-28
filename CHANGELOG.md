@@ -1,3 +1,10 @@
+# [2.290.0](https://github.com/bamiyanapp/dev-standards/compare/v2.289.0...v2.290.0) (2026-12-28)
+
+
+### Features
+
+* **site:** ハブページの「開発共通」のカードに、固定のアイコン画像を使えるようにする（[#2465](https://github.com/bamiyanapp/dev-standards/issues/2465)） ([#2466](https://github.com/bamiyanapp/dev-standards/issues/2466)) ([65c69d3](https://github.com/bamiyanapp/dev-standards/commit/65c69d32f964ca67dfd29e66de7b11ae757344a5))
+
 # [2.289.0](https://github.com/bamiyanapp/dev-standards/compare/v2.288.1...v2.289.0) (2026-12-28)
 
 
