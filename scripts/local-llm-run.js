@@ -27,6 +27,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { buildPrompt, classifyTask, summarizeResults, validatePatch } = require("./local-llm-shadow.js");
+const { httpPost } = require("./local-llm-http.js");
 const {
   assertCleanTree,
   assertGitRef,
@@ -106,7 +107,7 @@ async function generateViaEndpoint({
   model = "local",
   maxTokens = 2048,
   timeoutMs = GENERATE_TIMEOUT_MS,
-  fetchImpl = fetch,
+  fetchImpl = httpPost,
 }) {
   const base = assertLocalEndpoint(endpoint);
   const controller = new AbortController();
