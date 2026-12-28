@@ -48,6 +48,32 @@ describe("fetchVideoTags", () => {
     expect(result.size).toBe(0);
   });
 
+  it("空・重複したIDは除いて送り、形の崩れた応答項目は読み飛ばす", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse({
+        videos: [
+          { videoId: "v1", tags: ["雑談", 42, null] },
+          { videoId: "", tags: ["x"] },
+          null,
+          { tags: ["y"] },
+        ],
+      }),
+    );
+
+    const result = await fetchVideoTags([" v1 ", "", "v1"], "https://api.example.com", fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledWith("https://api.example.com/videos?ids=v1");
+    expect([...result.entries()]).toEqual([["v1", ["雑談"]]]);
+  });
+
+  it("videosが配列でない応答では空のマップを返す", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ videos: "broken" }));
+
+    const result = await fetchVideoTags(["v1"], "https://api.example.com", fetchImpl);
+
+    expect(result.size).toBe(0);
+  });
+
   it("HTTPエラーの場合は例外を投げる", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({}, 500));
 
