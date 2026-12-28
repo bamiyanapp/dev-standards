@@ -134,8 +134,11 @@ test("本日の開始は、日本時間の0時である", () => {
   assert.equal(startOfDayJst(new Date("2026-12-24T14:30:00Z")).toISOString(), "2026-12-23T15:00:00.000Z");
 });
 
-test("prepare: 直すときは、目印と auto-running を付け、ログを渡す", () => {
+test("prepare: 直すときは、目印と auto-running を付け、ログを渡し、Job Summaryに元と渡したバイト数を出す", (t) => {
+  const printed = [];
+  t.mock.method(console, "log", (...args) => printed.push(args.join(" ")));
   const { writes, outputs } = runStep("prepare");
+  assert.ok(printed.some((line) => /直します（1回目 \/ 上限 2回）。ログ: 元 \d+ バイト → 渡した \d+ バイト/.test(line)));
   assert.equal(outputs.action, "fix");
   assert.equal(outputs.failed, "lint");
   assert.equal(outputs.conflict, "false");
