@@ -65,6 +65,29 @@ test("locate: 行ごとの前後の空白の違いは許し、その行の範囲
   assert.deepEqual(locate("a\nb\n", "b"), { start: 2, end: 3 });
 });
 
+test("locate: 空白の足し引きは許し、元の本文の位置で、その範囲だけを置き換える（#2471）", () => {
+  const original = "前の行。\n例外は、パッチを適用するPRだけである。workflowファイルを変更できない。\n後の行。\n";
+  // モデルは、日本語と英数字の間に空白を足しがちである
+  const spaced = "例外は、パッチを適用する PR だけである。workflow ファイルを変更できない。";
+  const found = locate(original, spaced);
+  assert.equal(original.slice(found.start, found.end), "例外は、パッチを適用するPRだけである。workflowファイルを変更できない。");
+  assert.equal(applyEdit(original, { search: spaced, replace: "置換後。" }).text, "前の行。\n置換後。\n後の行。\n");
+  // 文の途中だけ・空白を減らした場合も、同じように当たる
+  const fragment = locate(original, "パッチを 適用する PR だけである。 workflow ファイルを");
+  assert.equal(original.slice(fragment.start, fragment.end), "パッチを適用するPRだけである。workflowファイルを");
+  const text = "A B C D E F G H I J K L M N O P Q R S T U V\n";
+  const squeezed = locate(text, "ABCDEFGHIJKLMNOPQRSTUV");
+  assert.equal(text.slice(squeezed.start, squeezed.end), "A B C D E F G H I J K L M N O P Q R S T U V");
+});
+
+test("locate: 空白を除いて20文字に満たない・複数か所に当たる・語句が違うときは、失敗にする（#2471）", () => {
+  assert.match(applyEdit("a b c d e\n", { search: "abcde", replace: "X" }).error, /見つからない/);
+  const twice = "同じ長い文を、二度書いても、まだ足りないほどの長さにする。\n同じ 長い文を、二度書いても、まだ足りないほどの長さにする。\n";
+  assert.match(applyEdit(twice, { search: "同じ長い文を、 二度書いても、まだ足りないほどの長さにする。", replace: "X" }).error, /複数/);
+  const text = "この行は、十分に長い文で、空白以外の語句が違うと当たらない。\n";
+  assert.match(applyEdit(text, { search: "この行は、十分に長い文で、空白以外の言葉が違うと当たらない。", replace: "X" }).error, /見つからない/);
+});
+
 test("buildPatch: gitでdiffを作り、作業ツリーは元に戻る", () => {
   const dir = makeRepo();
   const built = buildPatch(parseEdits(block("", "長い文。", "短い文。")), task, dir);
