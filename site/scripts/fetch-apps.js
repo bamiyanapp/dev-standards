@@ -225,6 +225,16 @@ async function fetchTechs(app, options) {
   });
 }
 
+// fixedIcon: リポジトリに置いた画像（site/icons/）を使い、取得しない。ファイルが無ければ失敗にする
+function fixedIconFile(app, iconsDir) {
+  const fileName = app.fixedIcon;
+  if (typeof fileName !== "string" || !/^[\w-]+\.(png|jpg|webp|gif)$/.test(fileName)) {
+    throw new Error(`fixedIconは、icons/ 直下の画像のファイル名で書いてください: ${fileName}`);
+  }
+  if (!fs.existsSync(path.join(iconsDir, fileName))) throw new Error(`fixedIconのファイルがありません: icons/${fileName}`);
+  return fileName;
+}
+
 async function fetchIcon(app, { fetchImpl }) {
   const page = await request(app.url, { fetchImpl });
   if (!page) return null;
@@ -239,21 +249,29 @@ async function fetchIcon(app, { fetchImpl }) {
   return null;
 }
 
+// アイコンを決める。fixedIcon（置いた画像）→ noIcon（取得しない）→ 取得、の順に見る
+// noIcon: リンク先がGitHubなどの汎用のページで、そのサイトのアイコンを拾ってしまうアプリは、取得しない
+// fixedIcon: 取得せず、リポジトリに置いた画像を使う（icons/ のファイルは、使われていれば消えない）
+async function resolveIcon(app, shared) {
+  if (app.fixedIcon) return { fileName: fixedIconFile(app, shared.iconsDir), source: "fixed" };
+  const icon = app.noIcon ? null : await fetchIcon(app, shared);
+  if (!icon) return { fileName: null, source: null };
+  return { fileName: `${app.id}.${icon.extension}`, source: icon.url, buffer: icon.buffer };
+}
+
 // 戻り値のfilesは、アイコンのファイル名→中身。取得に失敗したアプリは前回の結果を保つ。
 // コミット数と技術は、失敗しても、概要とアイコンの取得を止めない（その2つだけ前回の値を保つ）
 async function fetchAll(apps, previous, options) {
   const records = {};
   const files = new Map();
   const errors = [];
-  const shared = { techs: [], ...options, cache: new Map() };
+  const shared = { techs: [], iconsDir: path.join(siteRoot, "icons"), ...options, cache: new Map() };
   for (const app of apps) {
     try {
       const description = await fetchDescription(app, shared);
-      // noIcon: リンク先がGitHubなどの汎用のページで、そのサイトのアイコンを拾ってしまうアプリは、取得しない
-      const icon = app.noIcon ? null : await fetchIcon(app, shared);
-      const fileName = icon && `${app.id}.${icon.extension}`;
-      if (icon) files.set(fileName, icon.buffer);
-      records[app.id] = { ...description, icon: fileName, iconSource: icon && icon.url };
+      const icon = await resolveIcon(app, shared);
+      if (icon.buffer) files.set(icon.fileName, icon.buffer);
+      records[app.id] = { ...description, icon: icon.fileName, iconSource: icon.source };
     } catch (error) {
       errors.push(`${app.id}: ${error.message}`);
       if (previous[app.id]) records[app.id] = previous[app.id];

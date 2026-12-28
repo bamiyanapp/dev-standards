@@ -312,8 +312,8 @@
     "dev-standards": {
       "description": null,
       "descriptionSource": "manual",
-      "icon": null,
-      "iconSource": null,
+      "icon": "dev-standards.png",
+      "iconSource": "fixed",
       "commits": 1986,
       "techs": [
         "react",

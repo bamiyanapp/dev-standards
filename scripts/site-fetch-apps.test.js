@@ -82,6 +82,30 @@ test("noIconのアプリは、リンク先のアイコンを取得しない（�
   assert.ok(!calls.slice(before).some(({ url }) => url.startsWith(PAGE)));
 });
 
+test("fixedIconのアプリは、取得せず、置いた画像のファイル名を記録する。ファイルが無ければ失敗にする", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fixed-icon-"));
+  fs.writeFileSync(path.join(dir, "a-fixed.png"), PNG);
+  const { fetchImpl, calls } = fakeFetch({ [PAGE]: '<link rel="icon" href="favicon.png">', [`${PAGE}favicon.png`]: PNG });
+  const fixedApp = { ...app, noIcon: true, fixedIcon: "a-fixed.png" };
+  const result = await fetchAll([fixedApp], {}, { fetchImpl, iconsDir: dir });
+  assert.deepEqual([result.records.a.icon, result.records.a.iconSource, result.files.size], ["a-fixed.png", "fixed", 0]);
+  assert.deepEqual(result.errors, []);
+  assert.ok(!calls.some(({ url }) => url.startsWith(PAGE)));
+  const missing = await fetchAll([{ ...fixedApp, fixedIcon: "none.png" }], {}, { fetchImpl, iconsDir: dir });
+  assert.match(missing.errors.join("\n"), /fixedIconのファイルがありません: icons\/none\.png/);
+  const unsafe = await fetchAll([{ ...fixedApp, fixedIcon: "../x.png" }], {}, { fetchImpl, iconsDir: dir });
+  assert.match(unsafe.errors.join("\n"), /icons\/ 直下の画像のファイル名/);
+});
+
+test("save: fixedIconの画像は、使われているので、取得したアイコンの整理で消えない", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "fixed-save-"));
+  fs.mkdirSync(path.join(root, "icons"));
+  fs.writeFileSync(path.join(root, "icons/keep.png"), PNG);
+  fs.writeFileSync(path.join(root, "icons/stale.png"), PNG);
+  save(root, { records: { a: { icon: "keep.png", iconSource: "fixed" } }, files: new Map() });
+  assert.deepEqual(fs.readdirSync(path.join(root, "icons")), ["keep.png"]);
+});
+
 const COMMITS_API = `${REPO_API}/commits?per_page=1`;
 const TREE_API = `${REPO_API}/git/trees/main?recursive=1`;
 const LANGUAGES_API = `${REPO_API}/languages`;
