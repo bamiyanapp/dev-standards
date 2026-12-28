@@ -1,3 +1,10 @@
+# [2.301.0](https://github.com/bamiyanapp/dev-standards/compare/v2.300.3...v2.301.0) (2026-12-28)
+
+
+### Features
+
+* **site:** 文書サイトの生成を、参照側のリポジトリ向けに、設定で動かせるようにする（段階1）([#2518](https://github.com/bamiyanapp/dev-standards/issues/2518)) ([#2519](https://github.com/bamiyanapp/dev-standards/issues/2519)) ([edcb91d](https://github.com/bamiyanapp/dev-standards/commit/edcb91d0d2a74b38468825e12defc5f9ff393c92))
+
 ## [2.300.3](https://github.com/bamiyanapp/dev-standards/compare/v2.300.2...v2.300.3) (2026-12-28)
 
 
