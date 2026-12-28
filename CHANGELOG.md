@@ -1,3 +1,10 @@
+## [2.288.1](https://github.com/bamiyanapp/dev-standards/compare/v2.288.0...v2.288.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ai-ops:** シャドーモードの生成が、5分で切れる不具合を直す（[#2402](https://github.com/bamiyanapp/dev-standards/issues/2402)） ([#2459](https://github.com/bamiyanapp/dev-standards/issues/2459)) ([fadc5ce](https://github.com/bamiyanapp/dev-standards/commit/fadc5cee02ebede49aa657e6f571c4f71cc3ef32))
+
 # [2.288.0](https://github.com/bamiyanapp/dev-standards/compare/v2.287.0...v2.288.0) (2026-12-27)
 
 
