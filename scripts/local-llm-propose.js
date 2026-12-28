@@ -16,7 +16,8 @@ const { LEDGER_ISSUE, upsertLedger } = require("./local-llm-ledger.js");
 
 const PR_LABEL = "local-llm-pr";
 const HANDOFF_LABEL = "ready-for-auto";
-// このラベルが付いたPRは、claude-pr-watch が、CIの完了まで見届ける。失敗すれば、Claudeが直す（#2531）
+// このラベルが付いたPRは、claude-pr-watch が、CIの完了まで見届ける。失敗すれば、Claudeが直す（#2531）。
+// 軽量LLMのPRには、軽量LLMが先に直し（local-llm-ci-repair.yml）、直せなかったときだけ付ける
 const WATCH_LABEL = "claude-watch";
 const WATCH_LABEL_COLOR = "1d76db";
 const WATCH_LABEL_DESCRIPTION = "Claudeが、CIの完了まで見届けて、失敗を直す（claude-pr-watch）";
@@ -45,18 +46,14 @@ function planFor(results) {
   });
 }
 
-// 見届けのラベルを、PRへ付ける。.github/labels.json は報告だけで、ラベルは自動では作られないため、無ければ作る。
-// ここで失敗しても、PRの作成は失敗にしない（すでにある場合や、権限が無い場合がある）
-function attachWatchLabel(run, repo, url) {
+// 見届けのラベルを、無ければ作る。.github/labels.json は報告だけで、ラベルは自動では作られない。
+// 付けるのは、軽量LLMが直せなかったときだけである（local-llm-ci-repair.js の handoff）。
+// 作れなくても、例外にしない（すでにある場合や、権限が無い場合がある）
+function ensureWatchLabel(run, repo) {
   try {
     run("gh", ["api", "-X", "POST", `repos/${repo}/labels`, "-f", `name=${WATCH_LABEL}`, "-f", `color=${WATCH_LABEL_COLOR}`, "-f", `description=${WATCH_LABEL_DESCRIPTION}`]);
   } catch {
     // すでにある（422）か、作る権限が無い。付けるときに、結果が分かる
-  }
-  try {
-    run("gh", ["pr", "edit", url, "--add-label", WATCH_LABEL]);
-  } catch (error) {
-    console.warn(`見届けのラベル（${WATCH_LABEL}）を付けられませんでした: ${String(error.message).split("\n")[0]}`);
   }
 }
 
@@ -122,7 +119,6 @@ function proposeOne({ number, result }, { run, runUrl, repo, baseRef }) {
     });
     if (!url) return { line: `#${number}: 変更が無いため、PRを作りませんでした`, outcome: "no-change" };
     run("gh", ["pr", "edit", url, "--add-label", PR_LABEL]);
-    attachWatchLabel(run, repo, url);
     // イシューにも同じラベルを付け、「PR済み」を一覧で見分けられるようにする（#2501）
     run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/labels`, "-f", `labels[]=${PR_LABEL}`]);
     return { line: `#${number}: PR ${url}`, outcome: "pr", url };
@@ -201,4 +197,4 @@ function main(args) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll };
+module.exports = { ensureWatchLabel, handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll };
