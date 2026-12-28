@@ -1,3 +1,10 @@
+# [2.296.0](https://github.com/bamiyanapp/dev-standards/compare/v2.295.0...v2.296.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** シャドーモードのworkflowに、イシュー番号の入力を足す（[#2481](https://github.com/bamiyanapp/dev-standards/issues/2481)・段階4） ([1bc0fc8](https://github.com/bamiyanapp/dev-standards/commit/1bc0fc847ac4355f94ad88f3b4b00237a61a613d)), closes [#2483](https://github.com/bamiyanapp/dev-standards/issues/2483)
+
 # [2.295.0](https://github.com/bamiyanapp/dev-standards/compare/v2.294.0...v2.295.0) (2026-12-28)
 
 
