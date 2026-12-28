@@ -1,3 +1,10 @@
+# [2.295.0](https://github.com/bamiyanapp/dev-standards/compare/v2.294.0...v2.295.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** 検査が通っても、完了の目印が無ければ成功にしない（[#2481](https://github.com/bamiyanapp/dev-standards/issues/2481)・段階3） ([#2486](https://github.com/bamiyanapp/dev-standards/issues/2486)) ([ea0b35e](https://github.com/bamiyanapp/dev-standards/commit/ea0b35e74cbf36c80bddf8d7d177d6c1fe41a9c6)), closes [#2204](https://github.com/bamiyanapp/dev-standards/issues/2204)
+
 # [2.294.0](https://github.com/bamiyanapp/dev-standards/compare/v2.293.0...v2.294.0) (2026-12-28)
 
 
