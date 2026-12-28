@@ -77,12 +77,13 @@ test("extractDiff: 前後の説明とコードフェンスを捨てる", () => {
   assert.equal(extractDiff(undefined), "");
 });
 
-test("parseTestCommand: 許可した3種類だけを、シェルを通さない形にする", () => {
+test("parseTestCommand: 許可した4種類だけを、シェルを通さない形にする", () => {
   assert.deepEqual(parseTestCommand("node --test scripts/a.test.js scripts/b.test.js"), {
     file: "node",
     args: ["--test", "scripts/a.test.js", "scripts/b.test.js"],
   });
   assert.deepEqual(parseTestCommand("npm test"), { file: "npm", args: ["test"] });
+  assert.deepEqual(parseTestCommand(" npm run lint:text "), { file: "npm", args: ["run", "lint:text"] });
   assert.deepEqual(parseTestCommand("npx --no-install textlint docs/a.md"), {
     file: "npx",
     args: ["--no-install", "textlint", "docs/a.md"],
@@ -95,6 +96,11 @@ test("parseTestCommand: 許可した3種類だけを、シェルを通さない�
     "node --test --import ./x.js",
     "node scripts/a.js",
     "npx textlint docs/a.md",
+    "npm run lint:text -- docs/a.md",
+    "npm run lint:text docs/a.md",
+    "npm run lint:text; rm -rf /",
+    "npm run lint:js",
+    "npm run lint",
     "rm -rf /",
     "",
     "node --test",
@@ -155,6 +161,8 @@ test("runCase: パッチが適用でき、テストが緑なら成功し、作�
   assert.equal(record.patchAccepted, true);
   assert.equal(record.escalated, false);
   assert.equal(handoff, null);
+  // 成功した件のパッチは、人が読んで判断するため、記録に残す（#2470）
+  assert.match(record.patch, /^\+短い文。$/m);
   assert.equal(fs.readFileSync(path.join(dir, "docs/example.md"), "utf8"), "長い文。\n");
 });
 

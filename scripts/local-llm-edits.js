@@ -50,7 +50,35 @@ function parseEdits(raw) {
   return edits;
 }
 
-// 変更前の行を、本文の中から1か所だけ探す。完全に一致しなければ、行ごとの前後の空白の違いを許す
+// 空白を除いた変更前が、これより短いときは、空白を無視した一致を使わない（別の場所に当たりやすい）
+const MIN_LOOSE_CHARS = 20;
+
+// 空白をすべて除いた文字列と、各文字の元の位置を返す
+function squash(value) {
+  let squashed = "";
+  const origin = [];
+  for (let at = 0; at < value.length; at += 1) {
+    if (/\s/.test(value[at])) continue;
+    squashed += value[at];
+    origin.push(at);
+  }
+  return { squashed, origin };
+}
+
+// 空白をすべて無視して探す。モデルは、日本語と英数字の間に空白を足しがちである（#2471）。
+// 見つからなければ null。当てた範囲は、元の本文の位置へ戻して返す
+function locateIgnoringSpaces(text, search) {
+  const want = squash(search).squashed;
+  if (want.length < MIN_LOOSE_CHARS) return null;
+  const have = squash(text);
+  const first = have.squashed.indexOf(want);
+  if (first < 0) return null;
+  if (have.squashed.indexOf(want, first + 1) >= 0) return { error: "変更前の行が、複数か所に一致する" };
+  return { start: have.origin[first], end: have.origin[first + want.length - 1] + 1 };
+}
+
+// 変更前の行を、本文の中から1か所だけ探す。完全に一致しなければ、行ごとの前後の空白の違いを許し、
+// それでも無ければ、空白をすべて無視して探す
 function locate(text, search) {
   const exact = text.indexOf(search);
   if (exact >= 0) {
@@ -62,7 +90,7 @@ function locate(text, search) {
   for (let i = 0; i + want.length <= lines.length; i += 1) {
     if (want.every((line, k) => lines[i + k].trim() === line)) hits.push(i);
   }
-  if (hits.length === 0) return { error: "変更前の行が、ファイルに見つからない" };
+  if (hits.length === 0) return locateIgnoringSpaces(text, search) ?? { error: "変更前の行が、ファイルに見つからない" };
   if (hits.length > 1) return { error: "変更前の行が、複数か所に一致する" };
   const start = lines.slice(0, hits[0]).reduce((sum, line) => sum + line.length + 1, 0);
   const length = lines.slice(hits[0], hits[0] + want.length).reduce((sum, line) => sum + line.length + 1, -1);

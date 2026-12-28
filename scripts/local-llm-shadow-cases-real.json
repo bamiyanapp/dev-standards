@@ -1,0 +1,44 @@
+[
+  {
+    "id": "issue-2204",
+    "kind": "small-fix",
+    "title": "security-headers-pattern.md に、Vite がフォントを data: で埋め込むと font-src 'self' に違反する点を書く",
+    "body": "## 経緯\n\nuchi-stock/opinion-map で、CSP を導入する作業中に気づきました。\n\n## 内容\n\nVite は、既定で 4KB 未満のアセットを `data:` で埋め込みます（`build.assetsInlineLimit`）。`@fontsource` のように、文字の範囲ごとに分かれたフォントでは、小さいファイルが CSS に埋め込まれます。このとき、`font-src 'self'` に違反します。\n\n該当の文字が画面に出ないと、そのフォントは読み込まれません。そのため、E2E の違反検知では見つからないことがあります。\n\n## 対応案\n\n`docs/backend/api-data/security-headers-pattern/security-headers-pattern-02.md` に、次の設定を書きます。CSP に `data:` を足す必要はありません。\n\n```ts\nbuild: {\n  assetsInlineLimit: (filePath) => (/\\.woff2?$/.test(filePath) ? false : undefined),\n},\n```\n\n## 完了条件\n- [ ] `docs/backend/api-data/security-headers-pattern/security-headers-pattern-02.md` に、`build.assetsInlineLimit`（フォントを埋め込まない設定）と、その理由が書かれている。理由は、文字の範囲ごとのフォントが `data:` で埋め込まれ、CSP の `font-src 'self'` に違反するのに、E2E の違反検知では見つからないことがある、という点である\n- [ ] 「CSP に `data:` を足さない」理由が、1文で書かれている\n- [ ] 設定の例（本文のコード）が、そのまま載っている\n- [ ] README の目次に漏れが無い\n\n（対象の文書は、分割後の `docs/backend/api-data/security-headers-pattern/security-headers-pattern-02.md` である。目次の確認は、このケースでは行わない）",
+    "labels": [
+      "documentation",
+      "priority: low"
+    ],
+    "files": [
+      {
+        "path": "docs/backend/api-data/security-headers-pattern/security-headers-pattern-02.md"
+      }
+    ],
+    "tests": [],
+    "testCommand": "npm run lint:text",
+    "baseRef": "b4340d716dbb2145766b8fc79095b7a619424596",
+    "reference": {
+      "source": "イシュー #2204（本物のイシュー。答えは未定。成功は、検査に通ることだけで、内容は人が読んで判断する）"
+    }
+  },
+  {
+    "id": "issue-2073",
+    "kind": "small-fix",
+    "title": "operation-modes Skill: 協業モードの例外 — workflowファイルの変更だけは、協業でも、PRまで作る",
+    "body": "## 背景\n利用者の判断（2026-12-24・協業モード）: 協業モードは、開発をしない（#2064）。ただし、**workflowファイルの変更だけは、協業でも、Claudeが、PRまで作る**。\n\n理由: 自動着手（Claude Code GitHub Actions）の権限では、workflowファイルを変更できない。ラベルを付けても、完了しない。他に、進める手段が無い。PRの承認とマージは、これまでどおり、人が行う（Claudeは、承認・マージをしない）。\n\n## やること\n`.claude/skills/operation-modes/SKILL.md` の、協業モードの「線引き」（開発をしない）に、この例外を、一文で足す。\n- 例外の範囲: `.github/workflows/` の変更を含むイシューだけ。自動着手では完了できないため、協業で、PRまで作る\n- 例外の外: それ以外の開発は、これまでどおり、イシューにして `ready-for-auto` を付ける\n- 判別: イシューに、「workflowの変更を含む（自動着手では完了しない）」と書く。`ready-for-auto` は付けない\n- アンチパターンの節にも、「workflowの変更ではないのに、協業で開発する」を足す\n\n## 完了条件\n- 上の内容が、Skillに入っている。#2064・#1964・#1981 の内容と、矛盾しない",
+    "labels": [
+      "enhancement",
+      "priority: low"
+    ],
+    "files": [
+      {
+        "path": ".claude/skills/operation-modes/SKILL.md"
+      }
+    ],
+    "tests": [],
+    "testCommand": "npm run lint:text",
+    "baseRef": "b4340d716dbb2145766b8fc79095b7a619424596",
+    "reference": {
+      "source": "イシュー #2073（本物のイシュー。答えは未定。成功は、検査に通ることだけで、内容は人が読んで判断する）"
+    }
+  }
+]
