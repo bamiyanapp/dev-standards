@@ -16,6 +16,10 @@ const { LEDGER_ISSUE, upsertLedger } = require("./local-llm-ledger.js");
 
 const PR_LABEL = "local-llm-pr";
 const HANDOFF_LABEL = "ready-for-auto";
+// このラベルが付いたPRは、claude-pr-watch が、CIの完了まで見届ける。失敗すれば、Claudeが直す（#2531）
+const WATCH_LABEL = "claude-watch";
+const WATCH_LABEL_COLOR = "1d76db";
+const WATCH_LABEL_DESCRIPTION = "Claudeが、CIの完了まで見届けて、失敗を直す（claude-pr-watch）";
 const NO_HANDOFF_LABELS = ["needs-human"];
 // コメントの上限（65536文字）に収める
 const MAX_COMMENT = 60000;
@@ -39,6 +43,21 @@ function planFor(results) {
     const accepted = result.stage === "passed" && typeof result.patch === "string" && result.patch !== "";
     return { index, number, action: accepted ? "propose" : "escalate", result };
   });
+}
+
+// 見届けのラベルを、PRへ付ける。.github/labels.json は報告だけで、ラベルは自動では作られないため、無ければ作る。
+// ここで失敗しても、PRの作成は失敗にしない（すでにある場合や、権限が無い場合がある）
+function attachWatchLabel(run, repo, url) {
+  try {
+    run("gh", ["api", "-X", "POST", `repos/${repo}/labels`, "-f", `name=${WATCH_LABEL}`, "-f", `color=${WATCH_LABEL_COLOR}`, "-f", `description=${WATCH_LABEL_DESCRIPTION}`]);
+  } catch {
+    // すでにある（422）か、作る権限が無い。付けるときに、結果が分かる
+  }
+  try {
+    run("gh", ["pr", "edit", url, "--add-label", WATCH_LABEL]);
+  } catch (error) {
+    console.warn(`見届けのラベル（${WATCH_LABEL}）を付けられませんでした: ${String(error.message).split("\n")[0]}`);
+  }
 }
 
 function prBodyLines(number, result) {
@@ -103,6 +122,7 @@ function proposeOne({ number, result }, { run, runUrl, repo, baseRef }) {
     });
     if (!url) return { line: `#${number}: 変更が無いため、PRを作りませんでした`, outcome: "no-change" };
     run("gh", ["pr", "edit", url, "--add-label", PR_LABEL]);
+    attachWatchLabel(run, repo, url);
     // イシューにも同じラベルを付け、「PR済み」を一覧で見分けられるようにする（#2501）
     run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/labels`, "-f", `labels[]=${PR_LABEL}`]);
     return { line: `#${number}: PR ${url}`, outcome: "pr", url };
