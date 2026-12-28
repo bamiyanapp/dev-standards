@@ -154,7 +154,12 @@ function testPatched({ task, workdir, files, runTest }) {
   let restoreTests = () => {};
   try {
     restoreTests = placeTests(workdir, task.tests);
-    outcome = runTest(task.testCommand, workdir);
+    // 確認コマンドは、順に動かし、最初の赤で止める。extraTestCommands は、CI失敗の修復のケースが足す（#2531）
+    const commands = [task.testCommand, ...(Array.isArray(task.extraTestCommands) ? task.extraTestCommands : [])];
+    for (const command of commands) {
+      outcome = runTest(command, workdir);
+      if (!outcome.passed) break;
+    }
     // 検査が通っても、完了の目印が、変更後の対象ファイルに無ければ成功にしない。元に戻す前に確かめる
     if (outcome.passed) missing = missingMarks(workdir, files, task.marks);
   } catch (error) {

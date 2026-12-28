@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll } = require("./local-llm-propose.js");
+const { ensureWatchLabel, handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll } = require("./local-llm-propose.js");
 
 const PATCH = "diff --git a/docs/example.md b/docs/example.md\n--- a/docs/example.md\n+++ b/docs/example.md\n@@ -1 +1,2 @@\n a\n+b\n";
 const passed = { id: "issue-2483", stage: "passed", patch: PATCH, durationMs: 142107 };
@@ -85,26 +85,18 @@ test("proposeAll: 成功した件は、パッチを適用して、PRを出し、
   assert.match(create, /実行: https:\/\/example\.test\/run\/1/);
 });
 
-test("proposeAll: 出したPRに、見届けのラベル claude-watch も付ける（CIの失敗を、claude-pr-watch が拾う・#2531）", () => {
+test("proposeAll: 出したPRには、見届けのラベル claude-watch を付けない（先に、軽量LLM自身が直す・#2531）", () => {
   const { run, calls } = fakeRun();
   proposeAll({ ...base, results: [passed], handoffDir: "/none", run });
-  const edits = calls.filter((line) => line.startsWith("gh pr edit")).join("\n");
-  assert.match(edits, /--add-label local-llm-pr/);
-  assert.match(edits, /--add-label claude-watch/);
+  assert.ok(!calls.some((line) => line.includes("claude-watch")));
 });
 
-test("proposeAll: 見届けのラベルが無くても、作ってから付ける。作れなくても、PRの作成は失敗にしない", () => {
-  const ensured = fakeRun();
-  proposeAll({ ...base, results: [passed], handoffDir: "/none", run: ensured.run });
-  const create = ensured.calls.findIndex((line) => line.includes("repos/o/r/labels") && line.includes("name=claude-watch"));
-  const attach = ensured.calls.findIndex((line) => line.startsWith("gh pr edit") && line.includes("--add-label claude-watch"));
-  assert.ok(create >= 0 && create < attach, "PRへ付ける前に、ラベルを作る");
-  for (const fail of ["name=claude-watch", "--add-label claude-watch"]) {
-    const broken = fakeRun({ fail });
-    const { failed: count, outcomes } = proposeAll({ ...base, results: [passed], handoffDir: "/none", run: broken.run });
-    assert.equal(count, 0, `${fail} が失敗しても、PRの作成は失敗にしない`);
-    assert.equal(outcomes[0].outcome, "pr");
-  }
+test("ensureWatchLabel: ラベルを作る。作れなくても、例外にしない", () => {
+  const ok = fakeRun();
+  ensureWatchLabel(ok.run, "o/r");
+  assert.ok(ok.calls.some((line) => line.includes("repos/o/r/labels") && line.includes("name=claude-watch")));
+  const broken = fakeRun({ fail: "name=claude-watch" });
+  assert.doesNotThrow(() => ensureWatchLabel(broken.run, "o/r"));
 });
 
 test("proposeAll: 失敗した件は、引き継ぎをコメントし、ready-for-auto を付ける。PRは作らない", () => {

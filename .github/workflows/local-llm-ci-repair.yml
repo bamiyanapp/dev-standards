@@ -1,0 +1,320 @@
+# 軽量LLMのPR（ブランチ local-llm/issue-N）でCIが失敗したとき、失敗のログを足して、軽量LLM自身に直させる（#2531）。
+# 直す回数は、PRごとに10回まで。同じ失敗が3回続いたときも、直らないとみなす。
+# 直せなかったとき・上限に達したときは、ラベル claude-watch を付け、失敗したCIを再実行して、
+# claude-pr-watch（Claudeが直す仕組み）へ渡す。インフラ起因の失敗は、直さず、1回だけ再実行する。
+#
+# 4つのjobに分けて、権限を絞る。PRのコードを動かすのは、repair だけである（読み取りの権限のみ・秘密情報なし）。
+#   decide : 何をするか決める。失敗のログと、修復のケースを作る（イシューの本文は、ラベルを付けた人が確かめたもの）
+#   repair : PRの先頭を取り出し、軽量LLMに直させ、検査を通ったパッチだけを成果物にする
+#   push   : パッチをPRのブランチへコミットして、pushする。PRのコードは、動かさない（パッチを当てるだけ）
+#   finish : 直せなかったとき・上限・インフラ起因を、Claudeへ渡す（コメント・ラベル・CIの再実行）
+# 判定と手順は scripts/local-llm-ci-repair.js（単体テストあり）。何回目かの目印は、github-actions[bot] のコメントだけを信じる。
+# CIの再実行には、BOT_TOKEN が要る（GITHUB_TOKENのpushでは、CIが起動しない）。無いときは、直さず、Claudeへ渡す。
+name: local-llm-ci-repair
+run-name: 軽量LLM（CI失敗の修復）${{ github.event.workflow_run.head_branch }}
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] 同じリポジトリのPR（ブランチ local-llm/issue-N）だけを対象にする。PRのコードは、権限の無い repair job でだけ動かす
+    workflows: ["CI (PR)"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# 同じブランチの修復は、1件ずつにする（直しの途中で、次のCIの完了が重ならない）
+concurrency:
+  group: local-llm-ci-repair-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+env:
+  MAX_ATTEMPTS: "10"
+
+jobs:
+  decide:
+    # 同じリポジトリのPRで、CIが失敗したときだけ。取り消しと、フォークは、対象にしない
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && startsWith(github.event.workflow_run.head_branch, 'local-llm/issue-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+    outputs:
+      action: ${{ steps.decide.outputs.action == 'repair' && steps.case.outcome == 'failure' && 'giveup' || steps.decide.outputs.action }}
+      reason: ${{ steps.decide.outputs.action == 'repair' && steps.case.outcome == 'failure' && '修復のケースを作れなかった（イシューが閉じた・ラベルが外れた・本文の形が変わった）' || steps.decide.outputs.reason }}
+      pr: ${{ steps.decide.outputs.pr }}
+      issue: ${{ steps.decide.outputs.issue }}
+      attempt: ${{ steps.decide.outputs.attempt }}
+      signature: ${{ steps.decide.outputs.signature }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: 何をするか決める
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/repair"
+          node scripts/local-llm-ci-repair.js decide --log-out "$RUNNER_TEMP/repair/failure.log" | tee -a "$GITHUB_STEP_SUMMARY"
+      # 修復のケース: 元のイシューのケースを、main の先頭で作り、基準をPRの先頭へ変え、失敗のログを足す
+      - name: 修復のケースを作る
+        id: case
+        if: ${{ steps.decide.outputs.action == 'repair' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ISSUE: ${{ steps.decide.outputs.issue }}
+          ATTEMPT: ${{ steps.decide.outputs.attempt }}
+          EXTRA_COMMAND: ${{ steps.decide.outputs.extra_command }}
+        run: |
+          set -eu
+          node scripts/local-llm-issue-case.js --strict --repo "$REPO" --out "$RUNNER_TEMP/issue-cases.json" "$ISSUE"
+          node scripts/local-llm-ci-repair.js build-case \
+            --case "$RUNNER_TEMP/issue-cases.json" --issue "$ISSUE" --head-sha "$HEAD_SHA" \
+            --log "$RUNNER_TEMP/repair/failure.log" --attempt "$ATTEMPT" --max "$MAX_ATTEMPTS" \
+            --extra-command "$EXTRA_COMMAND" --out "$RUNNER_TEMP/repair/repair-case.json"
+      - uses: actions/upload-artifact@v7
+        if: ${{ steps.case.outcome == 'success' }}
+        with:
+          name: repair-input
+          path: ${{ runner.temp }}/repair/repair-case.json
+          if-no-files-found: error
+
+  repair:
+    needs: decide
+    if: ${{ needs.decide.outputs.action == 'repair' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # PRのコードを動かすため、読み取りの権限だけにする。秘密情報は、渡さない
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      has_patch: ${{ steps.patch.outputs.has_patch }}
+    steps:
+      # 道具（スクリプト）は main から、直す対象は PR の先頭から取る。PR側のスクリプトは、動かさない
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: pr
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: pr/package-lock.json
+      - name: 依存を入れる（検査のコマンド用）
+        working-directory: pr
+        run: npm ci --ignore-scripts
+      - name: 修復のケースを受け取る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name repair-input --dir "$RUNNER_TEMP/repair"
+      - name: モデルと推論エンジンの固定を確認する
+        id: config
+        run: node scripts/local-llm-config.js export >> "$GITHUB_OUTPUT"
+      # 取得物は、SHA256をキーにキャッシュする。local-llm-shadow.yml と同じキーなので、通常は、取得を省ける
+      - name: モデルと推論エンジンをキャッシュから復元する
+        id: local-llm-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/local-llm
+          key: local-llm-${{ steps.config.outputs.model_sha256 }}-${{ steps.config.outputs.engine_sha256 }}
+      - name: モデルと推論エンジンを、無ければ取得して、ハッシュを確かめる
+        env:
+          MODEL_URL: ${{ steps.config.outputs.model_url }}
+          MODEL_SHA256: ${{ steps.config.outputs.model_sha256 }}
+          ENGINE_URL: ${{ steps.config.outputs.engine_url }}
+          ENGINE_SHA256: ${{ steps.config.outputs.engine_sha256 }}
+          CACHE_HIT: ${{ steps.local-llm-cache.outputs.cache-hit }}
+        run: |
+          set -eu
+          mkdir -p "$HOME/.cache/local-llm"
+          if [ "$CACHE_HIT" != "true" ]; then
+            curl -fsSL "$MODEL_URL" -o "$HOME/.cache/local-llm/model.gguf"
+            curl -fsSL "$ENGINE_URL" -o "$HOME/.cache/local-llm/engine.tar.gz"
+          fi
+          echo "$MODEL_SHA256  $HOME/.cache/local-llm/model.gguf" | sha256sum -c -
+          echo "$ENGINE_SHA256  $HOME/.cache/local-llm/engine.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/engine"
+          tar -xzf "$HOME/.cache/local-llm/engine.tar.gz" -C "$RUNNER_TEMP/engine"
+      - name: 推論エンジンを起動する
+        run: |
+          set -eu
+          server="$(find "$RUNNER_TEMP/engine" -type f -name llama-server | head -n 1)"
+          if [ -z "$server" ]; then
+            echo "::error::配布物に llama-server が見つかりません"
+            exit 1
+          fi
+          chmod +x "$server"
+          "$server" -m "$HOME/.cache/local-llm/model.gguf" \
+            --host 127.0.0.1 --port 8080 -c 16384 --jinja \
+            > "$RUNNER_TEMP/engine.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/engine.pid"
+          for _ in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1; then
+              echo "推論エンジンが起動しました"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::推論エンジンが10分以内に起動しませんでした"
+          tail -n 50 "$RUNNER_TEMP/engine.log"
+          exit 1
+      - name: 軽量LLMに直させる（生成・検証・テスト）
+        run: |
+          set -eu
+          node scripts/local-llm-run.js run "$RUNNER_TEMP/repair/repair-case.json" \
+            --endpoint http://127.0.0.1:8080 \
+            --workdir pr \
+            --out "$RUNNER_TEMP/results.json" \
+            --handoff-dir "$RUNNER_TEMP/handoff" \
+            | tee "$RUNNER_TEMP/summary.json"
+          {
+            echo "### 軽量LLM CI失敗の修復（#2531）"
+            echo '```json'
+            cat "$RUNNER_TEMP/summary.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: 推論エンジンを止める
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/engine.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/engine.pid")" 2> /dev/null || true
+          fi
+      - name: 受け入れたパッチを取り出す
+        id: patch
+        run: node scripts/local-llm-ci-repair.js extract-patch --results "$RUNNER_TEMP/results.json" --out "$RUNNER_TEMP/patch.diff"
+      - uses: actions/upload-artifact@v7
+        if: ${{ steps.patch.outputs.has_patch == 'true' }}
+        with:
+          name: repair-patch
+          path: ${{ runner.temp }}/patch.diff
+          if-no-files-found: error
+
+  push:
+    needs: [decide, repair]
+    if: ${{ needs.repair.outputs.has_patch == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # パッチを当てて、PRのブランチへpushするだけ。PRのコードは、動かさない
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+    outputs:
+      pushed: ${{ steps.push.outcome == 'success' && steps.comment.outcome == 'success' }}
+    env:
+      HAS_BOT_TOKEN: ${{ secrets.BOT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: pr
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: 受け入れたパッチを受け取る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name repair-patch --dir "$RUNNER_TEMP/patch"
+      # BOT_TOKENが無いと、pushしてもCIが起動せず、直しの繰り返しが止まる。その場合は、直さず、Claudeへ渡す
+      - name: 直しをPRのブランチへpushする
+        id: push
+        if: ${{ env.HAS_BOT_TOKEN == 'true' }}
+        working-directory: pr
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          ATTEMPT: ${{ needs.decide.outputs.attempt }}
+          ISSUE: ${{ needs.decide.outputs.issue }}
+        run: |
+          set -eu
+          node ../scripts/local-llm-ci-repair.js push \
+            --branch "$HEAD_BRANCH" \
+            --patch "$RUNNER_TEMP/patch/patch.diff" \
+            --message "fix(local-llm): CIの失敗を直す（#${ISSUE}・${ATTEMPT}回目）"
+      # 目印のコメントは、github-actions[bot] の名で書く（目印を信じる根拠）
+      - name: 何回目の直しかを、PRへ書く
+        id: comment
+        if: ${{ steps.push.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ needs.decide.outputs.pr }}
+          ATTEMPT: ${{ needs.decide.outputs.attempt }}
+          SIGNATURE: ${{ needs.decide.outputs.signature }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eu
+          node scripts/local-llm-ci-repair.js comment --pr "$PR" --attempt "$ATTEMPT" --max "$MAX_ATTEMPTS" --signature "$SIGNATURE" --run-url "$RUN_URL"
+
+  finish:
+    needs: [decide, repair, push]
+    # 直せなかった・上限・インフラ起因のとき。decide が決めた行き先と、修復の結果から決める
+    if: >-
+      always() && needs.decide.result == 'success' && (
+        needs.decide.outputs.action == 'giveup'
+        || needs.decide.outputs.action == 'rerun'
+        || (needs.decide.outputs.action == 'repair' && needs.push.outputs.pushed != 'true')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: Claudeへ渡す（またはインフラ起因を再実行する）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR: ${{ needs.decide.outputs.pr }}
+          ACTION: ${{ needs.decide.outputs.action }}
+          DECIDE_REASON: ${{ needs.decide.outputs.reason }}
+        run: |
+          set -eu
+          if [ "$ACTION" = "rerun" ]; then
+            node scripts/local-llm-ci-repair.js handoff --pr "$PR" --mode rerun
+          else
+            reason="$DECIDE_REASON"
+            if [ "$ACTION" = "repair" ]; then
+              reason="軽量LLMが、検査を通る直しを作れなかった、または直しをpushできなかった（BOT_TOKENが無い場合を含む）"
+            fi
+            node scripts/local-llm-ci-repair.js handoff --pr "$PR" --mode giveup --reason "$reason"
+          fi
