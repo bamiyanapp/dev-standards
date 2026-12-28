@@ -7,6 +7,6 @@
     "build": "node scripts/generate.js"
   },
   "dependencies": {
-    "@fontsource/m-plus-rounded-1c": "5.3.1"
+    "@fontsource/m-plus-rounded-1c": "6.0.0"
   }
 }
