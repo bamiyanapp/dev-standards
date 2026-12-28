@@ -15,6 +15,7 @@
 
 ## ハブと運用
 
+- [`docs-site-generator.md`](docs-site-generator.md): 参照側のリポジトリの`docs/`を、スマホで読みやすい静的サイトにする生成処理（設定のJSON・使い方・制約。issue #2518）
 - [`hub-page-fetch-apps.md`](hub-page-fetch-apps.md): ハブページに載せるアプリの概要・アイコンを、定期・手動で取得し直すworkflowの動かし方（スマホから動かす手順）
 - [`hub-page-add-product/`](hub-page-add-product/README.md): プロダクトをハブページに載せ、技術タグを付け・直す手順（スマホで完結）
 - [`cleanup-branches-pattern.md`](cleanup-branches-pattern.md): 不要なブランチを一覧にして、まとめて削除する再利用workflowの使い方

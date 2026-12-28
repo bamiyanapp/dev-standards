@@ -20,7 +20,24 @@ const fs = require("fs");
 const path = require("path");
 
 const siteRoot = path.resolve(__dirname, "..");
-const repoRoot = path.resolve(siteRoot, "..");
+
+// 文書サイトの設定（issue #2518）。環境変数DOCS_SITE_CONFIGにJSONのパスを渡すと、
+// 参照側のリポジトリの文書だけを、サイトにできる。渡さないときは、dev-standards自身の
+// 設定（従来の動き）になる。設定の項目は、docs/intro/docs-site-generator.mdを参照する
+const docsConfigPath = process.env.DOCS_SITE_CONFIG
+  ? path.resolve(process.env.DOCS_SITE_CONFIG) : null;
+const docsConfig = docsConfigPath ? JSON.parse(fs.readFileSync(docsConfigPath, "utf-8")) : null;
+const repoRoot = docsConfig
+  ? path.resolve(path.dirname(docsConfigPath), docsConfig.root || ".")
+  : path.resolve(siteRoot, "..");
+// 文書内のGitHubのリンクを、サイト内のページへ置き換えるときのリポジトリ
+const REPO_URL = (docsConfig && docsConfig.repoUrl) || "https://github.com/bamiyanapp/dev-standards";
+
+function repoBlobPattern() {
+  const base = REPO_URL.replace(/^https?:\/\//, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(
+    `^https?://${base}/blob/[^/]+/((?:docs/|\\.claude/|\\.clinerules/)[^#]+|CLAUDE\\.md|SECURITY\\.md|THIRD_PARTY_NOTICES\\.md)(#.*)?$`);
+}
 
 const README_START_MARKER = "<!-- apps-table:start -->";
 const README_END_MARKER = "<!-- apps-table:end -->";
@@ -144,11 +161,13 @@ function renderIcon(app) {
 }
 
 // ハブページの名前・紹介。名前は、ここだけを直せば差し替えられる（issue #2120）
-const SITE_TITLE = "bamiyanapp Works";
+const SITE_TITLE = (docsConfig && docsConfig.siteTitle) || "bamiyanapp Works";
 const SITE_SUBTITLE = "作ったアプリの一覧";
 const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリを作っています。";
 // アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
 const AVATAR_FILE = "avatar.png";
+// 文書サイトだけを作る設定では、avatarの設定があるときだけ、アイコンを付ける
+const HAS_AVATAR = !docsConfig || Boolean(docsConfig.avatar);
 // トップのユーザーアイコンのリンク先。GitHubアカウントのプロフィールで、
 // contribution graph（芝）が見えるページへ飛ぶ
 const GITHUB_PROFILE_URL = "https://github.com/bamiyanapp";
@@ -862,7 +881,7 @@ function resolveHref(href, context) {
   let anchor = "";
   if (/^https?:\/\//.test(href)) {
     // 自リポジトリの文書へのGitHubリンクは、サイト内のページへ置き換える
-    const own = href.match(/^https?:\/\/github\.com\/bamiyanapp\/dev-standards\/blob\/[^/]+\/((?:docs\/|\.claude\/|\.clinerules\/)[^#]+|CLAUDE\.md|SECURITY\.md|THIRD_PARTY_NOTICES\.md)(#.*)?$/);
+    const own = href.match(repoBlobPattern());
     if (!own) {
       return /^https?:\/\/([^/]*\.)?(github\.com|githubusercontent\.com)\//.test(href) ? null : href;
     }
@@ -927,7 +946,7 @@ function resolveHref(href, context) {
   // ジャンル別文書（docs/examples/配下のMarkdown）は文書ページへ飛ぶ
   if ((/^docs\/examples\/.+$/.test(file) && !file.endsWith(".md"))
     || SAMPLE_CODE_FILE_SET.has(file)) {
-    return `https://github.com/bamiyanapp/dev-standards/blob/main/${file}`;
+    return `${REPO_URL}/blob/main/${file}`;
   }
   if (/^docs\/.+\.md$/.test(file)) return `${ctx.rootPrefix}docs/${docSlug(file)}/${docSuffix}`;
   return null;
@@ -1438,15 +1457,15 @@ function renderAiPage({ title, description, body, avatarPrefix }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}｜${escapeHtml(SITE_TITLE)}</title>
 <meta name="description" content="${escapeHtml(description)}">
-<link rel="icon" type="image/png" href="${avatarPrefix}${AVATAR_FILE}">
+${HAS_AVATAR ? `<link rel="icon" type="image/png" href="${avatarPrefix}${AVATAR_FILE}">
 <link rel="apple-touch-icon" href="${avatarPrefix}${AVATAR_FILE}">
-${fontStylesheetLink(avatarPrefix)}
+` : ""}${fontStylesheetLink(avatarPrefix)}
 <style>${AI_STYLE}</style>
 </head>
 <body>
 ${body}
 ${COPY_SCRIPT}
-${renderUpdateNoticeScript(avatarPrefix)}
+${docsConfig ? "" : renderUpdateNoticeScript(avatarPrefix)}
 </body>
 </html>
 `;
@@ -1547,7 +1566,9 @@ ${renderGuideMarkdown(loadGuideDoc(phase.doc), "phase")}
 // （分類→小分類→文書）で分ける。長い文書はスマホ画面で4スクロール分
 // 目安以下になるよう、見出し単位で分割する。3ページ以上になる文書は
 // 元のMarkdownも索引＋分割ファイルへ分け、ページ一覧から直接飛べるようにする
-const DOCS_TITLE = "開発共通ドキュメント";
+const DOCS_TITLE = (docsConfig && docsConfig.docsTitle) || "開発共通ドキュメント";
+// 文書サイトの一番上のパンくずの名前（戻り先は、文書サイトの1つ上のページ）
+const HOME_LABEL = (docsConfig && docsConfig.homeLabel) || "アプリ一覧";
 const PAGE_TREE_TITLE = "ページツリー";
 const DOCS_MAX_CARDS = 11;
 // スマホ画面4スクロール分の目安（表示行数換算）。ヒーローとパンくずの分を
@@ -1694,7 +1715,7 @@ function makeDoc(repoPath, description = "") {
 }
 
 function collectDocs() {
-  const categories = DOC_CATEGORIES.map((node) => ({
+  const categories = (docsConfig ? (docsConfig.categories || []) : DOC_CATEGORIES).map((node) => ({
     name: node.name,
     slug: node.slug,
     subgroups: (node.subgroups || []).map((sub) => ({
@@ -1752,7 +1773,7 @@ function collectDocs() {
   }
   // CLAUDE.mdとスキルは、docs/skills/README.mdの小分類見出しごとに並べる
   const skillsCategory = categories.find((category) => category.slug === "skills");
-  const skillsIndex = fs.readFileSync(path.join(repoRoot, "docs/skills/README.md"), "utf-8");
+  const skillsIndex = docsConfig ? "" : fs.readFileSync(path.join(repoRoot, "docs/skills/README.md"), "utf-8");
   const sections = skillsIndex.split(/^## /m).slice(1);
   sections.forEach((section, index) => {
     const subgroup = skillsCategory.subgroups[index];
@@ -1809,10 +1830,10 @@ function collectDocs() {
     add(category && category.slug !== "skills" ? category : null,
       subgroup, makeDoc(file));
   }
-  for (const file of walkFiles(path.join(repoRoot, ".claude", "skills"), ".claude/skills")) {
+  for (const file of docsConfig ? [] : walkFiles(path.join(repoRoot, ".claude", "skills"), ".claude/skills")) {
     if (!seen.has(file)) add(null, null, skillDoc(file));
   }
-  if (!seen.has("CLAUDE.md")) {
+  if (!docsConfig && !seen.has("CLAUDE.md")) {
     const markdown = fs.readFileSync(path.join(repoRoot, "CLAUDE.md"), "utf-8");
     add(null, null, {
       repoPath: "CLAUDE.md", slug: "claude-md", title: "CLAUDE.md（恒久ルール）",
@@ -1821,7 +1842,7 @@ function collectDocs() {
   }
   // ルート直下とCline向けルールの文書も落とさない（通常は索引から入る）。
   // README.mdはハブ自体、CHANGELOG.mdは自動生成のため対象外
-  for (const [repoPath, slug] of [
+  for (const [repoPath, slug] of docsConfig ? [] : [
     ["SECURITY.md", "security"],
     ["THIRD_PARTY_NOTICES.md", "third-party-notices"],
   ]) {
@@ -1833,7 +1854,7 @@ function collectDocs() {
       });
     }
   }
-  for (const file of walkFiles(path.join(repoRoot, ".clinerules"), ".clinerules")) {
+  for (const file of docsConfig ? [] : walkFiles(path.join(repoRoot, ".clinerules"), ".clinerules")) {
     if (!file.endsWith(".md") || seen.has(file)) continue;
     const markdown = fs.readFileSync(path.join(repoRoot, file), "utf-8");
     add(null, null, {
@@ -2262,10 +2283,10 @@ function renderDocsIndexHtml(collected = collectDocs()) {
         <a href="category/${escapeHtml(category.slug)}/">${escapeHtml(category.name)}</a>
         <p>${category.docs.length}件</p>
       </li>`).join("\n");
-  const body = `${renderBreadcrumb([{ label: "アプリ一覧", href: "../" }, { label: DOCS_TITLE }])}
+  const body = `${renderBreadcrumb([{ label: HOME_LABEL, href: "../" }, { label: DOCS_TITLE }])}
   <header class="hero">
     <h1>${DOCS_TITLE}</h1>
-    <p class="lead">開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。</p>
+    <p class="lead">${docsConfig ? `ドキュメント全${collected.docs.length}件を、スマホで読みやすく再構成しました。` : `開発共通のドキュメント・CLAUDE.md・スキル全${collected.docs.length}件を、スマホで読みやすく再構成しました。`}</p>
     <p class="lead"><a class="btn" href="tree/">${PAGE_TREE_TITLE}</a></p>
   </header>
   <main>
@@ -2280,12 +2301,14 @@ ${cards}
     </section>
   </main>
   <footer>
-    <p class="bottom-link"><a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a></p>
-  </footer>
+${docsConfig ? "" : `    <p class="bottom-link"><a class="btn btn-primary" href="../ai/">かんたんAI駆動開発ガイド</a></p>
+`}  </footer>
 ${renderDocsSearchScript(collected)}`;
   return renderAiPage({
     title: DOCS_TITLE,
-    description: "開発共通のドキュメント・CLAUDE.md・スキル全量を、スマホで読みやすく再構成した一覧です。",
+    description: docsConfig
+      ? `${DOCS_TITLE}を、スマホで読みやすく再構成した一覧です。`
+      : "開発共通のドキュメント・CLAUDE.md・スキル全量を、スマホで読みやすく再構成した一覧です。",
     body,
     avatarPrefix: "../",
   });
@@ -2300,7 +2323,7 @@ function renderDocsCategoryHtml(category) {
       </li>`).join("\n")
     : category.docs.map((doc) => docCard(doc, "../../")).join("\n");
   const body = `${renderBreadcrumb([
-    { label: "アプリ一覧", href: "../../../" },
+    { label: HOME_LABEL, href: "../../../" },
     { label: DOCS_TITLE, href: "../../" },
     { label: category.name },
   ])}
@@ -2328,7 +2351,7 @@ ${cards}
 function renderDocsSubcategoryHtml(category, subcategory) {
   const cards = subcategory.docs.map((doc) => docCard(doc, "../../../")).join("\n");
   const body = `${renderBreadcrumb([
-    { label: "アプリ一覧", href: "../../../../" },
+    { label: HOME_LABEL, href: "../../../../" },
     { label: DOCS_TITLE, href: "../../../" },
     { label: category.name, href: "../" },
     { label: subcategory.name },
@@ -2409,7 +2432,7 @@ function renderDocTreeHtml(doc, collected, nodeOrPath = "") {
     ? `${docLink(ordered[index - 1], "前へ")}${docLink(ordered[index + 1], "次へ")}`
     : `<a class="btn" href="../">上位の構成へ戻る：${escapeHtml(parent.title)}</a>`;
   const body = `${renderBreadcrumb([
-    { label: "アプリ一覧", href: rootPrefix },
+    { label: HOME_LABEL, href: rootPrefix },
     { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
     { label: doc.category, href: `${rootPrefix}docs/category/${doc.categorySlug}/` },
     ...(doc.subcategory
@@ -2464,7 +2487,7 @@ function renderDocHtml(doc, collected = collectDocs(), nodePath = "") {
   const prev = docLink(ordered[index - 1], "前へ");
   const next = docLink(ordered[index + 1], "次へ");
   const body = `${renderBreadcrumb([
-    { label: "アプリ一覧", href: rootPrefix },
+    { label: HOME_LABEL, href: rootPrefix },
     { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
     { label: doc.category, href: `${rootPrefix}docs/category/${doc.categorySlug}/` },
     ...(doc.subcategory
@@ -2498,7 +2521,7 @@ function renderExampleHtml(example) {
   const lang = path.extname(example.repoPath).slice(1);
   const rootPrefix = docContext(example).rootPrefix;
   const body = `${renderBreadcrumb([
-    { label: "アプリ一覧", href: rootPrefix },
+    { label: HOME_LABEL, href: rootPrefix },
     { label: DOCS_TITLE, href: `${rootPrefix}docs/` },
     { label: example.category, href: `${rootPrefix}docs/category/${example.categorySlug}/` },
     ...(example.subcategory
@@ -2559,7 +2582,7 @@ function renderPageTreeNode(node) {
 function renderPageTreeHtml(collected = collectDocs()) {
   const tree = buildPageTree(collected);
   const body = `${renderBreadcrumb([
-    { label: "アプリ一覧", href: "../../" },
+    { label: HOME_LABEL, href: "../../" },
     { label: DOCS_TITLE, href: "../" },
     { label: PAGE_TREE_TITLE },
   ])}
@@ -2657,28 +2680,9 @@ function replaceReadmeSection(readmeContent, groups) {
   return `${before}\n${section}\n${after}`;
 }
 
-function main() {
-  const apps = loadApps();
-  const groups = loadGroups();
-  const distDir = path.join(siteRoot, "dist");
-
-  fs.rmSync(distDir, { recursive: true, force: true });
-  fs.mkdirSync(distDir, { recursive: true });
-  fs.writeFileSync(path.join(distDir, "version.json"), `${JSON.stringify({ version: SITE_VERSION })}\n`);
-  fs.writeFileSync(path.join(distDir, "apps.json"), `${JSON.stringify(buildPublicApps(groups, loadTechs()), null, 2)}\n`);
-  fs.writeFileSync(path.join(distDir, "index.html"), renderIndexHtml(groups, loadTechGroups()));
-  const aiDir = path.join(distDir, "ai");
-  fs.mkdirSync(aiDir, { recursive: true });
-  fs.writeFileSync(path.join(aiDir, "index.html"), renderAiLandingHtml());
-  const guideDir = path.join(aiDir, "guide");
-  fs.mkdirSync(guideDir, { recursive: true });
-  fs.writeFileSync(path.join(guideDir, "index.html"), renderAiGuideHtml());
-  for (const phase of AI_PHASES) {
-    const phaseDir = path.join(aiDir, phase.slug);
-    fs.mkdirSync(phaseDir, { recursive: true });
-    fs.writeFileSync(path.join(phaseDir, "index.html"), renderAiPhaseHtml(phase));
-  }
-  const collected = collectDocs();
+// 文書サイト（dist/docs/）のHTMLを書き出す。dev-standardsのmain()と、参照側向けの
+// build-docs-site.jsが共有する（issue #2518）
+function writeDocsSite(distDir, collected = collectDocs()) {
   const docsDir = path.join(distDir, "docs");
   fs.mkdirSync(docsDir, { recursive: true });
   fs.writeFileSync(path.join(docsDir, "index.html"), renderDocsIndexHtml(collected));
@@ -2721,6 +2725,32 @@ function main() {
   const treeDir = path.join(docsDir, "tree");
   fs.mkdirSync(treeDir, { recursive: true });
   fs.writeFileSync(path.join(treeDir, "index.html"), renderPageTreeHtml(collected));
+  return collected;
+}
+
+function main() {
+  const apps = loadApps();
+  const groups = loadGroups();
+  const distDir = path.join(siteRoot, "dist");
+
+  fs.rmSync(distDir, { recursive: true, force: true });
+  fs.mkdirSync(distDir, { recursive: true });
+  fs.writeFileSync(path.join(distDir, "version.json"), `${JSON.stringify({ version: SITE_VERSION })}\n`);
+  fs.writeFileSync(path.join(distDir, "apps.json"), `${JSON.stringify(buildPublicApps(groups, loadTechs()), null, 2)}\n`);
+  fs.writeFileSync(path.join(distDir, "index.html"), renderIndexHtml(groups, loadTechGroups()));
+  const aiDir = path.join(distDir, "ai");
+  fs.mkdirSync(aiDir, { recursive: true });
+  fs.writeFileSync(path.join(aiDir, "index.html"), renderAiLandingHtml());
+  const guideDir = path.join(aiDir, "guide");
+  fs.mkdirSync(guideDir, { recursive: true });
+  fs.writeFileSync(path.join(guideDir, "index.html"), renderAiGuideHtml());
+  for (const phase of AI_PHASES) {
+    const phaseDir = path.join(aiDir, phase.slug);
+    fs.mkdirSync(phaseDir, { recursive: true });
+    fs.writeFileSync(path.join(phaseDir, "index.html"), renderAiPhaseHtml(phase));
+  }
+  const collected = collectDocs();
+  writeDocsSite(distDir, collected);
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
   copyFontAssets(distDir);
@@ -2755,6 +2785,8 @@ module.exports = {
   renderAiGuideHtml,
   renderAiPhaseHtml,
   collectDocs,
+  writeDocsSite,
+  docsConfig,
   renderDocsIndexHtml,
   renderDocsCategoryHtml,
   renderDocsSubcategoryHtml,
