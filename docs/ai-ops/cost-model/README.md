@@ -6,3 +6,4 @@
 
 - [`local-llm-shadow.md`](local-llm-shadow.md): GitHub Actions上の軽量LLMで定型タスクを先に試し、失敗時だけClaudeへ回す仕組み。シャドーモードの指標と本投入の判断（#2402）
 - [`local-llm-runner.md`](local-llm-runner.md): 軽量LLMの実行器（1件を通しで動かす）と、失敗時にSonnetへ渡す引き継ぎデータ。Claudeはまだ呼ばない。
+- [`local-llm-issues.md`](local-llm-issues.md): 軽量LLMで先に試すイシューに付けるラベル（`local-llm-ok`）と、付ける条件・本文の書き方。
