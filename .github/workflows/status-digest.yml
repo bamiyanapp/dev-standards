@@ -1,0 +1,39 @@
+# 状況の要約を、1日1回、固定のイシュー（ラベル status-digest）の本文へ書く（#2542）。
+# 開いているPR・止まっているもの・利用者の返事待ち・自動着手の候補の数・直近24時間のバッチの結果を、まとめる。
+# 新しいセッションが、状態を調べ直さずに済む。Claude は呼ばない（集計は、ルールだけ）。秘密情報も使わない。
+# 前回と同じ内容なら、書き換えない。手動でも動かせる（workflow_dispatch）。
+name: status-digest
+
+on:
+  schedule:
+    - cron: "23 21 * * *" # 日本時間の6時23分
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: status-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: 状況の要約を書く
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node scripts/status-digest.js | tee -a "$GITHUB_STEP_SUMMARY"
