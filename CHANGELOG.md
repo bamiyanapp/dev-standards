@@ -1,3 +1,10 @@
+## [2.300.3](https://github.com/bamiyanapp/dev-standards/compare/v2.300.2...v2.300.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ci:** CI予算レポートが、実行の履歴の受け取りで失敗するのを直す（[#2264](https://github.com/bamiyanapp/dev-standards/issues/2264)） ([#2516](https://github.com/bamiyanapp/dev-standards/issues/2516)) ([d216bfb](https://github.com/bamiyanapp/dev-standards/commit/d216bfb9bcaf56c181dedf72fec048647781a7ef))
+
 ## [2.300.2](https://github.com/bamiyanapp/dev-standards/compare/v2.300.1...v2.300.2) (2026-12-28)
 
 
