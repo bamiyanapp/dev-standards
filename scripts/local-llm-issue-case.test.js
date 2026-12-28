@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
-const { buildCase, convertIssues, filesContaining, parseRequest } = require("./local-llm-issue-case.js");
+const { buildCase, convertIssues, exitCode, filesContaining, parseRequest } = require("./local-llm-issue-case.js");
 
 const REQUEST = [
   "## 内容",
@@ -119,4 +119,12 @@ test("コマンドライン: 番号が無い・読めない引数・21件以上�
     assert.equal(result.status, 1);
     assert.match(result.stderr, /使い方|読めない引数/);
   }
+});
+
+test("exitCode: --strict は、1件でも変換できなければ失敗にする。変換できたものが無ければ、常に失敗にする", () => {
+  const some = { cases: [{ id: "a" }], rejected: [{ issue: 2, reasons: ["理由"] }] };
+  assert.equal(exitCode(some, false), 0);
+  assert.equal(exitCode(some, true), 2);
+  assert.equal(exitCode({ cases: [{ id: "a" }], rejected: [] }, true), 0);
+  assert.equal(exitCode({ cases: [], rejected: [{ issue: 2, reasons: ["理由"] }] }, false), 2);
 });

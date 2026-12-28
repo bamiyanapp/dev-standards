@@ -3,7 +3,8 @@
 
 // ラベル local-llm-ok を付けたイシューを、シャドーモードのケースへ変える（#2481 段階2）。
 // 付ける条件と本文の書き方は docs/ai-ops/cost-model/local-llm-issues.md にある。
-//   node scripts/local-llm-issue-case.js [--repo OWNER/REPO] [--out FILE] <イシュー番号>...
+//   node scripts/local-llm-issue-case.js [--strict] [--repo OWNER/REPO] [--out FILE] <イシュー番号>...
+// --strict: 1件でも変換できなければ、失敗にする（workflowは、指定したイシュー全部を動かすため）
 // 変換できないイシューは、理由を出して、ケースにしない。
 // 本物のイシュー2件（#2204・#2073）が、試した時点で解決済みだったため、
 // 完了の目印が基準のコミットにすでにあるイシューは、ここで除く。
@@ -152,29 +153,36 @@ function fetchIssue(repo, number) {
 }
 
 function parseArgs(argv) {
-  const args = { repo: process.env.GITHUB_REPOSITORY || "bamiyanapp/dev-standards", out: null, numbers: [] };
+  const args = { repo: process.env.GITHUB_REPOSITORY || "bamiyanapp/dev-standards", out: null, strict: false, numbers: [] };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--repo") args.repo = argv[++i];
     else if (argv[i] === "--out") args.out = argv[++i];
+    else if (argv[i] === "--strict") args.strict = true;
     else if (/^\d+$/.test(argv[i])) args.numbers.push(Number(argv[i]));
     else return { error: `読めない引数: ${argv[i]}` };
   }
   return args;
 }
 
+// 0: 全部変換できた（--strict でなければ、1件でも変換できれば）。2: 変換できないものがある
+function exitCode(result, strict) {
+  if (result.cases.length === 0) return 2;
+  return strict && result.rejected.length > 0 ? 2 : 0;
+}
+
 function main(argv) {
   const args = parseArgs(argv);
   if (args.error || args.numbers.length === 0 || args.numbers.length > 20) {
-    console.error(args.error ?? "使い方: node scripts/local-llm-issue-case.js [--repo OWNER/REPO] [--out FILE] <イシュー番号>...（1〜20件）");
+    console.error(args.error ?? "使い方: node scripts/local-llm-issue-case.js [--strict] [--repo OWNER/REPO] [--out FILE] <イシュー番号>...（1〜20件）");
     return 1;
   }
   const baseRef = git(process.cwd(), ["rev-parse", "HEAD"]).trim();
   const result = convertIssues(args.numbers.map((n) => fetchIssue(args.repo, n)), process.cwd(), baseRef);
   if (args.out) fs.writeFileSync(args.out, `${JSON.stringify(result.cases, null, 2)}\n`);
   console.log(JSON.stringify({ baseRef, cases: result.cases.map((task) => task.id), rejected: result.rejected }, null, 2));
-  return result.cases.length > 0 ? 0 : 2;
+  return exitCode(result, args.strict);
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { buildCase, convertIssues, filesContaining, parseRequest };
+module.exports = { buildCase, convertIssues, exitCode, filesContaining, parseRequest };
