@@ -12,15 +12,21 @@ export async function syncChannels(
   apiBaseUrl: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
-  const body = {
-    channels: channels.map((channel) => ({
-      channelId: channel.channelId,
-      name: channel.title,
-      enabled: true,
-    })),
-  };
+  // 空・重複したchannelIdはbackendへ送らない（同じ行を何度も書かないため）。
+  // 前後の空白は取り除き、最初に現れたものを残す
+  const seen = new Set<string>();
+  const uniqueChannels = [];
+  for (const channel of channels) {
+    const channelId = channel.channelId.trim();
+    if (!channelId || seen.has(channelId)) continue;
+    seen.add(channelId);
+    uniqueChannels.push({ channelId, name: channel.title.trim(), enabled: true });
+  }
+  const body = { channels: uniqueChannels };
 
-  const res = await fetchImpl(`${apiBaseUrl.replace(/\/$/, "")}/channels`, {
+  let baseUrl = apiBaseUrl.trim();
+  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
+  const res = await fetchImpl(`${baseUrl}/channels`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
