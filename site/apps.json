@@ -611,10 +611,10 @@
       "name": "dev-standards",
       "category": "tech",
       "description": "アプリ開発の共通ルール・CI・文書の置き場。作ったアプリが、そろって取り込む。",
-      "url": "https://github.com/bamiyanapp/dev-standards/blob/main/README.md",
+      "url": "https://bamiyanapp.github.io/dev-standards/ai/",
       "repoUrl": "https://github.com/bamiyanapp/dev-standards",
       "loginRequired": false,
-      "note": "「開く」は、リポジトリのREADMEへ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。リンク先がGitHubのため、アイコンは取得せず（noIcon）、リポジトリに置いた画像（fixedIcon）を使う。",
+      "note": "「開く」は、かんたんAI駆動開発ガイド（このサイトの /ai/）へ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。READMEへは、repoUrl（Gitプロジェクトのリンク）から行ける。アイコンは、リンク先のページから取得せず（noIcon）、リポジトリに置いた画像（fixedIcon）を使う。",
       "noIcon": true,
       "fixedIcon": "dev-standards.png",
       "tech": [
