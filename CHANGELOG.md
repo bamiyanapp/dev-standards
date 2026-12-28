@@ -1,3 +1,10 @@
+# [2.306.0](https://github.com/bamiyanapp/dev-standards/compare/v2.305.0...v2.306.0) (2026-12-28)
+
+
+### Features
+
+* **ci:** 自動着手の拾い直しを、24時間にする（毎時17分） ([5f35e5f](https://github.com/bamiyanapp/dev-standards/commit/5f35e5f4745766c0c81df17e7ecbbc548e6fedf5)), closes [#2444](https://github.com/bamiyanapp/dev-standards/issues/2444)
+
 # [2.305.0](https://github.com/bamiyanapp/dev-standards/compare/v2.304.0...v2.305.0) (2026-12-28)
 
 
