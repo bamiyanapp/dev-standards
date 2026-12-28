@@ -17,6 +17,8 @@
 #   issue_numbers: ラベル local-llm-ok を付けたイシューの番号（カンマ区切り・20件まで）。
 #                  prepare で、イシュー本文をケースへ変え（#2481）、成果物 issue-cases で各ジョブへ渡す。
 #                  変えられないイシューは、理由を出して、全体を止める
+#   propose      : issue_numbers の実行だけ（#2492）。成功した件はPRにし、失敗した件は
+#                  引き継ぎをコメントして ready-for-auto を付け、Claudeへ渡す
 name: local-llm-shadow
 
 on:
@@ -278,3 +280,39 @@ jobs:
             ${{ runner.temp }}/combined/results.json
             ${{ runner.temp }}/combined/handoff
           if-no-files-found: ignore
+
+  # 成功した件は、パッチを適用してPRを出す。失敗した件は、引き継ぎをコメントして、Claudeへ渡す（#2492）。
+  # GITHUB_TOKENで出したPRでは、CIが起動しない。BOT_TOKENがあれば、それを使う。
+  propose:
+    needs: [prepare, aggregate]
+    if: ${{ always() && inputs.issue_numbers != '' && needs.aggregate.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: 結果を受け取る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name local-llm-shadow-results --dir "$RUNNER_TEMP/results"
+      - name: 成功した件はPRにし、失敗した件はClaudeへ渡す
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+          HAS_BOT_TOKEN: ${{ secrets.BOT_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_BOT_TOKEN" != "true" ]; then
+            echo "::warning::BOT_TOKENが無いため、GITHUB_TOKENでPRを出します。このPRでは、CIが起動しません"
+          fi
+          node scripts/local-llm-propose.js \
+            --results "$RUNNER_TEMP/results/results.json" \
+            --handoff-dir "$RUNNER_TEMP/results/handoff" | tee -a "$GITHUB_STEP_SUMMARY"

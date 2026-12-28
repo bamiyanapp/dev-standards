@@ -4,6 +4,7 @@
     { "name": "auto-running", "color": "fbca04", "description": "自動着手が作業中" },
     { "name": "needs-human", "color": "d73a4a", "description": "人の判断が要る" },
     { "name": "local-llm-ok", "color": "5319e7", "description": "ローカルLLMで先に試してよい。成功の保証ではない" },
+    { "name": "local-llm-pr", "color": "5319e7", "description": "軽量LLMのジョブが作ったPR。内容は人が読んで確かめていない" },
     { "name": "auto-breaker", "color": "b60205", "description": "自動処理の停止を記録するイシュー" },
     { "name": "priority: high", "color": "d73a4a", "description": "優先度が高い" },
     { "name": "priority: medium", "color": "fbca04", "description": "優先度が中" },
