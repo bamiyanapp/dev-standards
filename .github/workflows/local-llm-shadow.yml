@@ -6,6 +6,11 @@
 # Actionsキャッシュへ置き、2回目以降は外部からの取得を省く。
 # 生成・検証・テスト・記録は scripts/local-llm-run.js が行う（シェルでは組み立てない）。
 # Claudeは呼ばない。失敗したケースは、引き継ぎデータを成果物に残すだけである。
+#
+# 1件ずつ別ジョブ（matrix）で動かす（#2468）。
+#   prepare  : モデルと推論エンジンを1回だけ取得・検証してキャッシュへ置き、ケースのid一覧を出す
+#   shadow   : 1件ずつ別ジョブ。キャッシュは復元だけを行う（20件が同時に外へ取りに行かない）
+#   aggregate: 各ジョブの結果を元の順に合算して、集計を出す。結果を残さなかった件は失敗として数える
 name: local-llm-shadow
 
 on:
@@ -23,22 +28,25 @@ concurrency:
   group: local-llm-shadow
   cancel-in-progress: false
 
+env:
+  CASES_FILE: ${{ inputs.cases_file }}
+
 jobs:
-  shadow:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # ケースは、過去のコミットへ切り替えて再現する。全履歴が要る
-          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
-          cache: npm
-      - name: 依存を入れる（textlintのケース用）
-        run: npm ci --ignore-scripts
+      - name: ケースのid一覧を取り出す（idの不備は、ここで止める）
+        id: ids
+        run: echo "ids=$(node scripts/local-llm-run.js ids "$CASES_FILE")" >> "$GITHUB_OUTPUT"
       - name: モデルと推論エンジンの固定を確認する
         id: config
         run: node scripts/local-llm-config.js export >> "$GITHUB_OUTPUT"
@@ -65,12 +73,51 @@ jobs:
             curl -fsSL "$MODEL_URL" -o "$HOME/.cache/local-llm/model.gguf"
             curl -fsSL "$ENGINE_URL" -o "$HOME/.cache/local-llm/engine.tar.gz"
           fi
-          # キャッシュ経由でも、使う前に必ずハッシュを確かめる
+          echo "$MODEL_SHA256  $HOME/.cache/local-llm/model.gguf" | sha256sum -c -
+          echo "$ENGINE_SHA256  $HOME/.cache/local-llm/engine.tar.gz" | sha256sum -c -
+          echo "モデル取得: cache-hit=$CACHE_HIT 経過 $(( $(date +%s) - start )) 秒"
+
+  shadow:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        case_id: ${{ fromJSON(needs.prepare.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # ケースは、過去のコミットへ切り替えて再現する。全履歴が要る
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+      - name: 依存を入れる（textlintのケース用）
+        run: npm ci --ignore-scripts
+      - name: モデルと推論エンジンの固定を確認する
+        id: config
+        run: node scripts/local-llm-config.js export >> "$GITHUB_OUTPUT"
+      # 取得は prepare の1回だけである。ここでは、復元だけを行い、無ければ失敗にする
+      - name: モデルと推論エンジンをキャッシュから復元する
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/local-llm
+          key: local-llm-${{ steps.config.outputs.model_sha256 }}-${{ steps.config.outputs.engine_sha256 }}
+          fail-on-cache-miss: true
+      - name: 使う前に、ハッシュを確かめて、推論エンジンを展開する
+        env:
+          MODEL_SHA256: ${{ steps.config.outputs.model_sha256 }}
+          ENGINE_SHA256: ${{ steps.config.outputs.engine_sha256 }}
+        run: |
+          set -eu
           echo "$MODEL_SHA256  $HOME/.cache/local-llm/model.gguf" | sha256sum -c -
           echo "$ENGINE_SHA256  $HOME/.cache/local-llm/engine.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/engine"
           tar -xzf "$HOME/.cache/local-llm/engine.tar.gz" -C "$RUNNER_TEMP/engine"
-          echo "モデル取得: cache-hit=$CACHE_HIT 経過 $(( $(date +%s) - start )) 秒"
       # 推論エンジンは同じマシン上だけで待ち受ける（127.0.0.1）。実行ファイルの場所と
       # 起動オプション（thinking無効・chat template）は、固定した配布物に合わせて確かめる。
       - name: 推論エンジンを起動する
@@ -96,18 +143,19 @@ jobs:
           echo "::error::推論エンジンが10分以内に起動しませんでした"
           tail -n 50 "$RUNNER_TEMP/engine.log"
           exit 1
-      - name: ケースを通しで動かす（生成・検証・テスト・記録）
+      - name: 1件を動かす（生成・検証・テスト・記録）
         env:
-          CASES_FILE: ${{ inputs.cases_file }}
+          CASE_ID: ${{ matrix.case_id }}
         run: |
           set -eu
           node scripts/local-llm-run.js run "$CASES_FILE" \
+            --only "$CASE_ID" \
             --endpoint http://127.0.0.1:8080 \
             --out "$RUNNER_TEMP/results.json" \
             --handoff-dir "$RUNNER_TEMP/handoff" \
             | tee "$RUNNER_TEMP/summary.json"
           {
-            echo "### 軽量LLM シャドーモード結果（#2402）"
+            echo "### 軽量LLM シャドーモード結果（#2402）: $CASE_ID"
             echo '```json'
             cat "$RUNNER_TEMP/summary.json"
             echo '```'
@@ -121,8 +169,58 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: local-llm-shadow-results
+          name: shadow-case-${{ matrix.case_id }}
           path: |
             ${{ runner.temp }}/results.json
             ${{ runner.temp }}/handoff
+          if-no-files-found: ignore
+
+  aggregate:
+    needs: [prepare, shadow]
+    # 一部のジョブが失敗・時間切れでも、集計を出す。prepare が失敗したときは、集めるものが無い
+    if: ${{ always() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: 各ジョブの成果物を集める
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/parts"
+          # 1件も成果物が無いとき（全ジョブが失敗した場合）は、下の合算が全件を失敗として数える
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'shadow-case-*' --dir "$RUNNER_TEMP/parts" || echo "集める成果物がありません"
+      - name: 合算して、集計を出す
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/combined/handoff"
+          node scripts/local-llm-run.js merge "$CASES_FILE" \
+            --results-dir "$RUNNER_TEMP/parts" \
+            --out "$RUNNER_TEMP/combined/results.json" \
+            | tee "$RUNNER_TEMP/summary.json"
+          # 失敗した件の引き継ぎデータは、番号つきのファイル名のまま、1か所へ集める
+          find "$RUNNER_TEMP/parts" -type d -name handoff -exec cp -r {}/. "$RUNNER_TEMP/combined/handoff/" \;
+          {
+            echo "### 軽量LLM シャドーモード結果（#2402・合算）"
+            echo '```json'
+            cat "$RUNNER_TEMP/summary.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: local-llm-shadow-results
+          path: |
+            ${{ runner.temp }}/combined/results.json
+            ${{ runner.temp }}/combined/handoff
           if-no-files-found: ignore

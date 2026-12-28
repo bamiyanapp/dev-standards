@@ -29,6 +29,8 @@ const { spawnSync } = require("node:child_process");
 const { buildPrompt, classifyTask, summarizeResults, validatePatch } = require("./local-llm-shadow.js");
 const { extractDiff, patchFromOutput } = require("./local-llm-edits.js");
 const { httpPost } = require("./local-llm-http.js");
+const { caseIds, mergeResults, readResultFiles, selectOne } = require("./local-llm-matrix.js");
+const { buildHandoff, renderHandoffMarkdown, writeHandoffs } = require("./local-llm-handoff.js");
 const {
   assertCleanTree,
   assertGitRef,
@@ -43,8 +45,6 @@ const {
 const MAX_CASES = 20;
 const GENERATE_TIMEOUT_MS = 15 * 60 * 1000;
 const TEST_TIMEOUT_MS = 15 * 60 * 1000;
-const MAX_HANDOFF_PATCH_CHARS = 8000;
-const MAX_HANDOFF_OUTPUT_CHARS = 4000;
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 // シャドーモードでは、シャドーモード専用の種別も対象にする
 const SHADOW = { shadow: true };
@@ -66,11 +66,6 @@ function parseTestCommand(command) {
     return { file: "npx", args: ["--no-install", "textlint", ...parts.slice(3)] };
   }
   return null;
-}
-
-function tail(text, limit) {
-  const value = String(text ?? "");
-  return value.length > limit ? `…（先頭を省略）\n${value.slice(-limit)}` : value;
 }
 
 // 生成に使う推論エンジンは、同じマシン上のものだけにする。リポジトリの内容を外へ送らない
@@ -141,45 +136,6 @@ function runAllowedTest(command, workdir) {
   });
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
   return { ran: true, passed: result.status === 0, output, reason: result.status === 0 ? "" : "テストが失敗しました" };
-}
-
-// ローカルモデルが失敗したとき、Sonnetへ渡す材料。送信はしない（`sent: false`）
-function buildHandoff({ task, stage, reasons, patchText, testOutput }) {
-  const leaksSecret = reasons.some((reason) => /秘密情報/.test(reason));
-  return {
-    version: 1,
-    target: "claude",
-    sent: false,
-    stage,
-    reasons,
-    issue: { title: String(task.title ?? ""), body: String(task.body ?? "") },
-    files: (Array.isArray(task.files) ? task.files : []).map((file) => file.path),
-    // 秘密情報らしき値を含むパッチは、引き継ぎにも載せない
-    failedPatch: leaksSecret ? "" : String(patchText ?? "").slice(0, MAX_HANDOFF_PATCH_CHARS),
-    testOutputTail: tail(testOutput, MAX_HANDOFF_OUTPUT_CHARS),
-    guidance:
-      "ローカルモデルが1回だけ試して失敗した。失敗パッチは参考で、そのまま使わない。" +
-      "同じ範囲（対象ファイルだけ）で、最小の修正を作り直す。",
-  };
-}
-
-function renderHandoffMarkdown(handoff) {
-  const lines = [
-    `## ローカルモデルの失敗（${handoff.stage}）`,
-    "",
-    ...handoff.reasons.map((reason) => `- ${reason}`),
-    "",
-    handoff.guidance,
-    "",
-    `## イシュー: ${handoff.issue.title}`,
-    "",
-    handoff.issue.body,
-    "",
-    `対象ファイル: ${handoff.files.join(", ")}`,
-  ];
-  if (handoff.failedPatch) lines.push("", "## 失敗したパッチ", "```diff", handoff.failedPatch.trimEnd(), "```");
-  if (handoff.testOutputTail) lines.push("", "## テストの出力（末尾）", "```", handoff.testOutputTail.trimEnd(), "```");
-  return `${lines.join("\n")}\n`;
 }
 
 // 1件を通しで動かす。generate は (prompt, task) => Promise<string>
@@ -289,12 +245,28 @@ function option(args, name, fallback) {
   return at >= 0 && args[at + 1] ? args[at + 1] : fallback;
 }
 
-async function main(argv) {
-  const [command, casesFile, ...rest] = argv;
-  if (command !== "run" || !casesFile) {
-    console.error("使い方: local-llm-run.js run <cases.json> --endpoint URL [--workdir DIR] [--out FILE] [--handoff-dir DIR] [--model NAME]");
+// ケースのid一覧を出す（matrixの入力）。idの不備は、ここで止める
+function idsCommand(casesFile) {
+  console.log(JSON.stringify(caseIds(JSON.parse(fs.readFileSync(casesFile, "utf8")))));
+  return 0;
+}
+
+// 各ジョブの結果を、元の一覧の順に合算して、集計を出す。結果が無い件は失敗として数える
+function mergeCommand(casesFile, rest) {
+  const dir = option(rest, "--results-dir", "");
+  if (!dir) {
+    console.error("使い方: local-llm-run.js merge <cases.json> --results-dir DIR [--out FILE]");
     return 1;
   }
+  const cases = JSON.parse(fs.readFileSync(casesFile, "utf8"));
+  const results = mergeResults(cases, readResultFiles(dir));
+  const out = option(rest, "--out", "");
+  if (out) fs.writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
+  console.log(JSON.stringify({ ...summarizeResults(results), lost: results.filter((row) => row.lost).length }, null, 2));
+  return 0;
+}
+
+async function runCommand(casesFile, rest) {
   const endpoint = option(rest, "--endpoint", "");
   if (!endpoint) {
     console.error("--endpoint が必要です（例: http://127.0.0.1:8080）");
@@ -304,21 +276,34 @@ async function main(argv) {
   assertLocalEndpoint(endpoint);
   const model = option(rest, "--model", "local");
   const workdir = path.resolve(option(rest, "--workdir", "."));
-  const cases = JSON.parse(fs.readFileSync(casesFile, "utf8"));
+  let cases = JSON.parse(fs.readFileSync(casesFile, "utf8"));
+  // --only: 指定したidの1件だけを動かす。引き継ぎデータの番号は、元の一覧での位置にそろえる
+  const only = option(rest, "--only", "");
+  let offset = 0;
+  if (only) ({ cases, index: offset } = selectOne(cases, only));
   const generate = (prompt) => generateViaEndpoint({ endpoint, prompt, model });
   const { results, handoffs } = await runCases({ cases, workdir, generate });
   const out = option(rest, "--out", "");
   if (out) fs.writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
   const handoffDir = option(rest, "--handoff-dir", "");
-  if (handoffDir) {
-    fs.mkdirSync(handoffDir, { recursive: true });
-    for (const { index, handoff } of handoffs) {
-      fs.writeFileSync(path.join(handoffDir, `case-${index}.json`), `${JSON.stringify(handoff, null, 2)}\n`);
-      fs.writeFileSync(path.join(handoffDir, `case-${index}.md`), renderHandoffMarkdown(handoff));
-    }
-  }
+  if (handoffDir) writeHandoffs(handoffDir, handoffs.map((row) => ({ ...row, index: row.index + offset })));
   console.log(JSON.stringify(summarizeResults(results), null, 2));
   return 0;
+}
+
+async function main(argv) {
+  const [command, casesFile, ...rest] = argv;
+  if (command === "ids" && casesFile) return idsCommand(casesFile);
+  if (command === "merge" && casesFile) return mergeCommand(casesFile, rest);
+  if (command !== "run" || !casesFile) {
+    console.error(
+      "使い方: local-llm-run.js run <cases.json> --endpoint URL [--only ID] [--workdir DIR] [--out FILE] [--handoff-dir DIR] [--model NAME]\n" +
+        "        local-llm-run.js ids <cases.json>\n" +
+        "        local-llm-run.js merge <cases.json> --results-dir DIR [--out FILE]",
+    );
+    return 1;
+  }
+  return runCommand(casesFile, rest);
 }
 
 if (require.main === module) {
