@@ -5,12 +5,12 @@ dev-standardsの文書サイト（[`bamiyanapp.github.io/dev-standards/docs/`](h
 
 ## 現在の範囲
 
-段階1（収集と外枠を、設定で切り替える）まで、できている。
+段階2（階層のない文書への対応）まで、できている。
 
 | 段階 | 内容 | 状態 |
 | --- | --- | --- |
 | 1 | 生成処理を、設定で動く形に切り出す | できている |
-| 2 | 階層のない文書と、READMEの索引表に対応する | これから |
+| 2 | 階層のない文書と、READMEの表の説明に対応する | できている |
 | 3 | 参照側から呼べる複合actionにする | これから |
 | 4 | dev-standards自身も、この部品を使う形に直す | これから |
 | 5 | 導入手順を、`dev-standards-adoption`に載せる | これから |
@@ -37,7 +37,8 @@ node scripts/build-docs-site.js --config <設定JSON> --out <出力先>
 | `docsTitle` | 文書サイトの名前 | `開発共通ドキュメント` |
 | `homeLabel` | パンくずの一番上の名前。戻り先は、文書サイトの1つ上のページ | `アプリ一覧` |
 | `repoUrl` | 文書内のGitHubリンクを、サイト内のページへ置き換えるときのリポジトリ | dev-standards |
-| `categories` | 分類の一覧（`name`・`slug`・`subgroups`）。省略すると、分類なし | なし |
+| `categories` | 分類の一覧（`name`・`slug`・`subgroups`・`docs`）。`docs`に文書のパスを並べると、その分類に入る。省略すると、分類なし | なし |
+| `descriptionsFrom` | 文書の説明を読むMarkdown。表の行（`\| [名前](パス) \| 説明 \|`）から読む。リポジトリのルートからのパス | なし |
 | `avatar` | ファビコンに使う画像。設定JSONからの相対パス。省略するとアイコンを付けない | なし |
 
 設定を渡したときは、dev-standards専用の要素を出さない。
@@ -53,8 +54,18 @@ node scripts/build-docs-site.js --config <設定JSON> --out <出力先>
 分類の索引（`docs/<分類>/README.md`）があれば、その並びを使う。
 索引に無い文書は、置き場所の分類へ入れる。分類が決まらないものは、「その他」にまとめる。
 
-階層のない`docs/*.md`は、いまは「その他」にまとまる。
-READMEの索引表から、分類と並びを読む対応は、段階2で行う。
+階層のない`docs/*.md`は、設定の`categories`で、分類ごとに並べて指定する。
+```json
+{
+  "descriptionsFrom": "README.md",
+  "categories": [
+    { "name": "企画", "slug": "plan", "docs": ["docs/event-concept.md", "docs/event-process.md"] }
+  ]
+}
+```
+- 指定した文書が無いときは、分類を示して、生成を止める
+- どの分類にも指定しなかった文書は、「その他」にまとまる。11件を超えると、頭文字で分かれる
+- 説明は、`descriptionsFrom`の表から読む。表に無い文書は、本文の最初の段落を使う
 
 ## 既知の制約
 

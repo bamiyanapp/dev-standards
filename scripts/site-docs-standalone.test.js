@@ -72,6 +72,33 @@ test("文書内のリンクが、サイト内のページへ置き換わる", ()
   assert.match(other, /href="\.\.\/\.\.\/docs\/plan\/"/);
 });
 
+test("分類ごとの文書の指定と、READMEの表の説明が、サイトに出る", () => {
+  const root = makeFixture();
+  fs.writeFileSync(path.join(root, "README.md"),
+    "# 試験用\n\n| ドキュメント | 内容 |\n| --- | --- |\n| [企画](docs/plan.md) | 企画の概要と進め方 |\n");
+  fs.writeFileSync(path.join(root, "docs-site.json"), JSON.stringify({
+    root: ".", siteTitle: "試験", docsTitle: "試験の文書", homeLabel: "アプリ",
+    repoUrl: "https://github.com/example/test", descriptionsFrom: "README.md",
+    categories: [{ name: "企画", slug: "plan", docs: ["docs/plan.md"] }],
+  }));
+  const out = path.join(root, "out");
+  build(root, out);
+  const top = fs.readFileSync(path.join(out, "docs", "index.html"), "utf-8");
+  assert.match(top, /category\/plan\//);
+  assert.match(top, /category\/other\//);
+  const category = fs.readFileSync(path.join(out, "docs", "category", "plan", "index.html"), "utf-8");
+  assert.match(category, /企画の概要と進め方/);
+  assert.match(category, /試験の文書/);
+});
+
+test("設定の文書が見つからないときは、分類を示して失敗する", () => {
+  const root = makeFixture();
+  fs.writeFileSync(path.join(root, "docs-site.json"), JSON.stringify({
+    root: ".", categories: [{ name: "企画", slug: "plan", docs: ["docs/missing.md"] }],
+  }));
+  assert.throws(() => build(root, path.join(root, "out")), /docs\/missing\.md/);
+});
+
 test("引数が足りないときは、使い方を出して失敗する", () => {
   assert.throws(() => execFileSync(process.execPath, [buildScript], { encoding: "utf-8", stdio: "pipe" }),
     /使い方/);

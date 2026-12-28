@@ -1714,6 +1714,21 @@ function makeDoc(repoPath, description = "") {
   };
 }
 
+// Markdownの表の行（| [名前](相対パス) | 説明 | ...）から、文書ごとの説明を読む。
+// 相対パスは、そのMarkdownのあるディレクトリからの位置として、リポジトリ直下の位置へ直す
+function tableDescriptions(relativePath) {
+  const result = new Map();
+  if (!relativePath) return result;
+  const dir = path.posix.dirname(relativePath);
+  const markdown = fs.readFileSync(path.join(repoRoot, relativePath), "utf-8");
+  for (const line of markdown.split("\n")) {
+    const row = line.match(/^\|\s*\[[^\]]+\]\(([^)\s#]+)\)\s*\|\s*([^|]+?)\s*\|/);
+    if (!row || !row[1].endsWith(".md")) continue;
+    result.set(path.posix.normalize(path.posix.join(dir, decodeURIComponent(row[1]))), row[2]);
+  }
+  return result;
+}
+
 function collectDocs() {
   const categories = (docsConfig ? (docsConfig.categories || []) : DOC_CATEGORIES).map((node) => ({
     name: node.name,
@@ -1768,6 +1783,20 @@ function collectDocs() {
           if (AI_DOC_PATHS.has(entry.repoPath)) continue;
           add(category, group, makeDoc(entry.repoPath, entry.description));
         }
+      }
+    }
+  }
+  // 参照側の設定: 分類ごとに、文書を並べて指定できる（階層のない文書のため。issue #2518）。
+  // 説明は、descriptionsFromのMarkdownの表（| [名前](パス) | 説明 |）から読む
+  if (docsConfig) {
+    const described = tableDescriptions(docsConfig.descriptionsFrom);
+    for (const node of docsConfig.categories || []) {
+      const category = categories.find((item) => item.slug === node.slug);
+      for (const file of node.docs || []) {
+        if (!fs.existsSync(path.join(repoRoot, file))) {
+          throw new Error(`設定の文書が見つかりません: ${file}（分類: ${node.slug}）`);
+        }
+        add(category, null, makeDoc(file, described.get(file) || ""));
       }
     }
   }
