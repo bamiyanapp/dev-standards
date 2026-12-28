@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { compareSummaries, renderSummary, summarizeEntries } = require("./claude-usage.js");
+const { compareSummaries, formatDuration, renderLine, renderSummary, summarizeEntries } = require("./claude-usage.js");
 
 const result = (over = {}) => ({
   type: "result",
@@ -47,4 +47,32 @@ test("前後を比べ、増減と増減率を出す", () => {
   const after = summarizeEntries([result({ total_cost_usd: 1 })]);
   const text = compareSummaries(before, after);
   assert.match(text, /利用費 \(USD\) \| 2\.0000 \| 1\.0000 \| -1\.0000 \| -50\.0%/);
+});
+
+test("formatDuration: 分と秒にする。1分未満は秒だけ。数でない・負の値は0秒", () => {
+  assert.equal(formatDuration(200000), "3分20秒");
+  assert.equal(formatDuration(45000), "45秒");
+  assert.equal(formatDuration(60000), "1分0秒");
+  for (const bad of [undefined, null, "x", -5, NaN]) assert.equal(formatDuration(bad), "0秒");
+});
+
+test("renderLine: ターン数・所要時間・費用の目安・モデルを、1行で出す（#2445）", () => {
+  const line = renderLine(summarizeEntries([result({ num_turns: 12, total_cost_usd: 0.451, duration_ms: 200000 })], "着手"));
+  assert.equal(line, "利用状況（着手）: 12ターン / 3分20秒 / 約 $0.45 / claude-sonnet-5-6");
+  assert.ok(!line.includes("\n"));
+});
+
+test("renderLine: ターンの超過・基盤の失敗（費用0）・結果が無いとき", () => {
+  const over = renderLine(summarizeEntries([result({ num_turns: 130, is_error: true, subtype: "error_max_turns" })]));
+  assert.match(over, /^利用状況: 130ターン /);
+  const infra = renderLine(summarizeEntries([{ type: "result", is_error: true, num_turns: 1, total_cost_usd: 0, duration_ms: 800 }]));
+  assert.equal(infra, "利用状況: 1ターン / 1秒 / 約 $0.00 / モデルの利用なし");
+  for (const entries of [null, [], "x", [{ type: "system" }]]) assert.equal(renderLine(summarizeEntries(entries)), "");
+});
+
+test("renderSummary: 表の前に、1行を出す。結果が無ければ、1行は出さない", () => {
+  const text = renderSummary(summarizeEntries([result()], "着手"));
+  const at = text.indexOf("利用状況（着手）:");
+  assert.ok(at > text.indexOf("### Claude利用量") && at < text.indexOf("| 呼び出し回数"));
+  assert.doesNotMatch(renderSummary(summarizeEntries(null)), /利用状況/);
 });

@@ -45,11 +45,30 @@ function summarizeEntries(entries, label = "") {
 
 const fmt = (value, digits = 4) => Number(value).toFixed(digits);
 
+// 所要時間を「3分20秒」の形にする。1分未満は秒だけ。負・数でない値は0秒（#2445）
+function formatDuration(ms) {
+  const total = Math.max(0, Math.round(num(ms) / 1000));
+  const minutes = Math.floor(total / 60);
+  return minutes > 0 ? `${minutes}分${total % 60}秒` : `${total}秒`;
+}
+
+// 実行の記録から、1行の利用状況を作る（#2445）。結果が1件も無いときは、空文字を返す。
+// 費用は、結果の記録にある目安であり、請求の額とは一致しない。そのため「約」を付ける
+function renderLine(summary) {
+  if (!summary || summary.calls === 0) return "";
+  const names = Object.keys(summary.models).sort();
+  const models = names.length > 0 ? names.join(", ") : "モデルの利用なし";
+  const label = summary.label ? `（${summary.label}）` : "";
+  return `利用状況${label}: ${summary.turns}ターン / ${formatDuration(summary.durationMs)} / 約 $${summary.costUsd.toFixed(2)} / ${models}`;
+}
+
 function renderSummary(summary) {
   const labelSuffix = summary.label ? `（${summary.label}）` : "";
+  const line = renderLine(summary);
   const lines = [
     `### Claude利用量${labelSuffix}`,
     "",
+    ...(line ? [line, ""] : []),
     "| 呼び出し回数 | ターン数 | 利用費 (USD) | 1回あたり利用費 | 1回あたりターン | エラー |",
     "|---:|---:|---:|---:|---:|---:|",
     `| ${summary.calls} | ${summary.turns} | ${fmt(summary.costUsd)} | ${fmt(summary.costPerCallUsd)} | ${fmt(summary.turnsPerCall, 1)} | ${summary.errors} |`,
@@ -115,4 +134,4 @@ if (require.main === module) {
   if (process.env.GITHUB_STEP_SUMMARY && text) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
 }
 
-module.exports = { compareSummaries, renderSummary, summarizeEntries };
+module.exports = { compareSummaries, formatDuration, renderLine, renderSummary, summarizeEntries };
