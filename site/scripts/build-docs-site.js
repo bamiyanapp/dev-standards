@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 参照側のリポジトリの文書だけを、静的なサイト（<out>/docs/）にする（issue #2518）。
 //
-// 使い方: node site/scripts/build-docs-site.js --config <設定JSON> --out <出力先>
+// 使い方: node site/scripts/build-docs-site.js --config <設定JSON> --out <出力先> [--skip-fonts true]
 // 設定の項目は、docs/intro/docs-site-generator.mdを参照する。
 // 設定のJSONを、generate.js（dev-standardsのハブ・文書サイト生成）が読むため、
 // 先に環境変数へ渡してから読み込む。
@@ -32,7 +32,9 @@ function main() {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
   const collected = generate.writeDocsSite(distDir);
-  generate.copyFontAssets(distDir);
+  // フォントは、site/で npm ci した依存から複製する。テストなど依存を入れない環境では、
+  // --skip-fonts true で省く（公開用のサイトでは、省かない）
+  if (args["skip-fonts"] !== "true") generate.copyFontAssets(distDir);
   const avatar = generate.docsConfig.avatar;
   if (avatar) {
     const from = path.resolve(path.dirname(process.env.DOCS_SITE_CONFIG), avatar);

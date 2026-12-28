@@ -25,9 +25,15 @@ function makeFixture() {
   return root;
 }
 
+// CIの「単体 (ルート)」は、site/の依存（共通フォント）を入れない。
+// 入っていないときは、フォントの複製を省いて、HTMLの生成だけを確かめる
+const fontsInstalled = fs.existsSync(path.resolve(__dirname, "..", "site", "node_modules",
+  "@fontsource", "m-plus-rounded-1c", "400.css"));
+
 function build(root, out) {
-  return execFileSync(process.execPath, [buildScript, "--config", path.join(root, "docs-site.json"), "--out", out],
-    { encoding: "utf-8" });
+  const args = [buildScript, "--config", path.join(root, "docs-site.json"), "--out", out];
+  if (!fontsInstalled) args.push("--skip-fonts", "true");
+  return execFileSync(process.execPath, args, { encoding: "utf-8" });
 }
 
 test("階層のない文書から、サイトを生成できる", () => {
@@ -38,7 +44,7 @@ test("階層のない文書から、サイトを生成できる", () => {
   for (const page of ["docs/index.html", "docs/plan/index.html", "docs/other/index.html", "docs/tree/index.html"]) {
     assert.ok(fs.existsSync(path.join(out, page)), `${page}がない`);
   }
-  assert.ok(fs.existsSync(path.join(out, "fonts", "m-plus-rounded-1c.css")));
+  if (fontsInstalled) assert.ok(fs.existsSync(path.join(out, "fonts", "m-plus-rounded-1c.css")));
 });
 
 test("設定の名前が出て、dev-standards専用の要素は出ない", () => {
