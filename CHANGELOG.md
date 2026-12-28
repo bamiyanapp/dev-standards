@@ -1,3 +1,10 @@
+# [2.294.0](https://github.com/bamiyanapp/dev-standards/compare/v2.293.0...v2.294.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** ラベルを付けたイシューを、シャドーモードのケースへ変える（[#2481](https://github.com/bamiyanapp/dev-standards/issues/2481)・段階2） ([#2484](https://github.com/bamiyanapp/dev-standards/issues/2484)) ([b48431c](https://github.com/bamiyanapp/dev-standards/commit/b48431cd455a61b90793d3c2aab3c4030f21039d)), closes [#2073](https://github.com/bamiyanapp/dev-standards/issues/2073) [#2483](https://github.com/bamiyanapp/dev-standards/issues/2483)
+
 # [2.293.0](https://github.com/bamiyanapp/dev-standards/compare/v2.292.0...v2.293.0) (2026-12-28)
 
 
