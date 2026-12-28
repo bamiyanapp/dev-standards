@@ -57,11 +57,15 @@ function summarize(runs, budget = BUDGET) {
   };
 }
 
-function fetchRuns(repo, workflow) {
-  const out = execFileSync(
+// 実行100件分の全項目は、既定の1MBの上限を超える（ENOBUFS）。使う項目だけに絞り、上限も広げる。
+const RUN_FIELDS = "{updated_at,run_started_at,created_at,conclusion,run_attempt}";
+const MAX_BUFFER = 64 * 1024 * 1024;
+
+function fetchRuns(repo, workflow, exec = execFileSync) {
+  const out = exec(
     "gh",
-    ["api", `repos/${repo}/actions/workflows/${workflow}/runs?per_page=100`, "--jq", ".workflow_runs"],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    ["api", `repos/${repo}/actions/workflows/${workflow}/runs?per_page=100`, "--jq", `[.workflow_runs[] | ${RUN_FIELDS}]`],
+    { encoding: "utf8", maxBuffer: MAX_BUFFER, stdio: ["ignore", "pipe", "pipe"] },
   );
   return JSON.parse(out).map((run) => ({
     durationSeconds: Math.round((Date.parse(run.updated_at) - Date.parse(run.run_started_at || run.created_at)) / 1000),
@@ -97,4 +101,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { BUDGET, median, summarize };
+module.exports = { BUDGET, MAX_BUFFER, median, summarize, fetchRuns };
