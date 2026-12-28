@@ -1,3 +1,10 @@
+# [2.300.0](https://github.com/bamiyanapp/dev-standards/compare/v2.299.0...v2.300.0) (2026-12-28)
+
+
+### Features
+
+* **claude:** 利用量の記録に、1行の利用状況（ターン数・所要時間・費用の目安・モデル）を足す（[#2445](https://github.com/bamiyanapp/dev-standards/issues/2445)） ([#2508](https://github.com/bamiyanapp/dev-standards/issues/2508)) ([03a7ca0](https://github.com/bamiyanapp/dev-standards/commit/03a7ca03b256338fafc20475f6538c28325389f5))
+
 # [2.299.0](https://github.com/bamiyanapp/dev-standards/compare/v2.298.0...v2.299.0) (2026-12-28)
 
 
