@@ -27,6 +27,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { buildPrompt, classifyTask, summarizeResults, validatePatch } = require("./local-llm-shadow.js");
+const { extractDiff, patchFromOutput } = require("./local-llm-edits.js");
 const { httpPost } = require("./local-llm-http.js");
 const {
   assertCleanTree,
@@ -47,20 +48,6 @@ const MAX_HANDOFF_OUTPUT_CHARS = 4000;
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 // シャドーモードでは、シャドーモード専用の種別も対象にする
 const SHADOW = { shadow: true };
-
-// モデルの出力から、diff部分だけを取り出す。前後の説明文やコードフェンスは捨てる
-function extractDiff(text) {
-  const source = String(text ?? "").replace(/\r\n/g, "\n");
-  const start = source.search(/^diff --git /m);
-  if (start < 0) return "";
-  let body = source.slice(start);
-  const fence = body.search(/^```/m);
-  if (fence >= 0) body = body.slice(0, fence);
-  // 末尾の改行だけを整える。行末の空白は消さない（空の文脈行は、空白1文字だけの行だからである）
-  let end = body.length;
-  while (end > 0 && body[end - 1] === "\n") end -= 1;
-  return `${body.slice(0, end)}\n`;
-}
 
 // テストコマンドを、シェルを通さずに実行できる形へ直す。許可外は null
 function parseTestCommand(command) {
@@ -228,8 +215,9 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
     return finish({ stage: "generate", reasons: [`生成に失敗: ${error.message}`] }, {});
   }
 
-  const patchText = extractDiff(raw);
-  if (patchText === "") return finish({ stage: "extract", reasons: ["出力にdiffが無い"] }, { patchText: "" });
+  const output = patchFromOutput(raw, task, workdir);
+  if (output.failure) return finish(output.failure, { patchText: String(raw ?? "") });
+  const { patchText } = output;
 
   const checked = validatePatch(patchText, task);
   if (!checked.accepted) return finish({ stage: "validate", reasons: checked.reasons }, { patchText });
