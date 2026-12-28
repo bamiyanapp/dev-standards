@@ -1,0 +1,143 @@
+"use strict";
+
+// モデルの出力を、「変更前の行」と「変更後の行」のブロックとして受け取り、diffはgitで作る（#2402）。
+// 9Bのモデルは、行番号つきのunified diffを正しく書けない（13件中6件が、書式の崩れで失敗した）。
+// 直し方の判断だけをモデルに任せ、diffの書式は、決まった手順で作る。
+//
+//   FILE: 対象ファイルのパス
+//   <<<<<<< SEARCH
+//   変更前の行（対象ファイルにある、連続した行）
+//   =======
+//   変更後の行
+//   >>>>>>> REPLACE
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { git, isSafeRelativePath } = require("./local-llm-cases.js");
+
+const FILE_LINE = /^(?:#{1,6}\s*)?(?:FILE|ファイル)\s*[:：]\s*`?([^\s`]+)`?\s*$/i;
+const START = /^<{5,9}\s*SEARCH\s*$/;
+const MIDDLE = /^={5,9}\s*$/;
+const END = /^>{5,9}\s*REPLACE\s*$/;
+
+// 出力から、変更のブロックを取り出す。前後の説明文やコードフェンスは捨てる
+function parseEdits(raw) {
+  const edits = [];
+  let file = null;
+  let state = "out";
+  let search = [];
+  let replace = [];
+  for (const source of String(raw ?? "").replace(/\r\n/g, "\n").split("\n")) {
+    const line = source.trimEnd();
+    if (state === "out") {
+      const named = FILE_LINE.exec(line.trim());
+      if (named) file = named[1];
+      else if (START.test(line)) {
+        state = "search";
+        search = [];
+        replace = [];
+      }
+    } else if (state === "search") {
+      if (MIDDLE.test(line)) state = "replace";
+      else search.push(source);
+    } else if (END.test(line)) {
+      edits.push({ path: file, search: search.join("\n"), replace: replace.join("\n") });
+      state = "out";
+    } else {
+      replace.push(source);
+    }
+  }
+  return edits;
+}
+
+// 変更前の行を、本文の中から1か所だけ探す。完全に一致しなければ、行ごとの前後の空白の違いを許す
+function locate(text, search) {
+  const exact = text.indexOf(search);
+  if (exact >= 0) {
+    return text.indexOf(search, exact + 1) >= 0 ? { error: "変更前の行が、複数か所に一致する" } : { start: exact, end: exact + search.length };
+  }
+  const lines = text.split("\n");
+  const want = search.split("\n").map((line) => line.trim());
+  const hits = [];
+  for (let i = 0; i + want.length <= lines.length; i += 1) {
+    if (want.every((line, k) => lines[i + k].trim() === line)) hits.push(i);
+  }
+  if (hits.length === 0) return { error: "変更前の行が、ファイルに見つからない" };
+  if (hits.length > 1) return { error: "変更前の行が、複数か所に一致する" };
+  const start = lines.slice(0, hits[0]).reduce((sum, line) => sum + line.length + 1, 0);
+  const length = lines.slice(hits[0], hits[0] + want.length).reduce((sum, line) => sum + line.length + 1, -1);
+  return { start, end: start + length };
+}
+
+function applyEdit(text, edit) {
+  if (edit.search.trim() === "") return { error: "変更前の行が空（追記だけの変更は受け入れない）" };
+  const found = locate(text, edit.search);
+  if (found.error) return { error: found.error };
+  return { text: text.slice(0, found.start) + edit.replace + text.slice(found.end) };
+}
+
+// 変更先のファイルごとに、ブロックをまとめる。対象外・不明なら、失敗を返す
+function groupEdits(edits, allowed) {
+  const grouped = new Map();
+  for (const edit of edits) {
+    const target = edit.path ?? (allowed.length === 1 ? allowed[0] : null);
+    if (!target) return { failure: { ok: false, stage: "apply", reasons: ["変更するファイルが指定されていない"] } };
+    if (!allowed.includes(target) || !isSafeRelativePath(target)) {
+      return { failure: { ok: false, stage: "validate", reasons: [`対象外のファイル: ${target}`] } };
+    }
+    grouped.set(target, [...(grouped.get(target) ?? []), edit]);
+  }
+  return { grouped };
+}
+
+// 変更のブロックを、ファイルへ当てて、gitでdiffを作る。ファイルは必ず元に戻す
+function buildPatch(edits, task, workdir, run = git) {
+  const grouping = groupEdits(edits, (Array.isArray(task.files) ? task.files : []).map((file) => file.path));
+  if (grouping.failure) return grouping.failure;
+  const touched = [];
+  try {
+    for (const [target, list] of grouping.grouped) {
+      const file = path.join(workdir, target);
+      let text = fs.readFileSync(file, "utf8");
+      for (const edit of list) {
+        const result = applyEdit(text, edit);
+        if (result.error) return { ok: false, stage: "apply", reasons: [`${target}: ${result.error}`] };
+        text = result.text;
+      }
+      fs.writeFileSync(file, text);
+      touched.push(target);
+    }
+    const patchText = run(workdir, ["diff", "--no-color", "-U3", "--", ...touched]);
+    if (patchText.trim() === "") return { ok: false, stage: "apply", reasons: ["変更前と変更後が同じで、差分が無い"] };
+    return { ok: true, patchText };
+  } finally {
+    if (touched.length > 0) run(workdir, ["checkout", "--", ...touched]);
+  }
+}
+
+// モデルが、変更のブロックでなく、diffそのもので答えたときのために、diff部分だけを取り出す
+function extractDiff(text) {
+  const source = String(text ?? "").replace(/\r\n/g, "\n");
+  const start = source.search(/^diff --git /m);
+  if (start < 0) return "";
+  let body = source.slice(start);
+  const fence = body.search(/^```/m);
+  if (fence >= 0) body = body.slice(0, fence);
+  // 末尾の改行だけを整える。行末の空白は消さない（空の文脈行は、空白1文字だけの行だからである）
+  let end = body.length;
+  while (end > 0 && body[end - 1] === "\n") end -= 1;
+  return `${body.slice(0, end)}\n`;
+}
+
+// 出力から、適用するdiffを作る。変更のブロックを優先し、無ければ、diffそのものを受け入れる
+function patchFromOutput(raw, task, workdir) {
+  const edits = parseEdits(raw);
+  if (edits.length > 0) {
+    const built = buildPatch(edits, task, workdir);
+    return built.ok ? { patchText: built.patchText } : { failure: { stage: built.stage, reasons: built.reasons } };
+  }
+  const diff = extractDiff(raw);
+  return diff === "" ? { failure: { stage: "extract", reasons: ["出力に、変更のブロックもdiffも無い"] } } : { patchText: diff };
+}
+
+module.exports = { applyEdit, buildPatch, extractDiff, locate, parseEdits, patchFromOutput };

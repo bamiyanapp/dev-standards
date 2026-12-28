@@ -54,7 +54,8 @@ test("プロンプトは対象ファイルと関連テストだけを含む", ()
   const built = buildPrompt(task);
   assert.equal(built.ok, true);
   assert.match(built.prompt, /docs\/example\.md/);
-  assert.match(built.prompt, /unified diff/);
+  assert.match(built.prompt, /<<<<<<< SEARCH/);
+  assert.match(built.prompt, />>>>>>> REPLACE/);
 });
 
 const goodPatch = [
