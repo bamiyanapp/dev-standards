@@ -140,6 +140,33 @@ function runAllowedTest(command, workdir) {
   return { ran: true, passed: result.status === 0, output, reason: result.status === 0 ? "" : "テストが失敗しました" };
 }
 
+// 変更後の対象ファイルに、無い完了の目印を返す。目印の無いケースは、確かめない（#2481 段階3）
+function missingMarks(workdir, files, marks) {
+  if (!Array.isArray(marks) || marks.length === 0) return [];
+  const text = files.map((file) => fs.readFileSync(path.join(workdir, file), "utf8")).join("\n");
+  return marks.filter((mark) => !text.includes(mark));
+}
+
+// 適用済みのパッチで、検査を動かし、目印を確かめる。置いたテストと、適用したファイルは、必ず元に戻す
+function testPatched({ task, workdir, files, runTest }) {
+  let outcome;
+  let missing = [];
+  let restoreTests = () => {};
+  try {
+    restoreTests = placeTests(workdir, task.tests);
+    outcome = runTest(task.testCommand, workdir);
+    // 検査が通っても、完了の目印が、変更後の対象ファイルに無ければ成功にしない。元に戻す前に確かめる
+    if (outcome.passed) missing = missingMarks(workdir, files, task.marks);
+  } catch (error) {
+    outcome = { passed: false, output: "", reason: `テストを動かせません: ${error.message}` };
+  } finally {
+    // 置いたテストと、適用したファイルだけを元に戻す（他の作業を巻き込まない）
+    restoreTests();
+    git(workdir, ["checkout", "--", ...files]);
+  }
+  return { outcome, missing };
+}
+
 // 1件を通しで動かす。generate は (prompt, task) => Promise<string>
 async function runCase({ task, workdir, generate, runTest = runAllowedTest, now = Date.now }) {
   const startedAt = now();
@@ -190,20 +217,13 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
       return finish({ stage: "apply", reasons: [`パッチを適用できない: ${String(error.stderr || error.message).trim()}`] }, { patchText });
     }
     git(workdir, ["apply", patchFile]);
-    let outcome;
-    let restoreTests = () => {};
-    try {
-      restoreTests = placeTests(workdir, task.tests);
-      outcome = runTest(task.testCommand, workdir);
-    } catch (error) {
-      outcome = { passed: false, output: "", reason: `テストを動かせません: ${error.message}` };
-    } finally {
-      // 置いたテストと、適用したファイルだけを元に戻す（他の作業を巻き込まない）
-      restoreTests();
-      git(workdir, ["checkout", "--", ...checked.files]);
-    }
+    const { outcome, missing } = testPatched({ task, workdir, files: checked.files, runTest });
     if (!outcome.passed) {
       return finish({ stage: "test", patchAccepted: true, reasons: [outcome.reason || "テストが失敗しました"] }, { patchText, testOutput: outcome.output });
+    }
+    if (missing.length > 0) {
+      const reasons = missing.map((mark) => `完了の目印が、変更後の対象ファイルに無い: ${mark}`);
+      return finish({ stage: "mark", patchAccepted: true, reasons }, { patchText, testOutput: outcome.output });
     }
     return finish({ stage: "passed", patchAccepted: true, testPassed: true, patch: patchText });
   } finally {

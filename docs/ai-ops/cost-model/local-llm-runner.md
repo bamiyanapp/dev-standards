@@ -48,7 +48,8 @@ node scripts/local-llm-run.js run <cases.json> --endpoint http://127.0.0.1:8080 
 | `baseRef` | 変更の直前のコミット。実行前に、作業ツリーをここへ切り替える |
 | `files[].path` | 直す対象。`baseRef` での内容を、gitから読む |
 | `tests[].path` | 変更後のテスト。`reference.mergeCommit` から読み、テストの実行の間だけ置く |
-| `testCommand` | 許可した3種類のどれか |
+| `testCommand` | 許可した形のどれか |
+| `marks` | 完了の目印（任意）。検査が通っても、変更後の対象ファイルに、全部が無ければ失敗にする |
 | `reference` | 元のPR・マージのコミット・本文の出どころ・確認の記録 |
 
 実行は、次の順で進む。
@@ -65,7 +66,7 @@ node scripts/local-llm-run.js run <cases.json> --endpoint http://127.0.0.1:8080 
 赤になったケースは、`--handoff-dir` に引き継ぎデータを書く。
 JSONと、Sonnetへ渡せる形のMarkdownの2つである。
 
-- 失敗した段階（生成・出力・検証・適用・テスト）と、その理由を含む。
+- 失敗した段階（生成・出力・検証・適用・テスト・目印）と、その理由を含む。
 - イシュー本文、対象ファイル、失敗したパッチ（8000文字まで）、テスト出力の末尾を含む。
 - 秘密情報らしき値を含むパッチは、引き継ぎにも載せない。
 - `sent: false` のまま、ここでは送らない。
