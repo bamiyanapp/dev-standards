@@ -1,3 +1,10 @@
+# [2.297.0](https://github.com/bamiyanapp/dev-standards/compare/v2.296.0...v2.297.0) (2026-12-28)
+
+
+### Features
+
+* **ai-ops:** 軽量LLMのジョブが、成功した件はPRにし、失敗した件はClaudeへ渡す（[#2492](https://github.com/bamiyanapp/dev-standards/issues/2492)） ([a5f9bfd](https://github.com/bamiyanapp/dev-standards/commit/a5f9bfde6d16c5d7f70a1079b688dfbf6dd32d88))
+
 # [2.296.0](https://github.com/bamiyanapp/dev-standards/compare/v2.295.0...v2.296.0) (2026-12-28)
 
 
