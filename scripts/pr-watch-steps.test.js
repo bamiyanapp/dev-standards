@@ -18,7 +18,12 @@ const openPr = (over) => ({ number: 7, state: "open", head: { sha: SHA }, user: 
 const breakerIssues = (issues) => JSON.stringify(issues ?? []);
 
 // 読み取りの呼び出し（チェック・コメント・記録のイシュー）に、偽の答えを返す。当てはまらなければ null
-function readRoute(line, { checks, comments, breaker }) {
+function readRoute(line, { checks, comments, breaker, files = [] }) {
+  // PRのコミットに、ファイルがあるかの確認（ログに出たパスの候補）
+  if (line.includes("/contents/")) {
+    if (files.some((file) => line.includes(`/contents/${file}?ref=${SHA}`))) return "file\n";
+    throw new Error("HTTP 404");
+  }
   if (line.includes("labels=auto-breaker")) return breakerIssues(breaker);
   if (line.includes("/check-runs?")) {
     return JSON.stringify([{ check_runs: checks ?? [{ name: "lint", status: "completed", conclusion: "failure" }] }]);
@@ -28,7 +33,7 @@ function readRoute(line, { checks, comments, breaker }) {
 }
 
 // ghを偽物に差し替えて、1つの工程を動かす。書き込みの呼び出しと、出力を返す
-function runStep(name, { env = {}, pr = openPr(), checks, comments = [], runs, log = "AssertionError", events = [], fail = [], breaker } = {}) {
+function runStep(name, { env = {}, pr = openPr(), checks, comments = [], runs, log = "AssertionError", events = [], fail = [], breaker, files = [] } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pr-watch-steps-"));
   const outputFile = path.join(dir, "output");
   fs.writeFileSync(outputFile, "");
@@ -41,7 +46,7 @@ function runStep(name, { env = {}, pr = openPr(), checks, comments = [], runs, l
       writes.push(line);
       return "";
     }
-    const read = readRoute(line, { checks, comments, breaker });
+    const read = readRoute(line, { checks, comments, breaker, files });
     if (read !== null) return read;
     if (line.includes("/actions/runs?")) {
       return JSON.stringify({ workflow_runs: runs ?? [{ id: 11, name: "CI", conclusion: "failure" }, { id: 12, name: "OK", conclusion: "success" }] });
@@ -147,6 +152,24 @@ test("prepare: 直すときは、目印と auto-running を付け、ログを渡
   assert.ok(writes.includes(marker("attempt", SHA)));
   assert.match(writes, /issues\/7\/labels .*labels\[\]=auto-running/);
   assert.doesNotMatch(writes, /needs-human|rerun/);
+});
+
+test("prepare: ログに出たパスのうち、PRのコミットに存在するものだけを、候補としてログの後ろに足し、件数を出す", (t) => {
+  const printed = [];
+  t.mock.method(console, "log", (...args) => printed.push(args.join(" ")));
+  const log = "✖ scripts/foo.test.js\n    at run (scripts/foo.js:3:9)\n    at gone (scripts/gone.js:1:1)";
+  const { outputs } = runStep("prepare", { log, files: ["scripts/foo.test.js", "scripts/foo.js"] });
+  assert.match(outputs.log, /関係しそうなファイル[\s\S]*- scripts\/foo\.test\.js\n- scripts\/foo\.js$/);
+  assert.ok(!outputs.log.includes("- scripts/gone.js"), "存在しないパスは、足さない");
+  assert.ok(printed.some((line) => line.includes("関係しそうなファイルの候補: 2件")));
+});
+
+test("prepare: 候補が無いときは、ログに何も足さず、件数も出さない", (t) => {
+  const printed = [];
+  t.mock.method(console, "log", (...args) => printed.push(args.join(" ")));
+  const { outputs } = runStep("prepare", { log: "scripts/gone.js:1:1 AssertionError" });
+  assert.ok(!outputs.log.includes("関係しそうなファイル"));
+  assert.ok(!printed.some((line) => line.includes("候補")));
 });
 
 test("prepare: 競合があれば、知らせる", () => {

@@ -14,7 +14,7 @@ const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const { createBreaker } = require("./claude-breaker.js");
 const { FAILED, judge, marker } = require("./pr-watch-judge.js");
-const { packLogs } = require("./pr-watch-log.js");
+const { candidateFiles, candidateSection, packLogs } = require("./pr-watch-log.js");
 
 // 自動着手のPRの作成者（claude-code-actionのアプリ）
 const BATCH_AUTHOR = "claude[bot]";
@@ -80,6 +80,15 @@ function createSteps(env, gh = defaultGh, now = new Date()) {
   const post = (path, ...fields) => gh(["api", "-X", "POST", `${repo}/${path}`, "--silent", ...fields.flatMap((f) => ["-f", f])]);
   const comment = (number, body) => post(`issues/${number}/comments`, `body=${body}`);
   const addLabel = (number, label) => post(`issues/${number}/labels`, `labels[]=${label}`);
+  // PRのブランチは、この時点では取得前のため、APIで、ファイルの有無を確かめる
+  const hasFile = (path) => {
+    try {
+      const url = `${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${headSha}`;
+      return gh(["api", url, "--jq", ".type"]).trim() === "file";
+    } catch {
+      return false;
+    }
+  };
   const attempt = (action) => {
     try {
       action();
@@ -238,8 +247,11 @@ function createSteps(env, gh = defaultGh, now = new Date()) {
     addLabel(number, RUNNING_LABEL);
     // 失敗の要点（テスト名・エラーの行と前後・末尾）だけを渡す。絞れないときは、従来の末尾200行（#2532）
     const { log, before, after } = packLogs(runs, LOG_MAX_BYTES, tailLog);
-    output({ action: "fix", failed: names, conflict: pr.mergeable_state === "dirty", log });
+    // ログに出たパスから、関係しそうなファイルの候補を挙げて、Claudeが探す往復を減らす（#2553）
+    const files = candidateFiles(runs.map((run) => run.log).join("\n"), { exists: hasFile });
+    output({ action: "fix", failed: names, conflict: pr.mergeable_state === "dirty", log: log + candidateSection(files) });
     summary(`直します（${attempts + 1}回目 / 上限 ${maxAttempts}回）。ログ: 元 ${before} バイト → 渡した ${after} バイト`);
+    if (files.length > 0) summary(`関係しそうなファイルの候補: ${files.length}件`);
   }
 
   // 基盤の失敗で、直しが動かなかったときは、直す回数に数えない。目印のコメントを消すと、CIの再実行で、再び見届ける
