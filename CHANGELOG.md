@@ -1,3 +1,10 @@
+# [2.309.0](https://github.com/bamiyanapp/dev-standards/compare/v2.308.0...v2.309.0) (2026-12-29)
+
+
+### Features
+
+* **pr-watch:** 失敗ログに出たパスから、関係しそうなファイルの候補を、ルールだけで挙げて渡す ([#2557](https://github.com/bamiyanapp/dev-standards/issues/2557)) ([cb02b30](https://github.com/bamiyanapp/dev-standards/commit/cb02b302d1d72bec18d2ac5b9145ea0589173563)), closes [#2553](https://github.com/bamiyanapp/dev-standards/issues/2553)
+
 # [2.308.0](https://github.com/bamiyanapp/dev-standards/compare/v2.307.0...v2.308.0) (2026-12-29)
 
 
