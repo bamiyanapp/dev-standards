@@ -172,6 +172,7 @@ jobs:
           path: .dev-standards-actions
           sparse-checkout: |
             scripts/pr-watch-judge.js
+            scripts/pr-watch-log.js
             scripts/pr-watch-steps.js
             scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
@@ -242,6 +243,7 @@ jobs:
           path: .dev-standards-actions
           sparse-checkout: |
             scripts/pr-watch-judge.js
+            scripts/pr-watch-log.js
             scripts/pr-watch-steps.js
             scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
@@ -367,6 +369,7 @@ jobs:
           path: .dev-standards-actions
           sparse-checkout: |
             scripts/pr-watch-judge.js
+            scripts/pr-watch-log.js
             scripts/pr-watch-steps.js
             scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
