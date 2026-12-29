@@ -1,3 +1,10 @@
+## [2.309.1](https://github.com/bamiyanapp/dev-standards/compare/v2.309.0...v2.309.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **pr-watch:** 取得対象に pr-watch-log.js を足し、同じ漏れを防ぐテストを足す ([81bde93](https://github.com/bamiyanapp/dev-standards/commit/81bde93fe7875c5a1ba7cf306a692b3c7e4345c5)), closes [#2544](https://github.com/bamiyanapp/dev-standards/issues/2544) [#2562](https://github.com/bamiyanapp/dev-standards/issues/2562)
+
 # [2.309.0](https://github.com/bamiyanapp/dev-standards/compare/v2.308.0...v2.309.0) (2026-12-29)
 
 
