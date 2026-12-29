@@ -1,3 +1,10 @@
+# [2.308.0](https://github.com/bamiyanapp/dev-standards/compare/v2.307.0...v2.308.0) (2026-12-29)
+
+
+### Features
+
+* **ai:** 運転モードを3つにそろえ、着手の順序を更新日時が新しい順にする ([36cc143](https://github.com/bamiyanapp/dev-standards/commit/36cc1430efa339019d45403298dd5e651dae16d4)), closes [#2539](https://github.com/bamiyanapp/dev-standards/issues/2539)
+
 # [2.307.0](https://github.com/bamiyanapp/dev-standards/compare/v2.306.0...v2.307.0) (2026-12-28)
 
 
