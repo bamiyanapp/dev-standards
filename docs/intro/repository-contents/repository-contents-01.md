@@ -11,7 +11,7 @@
   - `dev-standards-adoption`: dev-standardsの更新を読み、参照側で必要な対応を洗い出すSkillである
   - `pr-sweep`: open PRを横断的に巡回し、コンフリクト解消と放置PRを報告するSkillである
   - `sandbox-unreachable-investigation`: サンドボックスから届かない対象を、GitHub Actionsの一時workflowで調べるSkillである
-  - `operation-modes`: 運転モード（自動運行モード・協業モード・フラグ付けモード）を定めるSkillである。人が対応できるかで、質問・イシューの選び方・止まり方を切り替える
+  - `operation-modes`: 運転モード（自動開発モード・協業モード・自動フラグ付けモード）を定めるSkillである。人が対応できるかで、質問・イシューの選び方・止まり方を切り替える
   - `loop-triage` / `minimal-fix` / `loop-verifier` / `loop-budget`: 自律ループ（`/loop`等）実行時に使用するSkill
   - 外部から取り込んだSkillは以下である。`systematic-debugging` / `test-driven-development` / `verification-before-completion`である。加えて`receiving-code-review` / `dispatching-parallel-agents`もそうである。取り込み方針と一覧は[`external-skills.md`](../external-skills.md)を参照する
 - `commitlint.config.cjs`: commitlint共通設定

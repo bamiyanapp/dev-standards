@@ -11,7 +11,7 @@ name: Reusable Claude Repick
 # - 本日（日本時間）に着手した件数が、daily_limit 未満
 # - 待機中のイシューが、1件以上ある。needs-human・auto-running が付いたものは、除く
 # - 本文に「依存: #N」とあるときは、#N が閉じている
-# 拾う順は、重要度（priority: high → medium → low → なし）、次に、番号の小さい順。1回に1件だけ拾う。
+# 拾う順は、重要度（priority: high → medium → low → なし）、次に、更新日時が新しい順（同じ時刻なら番号の小さい順）。1回に1件だけ拾う。
 # BOT_TOKEN が無いときは、何もしない（実行の記録に、理由を残す）。
 #
 # 使い方（参照側。詳細は docs/ai-ops/auto-pickup/claude-auto-pickup/README.md）:
@@ -122,7 +122,7 @@ jobs:
           MY_PERM=$(GH_TOKEN="$BOT_TOKEN" gh api "repos/$REPO/collaborators/$ME/permission" --jq .permission 2>/dev/null || echo none)
           [ "$MY_PERM" = "admin" ] || skip "BOT_TOKEN の持ち主（$ME）が、リポジトリの管理者（admin）ではありません（権限: $MY_PERM）"
 
-          # 重要度の高い順、次に番号の小さい順。PR、要判断（needs-human）、作業中（auto-running）、他人が投稿したものは除く
+          # 重要度の高い順、次に更新日時が新しい順（同じなら番号の小さい順）。PR、要判断（needs-human）、作業中（auto-running）、他人が投稿したものは除く
           LIST=$(gh api -X GET "repos/$REPO/issues" -f state=open -f labels="$LABEL" -f per_page=100 | jq -r --arg me "$ME" '
             [ .[]
               | select(.pull_request | not)
@@ -130,11 +130,12 @@ jobs:
               | (.labels | map(.name)) as $l
               | select(($l | any(. == "needs-human") | not) and ($l | any(. == "auto-running") | not))
               | { n: .number,
+                  u: .updated_at,
                   p: (if ($l | any(. == "priority: high")) then 0
                       elif ($l | any(. == "priority: medium")) then 1
                       elif ($l | any(. == "priority: low")) then 2
                       else 3 end) } ]
-            | sort_by(.p, .n) | .[].n')
+            | sort_by([.p, (.u | explode | map(-.)), .n]) | .[].n')
           [ -n "$LIST" ] || skip "待機中のイシューは、ありません（$ME が投稿したものだけが対象です）"
 
           # 本文の「依存: #N」の N が、開いている間は、拾わない

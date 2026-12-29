@@ -6,7 +6,7 @@
 
 - [`CLAUDE.md`](../../CLAUDE.md): Claude Codeが常に守るべき恒久的なルール・制約
 - [`development-loop`](../../.claude/skills/development-loop/SKILL.md): 開発をGoal達成まで進める基本ループ
-- [`operation-modes`](../../.claude/skills/operation-modes/SKILL.md): エージェントの運転モード（自動運行・協業）
+- [`operation-modes`](../../.claude/skills/operation-modes/SKILL.md): エージェントの運転モード（自動開発・協業）
 - [`planning-and-task-breakdown`](../../.claude/skills/planning-and-task-breakdown/SKILL.md): 作業を順序付きタスクへ分解する
 - [`minimal-fix`](../../.claude/skills/minimal-fix/SKILL.md): 範囲が明確な問題への最小限の修正
 - [`dispatching-parallel-agents`](../../.claude/skills/dispatching-parallel-agents/SKILL.md): 独立した複数タスクの並行実行
