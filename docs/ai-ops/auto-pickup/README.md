@@ -16,7 +16,7 @@
 ## 運用と復旧
 
 - [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md): 基盤の失敗（利用枠・認証・障害）が連続3回続いたら、翌月まで自動処理を止める仕組み。スマホでの再開の手順
-- [`operation-modes-flag-mode.md`](operation-modes-flag-mode.md): 運転モードの第3のモード「フラグ付けモード」（人が居ない間に、精査とフラグ付与だけを進める）と、協業での「進めて」の扱い、自動運行が止まっているときの動き。
+- [`operation-modes-flag-mode.md`](operation-modes-flag-mode.md): 運転モードの第3のモード「自動フラグ付けモード」（人が居ない間に、精査とフラグ付与だけを進める）と、協業での「進めて」の扱い、自動開発が止まっているときの動き。
 - [`claude-batch-cost-experiment.md`](claude-batch-cost-experiment.md): バッチの呼び出し回数と利用費を抑える実験。計測と比較、手動停止、追跡の仕方
 - [`claude-auto-pickup-workflow-issues.md`](claude-auto-pickup-workflow-issues.md): workflowの変更を含むイシューを、自動着手へ渡すときの分担。差分をパッチで残し、あとから適用する流れと、順番の付け方
 - [質問への回答で再開する](claude-auto-pickup-resume.md)
