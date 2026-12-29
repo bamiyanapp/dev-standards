@@ -94,4 +94,76 @@ function packLogs(runs, maxBytes, tailLog) {
   return { log: parts.join("\n\n"), before, after };
 }
 
-module.exports = { condenseLog, packLogs };
+// 失敗のログから、関係しそうなファイルの候補を、ルールだけで挙げる（#2553・#2540の案B）。AIは使わない
+const MAX_CANDIDATES = 8;
+// ファイルの有無の確認は、1回の実行で、この回数までにする（APIの呼び出しを抑える）
+const MAX_EXISTS_CHECKS = 24;
+// ログは外部の入力のため、実行時間が伸びる正規表現は避け、単語に分けて、1語ずつ確かめる
+const SPLIT = /[\s()[\]"'`,;<>]+/;
+const PATH_CHARS = /^[\w@./-]+$/;
+// path:行 または path:行:列（スタックトレース・ESLintなど）。at ... (path:行:列) も、括弧で分かれて、同じ形になる
+const LOCATION = /^([\w@./-]+):\d/;
+const TEST_RESULT_LINE = /✖|\bnot ok\b/;
+const TEST_SUFFIX = /\.(?:test|spec)(\.[cm]?[jt]sx?)$/;
+const RUNNER_ROOT = /^\/home\/runner\/work\/[^/]+\/[^/]+\//;
+
+// 実行環境の絶対パスを外して、リポジトリの相対パスにする。node_modules と、リポジトリの外は、null
+function toRepoPath(raw) {
+  const path = raw.replace(/^\/{2,}/, "/").replace(RUNNER_ROOT, "").replace(/^\.\//, "");
+  const parts = path.split("/");
+  if (path.startsWith("/") || parts.includes("..") || parts.includes("node_modules")) return null;
+  return path;
+}
+
+const hasExtension = (path) => {
+  const dot = path.lastIndexOf(".");
+  return dot > path.lastIndexOf("/") + 1 && /^[A-Za-z0-9]+$/.test(path.slice(dot + 1));
+};
+
+// 1行から、パスらしい語を、出てきた順に取る。テストの結果の行では、行番号の無いテストのファイルも取る
+function pathsIn(line) {
+  const isTestResult = TEST_RESULT_LINE.test(line);
+  const found = [];
+  for (const word of line.split(SPLIT)) {
+    const token = word.startsWith("file://") ? word.slice("file://".length) : word;
+    const location = LOCATION.exec(token)?.[1];
+    if (location && hasExtension(location)) found.push(location);
+    else if (isTestResult && PATH_CHARS.test(token) && TEST_SUFFIX.test(token)) found.push(token);
+  }
+  return found;
+}
+
+// 戻り値: 出てきた順の、リポジトリの相対パス（最大 max 件）。exists(path) が真のものだけ
+function candidateFiles(log, { exists, max = MAX_CANDIDATES }) {
+  const raw = [];
+  for (const line of String(log).replace(ANSI, "").split("\n")) {
+    raw.push(...pathsIn(line));
+  }
+  const found = [];
+  const seen = new Set();
+  let checks = 0;
+  const consider = (path) => {
+    if (found.length >= max || seen.has(path) || checks >= MAX_EXISTS_CHECKS) return;
+    seen.add(path);
+    checks += 1;
+    if (exists(path)) found.push(path);
+  };
+  for (const item of raw) {
+    const path = toRepoPath(item);
+    if (!path) continue;
+    consider(path);
+    // テストのファイルが出たときは、テストの対象も候補にする（存在するときだけ）
+    const target = path.replace(TEST_SUFFIX, "$1");
+    if (target !== path) consider(target);
+  }
+  return found;
+}
+
+// Claudeへ渡す文に足す節。候補が無いときは、何も足さない
+function candidateSection(files) {
+  if (files.length === 0) return "";
+  const list = files.map((file) => `- ${file}`).join("\n");
+  return `\n\n=== 関係しそうなファイル（ログに出たパスから、ルールで挙げた候補。ここに限らず、必要なら他も読むこと）===\n${list}`;
+}
+
+module.exports = { candidateFiles, candidateSection, condenseLog, packLogs };

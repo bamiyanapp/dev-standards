@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { condenseLog, packLogs } = require("./pr-watch-log.js");
+const { candidateFiles, candidateSection, condenseLog, packLogs } = require("./pr-watch-log.js");
 const { tailLog } = require("./pr-watch-steps.js");
 
 const noise = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `noise ${from + i}`);
@@ -95,4 +95,48 @@ test("packLogs: 実行ごとに見出しをつけ、絞ったときだけ注記�
   assert.match(log, /=== Lint（実行 12）===\nAssertionError: tiny$/, "短いログは、注記をつけず、そのまま渡す");
   assert.equal(before, Buffer.byteLength(long) + Buffer.byteLength(short));
   assert.ok(after < before, "絞ったので、渡す量は、元より少ない");
+});
+
+const present = (...paths) => ({ exists: (path) => paths.includes(path) });
+
+test("候補: path:行:列 と at ... (path:行:列) から、出てきた順に取れる", () => {
+  const log = ["scripts/a.js:10:5 - error no-undef", "    at run (scripts/b.js:3:9)", "    at node:internal/modules/cjs/loader:1228:14"].join("\n");
+  assert.deepEqual(candidateFiles(log, present("scripts/a.js", "scripts/b.js")), ["scripts/a.js", "scripts/b.js"]);
+});
+
+test("候補: 実行環境の絶対パスは相対パスになり、node_modules とリポジトリの外は除く", () => {
+  const log = [
+    "/home/runner/work/repo/repo/scripts/a.js:1:2",
+    "file:///home/runner/work/repo/repo/scripts/b.js:3:4",
+    "node_modules/x/y.js:3:4",
+    "/usr/lib/node/z.js:5:6",
+    "../out/w.js:1:1",
+  ].join("\n");
+  const checked = [];
+  const exists = (path) => (checked.push(path), true);
+  assert.deepEqual(candidateFiles(log, { exists }), ["scripts/a.js", "scripts/b.js"]);
+  assert.deepEqual(checked, ["scripts/a.js", "scripts/b.js"], "除いたパスは、存在の確認にも出さない");
+});
+
+test("候補: 失敗したテストのファイルから、対応する本体が、存在するときだけ足される", () => {
+  const log = "✖ scripts/foo.test.js (3.2ms)\nnot ok 2 - scripts/bar.test.js";
+  assert.deepEqual(
+    candidateFiles(log, present("scripts/foo.test.js", "scripts/foo.js", "scripts/bar.test.js")),
+    ["scripts/foo.test.js", "scripts/foo.js", "scripts/bar.test.js"],
+  );
+  const noise = "info: scripts/baz.test.js をスキップ";
+  assert.deepEqual(candidateFiles(noise, present("scripts/baz.test.js")), [], "テストの結果の行でなければ、拾わない");
+});
+
+test("候補: 存在しないパスは除き、重複は1つにし、最大8件で切る", () => {
+  const paths = Array.from({ length: 10 }, (_, i) => `src/f${i}.js`);
+  const log = [...paths, paths[0], "ghost.js:1:1"].map((path) => (path.includes(":") ? path : `${path}:1:1`)).join("\n");
+  assert.deepEqual(candidateFiles(log, present(...paths)), paths.slice(0, 8));
+  assert.deepEqual(candidateFiles(log, { ...present(...paths), max: 3 }), paths.slice(0, 3));
+});
+
+test("候補: パスが出ないログでは、空になり、渡す文には何も足さない", () => {
+  assert.deepEqual(candidateFiles("AssertionError: expected 3 to equal 4\n2026-12-29T00:47:33Z", present()), []);
+  assert.equal(candidateSection([]), "");
+  assert.match(candidateSection(["a.js", "b.js"]), /関係しそうなファイル[\s\S]*- a\.js\n- b\.js$/);
 });
