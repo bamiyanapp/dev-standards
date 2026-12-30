@@ -3,6 +3,7 @@
 新しいセッションが、状態を調べ直さずに済むように、状況を1枚にまとめる（[#2542](https://github.com/bamiyanapp/dev-standards/issues/2542)）。
 スマホで全体を見るときにも使う。Claudeは呼ばない。集計は、ルールだけである。
 実装は、`.github/workflows/status-digest.yml` と `scripts/status-digest.js` にある。
+Claudeのトークンを減らす案の一覧（案F）は、[`token-reduction-ideas.md`](../cost-model/token-reduction-ideas.md)にある。
 
 ## 書き込む先
 
