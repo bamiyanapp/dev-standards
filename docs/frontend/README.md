@@ -19,3 +19,4 @@
 - [`render-blocking-resources-pattern.md`](render-blocking-resources-pattern.md): 外部CDNの重要レンダリングパスCSS/フォントを避けるパターンである。npmバンドル化でLighthouse Performanceスコアを改善する
 - [`client-error-reporting-pattern.md`](client-error-reporting-pattern.md): レンダリング中の未捕捉例外でReactがツリー全体をアンマウントし、画面が真っ白なまま操作不能になる事象への対策（karuta issue #1106由来）。アプリ全体をError Boundaryで包み、例外発生時にリロードで復帰できるフォールバック画面を出す。加えて、開発環境の制約（スマホオンリー等）でブラウザのコンソール出力を事後に確認できない場合に備える。捕捉した例外をバックエンドAPI経由でサーバーサイドのログ（CloudWatch Logs等）にも残せるようにする（issue #1110由来）。
 - [`hub-page-url-contract.md`](hub-page-url-contract.md): ハブページの絞り込みURLとアプリ一覧JSONの公開の約束
+- [`ogp-sharing-pattern.md`](ogp-sharing-pattern.md): URLをFacebook・Xに貼ったときの共有用の情報（OGP）と画像（1200×630）の書き方。コピーして使えるタグの一式と、画像の作り方・テスト・確認手順

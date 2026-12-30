@@ -49,6 +49,7 @@ Facebookは、URLの`#`以降を無視する。
 実行には、PlaywrightとChromiumが要る。
 作ったら、`site/og-image.png`をコミットする。
 公開のworkflowでは、画像を作らない。
+プロダクト向けの標準は、[`ogp-sharing-pattern.md`](ogp-sharing-pattern.md)にある。
 
 公開したあとは、Facebookの「シェアデバッガー」で、「もう一度スクレイピング」をする。
 Facebookは、前の結果を覚えているため、画像を直しても、すぐには変わらない。
