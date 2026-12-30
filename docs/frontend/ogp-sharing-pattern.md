@@ -1,0 +1,107 @@
+# 共有用の画像・情報（OGP）の書き方
+
+URLをFacebookやXに貼ったとき、題名・説明・画像を、意図した形で出すための決まり。
+ハブページの実装（issue #2588）を元にした、プロダクト向けの標準である。
+
+## 問題: 書かないと、最初の画像が切り取られて出る
+
+OGPを書かないと、Facebookは、ページ内の最初の画像（アプリのアイコンなど）を選ぶ。
+Facebookのカードは横長（1.91:1）である。
+正方形に近い画像は、枠に合わせて切り取られる。
+題名と説明も、意図しないものになる。
+
+## 解決: `<head>`に、タグを直接書く
+
+Facebookは、ページのJavaScriptを動かさない。
+Reactなどで後から差し込んでも、読まれない。
+ビルド前のHTML（Viteなら`index.html`）に、書く。
+
+次の一式を、コピーして使う。`{...}`は、プロダクトに合わせて置き換える。
+
+```html
+<meta name="description" content="{説明}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{サイト名}">
+<meta property="og:title" content="{題名}">
+<meta property="og:description" content="{説明}">
+<meta property="og:url" content="{公開URL（https://で始まり、末尾は/）}">
+<meta property="og:image" content="{公開URL}og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{画像の説明}">
+<meta name="twitter:card" content="summary_large_image">
+```
+
+守ること:
+
+- `og:url`と`og:image`は、`https://`で始まる絶対URLにする。相対URLは、読まれない
+- `og:image:width`と`og:image:height`を書く。Facebookが、画像を取る前に、比率を知れる
+- `twitter:card`は、`summary_large_image`にする（Xで横長の画像を出す）
+- 画像のファイルは、公開物に入れる（Viteなら`public/`）。ビルドで、公開URLの直下に出るようにする。
+- ページが複数あるときは、ページごとに、題名・説明・URLを変える。画像は、共通でよい
+
+## 画像: 1200×630の横長にする
+
+画像は、横長の1200×630ピクセル（1.91:1）にする。
+正方形・縦長の画像は、切り取られる。
+PNGで、1MB以下を目安にする。
+
+中身は、アプリの画面を、スマホ幅で撮ったものにする。
+1枚でも、2枚を横に並べても、よい。
+ハブページは、一覧の上の部分と、別のカテゴリの部分を、2枚並べている。
+
+## 画像の作り方（コミットするファイルにする）
+
+画像は、ビルドのたびに作らない。
+作ったPNGを、コミットする。
+画面が大きく変わったときだけ、作り直す。
+公開のworkflowに、ブラウザを動かす処理を、足さずに済む。
+
+作り方は、Playwrightで、スマホ幅の画面を撮り、1200×630のキャンバスに並べる。
+変えるのは、撮る画面（URL）・撮る位置・枚数だけである。
+ハブの実装は、[`site/scripts/generate-og-image.js`](../../site/scripts/generate-og-image.js)にある。
+次の流れで、そのまま使える。
+
+1. 手元で、公開物をHTTPで配信する（`file://`は使わない。公開と動きが変わる）
+2. 幅390pxのスマホで開き、フォントの読み込みを待つ
+3. 撮りたい位置ごとに、`clip`を指定して撮る（高さは、枠の比率で決める）
+4. 1200×630の背景の上に、`flex`で並べ、`screenshot`で1枚にする
+5. 出力を、公開物に入るフォルダへ、`og-image.png`として保存し、コミットする
+
+## テスト: 宣言と実ファイルの大きさを一致させる
+
+宣言（1200×630）と実ファイルがずれると、Facebookが、切り取る。
+PNGの幅と高さを読んで、テストで守る。
+
+```js
+const data = fs.readFileSync("public/og-image.png");
+assert.deepEqual([...data.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+assert.equal(data.readUInt32BE(16), 1200); // 幅
+assert.equal(data.readUInt32BE(20), 630); // 高さ
+```
+
+あわせて、ビルド後のHTMLに、上のタグが全てあることも、テストで守る。
+ハブの例は、[`scripts/site-og-image.test.js`](../../scripts/site-og-image.test.js)にある。
+
+## 落とし穴
+
+- Facebookは、URLの`#`以降を無視する。絞り込みのリンク（`#c=play`など）を貼っても、同じ画像・同じ題名になる。変えたい場合は、ページを分ける
+- Facebookは、前の結果を覚えている。画像や題名を直しても、すぐには変わらない
+- 非公開のURL（ログインが要るページ）は、Facebookが読めず、画像が出ない
+
+## 公開後の確認（スマホで足りる）
+
+1. 公開されたURLを、Facebookの「シェアデバッガー」に入れる
+2. 「もう一度スクレイピング」を押す
+3. 画像・題名・説明が、意図どおりで、画像が切り取られていないことを見る
+
+シェアデバッガーは、スマホのブラウザから使える。
+`https://developers.facebook.com/tools/debug/`
+
+自動で確かめるときは、Facebookのクローラーの名乗り（`facebookexternalhit/1.1`）で取得し、`og:image`・幅・高さが返ることを見る。
+
+## 関連
+
+- [`hub-page-url-contract.md`](hub-page-url-contract.md): ハブページの実装と、画像の作り直し方
+- 採用したプロダクト: toio AI Racing Lab（uchi-stock/toio-Racing-Lab#671）
