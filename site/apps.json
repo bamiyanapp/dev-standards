@@ -647,6 +647,34 @@
       ]
     },
     {
+      "id": "youtube-radar",
+      "name": "youtube-radar",
+      "category": "tech",
+      "description": "お気に入りのYouTubeチャンネルをAIが巡回し、新着を要約してLINEへ通知する。",
+      "url": "https://d1e8a9j924hr0r.cloudfront.net/",
+      "repoUrl": "https://github.com/uchi-stock/youtube-radar",
+      "loginRequired": true,
+      "note": "公開URLはCloudFrontのドメインで、ソースには記録が無く2026-12-30に本人が提示した。Googleアカウントでログインして使う。",
+      "tech": [
+        "react",
+        "typescript",
+        "vite",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "aws-lambda",
+        "serverless-framework",
+        "dynamodb",
+        "s3",
+        "cloudfront",
+        "cloudformation",
+        "github-actions",
+        "line",
+        "gemini",
+        "google-login"
+      ]
+    },
+    {
       "id": "dev-standards",
       "name": "dev-standards",
       "category": "tech",
