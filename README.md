@@ -54,6 +54,7 @@
 | machiasobi（歩いて、話して、謎を解く。仙川の歴史をめぐる、まち歩き謎解き。） | [d5i46j27t5ydl.cloudfront.net](https://d5i46j27t5ydl.cloudfront.net/) | [uchi-stock/machiasobi](https://github.com/uchi-stock/machiasobi) |
 | bird-finder（鳴き声、見た目、場所。手がかりから、野鳥を言い当てる「とりのめ」。） | [uchi-stock.github.io/bird-finder/](https://uchi-stock.github.io/bird-finder/) | [uchi-stock/bird-finder](https://github.com/uchi-stock/bird-finder) |
 | kingyo（スマホをふって、金魚をすくう。目の前の空間に、金魚が泳ぐ。） | [dmuxvf1bg8ldn.cloudfront.net](https://dmuxvf1bg8ldn.cloudfront.net/) | [uchi-stock/kingyo](https://github.com/uchi-stock/kingyo) |
+| Kids-game（スマホを傾けて、振って、タップして。物理現象そのものを楽しむゲーム。） | [uchi-stock.github.io/Kids-game/](https://uchi-stock.github.io/Kids-game/) | [uchi-stock/Kids-game](https://github.com/uchi-stock/Kids-game) |
 
 ### 暮らしの実用
 
@@ -64,6 +65,7 @@
 | opinion-map（意見の違いを、対話のきっかけに。匿名で集めて、AI で整理する。） | [dq63ds5qh9abj.cloudfront.net](https://dq63ds5qh9abj.cloudfront.net/) | [uchi-stock/opinion-map](https://github.com/uchi-stock/opinion-map) |
 | Mass_Controller_frontend（いまの混み具合を、ひと目で。混雑状況と、人数の予測。） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
 | suku2park（すくすくぱーくのサイト） | [bamiyanapp.github.io/suku2park/](https://bamiyanapp.github.io/suku2park/) | [bamiyanapp/suku2park](https://github.com/bamiyanapp/suku2park) |
+| AutoPalette（用途と性能から中古車を探し、気になる車両を登録・比較できる。） | [d3pvyep7dvx2he.cloudfront.net](https://d3pvyep7dvx2he.cloudfront.net/) | [uchi-stock/AutoPalette](https://github.com/uchi-stock/AutoPalette) |
 
 ### 学習
 
@@ -84,9 +86,11 @@
 - **karuta**: 公開URLはCloudFrontのドメインで、旧URLのhttps://bamiyanapp.github.io/karuta/は新URLへの案内ページ。
 - **machiasobi**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/machiasobi/はここへ転送する。運営画面（スタッフのみ）はLINEログイン。
 - **kingyo**: CloudFormationのスタック出力から動的に取得したドメイン。ログイン機構は無く全員共通ランキングを扱う仕様のため、一般公開の入り口として案内して問題ない。
+- **Kids-game**: 公開URLはGitHub Pagesで、リポジトリ名の大文字小文字をそのまま使う（Kids-gameのREADMEに明記）。
 - **Camp-Stock**: cd.yml実行時にCloudFormation/SAMのスタック出力からCloudFrontドメインを動的に取得する構成である。そのため、コードの静的確認だけでは固定URLを特定できない。Google OAuthログインで保護されている（許可リスト等は無く、Googleアカウントを持つ人であれば誰でもログインしフルアクセスの利用者になれる点に留意）。
 - **opinion-map**: 参加者はログイン不要で投稿できる。管理画面（/admin）だけ、管理者の一覧に載ったGoogleアカウントでログインする。公開URLはCloudFrontのドメインで、deploy workflowで作成したスタックから得た。
 - **suku2park**: 元のWordPressサイトはhttps://suku2park.jp/で、GitHub Pagesはそのコピー。
+- **AutoPalette**: 公開URLはCloudFrontのドメインで、旧URLのGitHub Pagesは新URLへの案内ページ（AutoPaletteのREADMEに明記）。ログイン無し、データはブラウザ内に保存する。
 - **examination**: CloudFront配信で、現時点で確認できた実際のドメイン。スタックを削除・再作成しない限り変わらない想定だが、Google OAuthログインで保護された家族限定利用。
 - **toio-Racing-Lab**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。
 - **dev-standards**: 「開く」は、開発共通ドキュメント（このサイトの /docs/）へ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。READMEへは、repoUrl（Gitプロジェクトのリンク）から行ける。アイコンは、リンク先のページから取得せず（noIcon）、リポジトリに置いた画像（fixedIcon）を使う。
