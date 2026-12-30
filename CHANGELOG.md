@@ -1,3 +1,10 @@
+# [2.311.0](https://github.com/bamiyanapp/dev-standards/compare/v2.310.0...v2.311.0) (2026-12-30)
+
+
+### Features
+
+* **site:** add share image and OGP tags to the hub page ([#2592](https://github.com/bamiyanapp/dev-standards/issues/2592)) ([ea032d4](https://github.com/bamiyanapp/dev-standards/commit/ea032d47c1132f8d551e2f55e312ba89b442a783)), closes [#2588](https://github.com/bamiyanapp/dev-standards/issues/2588)
+
 # [2.310.0](https://github.com/bamiyanapp/dev-standards/compare/v2.309.1...v2.310.0) (2026-12-30)
 
 
