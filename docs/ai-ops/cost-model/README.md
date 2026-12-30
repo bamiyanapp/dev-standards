@@ -3,6 +3,7 @@
 [AIエージェント運用](../README.md)の小分類である。
 バッチの呼び出し回数と利用費を抑える実験は、自動着手の小分類にある。
 こちらは、その次の候補として、モデル側の選定と下請けの仕組みを置く。
+自動着手の側から読む、軽量LLMの全体の流れは、[`local-llm-in-auto-pickup.md`](../auto-pickup/local-llm-in-auto-pickup.md)にある。
 
 - [`local-llm-shadow.md`](local-llm-shadow.md): GitHub Actions上の軽量LLMで定型タスクを先に試し、失敗時だけClaudeへ回す仕組み。シャドーモードの指標と本投入の判断（#2402）
 - [`local-llm-runner.md`](local-llm-runner.md): 軽量LLMの実行器（1件を通しで動かす）と、失敗時にSonnetへ渡す引き継ぎデータ。Claudeはまだ呼ばない。
