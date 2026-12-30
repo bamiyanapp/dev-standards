@@ -244,7 +244,7 @@ user_invocable: true
 - 実機・本番でしか確かめられないこと、費用が掛かる操作を含むか。含むときは付けずに、理由を書く
 
 編集後は本文を読み直し、報告には付けたか付けなかったかと理由を含める。
-自動に渡せないイシューを、ラベルを付けずに止めることが要点である。実装済みで確認だけが残るなら、`verify-only` を付ける（[詳細](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)）。
+自動に渡せないイシューを、ラベルを付けずに止めることが要点である。実装済みで確認だけが残るなら `verify-only`、開発ではない作業なら `non-dev` を付ける。開発と混ざるなら、イシューを分ける（[詳細](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)）。
 
 ### 協業の始め方
 
@@ -257,7 +257,7 @@ user_invocable: true
 
 ## 自動フラグ付けモード
 
-人が居ない間に、イシューの精査と `ready-for-auto`・`local-llm-ok`・`verify-only` の付与だけを進めるモードである。開発しない。質問しない（質問キューに書く）。1回に付ける件数は、10件までである。原則・質問キュー・使う場面・完了の報告は、[`docs/ai-ops/auto-pickup/operation-modes-flag-mode.md`](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)にある。
+人が居ない間に、イシューの精査と `ready-for-auto`・`local-llm-ok`・`verify-only`・`non-dev` の付与だけを進めるモードである。開発しない。質問しない（質問キューに書く）。1回に付ける件数は、10件までである。原則・質問キュー・使う場面・完了の報告は、[`docs/ai-ops/auto-pickup/operation-modes-flag-mode.md`](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)にある。
 
 ## 補強（利用者の案に足した点）
 
