@@ -1,3 +1,10 @@
+# [2.312.0](https://github.com/bamiyanapp/dev-standards/compare/v2.311.0...v2.312.0) (2026-12-30)
+
+
+### Features
+
+* **site:** youtube-radarをアプリ一覧へ追加する（[#2590](https://github.com/bamiyanapp/dev-standards/issues/2590)） ([#2599](https://github.com/bamiyanapp/dev-standards/issues/2599)) ([4c4a2b6](https://github.com/bamiyanapp/dev-standards/commit/4c4a2b636185335a0338f8e1085f2b1f1bf25e07)), closes [#2206](https://github.com/bamiyanapp/dev-standards/issues/2206)
+
 # [2.311.0](https://github.com/bamiyanapp/dev-standards/compare/v2.310.0...v2.311.0) (2026-12-30)
 
 
