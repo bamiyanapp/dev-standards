@@ -607,6 +607,46 @@
       ]
     },
     {
+      "id": "kids-game",
+      "name": "Kids-game",
+      "category": "play",
+      "description": "スマホを傾けて、振って、タップして。物理現象そのものを楽しむゲーム。",
+      "url": "https://uchi-stock.github.io/Kids-game/",
+      "repoUrl": "https://github.com/uchi-stock/Kids-game",
+      "loginRequired": false,
+      "note": "公開URLはGitHub Pagesで、リポジトリ名の大文字小文字をそのまま使う（Kids-gameのREADMEに明記）。",
+      "tech": [
+        "javascript",
+        "vite",
+        "pwa",
+        "nodejs",
+        "github-actions",
+        "motion-sensor"
+      ]
+    },
+    {
+      "id": "autopalette",
+      "name": "AutoPalette",
+      "category": "life",
+      "description": "用途と性能から中古車を探し、気になる車両を登録・比較できる。",
+      "url": "https://d3pvyep7dvx2he.cloudfront.net/",
+      "repoUrl": "https://github.com/uchi-stock/AutoPalette",
+      "loginRequired": false,
+      "note": "公開URLはCloudFrontのドメインで、旧URLのGitHub Pagesは新URLへの案内ページ（AutoPaletteのREADMEに明記）。ログイン無し、データはブラウザ内に保存する。",
+      "tech": [
+        "react",
+        "typescript",
+        "vite",
+        "javascript",
+        "nodejs",
+        "playwright",
+        "s3",
+        "cloudfront",
+        "cloudformation",
+        "github-actions"
+      ]
+    },
+    {
       "id": "dev-standards",
       "name": "dev-standards",
       "category": "tech",

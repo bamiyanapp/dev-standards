@@ -309,6 +309,22 @@
         "google-login"
       ]
     },
+    "kids-game": {
+      "description": null,
+      "descriptionSource": "manual",
+      "icon": null,
+      "iconSource": null,
+      "commits": null,
+      "techs": null
+    },
+    "autopalette": {
+      "description": null,
+      "descriptionSource": "manual",
+      "icon": null,
+      "iconSource": null,
+      "commits": null,
+      "techs": null
+    },
     "dev-standards": {
       "description": null,
       "descriptionSource": "manual",
