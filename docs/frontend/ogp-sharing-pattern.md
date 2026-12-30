@@ -33,7 +33,7 @@ Reactなどで後から差し込んでも、読まれない。
 <meta name="twitter:card" content="summary_large_image">
 ```
 
-守ること:
+次を守る。
 
 - `og:url`と`og:image`は、`https://`で始まる絶対URLにする。相対URLは、読まれない
 - `og:image:width`と`og:image:height`を書く。Facebookが、画像を取る前に、比率を知れる
