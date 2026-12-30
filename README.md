@@ -80,6 +80,7 @@
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
 | dev-standards（アプリ開発の共通ルール・CI・文書の置き場。作ったアプリが、そろって取り込む。） | [bamiyanapp.github.io/dev-standards/docs/](https://bamiyanapp.github.io/dev-standards/docs/) | [bamiyanapp/dev-standards](https://github.com/bamiyanapp/dev-standards) |
+| youtube-radar（お気に入りのYouTubeチャンネルをAIが巡回し、新着を要約してLINEへ通知する。） | 🔒 [d1e8a9j924hr0r.cloudfront.net](https://d1e8a9j924hr0r.cloudfront.net/) | [uchi-stock/youtube-radar](https://github.com/uchi-stock/youtube-radar) |
 
 ### 注記
 
@@ -94,6 +95,7 @@
 - **examination**: CloudFront配信で、現時点で確認できた実際のドメイン。スタックを削除・再作成しない限り変わらない想定だが、Google OAuthログインで保護された家族限定利用。
 - **toio-Racing-Lab**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。
 - **dev-standards**: 「開く」は、開発共通ドキュメント（このサイトの /docs/）へ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。READMEへは、repoUrl（Gitプロジェクトのリンク）から行ける。アイコンは、リンク先のページから取得せず（noIcon）、リポジトリに置いた画像（fixedIcon）を使う。
+- **youtube-radar**: 公開URLはCloudFrontのドメインで、ソースには記録が無く2026-12-30に本人が提示した。Googleアカウントでログインして使う。
 
 ハブページ（[bamiyanapp.github.io/dev-standards](https://bamiyanapp.github.io/dev-standards/)）からも同じ一覧・各アプリへのリダイレクト用ショートカット（`/go/<id>/`）にアクセスできる。
 <!-- apps-table:end -->
