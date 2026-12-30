@@ -35,3 +35,21 @@
 
 CSPを付けているアプリは、実行時に取得するとき、`connect-src`へハブの出どころを足す。
 部品の使い方は、[`shared-ui-components/`](shared-ui-components/README.md)を見る。
+
+## 共有用の画像（OGP）
+
+ハブのURLをFacebookやXに貼ると、共有用の画像が出る（issue #2588）。
+画像は、アプリ一覧の画面を2枚、横に並べた1200×630（1.91:1）である。
+`og:image`は、`https://`で始まる絶対URLで、`og:image:width`・`og:image:height`も書く。
+Facebookは、URLの`#`以降を無視する。
+絞り込みのリンク（`#c=play`など）を貼っても、同じ画像・同じ題名になる。
+
+画像は、コミットするファイル`site/og-image.png`である。
+一覧が変わったら、`site/`で`node scripts/generate-og-image.js`を実行して、作り直す。
+実行には、PlaywrightとChromiumが要る。
+作ったら、`site/og-image.png`をコミットする。
+公開のworkflowでは、画像を作らない。
+
+公開したあとは、Facebookの「シェアデバッガー」で、「もう一度スクレイピング」をする。
+Facebookは、前の結果を覚えているため、画像を直しても、すぐには変わらない。
+シェアデバッガーは、スマホのブラウザから使える。

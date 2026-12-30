@@ -166,6 +166,14 @@ const SITE_SUBTITLE = "作ったアプリの一覧";
 const SITE_LEAD = "暮らし・学び・遊びのための、小さなアプリを作っています。";
 // アバター画像（GitHubアカウントの公開アイコンを、リポジトリに保存したもの）。ヘッダー・ファビコン・ホーム画面アイコンに使う
 const AVATAR_FILE = "avatar.png";
+// 共有用の画像（OGP。issue #2588）。アプリ一覧の画面を2枚、横に並べた 1200×630（1.91:1）。
+// Facebook・Xは、og:imageが無いと、ページ内の最初の画像（アプリのアイコン）を選んで切り取るため、必ず指定する。
+// 画像はコミットするファイルで、site/scripts/generate-og-image.js が作る（一覧が変わったら作り直す）
+const OG_IMAGE_FILE = "og-image.png";
+const OG_IMAGE_WIDTH = 1200;
+const OG_IMAGE_HEIGHT = 630;
+// ハブページの公開URL。og:urlとog:imageは、https:// で始まる絶対URLにする（Facebookは相対URLを読めない）
+const HUB_URL = "https://bamiyanapp.github.io/dev-standards/";
 // 文書サイトだけを作る設定では、avatarの設定があるときだけ、アイコンを付ける
 const HAS_AVATAR = Boolean(docsConfig.avatar);
 // トップのユーザーアイコンのリンク先。GitHubアカウントのプロフィールで、
@@ -483,6 +491,34 @@ function renderClientScript() {
 })();`;
 }
 
+// 共有用の情報（Open Graph・X用のカード）。Facebookは、ページのJavaScriptを動かさないため、HTMLに直接書く。
+// Facebookは、URLの # 以降を無視する。絞り込みのリンク（#c=play など）を貼っても、同じ画像・同じ題名になる
+function renderOgpMeta() {
+  const title = `${SITE_TITLE}｜${SITE_SUBTITLE}`;
+  const imageUrl = `${HUB_URL}${OG_IMAGE_FILE}`;
+  return [
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${escapeHtml(SITE_TITLE)}">`,
+    `<meta property="og:title" content="${escapeHtml(title)}">`,
+    `<meta property="og:description" content="${escapeHtml(SITE_LEAD)}">`,
+    `<meta property="og:url" content="${HUB_URL}">`,
+    `<meta property="og:image" content="${imageUrl}">`,
+    `<meta property="og:image:type" content="image/png">`,
+    `<meta property="og:image:width" content="${OG_IMAGE_WIDTH}">`,
+    `<meta property="og:image:height" content="${OG_IMAGE_HEIGHT}">`,
+    `<meta property="og:image:alt" content="${escapeHtml(`${SITE_TITLE}のアプリ一覧の画面`)}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+  ].join("\n");
+}
+
+// 共有用の画像を、公開物（dist）へコピーする。画像が無いときは、何もせず、falseを返す
+function copyOgImage(distDir, siteDir = siteRoot) {
+  const source = path.join(siteDir, OG_IMAGE_FILE);
+  if (!fs.existsSync(source)) return false;
+  fs.copyFileSync(source, path.join(distDir, OG_IMAGE_FILE));
+  return true;
+}
+
 function renderIndexHtml(groups, techGroups = []) {
   // 用途ごとの階層で出す。用途の中はコミット数の多い順で、ページ送りはしない
   const cards = groups.flatMap((group) => sortApps(group.apps).map((app) => ({ ...app, categoryName: group.name })));
@@ -510,6 +546,8 @@ function renderIndexHtml(groups, techGroups = []) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(SITE_TITLE)}｜${escapeHtml(SITE_SUBTITLE)}</title>
+<meta name="description" content="${escapeHtml(SITE_LEAD)}">
+${renderOgpMeta()}
 <link rel="icon" type="image/png" href="${AVATAR_FILE}">
 <link rel="apple-touch-icon" href="${AVATAR_FILE}">
 ${fontStylesheetLink("")}
@@ -2772,6 +2810,7 @@ function main() {
   writeDocsSite(distDir, collected);
   fs.cpSync(path.join(siteRoot, "icons"), path.join(distDir, "icons"), { recursive: true });
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
+  copyOgImage(distDir);
   copyFontAssets(distDir);
 
   for (const app of apps) {
@@ -2800,6 +2839,12 @@ module.exports = {
   buildPublicApps,
   loadGroups,
   renderIndexHtml,
+  renderOgpMeta,
+  copyOgImage,
+  OG_IMAGE_FILE,
+  OG_IMAGE_WIDTH,
+  OG_IMAGE_HEIGHT,
+  HUB_URL,
   renderAiLandingHtml,
   renderAiGuideHtml,
   renderAiPhaseHtml,
