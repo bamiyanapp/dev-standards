@@ -1,3 +1,10 @@
+# [2.310.0](https://github.com/bamiyanapp/dev-standards/compare/v2.309.1...v2.310.0) (2026-12-30)
+
+
+### Features
+
+* **site:** Kids-gameとAutoPaletteをアプリ一覧へ追加する（[#2206](https://github.com/bamiyanapp/dev-standards/issues/2206)） ([#2589](https://github.com/bamiyanapp/dev-standards/issues/2589)) ([0677cc2](https://github.com/bamiyanapp/dev-standards/commit/0677cc27928c81a152793169df9f18ae804f2eeb))
+
 ## [2.309.1](https://github.com/bamiyanapp/dev-standards/compare/v2.309.0...v2.309.1) (2026-12-29)
 
 
