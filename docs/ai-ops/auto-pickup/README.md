@@ -12,6 +12,7 @@
 - [`status-digest.md`](status-digest.md): 開いているPR・止まっているもの・返事待ち・候補の数・バッチの結果を、1日1回、固定の1イシューへまとめる仕組み。
 - [`claude-timeline.md`](claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
 - [`claude-auto-pickup-architecture.md`](claude-auto-pickup-architecture.md): イシュー自動消化の構成・ラベルの状態遷移・1件の着手の流れを、mermaid図で示す（構成図・状態遷移図・シーケンス図）
+- [`local-llm-in-auto-pickup.md`](local-llm-in-auto-pickup.md): 自動着手の中で、一部のイシューを先に軽量LLMへ回す仕組みの、全体の流れ。ラベル`local-llm-ok`から、PR・自動修復・Claudeへの引き継ぎまでの概要と、詳細へのリンク。
 
 ## 運用と復旧
 
