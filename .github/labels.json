@@ -8,6 +8,7 @@
     { "name": "status-digest", "color": "5319e7", "description": "状況の要約（1日1回、自動で書き換わる固定のイシュー）" },
     { "name": "claude-watch", "color": "1d76db", "description": "Claudeが、CIの完了まで見届けて、失敗を直す（claude-pr-watch）" },
     { "name": "auto-breaker", "color": "b60205", "description": "自動処理の停止を記録するイシュー" },
+    { "name": "verify-only", "color": "c5def5", "description": "実装はマージ済み。残りは確認だけ（本番・実機・再開後の実行）。バッチは拾わない" },
     { "name": "priority: high", "color": "d73a4a", "description": "優先度が高い" },
     { "name": "priority: medium", "color": "fbca04", "description": "優先度が中" },
     { "name": "priority: low", "color": "0e8a16", "description": "優先度が低い" },
