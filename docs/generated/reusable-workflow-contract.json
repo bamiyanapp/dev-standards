@@ -48,9 +48,7 @@
   },
   "reusable-claude-pr-watch.yml": {
     "permissions": {},
-    "requiredInputs": [
-      "self_ref"
-    ],
+    "requiredInputs": [],
     "requiredSecrets": []
   },
   "reusable-claude-recover.yml": {
