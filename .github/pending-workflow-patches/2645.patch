@@ -1,0 +1,498 @@
+diff --git a/.github/workflows/reusable-claude-pickup.yml b/.github/workflows/reusable-claude-pickup.yml
+index acc6e49..bbe6565 100644
+--- a/.github/workflows/reusable-claude-pickup.yml
++++ b/.github/workflows/reusable-claude-pickup.yml
+@@ -28,7 +28,7 @@ name: Reusable Claude Pickup
+ #       permissions: { contents: write, pull-requests: write, issues: write, id-token: write, actions: write }
+ #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@vX.Y.Z
+ #       with:
+-#         self_ref: vX.Y.Z   # サーキットブレーカー（任意）。基盤の失敗が連続したら、翌月まで止める
++# サーキットブレーカーは既定で有効（参照中の版を job.workflow_sha から自動で特定する）。self_ref の指定は不要
+ #       secrets:
+ #         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+ #         CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+@@ -42,7 +42,7 @@ on:
+       daily_limit:
+         description: "1日（日本時間）に着手する件数の上限。超えた分は、待機する。reusable-claude-repick.yml の daily_limit と同じ値にする"
+         type: string
+-        default: "100"
++        default: "10"
+       model:
+         description: "Claudeのモデル。既定はSonnet（Opusは、利用枠を多く使う）。難しいイシューは、呼び出し側でclaude-opus-5-6を指定できる。空なら、指定しない（actionの既定）"
+         type: string
+@@ -68,11 +68,11 @@ on:
+         type: string
+         default: ""
+       self_ref:
+-        description: "dev-standardsのタグ（uses:のrefと同じ値）。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、ブレーカーは動かない（基盤の失敗でも、これまでどおり needs-human を付ける）"
++        description: "dev-standardsのタグ。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要（#2645）"
+         type: string
+         default: ""
+       breaker_threshold:
+-        description: "サーキットブレーカーが開く、基盤の失敗（利用枠・認証・障害）の連続の回数。開くと、翌月1日0時（日本時間）まで、自動の着手と修正を止める。self_ref が空なら、使わない"
++        description: "サーキットブレーカーが開く、基盤の失敗（利用枠・認証・障害）の連続の回数。開くと、翌月1日0時（日本時間）まで、自動の着手と修正を止める"
+         type: string
+         default: "3"
+       repick_workflow:
+@@ -116,23 +116,23 @@ jobs:
+       SENDER_TYPE: ${{ github.event.sender.type }}
+       LABEL: ${{ inputs.label }}
+       DAILY_LIMIT: ${{ inputs.daily_limit }}
+-      SELF_REF: ${{ inputs.self_ref }}
+       HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+       HAS_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+     steps:
+       - name: ブレーカーの判定のスクリプトを取得する
+-        if: inputs.self_ref != ''
+         uses: actions/checkout@v7
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+           sparse-checkout: scripts/claude-breaker.js
+           sparse-checkout-cone-mode: false
+ 
+       - name: 着手してよいかを判定する
+         id: decide
++        env:
++          SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+         run: |
+           set -euo pipefail
+           RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+@@ -260,7 +260,7 @@ jobs:
+       queue: max
+     outputs:
+       over_turns: ${{ steps.judge.outputs.over_turns }}
+-      # Claudeの実行の結果の分類（ok・infra・unknown）。self_ref が空なら、空。サーキットブレーカーが使う（#2223）
++      # Claudeの実行の結果の分類（ok・infra・unknown）。サーキットブレーカーが使う（#2223）
+       event: ${{ steps.classify.outputs.event }}
+     steps:
+       - name: チェックアウト
+@@ -303,12 +303,11 @@ jobs:
+             --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
+ 
+       - name: 結果の分類のスクリプトを取得する
+-        if: inputs.self_ref != ''
+         uses: actions/checkout@v7
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-classify
+           sparse-checkout: |
+             scripts/claude-breaker.js
+@@ -316,7 +315,6 @@ jobs:
+           sparse-checkout-cone-mode: false
+ 
+       - name: Claudeの実行の結果を分類する（基盤の失敗か）
+-        if: inputs.self_ref != ''
+         id: classify
+         env:
+           REPO: ${{ github.repository }}
+@@ -356,7 +354,7 @@ jobs:
+       # 判定のstepの後ろに置く（判定のstepは、Claudeのstepの直後に続く決まりのため）。
+       # 判定が失敗しても、利用量は記録する
+       - name: Claudeの利用量を記録する（呼び出し回数・利用費の比較用）
+-        if: always() && inputs.self_ref != ''
++        if: always()
+         continue-on-error: true
+         env:
+           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+@@ -379,22 +377,22 @@ jobs:
+       MAX_TURNS: ${{ inputs.max_turns }}
+       WATCH_WORKFLOW: ${{ inputs.watch_workflow }}
+       LABEL: ${{ inputs.label }}
+-      # 基盤の失敗（infra）のときは、要判断にせず、待機に戻す（#2223）。self_ref が空なら、空
++      # 基盤の失敗（infra）のときは、要判断にせず、待機に戻す（#2223）
+       EVENT: ${{ needs.claude.outputs.event }}
+     steps:
+       - name: ブレーカーの記録のスクリプトを取得する
+-        if: always() && inputs.self_ref != '' && needs.claude.outputs.event != ''
++        if: always() && needs.claude.outputs.event != ''
+         uses: actions/checkout@v7
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+           sparse-checkout: scripts/claude-breaker.js
+           sparse-checkout-cone-mode: false
+ 
+       - name: 基盤の呼び出しの結果を記録する（連続で失敗したら、翌月まで止める）
+-        if: always() && inputs.self_ref != '' && needs.claude.outputs.event != ''
++        if: always() && needs.claude.outputs.event != ''
+         env:
+           REPO: ${{ github.repository }}
+           TARGET: ${{ needs.gate.outputs.number }}
+diff --git a/.github/workflows/reusable-claude-pr-watch.yml b/.github/workflows/reusable-claude-pr-watch.yml
+index 09f038b..bdd06ed 100644
+--- a/.github/workflows/reusable-claude-pr-watch.yml
++++ b/.github/workflows/reusable-claude-pr-watch.yml
+@@ -29,7 +29,7 @@ name: Reusable Claude PR Watch
+ #       if: github.event.workflow_run.head_repository.full_name == github.repository
+ #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@vX.Y.Z
+ #       with:
+-#         self_ref: vX.Y.Z
++# self_ref の指定は不要（参照中の版を job.workflow_sha から自動で特定する。#2645）
+ #       secrets:
+ #         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+ #         CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+@@ -37,9 +37,9 @@ on:
+   workflow_call:
+     inputs:
+       self_ref:
+-        description: "dev-standardsのタグ（uses:のrefと同じ値）。判定のスクリプトを取得する"
++        description: "dev-standardsのタグ。判定のスクリプトを取得する。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要（#2645）"
+         type: string
+-        required: true
++        default: ""
+       branch_prefix:
+         description: "見届けるPRのブランチの接頭辞。reusable-claude-pickup.yml が作るブランチに合わせる"
+         type: string
+@@ -55,7 +55,7 @@ on:
+       daily_limit:
+         description: "1日（日本時間）の自動の作業の件数の上限。着手と合わせて数える。reusable-claude-pickup.yml の daily_limit と同じ値にする"
+         type: string
+-        default: "100"
++        default: "10"
+       model:
+         description: "Claudeのモデル。既定はSonnet（利用枠の節約）。Opusに戻すときは、claude-opus-5-6を指定する。空なら、指定しない"
+         type: string
+@@ -119,7 +119,7 @@ jobs:
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+           sparse-checkout: scripts/claude-timeline.js
+           sparse-checkout-cone-mode: false
+@@ -168,7 +168,7 @@ jobs:
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+           sparse-checkout: |
+             scripts/pr-watch-judge.js
+@@ -239,7 +239,7 @@ jobs:
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+           sparse-checkout: |
+             scripts/pr-watch-judge.js
+@@ -327,7 +327,7 @@ jobs:
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-classify
+           sparse-checkout: |
+             scripts/claude-breaker.js
+@@ -365,7 +365,7 @@ jobs:
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+           sparse-checkout: |
+             scripts/pr-watch-judge.js
+diff --git a/.github/workflows/reusable-claude-repick.yml b/.github/workflows/reusable-claude-repick.yml
+index 0867f7f..6e0e0db 100644
+--- a/.github/workflows/reusable-claude-repick.yml
++++ b/.github/workflows/reusable-claude-repick.yml
+@@ -23,7 +23,7 @@ name: Reusable Claude Repick
+ #       permissions: { issues: read }
+ #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@vX.Y.Z
+ #       with:
+-#         self_ref: vX.Y.Z   # サーキットブレーカー（任意）。pickup の self_ref と同じ値
++# サーキットブレーカーは既定で有効（参照中の版を job.workflow_sha から自動で特定する）。self_ref の指定は不要
+ #       secrets:
+ #         BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+ on:
+@@ -36,9 +36,9 @@ on:
+       daily_limit:
+         description: "1日（日本時間）に着手する件数の上限。reusable-claude-pickup.yml の daily_limit と同じ値にする"
+         type: string
+-        default: "100"
++        default: "10"
+       self_ref:
+-        description: "dev-standardsのタグ（uses:のrefと同じ値）。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、ブレーカーを見ない。reusable-claude-pickup.yml の self_ref と同じ値にする"
++        description: "dev-standardsのタグ。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要（#2645）"
+         type: string
+         default: ""
+     secrets:
+@@ -61,20 +61,20 @@ jobs:
+       REPO: ${{ github.repository }}
+       LABEL: ${{ inputs.label }}
+       DAILY_LIMIT: ${{ inputs.daily_limit }}
+-      SELF_REF: ${{ inputs.self_ref }}
+     steps:
+       - name: ブレーカーの判定のスクリプトを取得する
+-        if: inputs.self_ref != ''
+         uses: actions/checkout@v7
+         with:
+           persist-credentials: false
+           repository: bamiyanapp/dev-standards
+-          ref: ${{ inputs.self_ref }}
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+           sparse-checkout: scripts/claude-breaker.js
+           sparse-checkout-cone-mode: false
+ 
+       - name: 待機中のイシューを、1件、付け直す
++        env:
++          SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+         run: |
+           set -euo pipefail
+           skip() {
+diff --git a/docs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md b/docs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md
+index ba403e4..42b53e3 100644
+--- a/docs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md
++++ b/docs/ai-ops/auto-pickup/claude-auto-pickup-architecture.md
+@@ -87,7 +87,7 @@ stateDiagram-v2
+ 
+ ![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
+ 
+-- 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（100件）に達したときである
++- 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（既定10件）に達したときである
+ - 待機した分は、1件が終わるたび、PRがマージされるたび、または毎時に、拾い直す。重要度の高い順に、1件ずつである
+ - 要判断（`needs-human`）は、PRが作られなかったときと、PRのCIの失敗が、自動で直らなかったときに付く
+ - CIの失敗を直すあいだは、イシューではなく、PRに`auto-running`が付く。着手と合わせて、同時に1件だけ動く
+diff --git a/docs/ai-ops/auto-pickup/claude-auto-pickup-breaker.md b/docs/ai-ops/auto-pickup/claude-auto-pickup-breaker.md
+index fb12140..492c8af 100644
+--- a/docs/ai-ops/auto-pickup/claude-auto-pickup-breaker.md
++++ b/docs/ai-ops/auto-pickup/claude-auto-pickup-breaker.md
+@@ -68,11 +68,8 @@ CIの自動修正のときは、直す回数にも数えない。失敗したCI
+ 
+ ## 参照側への入れ方
+ 
+-呼び出し側の`with:`に、`self_ref:`を足す。dev-standardsのタグで、`uses:`の版と同じ値にする。
+-空のままなら、ブレーカーは動かない。基盤の失敗でも、これまでどおり、`needs-human`が付く。
+-
+-- `claude-pickup.yml`と`claude-repick.yml`: `with: self_ref: vX.Y.Z`を足す
+-- `claude-pr-watch.yml`: すでに`self_ref`がある。足すものは無い
++追加の設定は要らない。呼び出し側が`self_ref:`を渡さなくても、参照中の版を`job.workflow_sha`から自動で特定し、ブレーカーが有効になる（#2645）。
++`self_ref:`を明示した場合は、その値を優先する。古い版を参照している場合は、ブレーカーのコードが入っている版へ`uses:`を更新するまでは有効にならない。
+ 
+ 連続の回数は、入力`breaker_threshold`（既定は3）で変えられる。
+ `claude-repick.yml`は、`issues: read`だけの権限で動く。再開の時刻を過ぎた記録を閉じるのは、着手の判定である。
+diff --git a/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-02.md b/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-02.md
+index 2fc4606..c2bddcb 100644
+--- a/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-02.md
++++ b/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-02.md
+@@ -13,7 +13,7 @@
+ 
+ `@vX.Y.Z`は、dev-standardsのリリースのタグである。Renovateが、更新のPRを出す。
+ 導入PRのマージの前に、mainを取り込み、`uses:`と`self_ref:`の版を、既存のworkflowと同じにする。
+-基盤の失敗が続いたら、翌月まで止める場合は、`claude-pickup.yml`と`claude-repick.yml`の`with:`に、`self_ref:`を足す（[サーキットブレーカー](../claude-auto-pickup-breaker.md)）。
++サーキットブレーカーは既定で有効になるため、`self_ref:`の追加は要らない（[サーキットブレーカー](../claude-auto-pickup-breaker.md)）。
+ `node dev-standards/scripts/check-dev-standards-refs.js`で確認できる。理由と手順は、[版を揃える手順](../../../ci-cd/cicd-security/renovate-automerge.md#新しいworkflowを足すprはマージの前に版を揃える)を参照する。
+ [イシューのテンプレート](../../../../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](../claude-auto-pickup-issue-writing.md)を参照する。
+ Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、次の入力を足す。
+diff --git a/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-03.md b/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-03.md
+index 1217cdd..948a4a4 100644
+--- a/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-03.md
++++ b/docs/ai-ops/auto-pickup/claude-auto-pickup-setup/claude-auto-pickup-setup-03.md
+@@ -34,7 +34,7 @@
+ 
+ 動きは、次のとおりである。
+ 
+-- 上限は、リポジトリごとに、1日100件・同時に1件である。超えた分は、待機する
++- 上限は、リポジトリごとに、1日10件（既定）・同時に1件である。超えた分は、待機する
+ - 1件が終わると、次の待機分が、自動で拾われる（連鎖）。呼び出し側の権限に`actions: write`を足し、`ci.yml`の`post_merge_workflows`に`claude-repick.yml`を書く。詳しくは、[`claude-auto-pickup.md`](../claude-auto-pickup/README.md)の「次のイシューへ進む」を参照する
+ - 待機した分は、重要度の高い順に、毎時、1件ずつ拾い直される
+ - 作られたPRは、CIを通る。失敗したら、別の作業が、2回まで直す（[仕組み](../claude-pr-watch.md)）。承認とマージは、Claudeがしない
+diff --git a/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-01.md b/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-01.md
+index 57908b0..d0e9046 100644
+--- a/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-01.md
++++ b/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-01.md
+@@ -47,7 +47,7 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
+ 5. `ready-for-auto`が付いている。`needs-human`と`auto-running`は、付いていない
+ 6. 本文の`依存: #N`の#Nが、すべて閉じている（行の先頭に書いたものだけを見る）
+ 7. 他に`auto-running`のイシューが無い（同時に動かすのは1件）
+-8. 本日（日本時間）に着手した件数が、上限（既定100件）未満である
++8. 本日（日本時間）に着手した件数が、上限（既定10件）未満である
+ 
+ 満たさないときは、着手しない。実行の記録（Job Summary）に、理由が残る。
+ 6〜8で止まったときは、イシューにも、待機の理由が書かれる。ラベルは残り、あとで拾い直される。
+diff --git a/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-02.md b/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-02.md
+index 9f1cd5e..d2aaecd 100644
+--- a/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-02.md
++++ b/docs/ai-ops/auto-pickup/claude-auto-pickup/claude-auto-pickup-02.md
+@@ -42,7 +42,7 @@ jobs:
+ | 入力 | 説明 | 既定 |
+ | --- | --- | --- |
+ | `label` | 着手の合図のラベル | `ready-for-auto` |
+-| `daily_limit` | 1日（日本時間）に着手する件数の上限 | `100` |
++| `daily_limit` | 1日（日本時間）に着手する件数の上限。基盤の失敗時に直列で失敗を量産しないため、既定は10件 | `10` |
+ | `model` | Claudeのモデル。既定はSonnetで、利用枠を節約する。Opusに戻すときは、呼び出し側で`claude-opus-5-6`を指定する。空なら、指定しない | `claude-sonnet-5-6` |
+ | `max_turns` | 1件の作業で進めるターンの上限（PRを作るまでの分）。[超えたとき](#ターンの上限を超えたとき)は、失敗にしない | `100`（[#2135](https://github.com/bamiyanapp/dev-standards/issues/2135)のパッチの適用後。それまでは`50`） |
+ | `timeout_minutes` | 作業のjobの時間の上限（分。CIの完了は、待たない） | `45` |
+diff --git a/docs/ai-ops/auto-pickup/claude-pr-watch.md b/docs/ai-ops/auto-pickup/claude-pr-watch.md
+index 760e33a..2fd100c 100644
+--- a/docs/ai-ops/auto-pickup/claude-pr-watch.md
++++ b/docs/ai-ops/auto-pickup/claude-pr-watch.md
+@@ -65,7 +65,7 @@ RenovateのPRと、ラベルの無い人のPRは、対象にしない。
+ 
+ - 直しは、着手と同じ待ち行列に入る。着手と直しを合わせて、同時に動くのは1件である。待つ分は、取り消されない
+ - 直すあいだは、PRに`auto-running`が付く。終わると外れ、待機中のイシューの拾い直しを起動する
+-- 1日の上限（`daily_limit`。既定100件）にも、1回の直しを1件と数える
++- 1日の上限（`daily_limit`。既定10件）にも、1回の直しを1件と数える
+ - 上限に達したときは、`needs-human`を付ける。明日以降に、失敗したCIの「Re-run failed jobs」を押すと、また直せる
+ 
+ ## 二重の処理と、止め方
+@@ -85,7 +85,7 @@ RenovateのPRと、ラベルの無い人のPRは、対象にしない。
+ ## 参照側への入れ方
+ 
+ 1. 次のworkflowを、`.github/workflows/claude-pr-watch.yml`として足す。`workflows:`は、参照側のCIの名前に合わせる
+-2. `self_ref`と`uses:`のタグは、同じ値にする（`check-dev-standards-refs.js`が見る）
++2. `self_ref`の指定は要らない。参照中の版を自動で特定する（明示する場合は`uses:`のタグと同じ値にする）
+ 3. 自動着手と同じ認証情報（`ANTHROPIC_API_KEY`または`CLAUDE_CODE_OAUTH_TOKEN`）を、使う
+ 
+ ```yaml
+@@ -103,8 +103,6 @@ permissions:
+ jobs:
+   watch:
+     uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@vX.Y.Z
+-    with:
+-      self_ref: vX.Y.Z
+     secrets:
+       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+diff --git a/scripts/lint-workflow-results.js b/scripts/lint-workflow-results.js
+index d96a7b4..2ad4385 100644
+--- a/scripts/lint-workflow-results.js
++++ b/scripts/lint-workflow-results.js
+@@ -1,18 +1,21 @@
+ "use strict";
+ 
+-// actionlintの結果から、既知の誤検知を取り除く（issue #1581・#2112・#2278）。
++// actionlintの結果から、既知の誤検知を取り除く（issue #1581・#2112・#2278・#2645）。
+ // npmパッケージ`actionlint`（WASM版、最新は2.0.6）は、古いactionlintから作られている。
+ // そのため、あとから追加されたGitHub Actionsの機能を、誤って指摘する。
+ //   - `vars`コンテキスト（リポジトリ変数・Organization変数。2023年に追加）:「undefined variable "vars"」
+ //   - `concurrency`の`queue`（待ち行列の長さ）:「unexpected key "queue" for "concurrency" section」
+ //   - 自己リポジトリ参照`$/`（実行中のコミットへ解決される。版の数字を書かないため、
+ //     Renovateの版上げPR自体が発生しない）:「specifying action "$/..." in invalid format」
++//   - `job.workflow_*`（reusable workflow自身の版。2026年に追加。#2645）:
++//     「property "workflow_sha" is not defined in object type ...」
+ // 新しいWASM版が出るまでの間、この指摘だけを取り除く。他の指摘は、そのまま残す。
+ // 新しい版へ上がって、誤検知が出なくなれば、このファイルは、不要になる（削除してよい）。
+ 
+ const VARS_FALSE_POSITIVE = /^undefined variable "vars"\./;
+ const CONCURRENCY_QUEUE_FALSE_POSITIVE = /^unexpected key "queue" for "concurrency" section\./;
+ const SELF_REFERENCE_FALSE_POSITIVE = /^specifying action "\$\/[^"]*" in invalid format because ref is missing\./;
++const JOB_WORKFLOW_FALSE_POSITIVE = /^property "workflow_(ref|sha|repository|file_path)" is not defined in object type /;
+ 
+ function isVarsFalsePositive(result) {
+   return result.kind === "expression" && VARS_FALSE_POSITIVE.test(String(result.message));
+@@ -26,16 +29,24 @@ function isSelfReferenceFalsePositive(result) {
+   return result.kind === "action" && SELF_REFERENCE_FALSE_POSITIVE.test(String(result.message));
+ }
+ 
++function isJobWorkflowFalsePositive(result) {
++  return result.kind === "expression" && JOB_WORKFLOW_FALSE_POSITIVE.test(String(result.message));
++}
++
+ function filterKnownFalsePositives(results) {
+   return results.filter(
+     (result) =>
+-      !isVarsFalsePositive(result) && !isConcurrencyQueueFalsePositive(result) && !isSelfReferenceFalsePositive(result),
++      !isVarsFalsePositive(result) &&
++      !isConcurrencyQueueFalsePositive(result) &&
++      !isSelfReferenceFalsePositive(result) &&
++      !isJobWorkflowFalsePositive(result),
+   );
+ }
+ 
+ module.exports = {
+   filterKnownFalsePositives,
+   isConcurrencyQueueFalsePositive,
++  isJobWorkflowFalsePositive,
+   isSelfReferenceFalsePositive,
+   isVarsFalsePositive,
+ };
+diff --git a/scripts/lint-workflow-results.test.js b/scripts/lint-workflow-results.test.js
+index 99dcaac..82b2a5c 100644
+--- a/scripts/lint-workflow-results.test.js
++++ b/scripts/lint-workflow-results.test.js
+@@ -86,3 +86,14 @@ test("版の無い、ほかのaction参照は、取り除かない", async () =>
+   assert.equal(results.length, 1);
+   assert.match(results[0].message, /invalid format because ref is missing/);
+ });
++
++test("job.workflow_sha（reusable workflow自身の版）は、誤検知として取り除く（#2645）", async () => {
++  assert.deepEqual(await lintFiltered("job.workflow_sha"), []);
++  assert.deepEqual(await lintFiltered("job.workflow_ref"), []);
++});
++
++test("jobの、workflow_*以外の知らないプロパティは、取り除かない", async () => {
++  const results = await lintFiltered("job.workflow_nope");
++  assert.equal(results.length, 1);
++  assert.match(results[0].message, /workflow_nope/);
++});
+diff --git a/scripts/reusable-claude-breaker.test.js b/scripts/reusable-claude-breaker.test.js
+index 9202051..3177d11 100644
+--- a/scripts/reusable-claude-breaker.test.js
++++ b/scripts/reusable-claude-breaker.test.js
+@@ -71,8 +71,21 @@ function execute(script, env) {
+ 
+ const gateEnv = { SENDER: "owner", SENDER_TYPE: "User", DAILY_LIMIT: "100", HAS_API_KEY: "true", HAS_OAUTH_TOKEN: "false", SELF_REF: "v1.0.0" };
+ 
+-test("入力: self_ref・breaker_threshold は、任意で、空・3が既定（入れなくても、これまでどおり動く）", () => {
++test("入力: self_ref は任意で空が既定。空でも参照中の版（job.workflow_sha）でブレーカーが有効になる（#2645）", () => {
+   for (const workflow of [pickup, repick]) assert.equal(workflow.on.workflow_call.inputs.self_ref.default, "");
++  const watch = load("reusable-claude-pr-watch.yml");
++  assert.equal(watch.on.workflow_call.inputs.self_ref.default, "");
++  assert.equal(watch.on.workflow_call.inputs.self_ref.required, undefined);
++  // 1日上限の既定は10件（基盤の失敗時に直列で失敗を量産しない。#2645）
++  for (const workflow of [pickup, repick, watch]) assert.equal(workflow.on.workflow_call.inputs.daily_limit.default, "10");
++  // スクリプト取得は self_ref の有無で止めず、未指定なら job.workflow_sha を使う
++  const checkouts = [pickup, repick, watch].flatMap((w) => Object.values(w.jobs).flatMap((j) => j.steps ?? []))
++    .filter((step) => step.with?.repository === "bamiyanapp/dev-standards");
++  assert.ok(checkouts.length > 0);
++  for (const step of checkouts) {
++    assert.match(step.with.ref, /job\.workflow_sha/, step.name);
++    assert.doesNotMatch(step.if ?? "", /inputs\.self_ref/, step.name);
++  }
+   assert.equal(pickup.on.workflow_call.inputs.breaker_threshold.default, "3");
+   assert.equal(load("reusable-claude-pr-watch.yml").on.workflow_call.inputs.breaker_threshold.default, "3");
+   assert.equal(pickup.jobs.finish.env.EVENT, "${{ needs.claude.outputs.event }}");
+@@ -91,7 +104,7 @@ test("着手の判定: ブレーカーが開いていれば、着手せず、再
+   assert.doesNotMatch(result.log, /labels\[\]=auto-running/, "作業中の印は、付けない");
+ });
+ 
+-test("着手の判定: ブレーカーが閉じている・判定できない・self_ref が空なら、これまでどおり、着手する", () => {
++test("着手の判定: ブレーカーが閉じている・判定できない・有効な参照が空なら、これまでどおり、着手する", () => {
+   for (const [breaker, selfRef] of [[CLOSED, "v1.0.0"], ["判定できない出力", "v1.0.0"], [OPEN, ""]]) {
+     const result = execute(decide, { ...gateEnv, FAKE_BREAKER: breaker, SELF_REF: selfRef });
+     assert.equal(result.status, 0, `${breaker}: ${result.stderr}`);
+@@ -138,7 +151,7 @@ test("拾い直し: ブレーカーが開いていれば、付け直さない（
+   assert.doesNotMatch(result.log, /issues\?state=open&labels=ready-for-auto/, "候補の一覧も、取らない");
+ });
+ 
+-test("拾い直し: self_ref が空なら、ブレーカーを見ない。呼び出し側の権限は、変えない", () => {
++test("拾い直し: 有効な参照が空なら、ブレーカーを見ない（通常は job.workflow_sha で埋まる）。呼び出し側の権限は、変えない", () => {
+   const result = execute(pick, { BOT_TOKEN: "x", DAILY_LIMIT: "100", SELF_REF: "", FAKE_BREAKER: OPEN });
+   assert.equal(result.status, 0, result.stderr);
+   assert.doesNotMatch(result.log, /claude-breaker\.js/);
+@@ -148,7 +161,7 @@ test("拾い直し: self_ref が空なら、ブレーカーを見ない。呼び
+ test("組み込み: 記録は、分類の結果が空でないときだけ。失敗しても、作業中の印を外す工程を止めない", () => {
+   const record = stepOf(pickup.jobs.finish, (step) => step.name.startsWith("基盤の呼び出しの結果を記録"));
+   assert.match(record.if, /needs\.claude\.outputs\.event != ''/);
+-  assert.match(record.if, /inputs\.self_ref != ''/);
++  assert.doesNotMatch(record.if, /inputs\.self_ref/);
+   assert.equal(record["continue-on-error"], true);
+   const order = pickup.jobs.finish.steps.map((step) => step.name);
+   assert.ok(order.findIndex((name) => name.startsWith("基盤の呼び出しの結果")) < order.findIndex((name) => name.startsWith("作業中の印を外し")));
