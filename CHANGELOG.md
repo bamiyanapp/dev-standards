@@ -1,3 +1,10 @@
+## [2.312.3](https://github.com/bamiyanapp/dev-standards/compare/v2.312.2...v2.312.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ci:** ESLint検査の対象確認で、ルートのロックファイルも対象にする ([808785d](https://github.com/bamiyanapp/dev-standards/commit/808785d0d3dd098da31c9b218f6aa6d49397f68e)), closes [#2666](https://github.com/bamiyanapp/dev-standards/issues/2666)
+
 ## [2.312.2](https://github.com/bamiyanapp/dev-standards/compare/v2.312.1...v2.312.2) (2026-12-31)
 
 
