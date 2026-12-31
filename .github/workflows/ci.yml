@@ -7,13 +7,13 @@ on:
 
 jobs:
   ci:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.251.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.312.0
     with:
       # self_ref: uses:行と同じバージョンを明示する。coverage_threshold（packages入力）
       # 等の複合action実行型の機能が、self_ref未指定だとチェック自体をスキップして
       # しまい、かつ最新版ではこれが（警告ではなく）ジョブ失敗として扱われるため必須
       # （PR #213で発覚）
-      self_ref: v2.251.0
+      self_ref: v2.312.0
       # post_merge_workflows: GITHUB_TOKENによる自動マージ後はon: pushが起動しないため、
       # claude-repick.yml（待機イシューの拾い直し）を明示的に起動する（Issue #352）
       post_merge_workflows: claude-repick.yml

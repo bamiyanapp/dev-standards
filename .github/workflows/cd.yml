@@ -9,7 +9,7 @@ on:
 
 jobs:
   cd:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.251.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.312.0
     with:
       enable_release: true
       enable_shared_release_config: true
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.cd.outputs.release_commit_sha || github.sha }}
-      - uses: bamiyanapp/dev-standards/.github/actions/deploy-serverless@v2.251.0
+      - uses: bamiyanapp/dev-standards/.github/actions/deploy-serverless@v2.312.0
         with:
           working-directory: backend
           node-version: "22"
@@ -59,7 +59,7 @@ jobs:
         with:
           ref: ${{ needs.cd.outputs.release_commit_sha || github.sha }}
           submodules: true
-      - uses: bamiyanapp/dev-standards/.github/actions/deploy-serverless@v2.251.0
+      - uses: bamiyanapp/dev-standards/.github/actions/deploy-serverless@v2.312.0
         with:
           working-directory: frontend
           node-version: "22"

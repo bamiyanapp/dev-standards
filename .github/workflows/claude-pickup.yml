@@ -17,8 +17,11 @@ permissions:
 
 jobs:
   pickup:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.251.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.312.0
     with:
+      # self_ref: サーキットブレーカー（#2223）用。基盤（利用枠・認証・障害）の失敗が連続したら、
+      # 自動で待機に戻し、翌月まで着手を止める（Issue #354の検証で、配線漏れが判明した）
+      self_ref: v2.312.0
       node_version: "22"
       setup_command: git submodule update --init --depth 1 && npm ci && npm ci --prefix backend && npm ci --prefix pi && npm ci --prefix frontend
       check_tools: Bash(npm test --prefix backend:*),Bash(npm test --prefix pi:*),Bash(npm test --prefix frontend:*),Bash(npm run lint --prefix backend:*),Bash(npm run lint --prefix pi:*),Bash(npm run lint --prefix frontend:*),Bash(node dev-standards/scripts/check-dev-standards-refs.js:*),Bash(node dev-standards/scripts/bootstrap.js --check:*)

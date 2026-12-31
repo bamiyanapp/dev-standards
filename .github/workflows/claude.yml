@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   claude:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.251.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.312.0
     with:
       node_version: "22"
       # dev-standardsをサブモジュールで持つため、setup_commandの先頭で取得する
