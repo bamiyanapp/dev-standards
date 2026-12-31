@@ -1,3 +1,10 @@
+## [2.312.4](https://github.com/bamiyanapp/dev-standards/compare/v2.312.3...v2.312.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ci:** ESLint必須ルール検査をルートpackage構成でも実行できるようにする保留パッチを追加する ([#2675](https://github.com/bamiyanapp/dev-standards/issues/2675)) ([#2676](https://github.com/bamiyanapp/dev-standards/issues/2676)) ([9707883](https://github.com/bamiyanapp/dev-standards/commit/97078838279f29e842e79042ec3298b207ba0db0))
+
 ## [2.312.3](https://github.com/bamiyanapp/dev-standards/compare/v2.312.2...v2.312.3) (2026-12-31)
 
 
