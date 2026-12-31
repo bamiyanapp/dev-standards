@@ -1,0 +1,96 @@
+diff --git a/.github/workflows/reusable-ci.yml b/.github/workflows/reusable-ci.yml
+--- a/.github/workflows/reusable-ci.yml
++++ b/.github/workflows/reusable-ci.yml
+@@ -3089,25 +3089,33 @@
+         run: |
+           # npm workspacesの参照側は、ロックファイルがリポジトリのルートにある（$FRONTEND_DIRには無い）。
+           # その場合も、$FRONTEND_DIRでnpm ciを実行すれば、ワークスペースのルートのロックファイルを使えるため、対象とする（#2666）
+-          if [ -f "$FRONTEND_DIR/package-lock.json" ] || [ -f package-lock.json ]; then
++          # $FRONTEND_DIR自体が無く、ルートにpackageがある参照側は、ルートが実パッケージのため、ルートで実行する（#2675）
++          if [ -f "$FRONTEND_DIR/package-lock.json" ]; then
+             echo "exists=true" >> "$GITHUB_OUTPUT"
++            echo "dir=$FRONTEND_DIR" >> "$GITHUB_OUTPUT"
++          elif [ -d "$FRONTEND_DIR" ] && [ -f package-lock.json ]; then
++            echo "exists=true" >> "$GITHUB_OUTPUT"
++            echo "dir=$FRONTEND_DIR" >> "$GITHUB_OUTPUT"
++          elif [ -f package.json ] && [ -f package-lock.json ]; then
++            echo "exists=true" >> "$GITHUB_OUTPUT"
++            echo "dir=." >> "$GITHUB_OUTPUT"
+           else
+             echo "exists=false" >> "$GITHUB_OUTPUT"
+             echo "::warning::$FRONTEND_DIR/package-lock.jsonも、ルートのpackage-lock.jsonも無いため、ESLintルールの検査をスキップします"
+           fi
+       - name: 依存パッケージをインストールする
+         if: steps.eslint-target.outputs.exists == 'true'
+-        working-directory: ${{ inputs.frontend_dir }}
++        working-directory: ${{ steps.eslint-target.outputs.dir }}
+         run: npm ci
+       - name: ESLintの必須ルールを検査する
+         if: steps.eslint-target.outputs.exists == 'true'
+         env:
+           MODE: ${{ inputs.eslint_rules_check_mode }}
+-          FRONTEND_DIR: ${{ inputs.frontend_dir }}
++          TARGET_DIR: ${{ steps.eslint-target.outputs.dir }}
+         run: |
+           set -eu
+           status=0
+-          node "$GITHUB_WORKSPACE/.dev-standards-actions/scripts/check-eslint-rules.js" "$MODE" "$FRONTEND_DIR" > /tmp/eslint-rules.txt || status=$?
++          node "$GITHUB_WORKSPACE/.dev-standards-actions/scripts/check-eslint-rules.js" "$MODE" "$TARGET_DIR" > /tmp/eslint-rules.txt || status=$?
+           cat /tmp/eslint-rules.txt
+           { echo "## ESLint必須ルールの検査"; echo; sed '/^::warning/d' /tmp/eslint-rules.txt; } >> "$GITHUB_STEP_SUMMARY"
+           exit "$status"
+diff --git a/scripts/reusable-ci-default-checks.test.js b/scripts/reusable-ci-default-checks.test.js
+--- a/scripts/reusable-ci-default-checks.test.js
++++ b/scripts/reusable-ci-default-checks.test.js
+@@ -139,6 +139,7 @@
+ });
+ 
+ // #2666: ESLint必須ルール検査の「対象があるか」の確認は、npm workspacesの参照側（ロックファイルがルート）でも、対象とみなす。
++// #2675: frontend_dirが無くルートにpackageがある参照側は、ルートでインストール・検査する。
+ function runEslintTargetCheck(files) {
+   const step = ci.jobs["eslint-rules-check"].steps.find((s) => s.id === "eslint-target");
+   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eslint-target-"));
+@@ -153,20 +154,37 @@
+     env: { ...process.env, FRONTEND_DIR: "frontend", GITHUB_OUTPUT: out },
+     encoding: "utf8",
+   });
+-  return { exists: fs.readFileSync(out, "utf8").trim(), stdout };
++  const outputs = Object.fromEntries(fs.readFileSync(out, "utf8").trim().split("\n").filter(Boolean).map((l) => l.split("=")));
++  return { exists: outputs.exists, dir: outputs.dir, stdout };
+ }
+ 
+-test("ESLint検査の対象確認: ルートだけにロックファイルがあるワークスペース構成でも、実行する（#2666）", () => {
+-  assert.equal(runEslintTargetCheck(["package-lock.json"]).exists, "exists=true");
++test("ESLint検査の対象確認: ルートだけにロックファイルがあるワークスペース構成でも、frontendで実行する（#2666）", () => {
++  const result = runEslintTargetCheck(["package.json", "package-lock.json", "frontend/package.json"]);
++  assert.equal(result.exists, "true");
++  assert.equal(result.dir, "frontend");
+ });
+ 
+-test("ESLint検査の対象確認: frontendにロックファイルがあれば、従来どおり実行する", () => {
+-  assert.equal(runEslintTargetCheck(["frontend/package-lock.json"]).exists, "exists=true");
++test("ESLint検査の対象確認: frontendにロックファイルがあれば、従来どおりfrontendで実行する", () => {
++  const result = runEslintTargetCheck(["frontend/package.json", "frontend/package-lock.json"]);
++  assert.equal(result.exists, "true");
++  assert.equal(result.dir, "frontend");
++});
++
++test("ESLint検査の対象確認: frontendが無くルートにpackageがあれば、ルートで実行する（#2675）", () => {
++  const result = runEslintTargetCheck(["package.json", "package-lock.json"]);
++  assert.equal(result.exists, "true");
++  assert.equal(result.dir, ".");
++  // インストールと検査は、対象確認が決めたディレクトリで実行する（存在しないfrontendでは実行しない）
++  const steps = ci.jobs["eslint-rules-check"].steps;
++  const install = steps.find((s) => s.name?.includes("インストール"));
++  assert.equal(install["working-directory"], "${{ steps.eslint-target.outputs.dir }}");
++  const check = steps.find((s) => s.name?.includes("必須ルールを検査"));
++  assert.equal(check.env.TARGET_DIR, "${{ steps.eslint-target.outputs.dir }}");
+ });
+ 
+ test("ESLint検査の対象確認: どちらも無ければ、警告してスキップする", () => {
+   const result = runEslintTargetCheck([]);
+-  assert.equal(result.exists, "exists=false");
++  assert.equal(result.exists, "false");
+   assert.match(result.stdout, /::warning::.*スキップします/);
+ });
+ 
