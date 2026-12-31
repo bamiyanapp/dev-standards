@@ -91,3 +91,32 @@ test("reproduces karuta's current .releaserc.cjs exactly, given karuta's overrid
 
   assert.deepEqual(config, expected);
 });
+
+// dev-standards自身の`ci`の変更も、パッチ版にする（#2663）。参照側が使う基本の規則は変えない
+const { analyzeCommits } = require("@semantic-release/commit-analyzer");
+
+async function releaseTypeOf(message) {
+  const config = require("./.releaserc.cjs");
+  const analyzer = config.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === "@semantic-release/commit-analyzer");
+  const logger = { log() {}, error() {} };
+  return analyzeCommits(analyzer[1], { cwd: process.cwd(), commits: [{ hash: "a".repeat(40), message }], logger });
+}
+
+test("dev-standards自身は、ciの変更をパッチ版にする", async () => {
+  assert.equal(await releaseTypeOf("ci(shared): 取り込むだけで有効化する"), "patch");
+  assert.equal(await releaseTypeOf("ci: スコープなしでも"), "patch");
+});
+
+test("dev-standards自身でも、docsとchoreは、版を切らない", async () => {
+  assert.equal(await releaseTypeOf("docs(auto-pickup): リンクを直す"), null);
+  assert.equal(await releaseTypeOf("chore(release): 2.0.0 [skip ci]"), null);
+});
+
+test("dev-standards自身でも、featとfixは、従来どおりの版を切る", async () => {
+  assert.equal(await releaseTypeOf("feat(ci): 入力を足す"), "minor");
+  assert.equal(await releaseTypeOf("fix(ci): 直す"), "patch");
+});
+
+test("参照側が使う基本の規則（BASE_RELEASE_RULES）は、ciを定めない", () => {
+  assert.equal(BASE_RELEASE_RULES.find((rule) => rule.type === "ci"), undefined);
+});
