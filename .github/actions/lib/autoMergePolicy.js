@@ -4,7 +4,7 @@
 // 次のどれかに当たるPRは、CIが成功しても自動マージせず、人の確認を残す。
 // - `risk: high`ラベルが付いている
 // - workflow・インフラ/IAM・認証/認可・CSP・DB移行・AI設定・依存更新の経路を変更している
-// - 許可リスト（空なら制限しない）に無いアカウントが作成している
+// - 許可リストに無いアカウントが作成している（空のときは、所有者と既定のbotから導出する。#2653）
 // CODEOWNERSとルールセットでも同じパスを守れるが、設定はリポジトリごとに人が行う。
 // 設定が漏れていても止まるように、自動マージの側でも判定する。
 
@@ -96,25 +96,40 @@ function describeFile(label, file, reports) {
   return `${name}（報告のみ: 人の確認が要る型を含む。${report.reasons[0]}）`;
 }
 
+// 許可リストが空のときの既定のbot（#2653）。所有者は、呼び出し側（context.repo.owner）から渡す
+const DEFAULT_ALLOWED_BOT_AUTHORS = ["renovate[bot]", "claude[bot]", "github-actions[bot]"];
+
+// 明示指定を優先し、空のときだけ所有者＋既定botを導出する。`*`は、作成者を制限しない明示指定。
+// 所有者が分からない直接呼び出しでは、導出できないため空のまま（制限しない）にする
+function deriveAllowedAuthors(allowedAuthors, owner) {
+  const explicit = splitList(allowedAuthors, /[\n,]/);
+  if (explicit.length > 0) return explicit;
+  const ownerName = String(owner ?? "").trim();
+  return ownerName ? [ownerName, ...DEFAULT_ALLOWED_BOT_AUTHORS] : [];
+}
+
 function splitList(value, separator) {
   const items = Array.isArray(value) ? value : String(value ?? "").split(separator);
   return items.map((item) => String(item).trim()).filter(Boolean);
 }
 
 // author: PR作成者のログイン名。labels: ラベル名の配列。files: 変更ファイルのパスの配列
-// allowedAuthors: 自動マージを許す作成者（配列、またはカンマ・改行区切り。空なら制限しない）
+// allowedAuthors: 自動マージを許す作成者（配列、またはカンマ・改行区切り）。
+//   空のときはowner（リポジトリ所有者）と既定bot（renovate/claude/github-actions）から導出し、
+//   `*`のときは作成者を制限しない（#2653）
 // extraPatterns: 参照側が足す、人の確認を残すパスの正規表現（配列、または改行区切り。
 //   正規表現はカンマを含みうる（例: a{1,2}）ため、カンマでは区切らない）
 // diffs: 変更ファイルの差分（pulls.listFilesの戻り値の要素: filename・status・patch・previous_filename）。
 //   Renovateの、版の数字だけの置き換え（isVersionBumpOnly）を、CI/CDの判定から外すために使う。無ければ、外さない
 // 戻り値: { manualReview, reasons }
-function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAuthors = [], extraPatterns = [], diffs = [] } = {}) {
+function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAuthors = [], owner, extraPatterns = [], diffs = [] } = {}) {
   const reasons = [];
   if (labels.includes("risk: high")) reasons.push("`risk: high`ラベルが付いています");
 
-  const allowed = splitList(allowedAuthors, /[\n,]/).map((name) => name.toLowerCase());
-  if (allowed.length > 0 && !allowed.includes(String(author ?? "").toLowerCase())) {
-    reasons.push(`PRの作成者（${author}）が、自動マージの許可リストにありません`);
+  const allowed = deriveAllowedAuthors(allowedAuthors, owner).map((name) => name.toLowerCase());
+  if (allowed.length > 0 && !allowed.includes("*") && !allowed.includes(String(author ?? "").toLowerCase())) {
+    // 失敗にはしない。reportManualReviewが、警告・Job Summary・PRコメントを残して正常終了させる
+    reasons.push(`PRの作成者（${author}）が、自動マージの許可リスト（${allowed.join("、")}）にありません`);
   }
 
   const patterns = [...MANUAL_REVIEW_PATTERNS];
@@ -147,7 +162,7 @@ function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAutho
 }
 
 // pr: GitHub APIのPR（pulls.getの戻り値）。変更ファイルを取得して、方針を判定する
-async function checkAutoMergePolicy({ github, context, pr, allowedAuthors, extraPatterns }) {
+async function checkAutoMergePolicy({ github, context, pr, allowedAuthors, owner, extraPatterns }) {
   const changed = await github.paginate(github.rest.pulls.listFiles, {
     owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number, per_page: 100,
   });
@@ -157,6 +172,7 @@ async function checkAutoMergePolicy({ github, context, pr, allowedAuthors, extra
     // 対象のパスから外へ移動した変更も見つけるため、移動元のパスも見る
     files: [...new Set(changed.flatMap((file) => [file.filename, file.previous_filename].filter(Boolean)))],
     allowedAuthors,
+    owner: owner ?? context.repo.owner,
     extraPatterns,
     diffs: changed,
   });
@@ -185,4 +201,4 @@ async function reportManualReview({ github, context, core, prNumber, reasons }) 
   }
 }
 
-module.exports = { MANUAL_REVIEW_MARKER, MANUAL_REVIEW_PATTERNS, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles, isSubmoduleDigestOnly, findSubmoduleDigestFiles };
+module.exports = { MANUAL_REVIEW_MARKER, MANUAL_REVIEW_PATTERNS, DEFAULT_ALLOWED_BOT_AUTHORS, deriveAllowedAuthors, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles, isSubmoduleDigestOnly, findSubmoduleDigestFiles };

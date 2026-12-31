@@ -22,7 +22,7 @@ test("findCoverageIssues: 対応漏れ・余分・実在しない項目を落と
 
 test("実際の対応表が、reusable-ci.ymlの全ジョブを覆っている", () => {
   const { coverage, jobs } = loadCoverage();
-  assert.equal(jobs.length, 32);
+  assert.equal(jobs.length, 33);
   const items = checksFor([]).map(([name]) => name);
   assert.deepEqual(findCoverageIssues(jobs, coverage, items), []);
   assert.ok(uncoveredJobs(coverage).length > 0);

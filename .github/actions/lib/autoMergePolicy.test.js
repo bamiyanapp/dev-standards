@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { MANUAL_REVIEW_MARKER, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles, isSubmoduleDigestOnly, findSubmoduleDigestFiles } = require("./autoMergePolicy.js");
+const { MANUAL_REVIEW_MARKER, deriveAllowedAuthors, evaluateAutoMergePolicy, checkAutoMergePolicy, reportManualReview, isVersionBumpOnly, findVersionBumpFiles, isSubmoduleDigestOnly, findSubmoduleDigestFiles } = require("./autoMergePolicy.js");
 
 const allowedAuthors = "bamiyanapp,renovate[bot],github-actions[bot]";
 const evaluate = (over = {}) => evaluateAutoMergePolicy({ author: "bamiyanapp", files: ["README.md"], allowedAuthors, ...over });
@@ -65,11 +65,24 @@ test("dev-standardsの更新PR（workflowとサブモジュール）は、人の
   assert.equal(result.reasons.length, 2);
 });
 
-test("許可リストに無い作成者は、人の確認を残す。大文字小文字は区別しない。空なら制限しない", () => {
+test("許可リストに無い作成者は、人の確認を残す。大文字小文字は区別しない", () => {
   assert.equal(evaluate({ author: "someone-else" }).manualReview, true);
   assert.equal(evaluate({ author: undefined }).manualReview, true);
   assert.equal(evaluate({ author: "Bamiyanapp" }).manualReview, false);
-  assert.equal(evaluate({ author: "someone-else", allowedAuthors: "" }).manualReview, false);
+});
+
+// #2653: 空のときは、所有者と既定botを導出する。明示指定が優先し、`*`は制限しない
+test("許可リストが空のときは、所有者とrenovate/claude/github-actionsのbotだけを許す（#2653）", () => {
+  assert.deepEqual(deriveAllowedAuthors("", "Owner"), ["Owner", "renovate[bot]", "claude[bot]", "github-actions[bot]"]);
+  assert.deepEqual(deriveAllowedAuthors("alice", "Owner"), ["alice"]);
+  for (const author of ["owner", "renovate[bot]", "claude[bot]", "github-actions[bot]"]) {
+    assert.equal(evaluate({ author, allowedAuthors: "", owner: "owner" }).manualReview, false, author);
+  }
+  const denied = evaluate({ author: "someone-else", allowedAuthors: "", owner: "owner" });
+  assert.equal(denied.manualReview, true);
+  assert.match(denied.reasons[0], /許可リスト（owner、renovate\[bot\]、claude\[bot\]、github-actions\[bot\]）/);
+  assert.equal(evaluate({ author: "someone-else", allowedAuthors: "*", owner: "owner" }).manualReview, false);
+  assert.equal(evaluate({ author: "owner", allowedAuthors: "alice", owner: "owner" }).manualReview, true, "明示指定が優先する");
 });
 
 test("自動着手のPR（claude[bot]）は、許可リストにあれば自動マージの対象になり、無ければ人の確認を残す（#2180）", () => {
@@ -79,7 +92,7 @@ test("自動着手のPR（claude[bot]）は、許可リストにあれば自動�
 
   const { reasons } = evaluate({ author });
   assert.equal(reasons.length, 1);
-  assert.match(reasons[0], /claude\[bot\].*許可リストにありません/);
+  assert.match(reasons[0], /claude\[bot\].*許可リスト（.*）にありません/);
 });
 
 test("claude[bot]が許可リストにあっても、risk: high・workflow・インフラ・認証・CODEOWNERSの変更は、人の確認を残す（#2180）", () => {
@@ -147,6 +160,13 @@ test("checkAutoMergePolicy: PRのラベル・作成者・変更ファイルか�
   assert.equal((await checkAutoMergePolicy({ github, context, pr: pr({ user: { login: "x" } }), allowedAuthors })).manualReview, true);
 });
 
+test("checkAutoMergePolicy: 許可リストが空のときは、contextの所有者と既定botを導出する（#2653）", async () => {
+  const { github } = fakeGithub({ files: [{ filename: "docs/a.md" }] });
+  assert.equal((await checkAutoMergePolicy({ github, context, pr: pr({ user: { login: "o" } }), allowedAuthors: "" })).manualReview, false);
+  assert.equal((await checkAutoMergePolicy({ github, context, pr: pr({ user: { login: "claude[bot]" } }), allowedAuthors: "" })).manualReview, false);
+  assert.equal((await checkAutoMergePolicy({ github, context, pr: pr({ user: { login: "someone-else" } }), allowedAuthors: "" })).manualReview, true);
+});
+
 test("checkAutoMergePolicy: 対象のパスから外へ移動した変更も、見つける", async () => {
   const { github } = fakeGithub({ files: [{ filename: "old/ci.yml", previous_filename: ".github/workflows/ci.yml" }] });
   assert.equal((await checkAutoMergePolicy({ github, context, pr: pr() })).manualReview, true);
@@ -154,7 +174,7 @@ test("checkAutoMergePolicy: 対象のパスから外へ移動した変更も、�
 
 test("checkAutoMergePolicy: 変更ファイルの全件を取得できないときは、人の確認を残す", async () => {
   const { github } = fakeGithub({ files: [{ filename: "docs/a.md" }] });
-  const result = await checkAutoMergePolicy({ github, context, pr: pr({ changed_files: 3001 }) });
+  const result = await checkAutoMergePolicy({ github, context, pr: pr({ changed_files: 3001 }), allowedAuthors });
   assert.equal(result.manualReview, true);
   assert.match(result.reasons[0], /3001件のうち1件/);
 });

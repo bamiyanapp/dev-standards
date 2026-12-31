@@ -79,11 +79,7 @@ on:
         type: string
         default: '^(feat|fix|refactor)(\(|!|:)'
       self_ref:
-        description: >-
-          チェックアウトするdev-standards自身のgitタグ（例: v2.110.0）。
-          commit-via-pr・check-rollback-staleness複合actionをローカル参照する
-          ために必要（dev-standards#1071と同じ理由）。docs_output_path・
-          rollback_set_true_workflowのいずれも指定しない場合は未使用。
+        description: "【非推奨】dev-standardsのタグ。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要である。明示した場合はその値を優先するが、非推奨の警告を出す。呼び出し側のwith:から外すこと（#2651）"
         type: string
         default: ""
       docs_output_path:
@@ -135,6 +131,9 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: ${{ inputs.aws_region }}
     steps:
+      - name: self_refの指定が非推奨であることを警告する
+        if: inputs.self_ref != ''
+        run: echo "::warning title=self_refは非推奨です::self_refの指定は不要です。参照中の版をjob.workflow_shaから自動で特定します。呼び出し側のwith:からself_refを外してください（明示した値は、互換のため優先して使います。#2651）"
       - name: AWSの認証情報の指定を検証する
         env:
           ROLE_TO_ASSUME: ${{ inputs.role_to_assume }}
@@ -178,12 +177,9 @@ jobs:
 
       # dev-standards#1252: LastUpdatedTime取得（CreationTimeフォールバック付き）
       # ロジックはreusable-promote-canary.ymlの「昇格対象かどうかを判定する」
-      # stepと重複している。複合actionへの切り出しを検討したが、`self_ref`が
-      # 現状任意入力（docs_output_path・rollback_*未指定時は未使用）であり、
-      # 常時使う複合action呼び出しを追加すると実質的に必須化してしまう
-      # （指定無しの呼び出し元はchecko outが既定ブランチを参照し、
-      # pin止めの原則が崩れる）。この必須化自体が破壊的変更にあたるため
-      # 見送った（詳細は#1252のコメント参照）。挙動を変更する場合は、本step・
+      # stepと重複している。複合actionへの切り出しは、#1252時点ではself_refの
+      # 必須化を招くため見送った。#2651で参照中の版を自動特定できるようになったが、
+      # 切り出し自体は本変更の対象外である。挙動を変更する場合は、本step・
       # reusable-promote-canary.ymlの該当stepを揃えて修正すること
       - name: canary/stableスタックの状態を取得する
         id: status
@@ -380,7 +376,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
 
       # dev-standards#950・karuta#1662・#1663相当。force_stable（kill switch）が

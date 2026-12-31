@@ -17,7 +17,7 @@
 
 7. **「6. CI/CD」を有効化**
 
-   [`cicd-pipeline-specification.md`](../../ci-cd/cicd-security/cicd-pipeline-specification/README.md)に沿って構築する。`.github/workflows/ci.yml`・`cd.yml`から`reusable-ci.yml`・`reusable-cd.yml`を`uses:`で呼び出す。`self_ref`と、[`security-checks-default-on.md`](../../ci-cd/cicd-security/security-checks-default-on.md)の`enable_*`（AI設定ファイルの変更の検知を含む）を最初から有効にする。`workspaces`（バックエンドと組み合わせる場合）・`enable_release`（semantic-release運用する場合）等がある。`enable_e2e_test`（Playwright E2Eを行う場合）等、プロダクトに応じた入力を選ぶ。
+   [`cicd-pipeline-specification.md`](../../ci-cd/cicd-security/cicd-pipeline-specification/README.md)に沿って構築する。`.github/workflows/ci.yml`・`cd.yml`から`reusable-ci.yml`・`reusable-cd.yml`を`uses:`で呼び出す。`self_ref`と、[`security-checks-default-on/README.md`](../../ci-cd/cicd-security/security-checks-default-on/README.md)の`enable_*`（AI設定ファイルの変更の検知を含む）を最初から有効にする。`workspaces`（バックエンドと組み合わせる場合）・`enable_release`（semantic-release運用する場合）等がある。`enable_e2e_test`（Playwright E2Eを行う場合）等、プロダクトに応じた入力を選ぶ。
 
 8. **各種lint/test/buildが通ることを確認してから最初のPRを作成する**
 

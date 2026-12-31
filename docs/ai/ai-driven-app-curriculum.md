@@ -124,7 +124,7 @@ dev-standards全体が提供する内容の一覧は[`docs/README.md`](../README
 4. 最小限のCIと自動マージを設定する。入力の正本は
    dev-standards/docs/ai-ops/automerge/reusable-workflows-reference/README.mdである。
    self_refの指定と、セキュリティ検査を最初から有効にすること。
-   正本はdev-standards/docs/ci-cd/cicd-security/security-checks-default-on.mdである。
+   正本はdev-standards/docs/ci-cd/cicd-security/security-checks-default-on/README.mdである。
 5. リポジトリ設定を確認する。正本は
    dev-standards/docs/ci-cd/cicd-security/repository-security-settings/README.mdである。
    ブランチ保護で必須チェックを指定し、CODEOWNERSを置く。

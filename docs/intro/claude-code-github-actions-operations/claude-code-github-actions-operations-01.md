@@ -60,9 +60,9 @@ claude_args: '--model sonnet'
 | --- | --- | --- |
 | `reusable-claude-pickup.yml`（自動着手） | 入力`model` | `claude-sonnet-5-6` |
 | `reusable-claude-pr-watch.yml`（CIの失敗の直し） | 入力`model` | `claude-sonnet-5-6` |
-| `reusable-claude.yml`（`@claude`への応答） | 入力`model` | Claude Codeの既定 |
+| `reusable-claude.yml`（`@claude`への応答） | 入力`model` | `claude-sonnet-5-6` |
 
-Claude Codeの既定は、認証の方式で違う。
+`reusable-claude.yml`で`model`に空を指定した場合は、Claude Codeの既定に任せる。その既定は、認証の方式で違う。
 
 | 認証 | 既定のモデル |
 | --- | --- |

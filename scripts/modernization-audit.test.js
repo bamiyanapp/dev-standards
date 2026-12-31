@@ -103,12 +103,12 @@ test("他のアプリもどうぞ: OtherApps を使っていれば達成、READM
   });
 });
 
-test("フロントエンド単体テスト: coverage_thresholdがあってもself_ref未指定なら未達（スキップされる）", () => {
+test("フロントエンド単体テスト: self_ref未指定でも、参照中の版を自動特定するため未達にしない（#2651）", () => {
   const ci = FULL_REPO[".github/workflows/ci.yml"].replace("      self_ref: v2.0.0\n", "");
   withRepo({ ...FULL_REPO, ".github/workflows/ci.yml": ci }, (root) => {
     const r = find(audit(root), "フロントエンド単体テスト");
-    assert.equal(r.status, STATUS.MISSING);
-    assert.match(r.evidence, /self_ref/);
+    assert.equal(r.status, STATUS.CHECK);
+    assert.match(r.evidence, /coverage_threshold/);
   });
 });
 

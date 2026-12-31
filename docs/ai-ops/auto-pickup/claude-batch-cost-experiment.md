@@ -53,7 +53,7 @@ node scripts/claude-usage.js compare <前.json> <後.json>
 - 失敗したSonnet実行を、Opusで1回だけ再着手する。
 - 軽量LLMで定型タスクを先に試す（#2402、[`local-llm-shadow.md`](../cost-model/local-llm-shadow.md)）。
 
-関連: [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md)・[`claude-auto-pickup.md`](claude-auto-pickup.md)
+関連: [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md)・[`claude-auto-pickup/README.md`](claude-auto-pickup/README.md)
 
 ## 追跡の仕方
 

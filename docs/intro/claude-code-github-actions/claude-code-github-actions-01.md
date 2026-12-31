@@ -12,7 +12,7 @@ IssueやPRのコメントで`@claude`と書くと、Claude Codeが応答し、�
 | `.github/workflows/claude.yml` | dev-standards自身の呼び出し。共通版を、ローカル参照で呼ぶ |
 
 共通版は、[`anthropics/claude-code-action@v1`](https://github.com/anthropics/claude-code-action)を使う。
-第三者のactionは、コミットSHAで固定する（[`security-checks-default-on.md`](../../ci-cd/cicd-security/security-checks-default-on.md)の`unpinned-uses`）。
+第三者のactionは、コミットSHAで固定する（[`security-checks-default-on/README.md`](../../ci-cd/cicd-security/security-checks-default-on/README.md)の`unpinned-uses`）。
 更新は、Renovateが追随する。
 
 
@@ -89,12 +89,12 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
 
-モデルを選ぶときは、`uses`の次の行に、`with: { model: sonnet }`を足す。
+モデルは、指定しなければSonnet（`claude-sonnet-5-6`）で動く。変えるときは、`uses`の次の行に`with: { model: opus }`を足す。
 
 | 入力 | 説明 | 既定 |
 | --- | --- | --- |
 | `trigger_phrase` | 起動の合言葉 | `@claude` |
-| `model` | Claudeのモデル。空なら、指定しない（[モデルの選び方](../claude-code-github-actions-operations/README.md#モデルの選び方)） | 空 |
+| `model` | Claudeのモデル。明示した場合はその値を優先する。空を指定した場合は、指定しない（[モデルの選び方](../claude-code-github-actions-operations/README.md#モデルの選び方)） | `claude-sonnet-5-6` |
 | `max_turns` | 1回の起動で進めるターンの上限 | `30` |
 | `timeout_minutes` | jobの時間の上限（分） | `30` |
 | `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする | `true` |

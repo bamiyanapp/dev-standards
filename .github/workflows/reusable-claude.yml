@@ -33,9 +33,9 @@ on:
         type: string
         default: "@claude"
       model:
-        description: "Claudeのモデル。空なら、指定しない（actionの既定）。Opusは、Sonnetより、利用枠を多く使う"
+        description: "Claudeのモデル。既定は、pickup系と同じSonnet（claude-sonnet-5-6）である。明示した場合は、その値を優先する。空を指定した場合は、指定しない（actionの既定。Opus寄りになり、利用枠を多く使う）"
         type: string
-        default: ""
+        default: "claude-sonnet-5-6"
       max_turns:
         description: "1回の起動で、Claudeが進めるターンの上限（費用の上限の目安）"
         type: string

@@ -1,35 +1,22 @@
 # reusable workflow 導入・入力リファレンス（4 / 23）
 
-## `self_ref`入力をRenovateの更新対象へ加える（参照側リポジトリのrenovate.json）
+## `self_ref`の手渡しは不要である（参照中の版の自動特定）
 
-`self_ref`は各`reusable-*.yml`呼び出しの`with:`ブロックに書く、`uses:`行と同じdev-standardsバージョンを渡すプレーンな文字列入力である。Renovateの`github-actions`マネージャーは`uses:`行のみを依存として追跡し、`self_ref:`はテキストとしか認識しない。そのため、Renovateが`uses:`を自動更新するたびに`self_ref:`だけが古いまま取り残される。この事故は構造的に再発する（karuta#1924・#2001・#2040で3回発生、issue #1316）。
+各`reusable-*.yml`は、dev-standards自身のスクリプト・複合actionをチェックアウトする。
+その際、参照中の版を`job.workflow_sha`から自動で特定する（issue #2645・#2651）。呼び出し側の`with:`に`self_ref:`を書く必要はない。`uses:`のタグを更新すれば、チェックアウトする版も自動でそろう。
 
-共有プリセット（`default.json`）が、この検知と束ね方を担う（issue #1674）。プリセットを継承していれば、参照側で書く必要はない。継承しない場合は、以下の`customManagers`を`renovate.json`へ追加する。
+互換のため、`self_ref`入力自体は残している。明示した場合は、その値を優先して使う。ただし非推奨であり、実行時に警告が出る。既存の呼び出し側は、`with:`から`self_ref:`の行を外すこと。外しても、参照中の版で動く。
 
-```jsonc
-{
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "self_refはuses:行と同じdev-standardsバージョンを指すべきだが、Renovateのgithub-actionsマネージャーはプレーンな文字列入力であるself_ref:を検知しない。正規表現で明示的に検知対象へ加える",
-      "managerFilePatterns": ["/^\\.github/workflows/.*\\.yml$/"],
-      "matchStrings": ["self_ref: v(?<currentValue>[\\d.]+)"],
-      "depNameTemplate": "bamiyanapp/dev-standards",
-      "datasourceTemplate": "github-tags",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    }
-  ]
-}
-```
+以前は、`uses:`行と同じ値を`self_ref:`へ手渡しする必要があった。
+Renovateの`github-actions`マネージャーは`uses:`行のみを追跡する。
+そのため、`self_ref:`だけが古いまま取り残される事故が繰り返し起きた（karuta#1924・#2001・#2040、issue #1316）。自動特定により、この事故の入口自体が無くなる。
 
-`managerFilePatterns`の正規表現は、`/`で囲む。囲まない文字列はglobとして扱われ、何にも一致せず、検知されない（issue #1522）。導入後は、Dependency Dashboardの「Detected Dependencies」にregexマネージャーの欄が出ることを確認する。出ていなければ書式を疑う（issue #1675）。`enable_standards_check`でも、囲まない正規表現らしい書式は警告する。
-
-束ねるルールは、`matchManagers`と`matchDepNames`で指定する。前者は3つのマネージャー、後者は`dev-standards`と`bamiyanapp/dev-standards`である。`matchDatasources`へマネージャー名を書くと一度も一致しない。検証は、変更前後の設定を別ディレクトリに置き、`renovate --platform=local --dry-run=lookup`でブランチ名を比べる。
-
-このグループ化は任意の予防策ではなく、そろわない更新が必ず失敗するための標準である。ずれたときは、`enable_standards_check: true`のstandards-checkジョブが検知して失敗する（issue #1459）。
+残っている`self_ref:`のずれは、`enable_standards_check: true`のstandards-checkジョブが引き続き検知する（issue #1459）。
 
 - 検証対象は、呼び出し元の`.github/workflows/`全体である。
-- `uses:`の`reusable-*.yml@<ref>`と`self_ref:`が、1種類のバージョンに揃っているかを見る。
+- `uses:`の`reusable-*.yml@<ref>`と、残っている`self_ref:`が、1種類のバージョンに揃っているかを見る。
 - コメント行の記述は無視する。
 - 失敗時のメッセージには、ファイル名・種別（`uses`・`self_ref`）・各バージョンが出る。
 - 実行するスクリプトは`dev-standards/scripts/check-dev-standards-refs.js`である。標準モジュールだけで動くため、参照側にactionlintの依存は要らない。
+
+共有プリセット（`default.json`）の`self_ref`検知・束ね方は、残っている手渡しを移行期間中もそろえるためのものである。新規導入では、`self_ref:`を書かない。

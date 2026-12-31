@@ -28,7 +28,6 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/reusable-dependency-full-scan.yml
     with:
-      self_ref: ${{ github.sha }}
       lockfile_path: package-lock.json
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
@@ -41,7 +40,6 @@ jobs:
       issues: write
     uses: ./.github/workflows/reusable-dependency-deprecation-scan.yml
     with:
-      self_ref: ${{ github.sha }}
       lockfile_path: package-lock.json
 
   secret-full-scan:
@@ -51,5 +49,3 @@ jobs:
       contents: read
       issues: write
     uses: ./.github/workflows/reusable-secret-full-scan.yml
-    with:
-      self_ref: ${{ github.sha }}

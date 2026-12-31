@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 "use strict";
 
-// dev-standards#1144・#1459: `uses: bamiyanapp/dev-standards/.github/workflows/reusable-X.yml@<ref>`と
-// `self_ref: <ref>`（issue #1071で導入したself_refパターン）が、呼び出し元リポジトリ内で食い違って
-// いないかを検証する。例えば、一部のjobだけバージョンを上げ忘れる、self_refだけ更新を忘れる、
-// といったズレを検知する。Renovateは`uses:`行と`self_ref:`行を別々のPRとして提案しうるため、
-// 片方だけ先にマージされるとずれる（bamiyanapp/shock-lab#451・karuta#1924）。
+// dev-standards#1144・#1459: `uses: bamiyanapp/dev-standards/.github/workflows/reusable-X.yml@<ref>`と、
+// 残っている`self_ref: <ref>`（issue #1071で導入し、#2651で非推奨にした手渡し）が、呼び出し元
+// リポジトリ内で食い違っていないかを検証する。self_refの指定は不要であり、外すのが正しい。
+// 残す場合は明示した値が優先されるため、uses:とずれたままだと古い版のスクリプトが動く。
+// Renovateは`uses:`行と`self_ref:`行を別々のPRとして提案しうるため、片方だけ先に
+// マージされるとずれる（bamiyanapp/shock-lab#451・karuta#1924）。
 //
 // 標準モジュール（fs・path）だけで動く。check-workflows.js（actionlintのnpmパッケージが必要）と違い、
 // 参照側にその依存が無くても、submodule経由でそのまま実行できる（reusable-ci.ymlのstandards-checkが使う）。

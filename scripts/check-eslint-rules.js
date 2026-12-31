@@ -10,6 +10,7 @@
 // ESLint本体は、package-dirにインストール済みのものを使う（npx eslint）。
 
 const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 const required = require("./eslint-required-rules.json");
 
@@ -54,6 +55,11 @@ function main() {
     process.exit(2);
   }
   const cwd = path.resolve(dir);
+  // 対象パッケージが無いリポジトリでは、警告してスキップする（issue #2649）
+  if (!fs.existsSync(cwd)) {
+    console.log(`::warning::${dir}が無いため、ESLintルールの検査をスキップします。`);
+    return;
+  }
   const file = fileArg || pickRepresentativeFile(cwd);
   if (!file) {
     console.log(`${dir}にsrc/配下のJS・TSファイルが無いため、検査をスキップします。`);

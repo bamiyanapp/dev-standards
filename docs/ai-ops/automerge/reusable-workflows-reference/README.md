@@ -10,7 +10,7 @@ dev-standards導入手順・reusable workflow全入力リファレンス。
 - [1 / 23：reusable workflow 導入・入力リファレンス](reusable-workflows-reference-01.md)
 - [2 / 23：参照側リポジトリでの導入](reusable-workflows-reference-02.md)
 - [3 / 23：reusable workflowへ破壊的変更を加える際の手順](reusable-workflows-reference-03.md)
-- [4 / 23：self_ref入力をRenovateの更新対象へ加える（参照側リポジトリのrenovate.json）](reusable-workflows-reference-04.md)
+- [4 / 23：self_refの手渡しは不要である（参照中の版の自動特定）](reusable-workflows-reference-04.md)
 
 ## `reusable-ci.yml`の入力
 

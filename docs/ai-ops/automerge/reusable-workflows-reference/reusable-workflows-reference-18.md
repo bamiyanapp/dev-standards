@@ -33,7 +33,6 @@ backend URLの解決は本ワークフロー自身では行わない。`resolve-
     canary_backend_url: ${{ steps.canary_url.outputs.backend-url }}
     stable_backend_url: ${{ steps.stable_url.outputs.backend-url }}
     frontend_domain: myapp.cloudfront.net
-    self_ref: v1.0.0
     docs_output_path: docs/generated/canary-status.md
     rollback_set_true_workflow: rollback-to-stable.yml
     rollback_set_false_workflow: clear-force-stable.yml
@@ -54,7 +53,7 @@ backend URLの解決は本ワークフロー自身では行わない。`resolve-
 | `frontend_domain` | frontendの`version.json`を配信するドメイン | `""`（省略時はfrontendバージョン表示を省略） |
 | `canary_frontend_version_path` / `stable_frontend_version_path` | `frontend_domain`からの`version.json`の相対パス | `/canary/version.json` / `/stable/version.json` |
 | `release_type_regex` | PR一覧へ含めるconventional commits種別を判定する正規表現 | `^(feat\|fix\|refactor)(\(\|!\|:)` |
-| `self_ref` | チェックアウトするdev-standards自身のgitタグ。`docs_output_path`・`rollback_set_true_workflow`使用時に必須 | `""` |
+| `self_ref` | 【非推奨】チェックアウトするdev-standards自身のgitタグ。書かなくても参照中の版を自動で特定する。明示した場合はその値を優先し、警告が出る | `""` |
 | `docs_output_path` | Job Summaryと同内容を書き出すMarkdownファイルパス。指定すると`commit-via-pr`経由で自動コミットする | `""`（省略時はファイル出力しない） |
 | `rollback_set_true_workflow` / `rollback_set_false_workflow` | force_stable（kill switch）をtrue/falseに設定するconsumer側workflowのファイル名。両方指定した場合のみ放置検知する | `""` |
 | `rollback_max_age_hours` | force_stableがtrueに設定されてからこの時間を超えたら放置とみなす | `24` |
@@ -66,4 +65,4 @@ backend/frontendのバージョンが不一致の場合（デプロイの部分�
 
 `rollback_set_true_workflow`・`rollback_set_false_workflow`を両方指定すると、force_stableの戻し忘れを検知する。検知には`check-rollback-staleness`複合actionを使う。放置時はJob Summaryへ警告表示する。
 
-`docs_output_path`を指定すると、Job Summaryと同内容をリポジトリへコミットする。コミットには`commit-via-pr`を使う。これによりGitからも運用状態を確認できる（issue #1472相当）。いずれの機能も、ローカルのcomposite actionを参照するため`self_ref`の指定が必要になる。
+`docs_output_path`を指定すると、Job Summaryと同内容をリポジトリへコミットする。コミットには`commit-via-pr`を使う。これによりGitからも運用状態を確認できる（issue #1472相当）。いずれの機能も、ローカルのcomposite actionを参照する。参照中の版は自動で特定するため、`self_ref`の指定は不要である。

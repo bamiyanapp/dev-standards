@@ -16,7 +16,7 @@ on:
         type: string
         default: "26"
       workspaces:
-        description: "frontend/backendがnpm workspaces構成（ルート直下に単一のpackage-lock.jsonのみを持つ）かどうか。trueの場合、依存インストールをリポジトリルートで行う。"
+        description: "frontend/backendがnpm workspaces構成（ルート直下に単一のpackage-lock.jsonのみを持つ）かどうか。trueの場合、依存インストールをリポジトリルートで行う。false（既定）でも、ルートのpackage.jsonにworkspacesがあれば自動判定してルートでインストールする（#2655）"
         type: boolean
         default: false
       enable_e2e_test:
@@ -26,9 +26,10 @@ on:
       auto_merge_allowed_authors:
         description: >-
           自動マージを許すPR作成者のログイン名（カンマ区切り。例: "bamiyanapp,renovate[bot],github-actions[bot],claude[bot]"）。
-          自動着手を使うときは、claude[bot]を足す（issue #2180）。
-          空（既定）のときは、作成者を制限しない。指定したときは、リストに無いアカウントのPRを、CIが成功しても
-          自動マージせず、人の確認を残す（issue #1870、.github/actions/lib/autoMergePolicy.js）
+          空（既定）のときは、リポジトリ所有者とrenovate[bot]・claude[bot]・github-actions[bot]を
+          許可リストとして導出する（#2653）。明示指定が優先し、`"*"`は作成者を制限しない。
+          リストに無いアカウントのPRは、失敗にせず、警告・Job Summary・PRコメントを残して
+          人の確認を残す（issue #1870、.github/actions/lib/autoMergePolicy.js）
         type: string
         default: ""
       auto_merge_manual_review_paths:
@@ -47,9 +48,30 @@ on:
         type: string
         default: ""
       enable_standards_check:
-        description: "dev-standards submoduleのsync-manifest.jsonに基づき、symlink欠落・リンク切れ・.gitignoreの内容乖離を`scripts/bootstrap.js --check`で検知するジョブを実行するかどうか。"
+        description: >-
+          dev-standards submoduleのsync-manifest.jsonに基づき、symlink欠落・リンク切れ・
+          .gitignoreの内容乖離を検知し、安全に直せるドリフトを自動修復コミットする
+          `standards-check`ジョブを実行するかどうか（issue #2648）。自動修復のpushに
+          `contents: write`が要るため、opt-inのままにする。未有効の警告だけは、
+          読み取り専用の`standards-warnings`ジョブが既定で出す
         type: boolean
         default: false
+      enable_standards_warnings:
+        description: >-
+          未有効のセキュリティ検査・定期スキャン・Renovateプリセット継承・呼び出し側
+          workflowの不足等を警告する、読み取り専用の`standards-warnings`ジョブを
+          実行するかどうか（issue #2648）。既定で有効である。falseにする場合は、
+          `standards_warnings_opt_out_reason`へ理由を書く。理由が無ければ、
+          警告を続ける。dev-standards submoduleも`self_ref`も無い場合は、
+          警告してスキップする（失敗にはしない）
+        type: boolean
+        default: true
+      standards_warnings_opt_out_reason:
+        description: >-
+          `enable_standards_warnings: false`にする理由。理由が書かれている場合だけ、
+          警告ジョブをスキップする（issue #2648）
+        type: string
+        default: ""
       run_shared_checks:
         description: >-
           PR・リポジトリ全体に対する共通の検査（コミットメッセージ検証・標準化チェック）を実行するかどうか（既定true）。
@@ -90,7 +112,7 @@ on:
           （bamiyanapp/dev-standards#1705）。本番APIの日次上限（AI呼び出し等）を、無関係なPRで消費しないための機能。
           `e2e_packages`の各要素の`paths`（globの配列）に変更ファイルが一致したものと、自身のdir配下の変更があるもの、
           `paths`を持たないものを実行する。`.github/workflows/`・ルートのpackage.json・package-lock.jsonの変更、
-          変更ファイルの取得失敗時は全て実行する。`self_ref`の指定も必要である。
+          変更ファイルの取得失敗時は全て実行する。
         type: boolean
         default: false
       packages:
@@ -213,8 +235,9 @@ on:
           文言がずれるドリフト事故）を検知する。ドキュメント本文中の
           意味が同じでも言い回しが違う重複（パラフレーズ）までは
           検知できない点に注意（トークン単位の厳密一致のみ判定する）。
+          既定trueで、対象が無ければ警告してスキップする（#2655）。止める場合はfalseを指定する
         type: boolean
-        default: false
+        default: true
       doc_duplication_threshold:
         description: >-
           Markdownドキュメント重複率のしきい値（%、0以下でゲート無効・
@@ -233,9 +256,10 @@ on:
           パス（リポジトリルート基準、ディレクトリまたはファイル）。
           text_lint_paths等と異なりglobパターンではなくjscpdへそのまま
           位置引数として渡すため、ディレクトリ指定を基本にする。カンマまたは
-          改行区切りで複数指定できる（例: "docs\nREADME.md\nCLAUDE.md\n.claude/skills"）
+          改行区切りで複数指定できる。未指定時の既定対象はdocs・README.md・CLAUDE.mdで、
+          実在するものだけを対象にし、1件も無ければ警告してスキップする（#2655）
         type: string
-        default: ""
+        default: "docs\nREADME.md\nCLAUDE.md"
       enable_workflow_duplication_check:
         description: >-
           参照側リポジトリ自身のworkflow・composite action（`.github/workflows`・
@@ -247,9 +271,10 @@ on:
           ケース（例: bamiyanapp/karuta#1548）を自動検知する。duplication-check
           （JS/TS専用）とは別ジョブとする。dev-standards submoduleを持たない
           リポジトリ（dev-standards自身の自己検証時等）でも安全に動作し、
-          submodule側のファイルが存在しない分だけ比較対象が減るのみ
+          submodule側のファイルが存在しない分だけ比較対象が減るのみ。
+          既定trueで、対象が無ければ警告してスキップする（#2655）。止める場合はfalseを指定する
         type: boolean
-        default: false
+        default: true
       workflow_duplication_threshold:
         description: >-
           workflow重複率のしきい値（%、0以下でゲート無効・レポート表示のみ）。
@@ -267,8 +292,10 @@ on:
           有効化のみでよく、dependency-cruiser自体のdevDependencies追加は不要
           （jobの中でnpx経由で取得する）。frontend/backendの単一パッケージ構成では
           越境importルールは該当パスが存在せず該当しない。
+          既定trueで、設定ファイルや対象コードが無ければ警告してスキップする（#2655）。
+          止める場合はfalseを指定する
         type: boolean
-        default: false
+        default: true
       enable_mermaid_render:
         description: >-
           mermaid_doc_pathsで指定したMarkdown中の```mermaid```ブロックをPNG画像として
@@ -315,15 +342,17 @@ on:
           npx経由で取得して使う（text-lintと同じ方式、devDependencies追加は
           不要）。外部URL（http/https）は一時的な障害でCIが不安定になることを
           避けるため検証対象から除外し、相対パスのリンクのみを検証する。
+          既定trueで、対象が無ければ警告してスキップする（#2655）。止める場合はfalseを指定する
         type: boolean
-        default: false
+        default: true
       dead_link_check_paths:
         description: >-
           enable_dead_link_check: trueの場合に検証対象とするMarkdownファイルの
           globパターン（リポジトリルート基準）。text_lint_pathsと同様、カンマ
-          または改行区切りで複数指定できる。
+          または改行区切りで複数指定できる。未指定時の既定対象はREADME.mdと
+          docs配下のMarkdownで、1件も無ければ警告してスキップする（#2655）
         type: string
-        default: ""
+        default: "README.md\ndocs/**/*.md"
       enable_doc_reachability_check:
         description: >-
           入口ドキュメント（doc_reachability_entry_points）からMarkdownリンクを
@@ -335,9 +364,10 @@ on:
           指定した対象ファイルの集合を比較し、差分（未到達ファイル）があれば
           失敗する。中間ハブドキュメント（例: karutaの`docs/generated/README.md`
           が個別の生成ドキュメントへのリンク一覧を持つ）経由の間接到達も
-          正しく到達可能と判定する。
+          正しく到達可能と判定する。既定trueで、入口や対象が無ければ警告して
+          スキップする（#2655）。止める場合はfalseを指定する
         type: boolean
-        default: false
+        default: true
       doc_reachability_entry_points:
         description: >-
           enable_doc_reachability_check: trueの場合の探索の起点とするファイル
@@ -349,14 +379,17 @@ on:
           enable_doc_reachability_check: trueの場合に、到達可能であることを
           要求する対象ファイルのglobパターン（リポジトリルート基準、`**`対応）。
           dead_link_check_paths等と同様、カンマまたは改行区切りで複数指定できる。
+          未指定時の既定対象はdocs配下のMarkdownで、入口や対象が無ければ
+          警告してスキップする（#2655）
         type: string
-        default: ""
+        default: "docs/**/*.md"
       enable_secret_scan:
         description: >-
           PR差分に誤ってコミットされた認証情報（APIキー・トークン・秘密鍵等）を
           検知する`secret-scan` jobを実行するかどうか（bamiyanapp/dev-standards#892）。
           CodeQL（SAST）はコードの脆弱性パターンを検知するものであり、ハードコード
           された具体的な秘密情報の検出とは別物のため、別ジョブとして提供する。
+          既定で有効である（issue #2649）。外す場合は、falseと理由（.github/security-checks-opt-out.json）を書く。
           gitleaks CLI本体（MIT、issue #1268で`gitleaks/gitleaks-action`から
           移行。actionはv3から商用ライセンスが必要になり、組織（Organization）
           のリポジトリでは`GITLEAKS_LICENSE`無しで失敗する）を使い、PRの
@@ -370,20 +403,23 @@ on:
           既知形式以外のハードコードされたクレデンシアルもある程度捕捉できる
           （issue #1337、詳細はdocs/privacy-ops/hardcoded-credential-detection-pattern.md参照）。
         type: boolean
-        default: false
+        default: true
       enable_workflow_security_check:
         description: >-
           GitHub Actionsのworkflow・composite actionの脆弱性（コマンド注入・過剰な権限・
           pull_request_target等）を、zizmorで検査する`workflow-security-check` jobを
-          実行するかどうか（bamiyanapp/dev-standards#1613）。警告のみで、失敗にしない。
+          実行するかどうか（bamiyanapp/dev-standards#1613）。既定で有効である（issue #2649）。
+          `workflow_security_check_mode`がwarnの間は、失敗にしない。
           SHA固定の指摘（unpinned-uses）は、Renovateとの相性があるため対象外にする。
         type: boolean
-        default: false
+        default: true
       workflow_security_check_mode:
         description: >-
           `warn`は、zizmorの指摘があっても、失敗にしない。`fail`は、重大度High・Mediumの指摘が
           あれば、失敗にする（bamiyanapp/dev-standards#1756・#1775）。
           導入時は`warn`で始め、指摘を直してから`fail`へ切り替える。新たな指摘を、増やさないための設定である。
+          warnのまま放置すると、standards-warningsが警告する。期限つきwarnにする場合は、
+          .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
         type: string
         default: "warn"
       enable_workflow_syntax_check:
@@ -399,11 +435,11 @@ on:
       enable_iac_check:
         description: >-
           serverless.ymlのIaC（resources・provider.iam.role.statements）を、checkovで静的に検査する
-          `iac-check` jobを実行するかどうか（bamiyanapp/dev-standards#1614）。`self_ref`の指定も必要である。
+          `iac-check` jobを実行するかどうか（bamiyanapp/dev-standards#1614）。
           IAMの過剰な権限・S3の公開・HTTPSの未強制等に絞った規則だけを検査する。
           `serverless package`はAWS認証が要るため使わず、YAMLから直接テンプレートを取り出す。
         type: boolean
-        default: false
+        default: true
       iac_check_files:
         description: >-
           `enable_iac_check`の検査対象のserverless.yml。カンマまたは改行区切りで複数指定できる。
@@ -413,6 +449,8 @@ on:
         description: >-
           `warn`は指摘があっても失敗にせず警告だけを出す。`fail`は指摘があれば失敗にする。
           導入時は既存の指摘が出るため、`warn`で始め、是正後に`fail`へ切り替える。
+          warnのまま放置すると、standards-warningsが警告する。期限つきwarnにする場合は、
+          .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
         type: string
         default: "warn"
       enable_dynamodb_protection_check:
@@ -420,11 +458,11 @@ on:
           serverless.yml・SAMテンプレートのDynamoDBテーブルに、データ保護の設定
           （ポイントインタイムリカバリ・削除保護・DeletionPolicy・UpdateReplacePolicy）が
           あるかを検査する`dynamodb-protection-check` jobを実行するかどうか
-          （bamiyanapp/dev-standards#1402）。`self_ref`の指定も必要である。
+          （bamiyanapp/dev-standards#1402）。
           TTLが有効なテーブルは対象外。保護が不要なテーブルは、リソースの
           Metadata.DevStandardsProtectionExemptへ理由を書くと除外できる。
         type: boolean
-        default: false
+        default: true
       dynamodb_protection_files:
         description: >-
           `enable_dynamodb_protection_check`の検査対象ファイル。カンマまたは改行区切りで
@@ -435,17 +473,19 @@ on:
         description: >-
           `warn`は違反があっても失敗にせず警告だけを出す。`fail`は違反があれば失敗にする。
           導入時は既存のテーブルが違反になるため、`warn`で始め、是正後に`fail`へ切り替える。
+          warnのまま放置すると、standards-warningsが警告する。期限つきwarnにする場合は、
+          .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
         type: string
         default: "warn"
       enable_iam_actions_check:
         description: >-
           バックエンドのソースが使うDynamoDBのコマンド（`new XxxCommand(`）に対応するIAM Actionが、
           serverless.ymlのIAMステートメントにあるかを検査する`iam-actions-check` jobを
-          実行するかどうか（bamiyanapp/dev-standards#1419）。`self_ref`の指定も必要である。
+          実行するかどうか（bamiyanapp/dev-standards#1419）。
           単体テストはDynamoDBをモックするため、権限の不足を検知できない。
           IAMステートメントが見つからない構成、関数ごとにロールを持つ構成、SAMテンプレートは対象外。
         type: boolean
-        default: false
+        default: true
       iam_actions_serverless_file:
         description: "`enable_iam_actions_check`が読むserverless.ymlのパス。"
         type: string
@@ -460,17 +500,19 @@ on:
         description: >-
           `warn`は不足があっても失敗にせず警告だけを出す。`fail`は不足があれば失敗にする。
           導入時は既存の参照側が違反になりうるため、`warn`で始める。
+          warnのまま放置すると、standards-warningsが警告する。期限つきwarnにする場合は、
+          .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
         type: string
         default: "warn"
       enable_security_headers_check:
         description: >-
           serverless.yml・SAMテンプレートのCloudFrontディストリビューションに、セキュリティヘッダーを付ける
           ResponseHeadersPolicyIdが関連付けられているかを検査する`security-headers-check` jobを
-          実行するかどうか（bamiyanapp/dev-standards#1407）。`self_ref`の指定も必要である。
+          実行するかどうか（bamiyanapp/dev-standards#1407）。
           DefaultCacheBehaviorと、CacheBehaviorsの各要素が対象。除外する場合は、リソースの
           Metadata.DevStandardsSecurityHeadersExemptへ理由を書く。
         type: boolean
-        default: false
+        default: true
       security_headers_files:
         description: "`enable_security_headers_check`の検査対象ファイル。カンマまたは改行区切りで複数指定できる。"
         type: string
@@ -479,14 +521,17 @@ on:
         description: >-
           `warn`は、関連付けが無くても失敗にせず、警告だけを出す。`fail`は、無ければ失敗にする。
           導入時は既存の参照側が違反になりうるため、`warn`で始める。
+          warnのまま放置すると、standards-warningsが警告する。期限つきwarnにする場合は、
+          .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
         type: string
         default: "warn"
       enable_cdn_fonts_check:
         description: >-
           HTML・CSS・JS/TSに、Google FontsのCDN（fonts.googleapis.com・fonts.gstatic.com）の
           読み込みが残っていないかを検査する`cdn-fonts-check` jobを実行するかどうか
-          （bamiyanapp/dev-standards#1511）。`self_ref`の指定も必要である。
-          npmの`@fontsource`での同梱を推奨する。除外する行には、`dev-standards-allow-cdn-fonts`
+          （bamiyanapp/dev-standards#1511）。
+          npmの`@fontsource`での同梱を推奨する。既定は`false`で、未有効はstandards-warningsが警告する（issue #2649）。
+          除外する行には、`dev-standards-allow-cdn-fonts`
           （理由を添える）と書く。テスト（*.test.*・*.spec.*）とe2eディレクトリは検査しない。
         type: boolean
         default: false
@@ -498,6 +543,8 @@ on:
         description: >-
           `warn`は、CDNの読み込みがあっても失敗にせず、警告だけを出す。`fail`は、あれば失敗にする。
           導入時は既存の参照側が違反になりうるため、`warn`で始める。
+          warnのまま放置すると、standards-warningsが警告する。期限つきwarnにする場合は、
+          .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
         type: string
         default: "warn"
       enable_eslint_rules_check:
@@ -505,16 +552,18 @@ on:
           参照側のESLint設定が、docs/ci-cd/test-quality/code-quality-conventions/README.mdの必須ルール（complexity・max-lines・
           no-unused-vars・eslint-plugin-sonarjs）をerror重要度で有効にしているかを検査する
           `eslint-rules-check` jobを実行するかどうか（bamiyanapp/dev-standards#1421）。
-          `self_ref`の指定も必要である。`npx eslint --print-config`の出力を見るため、設定ファイルの
+          `npx eslint --print-config`の出力を見るため、設定ファイルの
           書き方に依存しない。検査には、`frontend_dir`の依存インストール（npm ci）が要る。
           必須ルールの一覧は、scripts/eslint-required-rules.jsonで管理している。
         type: boolean
-        default: false
+        default: true
       eslint_rules_check_mode:
         description: >-
           `warn`は、必須ルールが足りなくても失敗にせず、警告だけを出す。`fail`は、足りなければ失敗にする。
           既に規約値を超えるファイルがある参照側は、有効化した時点でlintが失敗する。
           導入時は`warn`で始め、現状値を上限にして段階的に下げてから、`fail`へ切り替える。
+          warnのまま放置すると、standards-warningsが警告する。期限つきwarnにする場合は、
+          .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
         type: string
         default: "warn"
       npm_ignore_scripts:
@@ -522,9 +571,10 @@ on:
           `npm ci`・`npm install`のライフサイクルスクリプト（preinstall・install・postinstall等）を、
           実行しないかどうか（bamiyanapp/dev-standards#1757）。`true`は、依存パッケージが、インストール時に
           任意のコードを実行する経路を、閉じる（Shai-Huludのようなnpm経由の感染への対策）。
-          既定は、既存の参照側を壊さないため`false`である。新規プロジェクトは、`true`で始めることを推奨する。
+          既定は、既存の参照側を壊さないため`false`である。未有効は、standards-warningsが警告する（issue #2649）。
+          新規プロジェクトは、`true`で始めることを推奨する。
           スクリプトが要るパッケージ（ネイティブのビルド等）は、`true`にするとビルドが失敗しうる。
-          その場合は、`false`のまま、docs/ci-cd/cicd-security/security-checks-default-on.mdの手順で、要否を確かめる。
+          その場合は、`false`のまま、docs/ci-cd/cicd-security/security-checks-default-on/README.mdの手順で、要否を確かめる。
         type: boolean
         default: false
       enable_agent_config_check:
@@ -532,12 +582,12 @@ on:
           PRがAIコーディングツールの設定ファイル（`.claude/`・`.mcp.json`・`.cursor/`・`.gemini/`・
           `.vscode/`・`CLAUDE.md`・`AGENTS.md`・`GEMINI.md`）を変更していないかを検知する
           `agent-config-check` jobを実行するかどうか（bamiyanapp/dev-standards#1753）。
-          `self_ref`の指定も必要である。変更されたファイルは、常に警告として出す。
+          変更されたファイルは、常に警告として出す。
           追加された行に、hooks・MCPサーバー・権限のバイパス・広すぎる許可・取得して実行する形・
           不可視文字があれば、`agent_config_check_mode: fail`のとき失敗にする。
           AI Hulud（AIツールの設定ファイルを改ざんする攻撃）への対策である。
         type: boolean
-        default: false
+        default: true
       agent_config_check_mode:
         description: >-
           `warn`は、危険な内容があっても失敗にせず、警告だけを出す。`fail`は、あれば失敗にする。
@@ -548,15 +598,15 @@ on:
         description: >-
           PR差分の追加行に、実在のメールアドレスらしき文字列が含まれていないかを
           検知するかどうか（bamiyanapp/dev-standards#1364）。`secret-scan` job内の
-          ステップとして実行するため、`enable_secret_scan: true`も必要である。
-          `self_ref`の指定も必要である（スクリプトをdev-standardsから取得するため）。
+          ステップとして実行するため、`enable_secret_scan`も有効である必要がある（どちらも既定で有効。issue #2649）。
+          スクリプトは、参照中の版から自動で取得する（#2651）。
           gitleaksはメールアドレス（個人情報）を検知しない。
           Repository Variable未設定時のフォールバックへの実アドレスの直書きを防ぐ。
           example.com・noreply等は除外される。意図的に残す場合は、参照側リポジトリの
           ルートに`.email-allowlist`（1行に1つ、完全一致のアドレスまたは`@ドメイン`）
           を置く。詳細はdocs/privacy-ops/public-repo-no-pii-pattern.mdを参照。
         type: boolean
-        default: false
+        default: true
       enable_integration_test:
         description: >-
           trueの場合、結合テストを実行する`integration-test` jobを有効にする
@@ -605,9 +655,10 @@ on:
           `size-limit`フィールド、または`.size-limit.json`。
           https://github.com/ai/size-limit 参照）を用意しておく必要がある。
           本jobは`continue-on-error: true`のため、このjobの失敗が`merge` jobを
-          ブロックすることはない。
+          ブロックすることはない。既定trueで、frontendやsize-limit設定・依存が
+          無ければ警告してスキップする（#2655）。止める場合はfalseを指定する
         type: boolean
-        default: false
+        default: true
       enable_lighthouse_ci:
         description: >-
           trueの場合、ビルド済みのfrontendを`npm run preview`等でローカルにホストし、
@@ -621,9 +672,10 @@ on:
           `lighthouserc.json`（https://github.com/GoogleChrome/lighthouse-ci 参照）を
           用意しておく必要がある。既定（`enable_lighthouse_ci_gating: false`）では
           本jobは`continue-on-error: true`のため、このjobの失敗が`merge` jobを
-          ブロックすることはない。
+          ブロックすることはない。既定trueで、frontendやlighthouserc・@lhci/cliが
+          無ければ警告してスキップする（#2655）。止める場合はfalseを指定する
         type: boolean
-        default: false
+        default: true
       enable_lighthouse_ci_gating:
         description: >-
           trueの場合、`lighthouse-ci` jobの`continue-on-error`を外し、
@@ -685,10 +737,12 @@ on:
           （bamiyanapp/dev-standards#645「OSS依存更新の自動安全判定・エスカレーション
           基盤」Phase 1、issue #646）。Renovate等が作成した依存更新PRのリスク判断を
           補助する情報を、人間が調査を始める前にコメントとして用意しておくのが目的。
-          現時点ではCVE/CVSS/EPSS/KEV等のセキュリティ情報は含まない（後続のPhase 1
-          タスクで同じコメントへ追記していく予定）。
+          既定true（#2652）。gatingやauto_closeだけが有効な場合も、risk_levelを
+          生成するため補完して実行する。対象の変更が無い場合や参照中の版を特定できない場合の
+          場合は、失敗にせず警告してスキップする。止める場合は、gating・auto_closeと
+          あわせてfalseを指定する
         type: boolean
-        default: false
+        default: true
       enable_dependency_risk_gating:
         description: >-
           trueの場合、dependency-risk-summary job（enable_dependency_risk_summary）が
@@ -701,10 +755,12 @@ on:
           更新がファンアウトを理由に一律Medium判定され自動マージされないケースが
           頻発したため、Highのみへ縮小した）。falseの場合はrisk_levelを一切参照せず、
           Phase 1と同じ動作（CI結果のみで自動マージ）を維持する。
-          enable_dependency_risk_summaryがfalseの場合はrisk_level自体が生成されないため、
-          本入力の値に関わらず常に従来どおりの動作になる。
+          既定true（#2652）。enable_dependency_risk_summaryがfalseでも、本入力が
+          trueならsummaryを補完してrisk_levelを生成する（片方だけの指定は警告する）。
+          参照中の版を特定できずrisk_levelを生成できない場合は、失敗にせず警告して
+          スキップし、merge jobの人の確認に委ねる
         type: boolean
-        default: false
+        default: true
       enable_dependency_risk_auto_close:
         description: >-
           trueの場合、dependency-risk-summary jobが「適用リスクHigh・維持リスクLow」
@@ -715,39 +771,13 @@ on:
           問題に対応する。誤ってHuman作成のPRを自動クローズしてしまう事故を避けるため、
           PR作成者がbotアカウント（GitHub APIの`user.type === 'Bot'`、Renovate等）の
           場合のみ対象とする。falseの場合は従来どおりクローズせず、Human Review待ちの
-          ままPRを残す。enable_dependency_risk_summaryがfalseの場合はrisk_level自体が
-          生成されないため、本入力の値に関わらずクローズは行われない。
+          ままPRを残す。既定falseのままである（#2652）。trueの場合、summaryが
+          falseでもrisk_level生成のため補完して実行する
         type: boolean
         default: false
       self_ref:
-        description: >-
-          呼び出し元が本workflowを`uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@<ref>`
-          で参照した際の`<ref>`と同じ値（タグ・ブランチ・コミットSHA）を指定する任意入力。
-          本workflow内でdev-standards自身をローカルcomposite action・スクリプト用に
-          再チェックアウトする8箇所で使う（issue #1071）。
-          `github.workflow_ref`は呼び出し元トップレベルワークフロー自身の参照しか返さず、
-          reusable workflowが実際に呼び出された際の参照を実行時に取得する標準的な手段が
-          GitHub Actionsには存在しないため（一度`github.workflow_ref`で動的解決を試みたが、
-          実機で誤動作し revert した。PR #1119/#1123参照）、呼び出し元に明示的な入力として
-          渡してもらう方式にした。呼び出し元の`uses:`行のrefとこの入力の値が一致している
-          ことは、`enable_standards_check: true`のstandards-checkジョブが自動で検証する
-          （issue #1459。対象は呼び出し元の`.github/workflows/`全体で、`uses:`と`self_ref:`が
-          1種類のバージョンに揃っていなければ失敗する）。
-          issue #1261: 当初`required: true`としていたが、Renovate経由のバージョン更新PR
-          （`uses:`タグ文字列の書き換えのみで`with:`ブロックへは追従できない）が
-          新規必須入力の追加を跨いでマージされた場合、参照側リポジトリのCIが
-          `startup_failure`で無警告・全停止する実害が複数リポジトリで発生した
-          （issue #1231・#1232）。self_refを使う8箇所は全てオプション機能
-          （`coverage_threshold`・`enable_e2e_test`・`enable_mermaid_render`・
-          `enable_lighthouse_ci`・`enable_dependency_risk_summary`のいずれかで
-          ゲートされるstep・job）に閉じているため、`required: false`とした。
-          省略時も、機能を有効化していない他の機能・ジョブには影響しない。
-          issue #1460: 機能を明示的に有効化したのに`self_ref`が空の場合は、該当のstep・jobを
-          失敗にする（以前は警告付きでスキップしており、ジョブ全体が緑のまま、機能が
-          一度も働かない事故が起きた）。通常のステップ失敗のため、`startup_failure`とは異なり、
-          PRのチェック一覧に原因が表示される。`uses:`のタグと同じ値を指定すれば解消する。
+        description: "【非推奨】dev-standardsのタグ。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要である。明示した場合はその値を優先するが、非推奨の警告を出す。呼び出し側のwith:から外すこと（#2651）"
         type: string
-        required: false
         default: ""
     secrets:
       BOT_TOKEN:
@@ -820,6 +850,9 @@ jobs:
     outputs:
       infra_failure: ${{ steps.result.outputs.infra_failure }}
     steps:
+      - name: self_refの指定が非推奨であることを警告する
+        if: inputs.self_ref != ''
+        run: echo "::warning title=self_refは非推奨です::self_refの指定は不要です。参照中の版をjob.workflow_shaから自動で特定します。呼び出し側のwith:からself_refを外してください（明示した値は、互換のため優先して使います。#2651）"
       # run_shared_checks: falseのときは、検査のstepを全て省き、最後のstepで成功扱いにする（#1664）
       - uses: actions/checkout@v7
         if: inputs.run_shared_checks
@@ -1055,6 +1088,26 @@ jobs:
         with:
           persist-credentials: false
           submodules: ${{ inputs.enable_standards_check }}
+      # workspaces入力がfalseでも、ルートのpackage.jsonにworkspacesがあれば自動判定する（#2655）
+      - name: npm workspaces構成を自動判定する
+        id: workspaces
+        env:
+          INPUTS_WORKSPACES: ${{ inputs.workspaces }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          effective = os.environ.get("INPUTS_WORKSPACES") == "true"
+          if not effective:
+              try:
+                  workspaces = json.load(open("package.json", encoding="utf-8")).get("workspaces")
+              except Exception:
+                  workspaces = None
+              packages = workspaces.get("packages") if isinstance(workspaces, dict) else workspaces
+              effective = bool(packages)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"effective={'true' if effective else 'false'}\n")
+          print(f"workspaces（自動判定）: {'true' if effective else 'false'}")
+          PY
       # setup-nodeのバージョンマニフェスト取得がGitHub側の一時的な障害で失敗することが
       # あるため、1回だけ自動リトライする
       - name: Node.jsをセットアップする（1回目/2回）
@@ -1064,7 +1117,7 @@ jobs:
         with:
           node-version: ${{ matrix.package.node_version || inputs.node_version }}
           cache: 'npm'
-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', matrix.package.dir) }}
+          cache-dependency-path: ${{ steps.workspaces.outputs.effective == 'true' && 'package-lock.json' || format('{0}/package-lock.json', matrix.package.dir) }}
       - name: Node.jsセットアップの再試行前に待機する
         if: steps.setup-node-1.outcome == 'failure'
         shell: bash
@@ -1075,9 +1128,9 @@ jobs:
         with:
           node-version: ${{ matrix.package.node_version || inputs.node_version }}
           cache: 'npm'
-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', matrix.package.dir) }}
+          cache-dependency-path: ${{ steps.workspaces.outputs.effective == 'true' && 'package-lock.json' || format('{0}/package-lock.json', matrix.package.dir) }}
       - name: 依存パッケージをインストールする
-        working-directory: ${{ inputs.workspaces && '.' || matrix.package.dir }}
+        working-directory: ${{ steps.workspaces.outputs.effective == 'true' && '.' || matrix.package.dir }}
         run: npm ci
       - name: Lintを実行する
         working-directory: ${{ matrix.package.dir }}
@@ -1100,39 +1153,22 @@ jobs:
         if: steps.test-1.outcome == 'failure'
         working-directory: ${{ matrix.package.dir }}
         run: bash -c "$UNIT_TEST_COMMAND"
-      # 複合actionは、呼び出し元が渡すself_ref（uses:のタグと同じ値）で、dev-standardsをチェックアウトして使う。
+      # 複合actionは、参照中の版（job.workflow_sha。self_ref明示時はその値）で、dev-standardsをチェックアウトして使う（#2651）。
       # ステップの`uses: ./path`は、呼び出し元のリポジトリに対して解決され、`uses:`には、実行時の値を書けない
       # （書くと、jobが1つも作られない。bamiyanapp/karuta#583）。固定タグは、更新漏れが続いたため、やめた（#1071）。
-      # self_refが無いときは、閾値の判定ができないため、警告を出して失敗にする（#1261・#1460）
-      - name: self_ref未指定によりカバレッジ閾値チェックをスキップすることを警告する
-        if: (matrix.package.coverage_threshold || inputs.coverage_threshold) > 0 && inputs.self_ref == ''
-        env:
-          PACKAGE_DIR: ${{ matrix.package.dir }}
-        run: |
-          echo "::error::self_refが指定されていないため、${PACKAGE_DIR}のカバレッジ閾値チェックをスキップしました"
-          # 注釈だけでは、PRのチェック一覧に出ず見落とされる。Job Summaryの先頭付近にも警告を出す（issue #1460）
-          {
-            echo "> [!WARNING]"
-            echo "> self_refが指定されていないため、${PACKAGE_DIR}のカバレッジ閾値チェックをスキップしました"
-            echo '> 有効化した機能が実行されていません。`uses:`のタグと同じ値を、`with:`の`self_ref`へ指定してください。'
-            echo '> ジョブ全体が緑でも、該当ステップが`skipped`でないことを確認してください。'
-            echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
-          # 案A（issue #1460）: 有効化した機能が実行されないまま、ジョブが緑になることを避けるため、失敗にする
-          exit 1
       - name: dev-standardsをチェックアウトする（ローカルcomposite action用）
-        if: (matrix.package.coverage_threshold || inputs.coverage_threshold) > 0 && inputs.self_ref != ''
+        if: (matrix.package.coverage_threshold || inputs.coverage_threshold) > 0
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       # 従来の設定のbackendだけは、閾値に届かないとき、テストを再実行して、もう一度だけ判定する。
       # テストは成功しても、V8の計測値だけが、偶発的に振れることがあるため（#307）
       - name: カバレッジ閾値を確認する
         id: coverage-check-1
-        if: (matrix.package.coverage_threshold || inputs.coverage_threshold) > 0 && inputs.self_ref != ''
+        if: (matrix.package.coverage_threshold || inputs.coverage_threshold) > 0
         continue-on-error: ${{ matrix.package.preset == 'backend' }}
         uses: ./.dev-standards-actions/.github/actions/check-coverage-threshold
         with:
@@ -1165,7 +1201,7 @@ jobs:
 
   e2e-select:
     name: "E2E 対象の選択"
-    if: inputs.enable_e2e_test && inputs.enable_e2e_path_selection && inputs.e2e_packages != '' && inputs.self_ref != '' && github.event_name == 'pull_request'
+    if: inputs.enable_e2e_test && inputs.enable_e2e_path_selection && inputs.e2e_packages != '' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1178,7 +1214,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - name: 変更ファイルから実行するE2Eパッケージを選ぶ
         id: select
@@ -1259,6 +1295,26 @@ jobs:
         with:
           persist-credentials: false
           submodules: ${{ inputs.enable_standards_check }}
+      # workspaces入力がfalseでも、ルートのpackage.jsonにworkspacesがあれば自動判定する（#2655）
+      - name: npm workspaces構成を自動判定する
+        id: workspaces
+        env:
+          INPUTS_WORKSPACES: ${{ inputs.workspaces }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          effective = os.environ.get("INPUTS_WORKSPACES") == "true"
+          if not effective:
+              try:
+                  workspaces = json.load(open("package.json", encoding="utf-8")).get("workspaces")
+              except Exception:
+                  workspaces = None
+              packages = workspaces.get("packages") if isinstance(workspaces, dict) else workspaces
+              effective = bool(packages)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"effective={'true' if effective else 'false'}\n")
+          print(f"workspaces（自動判定）: {'true' if effective else 'false'}")
+          PY
       # setup-nodeのバージョンマニフェスト取得がGitHub側の一時的な障害で失敗することが
       # あるため、1回だけ自動リトライする
       # 成果物名にdirを付ける（e2e_packages指定時のみ。'/'は成果物名に使えないため、'-'へ置き換える。#1665）
@@ -1281,7 +1337,7 @@ jobs:
         with:
           node-version: ${{ matrix.node_version || inputs.node_version }}
           cache: 'npm'
-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', matrix.dir) }}
+          cache-dependency-path: ${{ steps.workspaces.outputs.effective == 'true' && 'package-lock.json' || format('{0}/package-lock.json', matrix.dir) }}
       - name: Node.jsセットアップの再試行前に待機する
         if: steps.setup-node-1.outcome == 'failure'
         shell: bash
@@ -1292,9 +1348,9 @@ jobs:
         with:
           node-version: ${{ matrix.node_version || inputs.node_version }}
           cache: 'npm'
-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', matrix.dir) }}
+          cache-dependency-path: ${{ steps.workspaces.outputs.effective == 'true' && 'package-lock.json' || format('{0}/package-lock.json', matrix.dir) }}
       - name: 依存パッケージをインストールする
-        working-directory: ${{ inputs.workspaces && '.' || matrix.dir }}
+        working-directory: ${{ steps.workspaces.outputs.effective == 'true' && '.' || matrix.dir }}
         run: npm ci
       - name: Playwrightブラウザをインストールする
         working-directory: ${{ matrix.dir }}
@@ -1336,33 +1392,16 @@ jobs:
       # 顕在化した不具合の発生源そのもの（if: always()で必ず実行されるため、
       # coverage_thresholdが0の単体テストのjobでは潜在化していた同じ
       # 不具合が最初に表面化した）
-      # issue #1261: self_ref未指定時はE2Eカバレッジ表示・スクリーンショット
-      # ベースライン比較（いずれも本チェックアウトに依存）のみをスキップする。
-      # E2Eテスト自体の成否判定には影響しない
-      - name: self_ref未指定によりE2Eカバレッジ表示等をスキップすることを警告する
-        if: always() && inputs.self_ref == ''
-        run: |
-          echo "::error::self_refが指定されていないため、E2Eカバレッジ表示・スクリーンショットのベースライン比較をスキップしました"
-          # 注釈だけでは、PRのチェック一覧に出ず見落とされる。Job Summaryの先頭付近にも警告を出す（issue #1460）
-          {
-            echo "> [!WARNING]"
-            echo "> self_refが指定されていないため、E2Eカバレッジ表示・スクリーンショットのベースライン比較をスキップしました"
-            echo '> 有効化した機能が実行されていません。`uses:`のタグと同じ値を、`with:`の`self_ref`へ指定してください。'
-            echo '> ジョブ全体が緑でも、該当ステップが`skipped`でないことを確認してください。'
-            echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
-          # 案A（issue #1460）: 有効化した機能が実行されないまま、ジョブが緑になることを避けるため、失敗にする
-          exit 1
       - name: dev-standardsをチェックアウトする（ローカルcomposite action用）
-        if: always() && inputs.self_ref != ''
+        if: always()
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - name: E2Eカバレッジを表示する
-        if: always() && inputs.self_ref != ''
+        if: always()
         uses: ./.dev-standards-actions/.github/actions/check-coverage-threshold
         with:
           working-directory: ${{ matrix.dir }}
@@ -1377,7 +1416,7 @@ jobs:
       # results.jsonが無いときは、警告を出してスキップする（失敗にはしない）
       - name: E2Eの失敗の概要を組み立てる
         id: e2e-failures
-        if: always() && inputs.self_ref != ''
+        if: always()
         continue-on-error: true
         working-directory: ${{ matrix.dir }}
         env:
@@ -1497,7 +1536,7 @@ jobs:
       - name: E2Eスクリーンショットを直前のベースラインと比較する
         id: compare-screenshots
         if: >-
-          always() && inputs.self_ref != '' && steps.screenshots.outputs.found == 'true' &&
+          always() && steps.screenshots.outputs.found == 'true' &&
           github.event_name == 'pull_request' && steps.baseline-checkout.outcome == 'success'
         continue-on-error: true
         uses: ./.dev-standards-actions/.github/actions/compare-e2e-screenshots
@@ -1659,6 +1698,146 @@ jobs:
               body,
             });
 
+  # issue #2648。未有効の警告の担保役を、読み取り専用ジョブに分けて既定で有効にする。
+  # 自動修復コミット（contents: writeが要るstandards-check）だけ、opt-inのままにする。
+  # 呼び出し側の権限が読み取りだけでも、起動失敗にならないよう、contents: readだけを要求する。
+  # 警告のみのため、checks-gate・mergeのneedsには入れない（警告でマージを止めない）
+  standards-warnings:
+    name: "規約 未有効警告"
+    needs: commitlint
+    if: |
+      always() &&
+      inputs.run_shared_checks &&
+      !(inputs.skip_verification_on_push && github.event_name == 'push') &&
+      (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: チェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          submodules: true
+      # submoduleが無い参照側でも警告できるよう、参照中の版（job.workflow_sha。
+      # self_ref明示時は優先、#2651）でdev-standardsのスクリプトだけを取得する。
+      # 特定できない場合は、後段で警告してスキップする
+      - name: dev-standardsのスクリプトをチェックアウトする
+        if: inputs.self_ref != '' || job.workflow_sha != ''
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+          path: .dev-standards-actions
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      # opt-outは、理由が書かれている場合だけ認める（issue #2648）。
+      # 理由の無いfalseは、警告を続ける
+      - name: 警告ジョブのopt-outを確認する
+        id: opt-out
+        env:
+          ENABLE_WARNINGS: ${{ inputs.enable_standards_warnings }}
+          OPT_OUT_REASON: ${{ inputs.standards_warnings_opt_out_reason }}
+        run: |
+          if [ "$ENABLE_WARNINGS" != "true" ] && [ -n "$OPT_OUT_REASON" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "## 未有効警告のopt-out"
+              echo ""
+              echo "理由: $OPT_OUT_REASON"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            if [ "$ENABLE_WARNINGS" != "true" ]; then
+              echo "::warning::enable_standards_warnings: falseですが、standards_warnings_opt_out_reasonに理由が無いため、警告を続けます"
+            fi
+          fi
+      # スクリプトの置き場所を決める。submoduleを優先し、次にself_refの取得分、
+      # 最後にdev-standards自身（reusable-ci.ymlを持つリポジトリ）のscriptsを使う。
+      # どれも無ければ、警告してスキップする（失敗にしない。issue #2648）
+      - name: 警告スクリプトの置き場所を決める
+        id: resolve
+        if: steps.opt-out.outputs.skip != 'true'
+        run: |
+          if [ -f dev-standards/scripts/check-security-checks.js ]; then
+            echo "scripts=dev-standards/scripts" >> "$GITHUB_OUTPUT"
+          elif [ -f .dev-standards-actions/scripts/check-security-checks.js ]; then
+            echo "scripts=.dev-standards-actions/scripts" >> "$GITHUB_OUTPUT"
+          elif [ -f scripts/check-security-checks.js ] && [ -f .github/workflows/reusable-ci.yml ]; then
+            echo "scripts=scripts" >> "$GITHUB_OUTPUT"
+          else
+            echo "scripts=" >> "$GITHUB_OUTPUT"
+            echo "::warning::dev-standards submoduleが無く、参照中の版も特定できないため、未有効警告をスキップします"
+            {
+              echo "## 未有効警告のスキップ"
+              echo ""
+              echo "dev-standards submoduleが無く、参照中の版も特定できないため、警告をスキップしました。"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # issue #1403。調査用の一時workflow（tmp-*）が、14日を超えて残っていないかを警告する。
+      # 追加された日をgitの履歴から求めるため、履歴を取得する
+      - name: 残っている一時workflow（tmp-*）を警告する
+        if: steps.resolve.outputs.scripts != ''
+        continue-on-error: true
+        env:
+          SCRIPTS_DIR: ${{ steps.resolve.outputs.scripts }}
+        run: |
+          git fetch --unshallow --quiet 2>/dev/null || true
+          node "$SCRIPTS_DIR/check-tmp-workflows.js"
+      # issue #1369。定期スキャン系のreusable workflowを、scheduleトリガーで呼ぶworkflowがあるかを警告する。
+      # 導入しない場合は、.github/periodic-scans-opt-out.jsonに理由を書く
+      - name: 定期スキャンの導入漏れを警告する
+        if: steps.resolve.outputs.scripts != ''
+        continue-on-error: true
+        env:
+          SCRIPTS_DIR: ${{ steps.resolve.outputs.scripts }}
+        run: node "$SCRIPTS_DIR/check-periodic-scans.js"
+      # issue #2654。呼び出し側ファイル（CodeQL・claude-pr-watch・merge-on-approval・
+      # periodic-scans・cleanup-branches）の不足と、cleanup-branchesのdry_run放置を警告する。
+      # 導入しない場合は、.github/caller-workflows-opt-out.jsonに理由を書く
+      - name: 呼び出し側workflowの不足を警告する
+        if: steps.resolve.outputs.scripts != ''
+        continue-on-error: true
+        env:
+          SCRIPTS_DIR: ${{ steps.resolve.outputs.scripts }}
+        run: node "$SCRIPTS_DIR/check-caller-workflows.js"
+      # issue #1612・#2649・#2650。セキュリティ検査の未有効と、warnモードの放置・期限切れを警告する。
+      # 有効にしない場合は、.github/security-checks-opt-out.jsonに理由を書く
+      - name: セキュリティ検査の未有効とwarn放置を警告する
+        if: steps.resolve.outputs.scripts != ''
+        continue-on-error: true
+        env:
+          SCRIPTS_DIR: ${{ steps.resolve.outputs.scripts }}
+        run: node "$SCRIPTS_DIR/check-security-checks.js"
+      # issue #1371。serverless*.ymlに宣言されたLambdaのランタイムが、サポート終了に近いか、過ぎていないかを
+      # 警告する。期限は、endoflife.dateのaws-lambda APIから取得する。
+      # 取得に失敗したときは、警告にとどめ、検査をスキップする
+      - name: Lambdaのランタイムのサポート終了を警告する
+        if: steps.resolve.outputs.scripts != ''
+        continue-on-error: true
+        env:
+          SCRIPTS_DIR: ${{ steps.resolve.outputs.scripts }}
+        run: node "$SCRIPTS_DIR/lambda-runtime-eol.js"
+      # issue #1372。HTMLがCDNからライブラリを読み込んでいないかを警告する。
+      # CDNのURLは、Renovate・Risk判定・定期フルスキャンのどれにも掛からない。npmで同梱する方針である
+      - name: HTMLのCDN経由のライブラリ読み込みを警告する
+        if: steps.resolve.outputs.scripts != ''
+        continue-on-error: true
+        env:
+          SCRIPTS_DIR: ${{ steps.resolve.outputs.scripts }}
+        run: node "$SCRIPTS_DIR/check-cdn-libs.js"
+      # issue #1370。renovate.jsonが、dev-standardsの共有プリセットを継承しているかを警告する。
+      # 継承しない場合は、.github/renovate-preset-opt-out.jsonに理由を書く
+      - name: Renovateの共有プリセットの継承を警告する
+        if: steps.resolve.outputs.scripts != ''
+        continue-on-error: true
+        env:
+          SCRIPTS_DIR: ${{ steps.resolve.outputs.scripts }}
+        run: node "$SCRIPTS_DIR/check-renovate-preset.js"
+
   standards-check:
     name: "規約 標準化"
     needs: commitlint
@@ -1744,39 +1923,6 @@ jobs:
       - name: dev-standardsへの参照バージョン（uses:とself_ref:）が揃っているか確認する
         if: steps.drift.outputs.changed == 'false'
         run: node dev-standards/scripts/check-dev-standards-refs.js
-      # issue #1403。調査用の一時workflow（tmp-*）が、14日を超えて残っていないかを警告する
-      # （警告のみ。失敗にしない）。追加された日をgitの履歴から求めるため、履歴を取得する
-      - name: 残っている一時workflow（tmp-*）を警告する
-        continue-on-error: true
-        run: |
-          git fetch --unshallow --quiet 2>/dev/null || true
-          node dev-standards/scripts/check-tmp-workflows.js
-      # issue #1369。定期スキャン系のreusable workflowを、scheduleトリガーで呼ぶworkflowがあるかを警告する
-      # （警告のみ。失敗にしない）。導入しない場合は、.github/periodic-scans-opt-out.jsonに理由を書く
-      - name: 定期スキャンの導入漏れを警告する
-        continue-on-error: true
-        run: node dev-standards/scripts/check-periodic-scans.js
-      # issue #1612。セキュリティ検査のenable_*が有効かを警告する（警告のみ。失敗にしない）。
-      # 有効にしない場合は、.github/security-checks-opt-out.jsonに理由を書く
-      - name: セキュリティ検査の未有効を警告する
-        continue-on-error: true
-        run: node dev-standards/scripts/check-security-checks.js
-      # issue #1371。serverless*.ymlに宣言されたLambdaのランタイムが、サポート終了に近いか、過ぎていないかを
-      # 警告する（警告のみ。失敗にしない）。期限は、endoflife.dateのaws-lambda APIから取得する。
-      # 取得に失敗したときは、警告にとどめ、検査をスキップする
-      - name: Lambdaのランタイムのサポート終了を警告する
-        continue-on-error: true
-        run: node dev-standards/scripts/lambda-runtime-eol.js
-      # issue #1372。HTMLがCDNからライブラリを読み込んでいないかを警告する（警告のみ。失敗にしない）。
-      # CDNのURLは、Renovate・Risk判定・定期フルスキャンのどれにも掛からない。npmで同梱する方針である
-      - name: HTMLのCDN経由のライブラリ読み込みを警告する
-        continue-on-error: true
-        run: node dev-standards/scripts/check-cdn-libs.js
-      # issue #1370。renovate.jsonが、dev-standardsの共有プリセットを継承しているかを警告する
-      # （警告のみ。失敗にしない）。継承しない場合は、.github/renovate-preset-opt-out.jsonに理由を書く
-      - name: Renovateの共有プリセットの継承を警告する
-        continue-on-error: true
-        run: node dev-standards/scripts/check-renovate-preset.js
       # issue #1958。DynamoDBのキー接頭辞が、保持期間の一覧（docs/retention.json）にあるかを確認する。
       # 一覧を置いた参照側だけで動き、一覧に無い接頭辞は失敗にする（docs/backend/api-data/dynamodb-key-retention-check.md）
       - name: DynamoDBのキー接頭辞が保持期間の一覧にあるか確認する
@@ -1997,7 +2143,7 @@ jobs:
         run: |
           mapfile -t patterns < <(printf '%s' "${INPUTS_DOC_DUPLICATION_PATHS}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
           if [ ${#patterns[@]} -eq 0 ]; then
-            echo "doc_duplication_paths is empty; nothing to check."
+            echo "::warning::doc_duplication_pathsが空のため、ドキュメント重複チェックをスキップします（#2655）"
             exit 0
           fi
           # ディレクトリ指定（元々の想定用途）と、*を含むglobパターン（拡張子で
@@ -2016,7 +2162,7 @@ jobs:
             done
           done
           if [ ${#targets[@]} -eq 0 ]; then
-            echo "No files matched doc_duplication_paths; nothing to check."
+            echo "::warning::doc_duplication_pathsに一致する対象が無いため、ドキュメント重複チェックをスキップします（#2655）"
             exit 0
           fi
           npx --yes jscpd@5 "${targets[@]}" \
@@ -2073,7 +2219,7 @@ jobs:
           fi
           [ -d dev-standards/.github/actions ] && TARGETS+=(dev-standards/.github/actions)
           if [ ${#TARGETS[@]} -eq 0 ]; then
-            echo "No workflow/action files found; nothing to check."
+            echo "::warning::workflow・actionの対象が無いため、ワークフロー重複チェックをスキップします（#2655）"
             exit 0
           fi
           npx --yes jscpd@5 "${TARGETS[@]}" \
@@ -2139,11 +2285,24 @@ jobs:
       # 何もスキャンせず成功扱いにする）
       - name: dependency-cruiserを実行する（アーキテクチャチェック）
         run: |
+          # 既定有効化（#2655）: 前提（共有設定）や対象が無い参照側を失敗させず、警告してスキップする
+          if [ ! -f dependency-cruiser.config.cjs ]; then
+            echo "::warning::dependency-cruiser.config.cjsが無いため、アーキテクチャチェックをスキップします（dev-standardsからsymlinkで配布すると有効になります）"
+            exit 0
+          fi
           targets=()
           [ -d "${INPUTS_FRONTEND_DIR}" ] && targets+=("${INPUTS_FRONTEND_DIR}")
           [ -d "${INPUTS_BACKEND_DIR}" ] && targets+=("${INPUTS_BACKEND_DIR}")
+          # 単一パッケージ構成では、ルート直下のsrcを自動検出する
+          if [ ${#targets[@]} -eq 0 ] && [ -d src ]; then
+            targets+=(src)
+          fi
           if [ ${#targets[@]} -eq 0 ]; then
-            echo "Neither ${INPUTS_FRONTEND_DIR}/ nor ${INPUTS_BACKEND_DIR}/ exists; nothing to check."
+            echo "::warning::${INPUTS_FRONTEND_DIR}/・${INPUTS_BACKEND_DIR}/・src/のいずれも無いため、アーキテクチャチェックをスキップします（#2655）"
+            exit 0
+          fi
+          if ! find "${targets[@]}" \( -name '*.js' -o -name '*.jsx' -o -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.cjs' \) -not -path '*/node_modules/*' -print -quit | grep -q .; then
+            echo "::warning::対象ディレクトリにJS/TSファイルが無いため、アーキテクチャチェックをスキップします（#2655）"
             exit 0
           fi
           # issue #1269: npxのデフォルト環境にtypescriptが入っていないと、
@@ -2263,7 +2422,7 @@ jobs:
         run: |
           mapfile -t patterns < <(printf '%s' "${INPUTS_DEAD_LINK_CHECK_PATHS}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
           if [ ${#patterns[@]} -eq 0 ]; then
-            echo "dead_link_check_paths is empty; nothing to check."
+            echo "::warning::dead_link_check_pathsが空のため、リンク切れチェックをスキップします（#2655）"
             exit 0
           fi
           shopt -s globstar nullglob
@@ -2274,13 +2433,16 @@ jobs:
             done
           done
           if [ ${#files[@]} -eq 0 ]; then
-            echo "No files matched dead_link_check_paths; nothing to check."
+            echo "::warning::dead_link_check_pathsに一致するMarkdownが無いため、リンク切れチェックをスキップします（#2655）"
             exit 0
           fi
           cat > /tmp/markdown-link-check-config.json <<'CONFIG'
           {
             "ignorePatterns": [
-              { "pattern": "^https?://" }
+              { "pattern": "^https?://" },
+              { "pattern": "^\\.\\.\\.$" },
+              { "pattern": "^パス$" },
+              { "pattern": "^<[^>]+>$" }
             ]
           }
           CONFIG
@@ -2488,7 +2650,7 @@ jobs:
             const targetPatterns = parseList(process.env.DOC_REACHABILITY_PATHS || "");
 
             if (targetPatterns.length === 0) {
-              console.log("DOC_REACHABILITY_PATHS is empty; nothing to check.");
+              console.log("::warning::doc_reachability_pathsが空のため、ドキュメント到達性チェックをスキップします（#2655）");
               return;
             }
 
@@ -2499,8 +2661,17 @@ jobs:
               }
             }
 
+            if (targetFiles.size === 0) {
+              console.log("::warning::doc_reachability_pathsに一致する対象が無いため、ドキュメント到達性チェックをスキップします（#2655）");
+              return;
+            }
+            const existingEntryPoints = entryPoints.filter((f) => fs.existsSync(f));
+            if (existingEntryPoints.length === 0) {
+              console.log(`::warning::入口ドキュメント（${entryPoints.join("、")}）が無いため、ドキュメント到達性チェックをスキップします（#2655）`);
+              return;
+            }
             const visited = new Set();
-            const queue = entryPoints.filter((f) => fs.existsSync(f)).map((f) => path.normalize(f));
+            const queue = existingEntryPoints.map((f) => path.normalize(f));
 
             while (queue.length > 0) {
               const current = queue.shift();
@@ -2547,7 +2718,6 @@ jobs:
     if: |
       always() &&
       inputs.enable_dynamodb_protection_check &&
-      inputs.self_ref != '' &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -2561,7 +2731,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - uses: actions/setup-node@v7
         with:
@@ -2715,7 +2885,6 @@ jobs:
     if: |
       always() &&
       inputs.enable_iac_check &&
-      inputs.self_ref != '' &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -2728,7 +2897,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           persist-credentials: false
       - uses: actions/setup-node@v7
@@ -2746,7 +2915,15 @@ jobs:
         run: |
           set -eu
           files=$(printf '%s' "$FILES" | tr ',' ' ')
-          node .dev-standards-actions/scripts/extract-cfn-from-serverless.js /tmp/iac-template.json $files
+          existing=""
+          for f in $files; do
+            if [ -f "$f" ]; then existing="$existing $f"; else echo "::warning::$fが無いため、IaCの静的検査の対象から外してスキップします"; fi
+          done
+          if [ -z "$existing" ]; then
+            echo "IaCの検査対象が無いため、スキップします" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node .dev-standards-actions/scripts/extract-cfn-from-serverless.js /tmp/iac-template.json $existing
           python3 -m pip install --quiet "checkov==3.4.11"
           # IAMの過剰な権限・S3の公開・HTTPSの未強制に絞る。ログ・WAF・バージョニング・CMKは対象外
           checks="CKV_AWS_49,CKV_AWS_107,CKV_AWS_108,CKV_AWS_109,CKV_AWS_110,CKV_AWS_111,CKV_AWS_355,CKV_AWS_356,CKV_AWS_20,CKV_AWS_53,CKV_AWS_54,CKV_AWS_55,CKV_AWS_56,CKV_AWS_57,CKV_AWS_34,CKV_AWS_174"
@@ -2766,7 +2943,6 @@ jobs:
     if: |
       always() &&
       inputs.enable_iam_actions_check &&
-      inputs.self_ref != '' &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -2782,7 +2958,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - uses: actions/setup-node@v7
         with:
@@ -2810,7 +2986,6 @@ jobs:
     if: |
       always() &&
       inputs.enable_security_headers_check &&
-      inputs.self_ref != '' &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -2824,7 +2999,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - uses: actions/setup-node@v7
         with:
@@ -2851,7 +3026,6 @@ jobs:
     if: |
       always() &&
       inputs.enable_cdn_fonts_check &&
-      inputs.self_ref != '' &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -2865,7 +3039,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - uses: actions/setup-node@v7
         with:
@@ -2889,7 +3063,6 @@ jobs:
     if: |
       always() &&
       inputs.enable_eslint_rules_check &&
-      inputs.self_ref != '' &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -2903,15 +3076,29 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
+      # 対象パッケージが無い参照側では、警告してスキップする（既定有効化。issue #2649）
+      - name: ESLint検査の対象があるか確認する
+        id: eslint-target
+        env:
+          FRONTEND_DIR: ${{ inputs.frontend_dir }}
+        run: |
+          if [ -f "$FRONTEND_DIR/package-lock.json" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::$FRONTEND_DIR/package-lock.jsonが無いため、ESLintルールの検査をスキップします"
+          fi
       - name: 依存パッケージをインストールする
+        if: steps.eslint-target.outputs.exists == 'true'
         working-directory: ${{ inputs.frontend_dir }}
         run: npm ci
       - name: ESLintの必須ルールを検査する
+        if: steps.eslint-target.outputs.exists == 'true'
         env:
           MODE: ${{ inputs.eslint_rules_check_mode }}
           FRONTEND_DIR: ${{ inputs.frontend_dir }}
@@ -2929,7 +3116,6 @@ jobs:
     if: |
       always() &&
       inputs.enable_agent_config_check &&
-      inputs.self_ref != '' &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -2944,7 +3130,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - uses: actions/setup-node@v7
         with:
@@ -3021,30 +3207,16 @@ jobs:
 
       # issue #1364。gitleaksはメールアドレスを検知しないため、PR差分の追加行だけを
       # 別のスクリプトで確認する。値はログへ出さない（ファイル名・行・伏せ字のみ）
-      - name: self_ref未指定によりメールアドレス検知をスキップすることを警告する
-        if: inputs.enable_email_scan && inputs.self_ref == ''
-        run: |
-          echo "::error::self_refが指定されていないため、メールアドレスの直書き検知をスキップしました"
-          # 注釈だけでは、PRのチェック一覧に出ず見落とされる。Job Summaryの先頭付近にも警告を出す（issue #1460）
-          {
-            echo "> [!WARNING]"
-            echo "> self_refが指定されていないため、メールアドレスの直書き検知をスキップしました"
-            echo '> 有効化した機能が実行されていません。`uses:`のタグと同じ値を、`with:`の`self_ref`へ指定してください。'
-            echo '> ジョブ全体が緑でも、該当ステップが`skipped`でないことを確認してください。'
-            echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
-          # 案A（issue #1460）: 有効化した機能が実行されないまま、ジョブが緑になることを避けるため、失敗にする
-          exit 1
       - name: dev-standardsをチェックアウトする（メールアドレス検知用）
-        if: inputs.enable_email_scan && inputs.self_ref != ''
+        if: inputs.enable_email_scan
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
       - name: メールアドレスの直書きを検知する
-        if: inputs.enable_email_scan && inputs.self_ref != ''
+        if: inputs.enable_email_scan
         run: |
           set -eu
           git diff --unified=0 "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
@@ -3123,21 +3295,19 @@ jobs:
       # mermaid_doc_pathsで指定したファイルが実際に変更されたかを判定する。判定できない
       # 場合（push イベント、または変更ファイル一覧の取得に失敗した場合）は、見落としを
       # 避けるため常に実行する側にフォールバックする
-      # issue #1261: self_ref未指定の場合、本jobの全ステップ（レンダリング・
-      # 画像リンク整合性確認・キャッシュバスティング）はdev-standards自身の
-      # ローカルチェックアウトに依存するため実行できない。should_runをfalseに
-      # 固定することで後続ステップ全体を一括スキップし、明示的に警告する
+      # 参照中の版はjob.workflow_shaから自動で特定する（#2651）。特定できない
+      # 場合だけ、should_runをfalseにして、明示的に失敗させる
       - name: 対象ドキュメントが変更されたか判定する
         id: gate
         uses: actions/github-script@v9
         # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#1775）
         env:
-          INPUTS_SELF_REF: ${{ inputs.self_ref }}
+          INPUTS_SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           INPUTS_MERMAID_DOC_PATHS: ${{ inputs.mermaid_doc_paths }}
         with:
           script: |
             if (process.env.INPUTS_SELF_REF === '') {
-              core.setFailed('self_refが指定されていないため、有効化したmermaid図レンダリング・キャッシュバスティングを実行できません。uses:のタグと同じ値を、with:のself_refへ指定してください（issue #1460）');
+              core.setFailed('参照中の版（job.workflow_sha）を特定できないため、有効化したmermaid図レンダリング・キャッシュバスティングを実行できません（#2651）');
               core.setOutput('should_run', 'false');
               return;
             }
@@ -3177,7 +3347,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
 
       - name: mermaid図をレンダリングする
@@ -3360,15 +3530,15 @@ jobs:
       # パターンを共通composite actionへ切り出した。ブランチを切る前の
       # 最新base_branchへのrebase（issue #821）も内蔵している。以前はこのrefを
       # ハードコードし、リリースのたびに手動更新する運用だったため、更新忘れで
-      # 連続失敗する事故（issue #905）も発生した。issue #1071で、呼び出し元が
-      # 渡すinputs.self_refを使う方式へ変更し、手動更新を不要にした
+      # 連続失敗する事故（issue #905）も発生した。issue #1071・#2651で、参照中の版
+      # （job.workflow_sha）を自動で特定する方式へ変更し、手動更新を不要にした
       - name: dev-standardsをチェックアウトする（commit-via-pr用）
         if: steps.cache-bust.outputs.changed == 'true' && github.event_name == 'push'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions-commit-via-pr
 
       - name: キャッシュバスティング済みリンクをcommit-via-pr経由でコミットする
@@ -3445,12 +3615,33 @@ jobs:
           persist-credentials: false
           submodules: ${{ inputs.enable_standards_check }}
 
+      # workspaces入力がfalseでも、ルートのpackage.jsonにworkspacesがあれば自動判定する（#2655）
+      - name: npm workspaces構成を自動判定する
+        id: workspaces
+        env:
+          INPUTS_WORKSPACES: ${{ inputs.workspaces }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          effective = os.environ.get("INPUTS_WORKSPACES") == "true"
+          if not effective:
+              try:
+                  workspaces = json.load(open("package.json", encoding="utf-8")).get("workspaces")
+              except Exception:
+                  workspaces = None
+              packages = workspaces.get("packages") if isinstance(workspaces, dict) else workspaces
+              effective = bool(packages)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"effective={'true' if effective else 'false'}\n")
+          print(f"workspaces（自動判定）: {'true' if effective else 'false'}")
+          PY
+
       - name: Node.jsをセットアップする
         uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node_version }}
           cache: 'npm'
-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.integration_test_dir) }}
+          cache-dependency-path: ${{ steps.workspaces.outputs.effective == 'true' && 'package-lock.json' || format('{0}/package-lock.json', inputs.integration_test_dir) }}
 
       # DynamoDB Localは、HTTPで応答する（GET /は、ステータスにかかわらず応答があれば起動済み）。
       # 接続先とダミーの認証情報は、後続のステップへ$GITHUB_ENVで渡す。
@@ -3480,7 +3671,7 @@ jobs:
           exit 1
 
       - name: 依存パッケージをインストールする
-        working-directory: ${{ inputs.workspaces && '.' || inputs.integration_test_dir }}
+        working-directory: ${{ steps.workspaces.outputs.effective == 'true' && '.' || inputs.integration_test_dir }}
         run: npm ci
 
       - name: 結合テストを実行する
@@ -3517,15 +3708,66 @@ jobs:
           persist-credentials: false
           submodules: ${{ inputs.enable_standards_check }}
 
+      # 既定有効化（#2655）: 対象・設定・依存が無ければ、失敗にせず警告してスキップする。
+      # あわせて、ルートのpackage.jsonからnpm workspaces構成を自動判定する
+      - name: バンドルサイズチェックの前提を自動検出する
+        id: detect
+        env:
+          INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
+          INPUTS_WORKSPACES: ${{ inputs.workspaces }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          frontend = os.environ.get("INPUTS_FRONTEND_DIR") or "frontend"
+          def load(path):
+              try:
+                  return json.load(open(path, encoding="utf-8"))
+              except Exception:
+                  return {}
+          root_pkg = load("package.json")
+          workspaces = root_pkg.get("workspaces")
+          packages = workspaces.get("packages") if isinstance(workspaces, dict) else workspaces
+          effective_ws = os.environ.get("INPUTS_WORKSPACES") == "true" or bool(packages)
+          dirs = [frontend] + (["."] if effective_ws and frontend != "." else [])
+          config_names = ['.size-limit.json', '.size-limit.js', '.size-limit.cjs', '.size-limit.mjs']
+          has_config = any(os.path.isfile(os.path.join(d, name)) for d in dirs for name in config_names)
+          has_dep = False
+          for d in dirs:
+              pkg = load(os.path.join(d, "package.json"))
+              if 'size-limit' and 'size-limit' in pkg:
+                  has_config = True
+              deps = {**(pkg.get("dependencies") or {}), **(pkg.get("devDependencies") or {})}
+              has_dep = has_dep or 'size-limit' in deps
+          should_run = os.path.isdir(frontend) and has_config and has_dep
+          if not should_run:
+              reasons = []
+              if not os.path.isdir(frontend):
+                  reasons.append(f"{frontend}/が無い")
+              if not has_config:
+                  reasons.append("設定が無い")
+              if not has_dep:
+                  reasons.append("size-limitが依存に無い")
+              print(f"::warning::バンドルサイズチェックの前提が揃っていないためスキップします（{'・'.join(reasons)}、#2655）")
+          lockfile = "package-lock.json" if effective_ws else os.path.join(frontend, "package-lock.json")
+          if not os.path.isfile(lockfile):
+              lockfile = ""
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_run={'true' if should_run else 'false'}\n")
+              out.write(f"effective_workspaces={'true' if effective_ws else 'false'}\n")
+              out.write(f"lockfile={lockfile}\n")
+          PY
+
       - name: Node.jsをセットアップする
+        if: steps.detect.outputs.should_run == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node_version }}
-          cache: 'npm'
-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.frontend_dir) }}
+          cache: ${{ steps.detect.outputs.lockfile != '' && 'npm' || '' }}
+          cache-dependency-path: ${{ steps.detect.outputs.lockfile }}
 
       - name: 依存パッケージをインストールする
-        working-directory: ${{ inputs.workspaces && '.' || inputs.frontend_dir }}
+        if: steps.detect.outputs.should_run == 'true'
+        working-directory: ${{ steps.detect.outputs.effective_workspaces == 'true' && '.' || inputs.frontend_dir }}
         continue-on-error: true
         run: npm ci
 
@@ -3536,6 +3778,7 @@ jobs:
       # 各エントリに`"path"`としてビルド後の成果物を直接指定する運用を想定する）
       - name: size-limitを実行する
         id: size-limit
+        if: steps.detect.outputs.should_run == 'true'
         working-directory: ${{ inputs.frontend_dir }}
         continue-on-error: true
         run: |
@@ -3545,7 +3788,7 @@ jobs:
 
       - name: size-limitの結果から概要を組み立てる
         id: summary
-        if: always()
+        if: always() && steps.detect.outputs.should_run == 'true'
         run: |
           set -eu
           {
@@ -3582,7 +3825,7 @@ jobs:
       # frontendの変更が無いPRでは本jobのif条件（detect-changes.outputs.frontend）で
       # そもそもスキップされる。実行された場合は常に結果をコメントする
       - name: 結果をプルリクエストへコメントする
-        if: always()
+        if: always() && steps.detect.outputs.should_run == 'true'
         continue-on-error: true
         uses: actions/github-script@v9
         with:
@@ -3621,15 +3864,66 @@ jobs:
           persist-credentials: false
           submodules: ${{ inputs.enable_standards_check }}
 
+      # 既定有効化（#2655）: 対象・設定・依存が無ければ、失敗にせず警告してスキップする。
+      # あわせて、ルートのpackage.jsonからnpm workspaces構成を自動判定する
+      - name: Lighthouse CIの前提を自動検出する
+        id: detect
+        env:
+          INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
+          INPUTS_WORKSPACES: ${{ inputs.workspaces }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          frontend = os.environ.get("INPUTS_FRONTEND_DIR") or "frontend"
+          def load(path):
+              try:
+                  return json.load(open(path, encoding="utf-8"))
+              except Exception:
+                  return {}
+          root_pkg = load("package.json")
+          workspaces = root_pkg.get("workspaces")
+          packages = workspaces.get("packages") if isinstance(workspaces, dict) else workspaces
+          effective_ws = os.environ.get("INPUTS_WORKSPACES") == "true" or bool(packages)
+          dirs = [frontend] + (["."] if effective_ws and frontend != "." else [])
+          config_names = ['lighthouserc.json', 'lighthouserc.js', 'lighthouserc.cjs', 'lighthouserc.yaml', 'lighthouserc.yml', '.lighthouserc.json', '.lighthouserc.js', '.lighthouserc.cjs', '.lighthouserc.yaml', '.lighthouserc.yml']
+          has_config = any(os.path.isfile(os.path.join(d, name)) for d in dirs for name in config_names)
+          has_dep = False
+          for d in dirs:
+              pkg = load(os.path.join(d, "package.json"))
+              if '' and '' in pkg:
+                  has_config = True
+              deps = {**(pkg.get("dependencies") or {}), **(pkg.get("devDependencies") or {})}
+              has_dep = has_dep or '@lhci/cli' in deps
+          should_run = os.path.isdir(frontend) and has_config and has_dep
+          if not should_run:
+              reasons = []
+              if not os.path.isdir(frontend):
+                  reasons.append(f"{frontend}/が無い")
+              if not has_config:
+                  reasons.append("設定が無い")
+              if not has_dep:
+                  reasons.append("@lhci/cliが依存に無い")
+              print(f"::warning::Lighthouse CIの前提が揃っていないためスキップします（{'・'.join(reasons)}、#2655）")
+          lockfile = "package-lock.json" if effective_ws else os.path.join(frontend, "package-lock.json")
+          if not os.path.isfile(lockfile):
+              lockfile = ""
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_run={'true' if should_run else 'false'}\n")
+              out.write(f"effective_workspaces={'true' if effective_ws else 'false'}\n")
+              out.write(f"lockfile={lockfile}\n")
+          PY
+
       - name: Node.jsをセットアップする
+        if: steps.detect.outputs.should_run == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node_version }}
-          cache: 'npm'
-          cache-dependency-path: ${{ inputs.workspaces && 'package-lock.json' || format('{0}/package-lock.json', inputs.frontend_dir) }}
+          cache: ${{ steps.detect.outputs.lockfile != '' && 'npm' || '' }}
+          cache-dependency-path: ${{ steps.detect.outputs.lockfile }}
 
       - name: 依存パッケージをインストールする
-        working-directory: ${{ inputs.workspaces && '.' || inputs.frontend_dir }}
+        if: steps.detect.outputs.should_run == 'true'
+        working-directory: ${{ steps.detect.outputs.effective_workspaces == 'true' && '.' || inputs.frontend_dir }}
         continue-on-error: true
         run: npm ci
 
@@ -3639,6 +3933,7 @@ jobs:
       # 等をstartServerCommandに指定する）
       - name: Lighthouse CIを実行する
         id: lhci
+        if: steps.detect.outputs.should_run == 'true'
         working-directory: ${{ inputs.frontend_dir }}
         continue-on-error: ${{ !inputs.enable_lighthouse_ci_gating }}
         run: |
@@ -3685,38 +3980,22 @@ jobs:
       # 取得する標準的な組み込みコンテキスト変数が存在しないため、この方式は
       # 採用できない。
       #
-      # そのため、issue #1071で呼び出し元が渡すinputs.self_ref（uses:で指定した
-      # refと同じ値）を使う方式へ変更した。これにより手動更新運用自体を廃止した
-      # issue #1261: self_ref未指定時はlighthouse-ci-summary.js（dev-standards
-      # 自身のスクリプト）によるカテゴリ別スコア表示のみをスキップし、生ログは
-      # そのまま表示する。lhci本体の実行・assertion失敗の伝播（enable_lighthouse_ci_gating）
-      # には影響しない
-      - name: self_ref未指定によりLighthouseサマリー整形をスキップすることを警告する
-        if: always() && inputs.self_ref == ''
-        run: |
-          echo "::error::self_refが指定されていないため、Lighthouse CIのカテゴリ別スコア表示をスキップしました（生ログはJob Summaryにそのまま表示されます）"
-          # 注釈だけでは、PRのチェック一覧に出ず見落とされる。Job Summaryの先頭付近にも警告を出す（issue #1460）
-          {
-            echo "> [!WARNING]"
-            echo "> self_refが指定されていないため、Lighthouse CIのカテゴリ別スコア表示をスキップしました（生ログはJob Summaryにそのまま表示されます）"
-            echo '> 有効化した機能が実行されていません。`uses:`のタグと同じ値を、`with:`の`self_ref`へ指定してください。'
-            echo '> ジョブ全体が緑でも、該当ステップが`skipped`でないことを確認してください。'
-            echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
-          # 案A（issue #1460）: 有効化した機能が実行されないまま、ジョブが緑になることを避けるため、失敗にする
-          exit 1
+      # そのため、issue #1071で呼び出し元が渡すinputs.self_refを使う方式へ変更し、
+      # #2651で参照中の版（job.workflow_sha）の自動特定へ移した（self_ref明示時は優先）
+      # 既定有効化（#2655）でも、対象が無い場合はdetectでスキップする
       - name: dev-standardsをチェックアウトする（ローカルスクリプト用）
-        if: always() && inputs.self_ref != ''
+        if: always() && steps.detect.outputs.should_run == 'true'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
 
       - name: Lighthouse CIの結果から概要を組み立てる
         id: summary
-        if: always()
+        if: always() && steps.detect.outputs.should_run == 'true'
+
         run: |
           set -eu
           {
@@ -3755,12 +4034,12 @@ jobs:
           cat /tmp/lighthouse-summary.md >> "$GITHUB_STEP_SUMMARY"
         env:
           INPUTS_FRONTEND_DIR: ${{ inputs.frontend_dir }}
-          INPUTS_SELF_REF: ${{ inputs.self_ref }}
+          INPUTS_SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
 
       # frontendの変更が無いPRでは本jobのif条件（detect-changes.outputs.frontend）で
       # そもそもスキップされる。実行された場合は常に結果をコメントする
       - name: 結果をプルリクエストへコメントする
-        if: always()
+        if: always() && steps.detect.outputs.should_run == 'true'
         continue-on-error: true
         uses: actions/github-script@v9
         with:
@@ -3795,9 +4074,11 @@ jobs:
     # ことがあった。merge job（このファイル内）のneedsからdependency-risk-summary
     # 自身を除いた全件と一致させ、CI全体の完了後にのみ投稿されるようにする
     needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, bundle-size-check, lighthouse-ci]
+    # #2652: summary・gatingは既定true。gating/auto_closeだけが有効でも、risk_level生成のため
+    # summaryを補完して実行する。すべてfalseのときだけ、このjobは動かない
     if: |
       always() &&
-      inputs.enable_dependency_risk_summary &&
+      (inputs.enable_dependency_risk_summary || inputs.enable_dependency_risk_gating || inputs.enable_dependency_risk_auto_close) &&
       github.event_name == 'pull_request' &&
       (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
     runs-on: ubuntu-latest
@@ -3834,20 +4115,30 @@ jobs:
       # 場合）は見落としを避けるため常に実行する側にフォールバックする。
       # action_filesはgithub-actions-update-info.js（issue #666）へそのまま渡すための
       # 変更ファイル一覧（JSON配列文字列）
-      # issue #1261: self_ref未指定の場合、本jobの各ステップ（更新情報生成・
-      # 脆弱性/維持リスク判定・Risk Summaryコメント等）はdev-standards自身の
-      # ローカルチェックアウトに依存するため実行できない。should_runをfalseに
-      # 固定することで一括スキップし、明示的に警告する
+      # 参照中の版はjob.workflow_shaから自動で特定する（#2651）。特定できない
+      # 場合だけ、should_runをfalseにして、明示的に失敗させる
+      # summaryとgatingの片方だけが有効な場合は、補完・無効の別を警告する（#2652）
       - name: package-lock.json / GitHub Actions参照が変更されたか判定する
         id: gate
         uses: actions/github-script@v9
         # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、#1775）
         env:
-          INPUTS_SELF_REF: ${{ inputs.self_ref }}
+          INPUTS_SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+          INPUTS_RISK_SUMMARY: ${{ inputs.enable_dependency_risk_summary }}
+          INPUTS_RISK_GATING: ${{ inputs.enable_dependency_risk_gating }}
+          INPUTS_RISK_AUTO_CLOSE: ${{ inputs.enable_dependency_risk_auto_close }}
         with:
           script: |
+            const summaryEnabled = process.env.INPUTS_RISK_SUMMARY === 'true';
+            const gatingEnabled = process.env.INPUTS_RISK_GATING === 'true';
+            const autoCloseEnabled = process.env.INPUTS_RISK_AUTO_CLOSE === 'true';
+            if (!summaryEnabled && (gatingEnabled || autoCloseEnabled)) {
+              core.warning('enable_dependency_risk_summaryがfalseですが、gating/auto_closeが有効なため、risk_level生成のためにRisk Summaryを補完して実行します（#2652）');
+            } else if (summaryEnabled && !gatingEnabled) {
+              core.warning('enable_dependency_risk_gatingがfalseのため、適用リスクがhighでも自動マージは止まりません（Risk Summaryの投稿のみ行います、#2652）');
+            }
             if (process.env.INPUTS_SELF_REF === '') {
-              core.setFailed('self_refが指定されていないため、有効化した依存更新Risk Summaryを実行できません。uses:のタグと同じ値を、with:のself_refへ指定してください（issue #1460）');
+              core.setFailed('参照中の版（job.workflow_sha）を特定できないため、有効化した依存更新Risk Summaryを実行できません（#2651）');
               core.setOutput('package_lock_changed', 'false');
               core.setOutput('actions_changed', 'false');
               core.setOutput('action_files', '[]');
@@ -3877,7 +4168,11 @@ jobs:
               core.setOutput('package_lock_changed', String(packageLockChanged));
               core.setOutput('actions_changed', String(actionFiles.length > 0));
               core.setOutput('action_files', JSON.stringify(actionFiles));
-              core.setOutput('should_run', String(packageLockChanged || actionFiles.length > 0));
+              const shouldRun = packageLockChanged || actionFiles.length > 0;
+              if (!shouldRun) {
+                core.warning('package-lock.jsonとGitHub Actions参照のどちらも変更されていないため、依存更新Risk Summaryをスキップします（#2652）');
+              }
+              core.setOutput('should_run', String(shouldRun));
             } catch (error) {
               core.warning(`Failed to determine changed files, running unconditionally: ${error.message}`);
               core.setOutput('package_lock_changed', 'true');
@@ -3966,7 +4261,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
 
       # dependency-risk-security-summary.jsがrequireするae-cvss-calculatorは、
@@ -4197,7 +4492,8 @@ jobs:
             done
             exit 0
           fi
-          if [ "${{ inputs.workspaces }}" = "true" ]; then
+          # workspaces入力がfalseでも、ルートのpackage.jsonにworkspacesがあれば自動判定する（#2655）
+          if [ "${{ inputs.workspaces }}" = "true" ] || python3 -c 'import json,sys; w=json.load(open("package.json")).get("workspaces"); sys.exit(0 if (w.get("packages") if isinstance(w,dict) else w) else 1)' 2>/dev/null; then
             npm ci
           else
             [ -f "${INPUTS_FRONTEND_DIR}/package-lock.json" ] && npm ci --prefix "${INPUTS_FRONTEND_DIR}"
@@ -4771,14 +5067,14 @@ jobs:
 
       # issue #1870。自動マージ方針。`risk: high`ラベル・workflowやインフラ等の変更・許可リストに無い作成者の
       # PRは、CIが成功しても自動マージせず、人の確認を残す。失敗にはしない（判定は、autoMergePolicy.jsにある）。
-      # self_refが空のときは、判定のスクリプトを取得できないため、安全側に倒して、自動マージしない
+      # 参照中の版（job.workflow_sha）を特定できないときは、安全側に倒して、自動マージしない（#2651）
       - name: 自動マージ方針の判定スクリプトを取得する
-        if: steps.code-scanning-gate.outputs.allow == 'true' && inputs.self_ref != ''
+        if: steps.code-scanning-gate.outputs.allow == 'true'
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
 
       - name: 自動マージ方針により、人の確認が必要かを判定する
@@ -4786,7 +5082,7 @@ jobs:
         if: steps.code-scanning-gate.outputs.allow == 'true'
         uses: actions/github-script@v9
         env:
-          INPUTS_SELF_REF: ${{ inputs.self_ref }}
+          INPUTS_SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           INPUTS_ALLOWED_AUTHORS: ${{ inputs.auto_merge_allowed_authors }}
           INPUTS_MANUAL_REVIEW_PATHS: ${{ inputs.auto_merge_manual_review_paths }}
         with:
@@ -4802,7 +5098,7 @@ jobs:
             }
             if (!process.env.INPUTS_SELF_REF) {
               core.setOutput("allow", "false");
-              const note = `PR #${prNumber} は、self_refの指定が無く、自動マージ方針を判定できないため、自動マージしませんでした。uses:のタグと同じ値を、self_refへ指定してください。このPRは、内容を確認し、手動でマージしてください。`;
+              const note = `PR #${prNumber} は、参照中の版（job.workflow_sha）を特定できず、自動マージ方針を判定できないため、自動マージしませんでした。このPRは、内容を確認し、手動でマージしてください。`;
               core.warning(note);
               await core.summary.addRaw(`\n⚠ ${note}\n`).write();
               // マーカーは、autoMergePolicy.jsのMANUAL_REVIEW_MARKERと同じ

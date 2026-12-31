@@ -81,3 +81,16 @@ test("参照側が書いたMetadataと除外は、残す", () => {
   assert.deepEqual(skippedIds(site), ["CKV_AWS_34", "CKV_AWS_174"]);
   assert.equal(site.Metadata.checkov.skip[0].comment, "理由");
 });
+
+test("対象ファイルが無ければ、警告してスキップし、空のテンプレートを書く（#2649）", () => {
+  const { execFileSync } = require("node:child_process");
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "iac-")), "template.json");
+  const stdout = execFileSync(process.execPath,
+    [path.join(__dirname, "extract-cfn-from-serverless.js"), out, "no-such-serverless.yml"],
+    { encoding: "utf8", env: { ...process.env, NODE_PATH: path.join(__dirname, "..", "node_modules") } });
+  assert.match(stdout, /::warning::no-such-serverless\.ymlが無いため/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(out, "utf8")).Resources, {});
+});
