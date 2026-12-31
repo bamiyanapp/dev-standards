@@ -609,7 +609,7 @@
     {
       "id": "kids-game",
       "name": "Kids-game",
-      "category": "play",
+      "category": "study",
       "description": "スマホを傾けて、振って、タップして。物理現象そのものを楽しむゲーム。",
       "url": "https://uchi-stock.github.io/Kids-game/",
       "repoUrl": "https://github.com/uchi-stock/Kids-game",
@@ -649,7 +649,7 @@
     {
       "id": "youtube-radar",
       "name": "youtube-radar",
-      "category": "tech",
+      "category": "life",
       "description": "お気に入りのYouTubeチャンネルをAIが巡回し、新着を要約してLINEへ通知する。",
       "url": "https://d1e8a9j924hr0r.cloudfront.net/",
       "repoUrl": "https://github.com/uchi-stock/youtube-radar",

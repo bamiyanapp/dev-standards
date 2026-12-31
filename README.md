@@ -54,7 +54,6 @@
 | machiasobi（歩いて、話して、謎を解く。仙川の歴史をめぐる、まち歩き謎解き。） | [d5i46j27t5ydl.cloudfront.net](https://d5i46j27t5ydl.cloudfront.net/) | [uchi-stock/machiasobi](https://github.com/uchi-stock/machiasobi) |
 | bird-finder（鳴き声、見た目、場所。手がかりから、野鳥を言い当てる「とりのめ」。） | [uchi-stock.github.io/bird-finder/](https://uchi-stock.github.io/bird-finder/) | [uchi-stock/bird-finder](https://github.com/uchi-stock/bird-finder) |
 | kingyo（スマホをふって、金魚をすくう。目の前の空間に、金魚が泳ぐ。） | [dmuxvf1bg8ldn.cloudfront.net](https://dmuxvf1bg8ldn.cloudfront.net/) | [uchi-stock/kingyo](https://github.com/uchi-stock/kingyo) |
-| Kids-game（スマホを傾けて、振って、タップして。物理現象そのものを楽しむゲーム。） | [uchi-stock.github.io/Kids-game/](https://uchi-stock.github.io/Kids-game/) | [uchi-stock/Kids-game](https://github.com/uchi-stock/Kids-game) |
 
 ### 暮らしの実用
 
@@ -66,6 +65,7 @@
 | Mass_Controller_frontend（いまの混み具合を、ひと目で。混雑状況と、人数の予測。） | [bamiyanapp.github.io/Mass_Controller_frontend/](https://bamiyanapp.github.io/Mass_Controller_frontend/) | [bamiyanapp/Mass_Controller_frontend](https://github.com/bamiyanapp/Mass_Controller_frontend) |
 | suku2park（すくすくぱーくのサイト） | [bamiyanapp.github.io/suku2park/](https://bamiyanapp.github.io/suku2park/) | [bamiyanapp/suku2park](https://github.com/bamiyanapp/suku2park) |
 | AutoPalette（用途と性能から中古車を探し、気になる車両を登録・比較できる。） | [d3pvyep7dvx2he.cloudfront.net](https://d3pvyep7dvx2he.cloudfront.net/) | [uchi-stock/AutoPalette](https://github.com/uchi-stock/AutoPalette) |
+| youtube-radar（お気に入りのYouTubeチャンネルをAIが巡回し、新着を要約してLINEへ通知する。） | 🔒 [d1e8a9j924hr0r.cloudfront.net](https://d1e8a9j924hr0r.cloudfront.net/) | [uchi-stock/youtube-radar](https://github.com/uchi-stock/youtube-radar) |
 
 ### 学習
 
@@ -74,28 +74,28 @@
 | examination（家族で育てる、受験対策ノート。読んで、声でも学べる。） | 🔒 [d3b80dryg4uis7.cloudfront.net](https://d3b80dryg4uis7.cloudfront.net/) | [bamiyanapp/examination](https://github.com/bamiyanapp/examination) |
 | shock-lab（巨大スピードバンプに、愛車は耐えられるか。サスペンションを、物理シミュで試す。） | [bamiyanapp.github.io/shock-lab/](https://bamiyanapp.github.io/shock-lab/) | [bamiyanapp/shock-lab](https://github.com/bamiyanapp/shock-lab) |
 | toio-Racing-Lab（AI ドライバーを育てて、toio の実機で競う。シミュレーターから、本番へ。） | [d30ikm157go1ne.cloudfront.net](https://d30ikm157go1ne.cloudfront.net/) | [uchi-stock/toio-Racing-Lab](https://github.com/uchi-stock/toio-Racing-Lab) |
+| Kids-game（スマホを傾けて、振って、タップして。物理現象そのものを楽しむゲーム。） | [uchi-stock.github.io/Kids-game/](https://uchi-stock.github.io/Kids-game/) | [uchi-stock/Kids-game](https://github.com/uchi-stock/Kids-game) |
 
 ### 技術・AI
 
 | アプリ名 | アプリのリンク | Gitプロジェクトのリンク |
 |---|---|---|
 | dev-standards（アプリ開発の共通ルール・CI・文書の置き場。作ったアプリが、そろって取り込む。） | [bamiyanapp.github.io/dev-standards/docs/](https://bamiyanapp.github.io/dev-standards/docs/) | [bamiyanapp/dev-standards](https://github.com/bamiyanapp/dev-standards) |
-| youtube-radar（お気に入りのYouTubeチャンネルをAIが巡回し、新着を要約してLINEへ通知する。） | 🔒 [d1e8a9j924hr0r.cloudfront.net](https://d1e8a9j924hr0r.cloudfront.net/) | [uchi-stock/youtube-radar](https://github.com/uchi-stock/youtube-radar) |
 
 ### 注記
 
 - **karuta**: 公開URLはCloudFrontのドメインで、旧URLのhttps://bamiyanapp.github.io/karuta/は新URLへの案内ページ。
 - **machiasobi**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/machiasobi/はここへ転送する。運営画面（スタッフのみ）はLINEログイン。
 - **kingyo**: CloudFormationのスタック出力から動的に取得したドメイン。ログイン機構は無く全員共通ランキングを扱う仕様のため、一般公開の入り口として案内して問題ない。
-- **Kids-game**: 公開URLはGitHub Pagesで、リポジトリ名の大文字小文字をそのまま使う（Kids-gameのREADMEに明記）。
 - **Camp-Stock**: cd.yml実行時にCloudFormation/SAMのスタック出力からCloudFrontドメインを動的に取得する構成である。そのため、コードの静的確認だけでは固定URLを特定できない。Google OAuthログインで保護されている（許可リスト等は無く、Googleアカウントを持つ人であれば誰でもログインしフルアクセスの利用者になれる点に留意）。
 - **opinion-map**: 参加者はログイン不要で投稿できる。管理画面（/admin）だけ、管理者の一覧に載ったGoogleアカウントでログインする。公開URLはCloudFrontのドメインで、deploy workflowで作成したスタックから得た。
 - **suku2park**: 元のWordPressサイトはhttps://suku2park.jp/で、GitHub Pagesはそのコピー。
 - **AutoPalette**: 公開URLはCloudFrontのドメインで、旧URLのGitHub Pagesは新URLへの案内ページ（AutoPaletteのREADMEに明記）。ログイン無し、データはブラウザ内に保存する。
+- **youtube-radar**: 公開URLはCloudFrontのドメインで、ソースには記録が無く2026-12-30に本人が提示した。Googleアカウントでログインして使う。
 - **examination**: CloudFront配信で、現時点で確認できた実際のドメイン。スタックを削除・再作成しない限り変わらない想定だが、Google OAuthログインで保護された家族限定利用。
 - **toio-Racing-Lab**: 公開URLはCloudFrontのドメインで、旧URLのhttps://uchi-stock.github.io/toio-Racing-Lab/は新URLへの案内ページ。
+- **Kids-game**: 公開URLはGitHub Pagesで、リポジトリ名の大文字小文字をそのまま使う（Kids-gameのREADMEに明記）。
 - **dev-standards**: 「開く」は、開発共通ドキュメント（このサイトの /docs/）へ向ける。ハブページ自身へ向けると、押しても同じ画面に戻るため。READMEへは、repoUrl（Gitプロジェクトのリンク）から行ける。アイコンは、リンク先のページから取得せず（noIcon）、リポジトリに置いた画像（fixedIcon）を使う。
-- **youtube-radar**: 公開URLはCloudFrontのドメインで、ソースには記録が無く2026-12-30に本人が提示した。Googleアカウントでログインして使う。
 
 ハブページ（[bamiyanapp.github.io/dev-standards](https://bamiyanapp.github.io/dev-standards/)）からも同じ一覧・各アプリへのリダイレクト用ショートカット（`/go/<id>/`）にアクセスできる。
 <!-- apps-table:end -->
