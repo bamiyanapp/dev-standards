@@ -1,3 +1,10 @@
+## [2.312.1](https://github.com/bamiyanapp/dev-standards/compare/v2.312.0...v2.312.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **skills:** operation-modesの相対リンクを絶対URLに直し、再発を防ぐテストを足す ([bd2fb02](https://github.com/bamiyanapp/dev-standards/commit/bd2fb02dc522f34826d34f0c5c8def51fe3e1639)), closes [#2607](https://github.com/bamiyanapp/dev-standards/issues/2607)
+
 # [2.312.0](https://github.com/bamiyanapp/dev-standards/compare/v2.311.0...v2.312.0) (2026-12-30)
 
 
