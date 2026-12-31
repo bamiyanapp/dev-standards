@@ -3087,11 +3087,13 @@ jobs:
         env:
           FRONTEND_DIR: ${{ inputs.frontend_dir }}
         run: |
-          if [ -f "$FRONTEND_DIR/package-lock.json" ]; then
+          # npm workspacesの参照側は、ロックファイルがリポジトリのルートにある（$FRONTEND_DIRには無い）。
+          # その場合も、$FRONTEND_DIRでnpm ciを実行すれば、ワークスペースのルートのロックファイルを使えるため、対象とする（#2666）
+          if [ -f "$FRONTEND_DIR/package-lock.json" ] || [ -f package-lock.json ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::$FRONTEND_DIR/package-lock.jsonが無いため、ESLintルールの検査をスキップします"
+            echo "::warning::$FRONTEND_DIR/package-lock.jsonも、ルートのpackage-lock.jsonも無いため、ESLintルールの検査をスキップします"
           fi
       - name: 依存パッケージをインストールする
         if: steps.eslint-target.outputs.exists == 'true'
