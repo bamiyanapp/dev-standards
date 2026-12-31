@@ -572,16 +572,6 @@
       "note": "元のWordPressサイトはhttps://suku2park.jp/で、GitHub Pagesはそのコピー。"
     },
     {
-      "id": "mass-controller-frontend",
-      "name": "Mass_Controller_frontend",
-      "category": "life",
-      "description": "いまの混み具合を、ひと目で。混雑状況と、人数の予測。",
-      "url": "https://bamiyanapp.github.io/Mass_Controller_frontend/",
-      "repoUrl": "https://github.com/bamiyanapp/Mass_Controller_frontend",
-      "loginRequired": false,
-      "note": null
-    },
-    {
       "id": "toio-racing-lab",
       "name": "toio-Racing-Lab",
       "category": "study",

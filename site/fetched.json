@@ -269,20 +269,6 @@
         "github-actions"
       ]
     },
-    "mass-controller-frontend": {
-      "description": null,
-      "descriptionSource": "manual",
-      "icon": "mass-controller-frontend.png",
-      "iconSource": "https://bamiyanapp.github.io/Mass_Controller_frontend/logo192.png",
-      "commits": 90,
-      "techs": [
-        "react",
-        "javascript",
-        "pwa",
-        "nodejs",
-        "github-actions"
-      ]
-    },
     "toio-racing-lab": {
       "description": null,
       "descriptionSource": "manual",
