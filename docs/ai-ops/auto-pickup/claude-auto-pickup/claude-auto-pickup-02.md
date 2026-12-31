@@ -44,7 +44,7 @@ jobs:
 | `label` | 着手の合図のラベル | `ready-for-auto` |
 | `daily_limit` | 1日（日本時間）に着手する件数の上限。基盤の失敗時に直列で失敗を量産しないため、既定は10件 | `10` |
 | `model` | Claudeのモデル。既定はSonnetで、利用枠を節約する。Opusに戻すときは、呼び出し側で`claude-opus-5-6`を指定する。空なら、指定しない | `claude-sonnet-5-6` |
-| `max_turns` | 1件の作業で進めるターンの上限（PRを作るまでの分）。[超えたとき](#ターンの上限を超えたとき)は、失敗にしない | `100`（[#2135](https://github.com/bamiyanapp/dev-standards/issues/2135)のパッチの適用後。それまでは`50`） |
+| `max_turns` | 1件の作業で進めるターンの上限（PRを作るまでの分）。[超えたとき](claude-auto-pickup-03.md#ターンの上限を超えたとき)は、失敗にしない | `100`（[#2135](https://github.com/bamiyanapp/dev-standards/issues/2135)のパッチの適用後。それまでは`50`） |
 | `timeout_minutes` | 作業のjobの時間の上限（分。CIの完了は、待たない） | `45` |
 | `node_version` | 検査の前に用意するNode.jsのバージョン | 空（用意しない） |
 | `setup_command` | 検査の準備のコマンド。例: `npm ci` | 空（実行しない） |

@@ -4,7 +4,7 @@
 失敗したら、Claudeが、新しい短い作業で直す。直せなければ、人の判断（`needs-human`）に回す。
 失敗したまま、完了として放置されることを防ぐ（[#2154](https://github.com/bamiyanapp/dev-standards/issues/2154)・[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)）。
 
-この文書は、#2137のパッチの適用後の動きを書く。適用前の動きは、末尾の[適用前との違い](#適用前との違い)にある。
+この文書は、#2137のパッチの適用後の動きを書く。
 
 ## なぜ、着手の外で見届けるか
 
