@@ -29,7 +29,7 @@ name: Reusable Claude PR Watch
 #       if: github.event.workflow_run.head_repository.full_name == github.repository
 #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@vX.Y.Z
 #       with:
-#         self_ref: vX.Y.Z
+# self_ref の指定は不要（参照中の版を job.workflow_sha から自動で特定する。#2645）
 #       secrets:
 #         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 #         CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -37,9 +37,9 @@ on:
   workflow_call:
     inputs:
       self_ref:
-        description: "dev-standardsのタグ（uses:のrefと同じ値）。判定のスクリプトを取得する"
+        description: "dev-standardsのタグ。判定のスクリプトを取得する。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要（#2645）"
         type: string
-        required: true
+        default: ""
       branch_prefix:
         description: "見届けるPRのブランチの接頭辞。reusable-claude-pickup.yml が作るブランチに合わせる"
         type: string
@@ -55,7 +55,7 @@ on:
       daily_limit:
         description: "1日（日本時間）の自動の作業の件数の上限。着手と合わせて数える。reusable-claude-pickup.yml の daily_limit と同じ値にする"
         type: string
-        default: "100"
+        default: "10"
       model:
         description: "Claudeのモデル。既定はSonnet（利用枠の節約）。Opusに戻すときは、claude-opus-5-6を指定する。空なら、指定しない"
         type: string
@@ -119,7 +119,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           sparse-checkout: scripts/claude-timeline.js
           sparse-checkout-cone-mode: false
@@ -168,7 +168,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           sparse-checkout: |
             scripts/pr-watch-judge.js
@@ -239,7 +239,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           sparse-checkout: |
             scripts/pr-watch-judge.js
@@ -327,7 +327,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-classify
           sparse-checkout: |
             scripts/claude-breaker.js
@@ -365,7 +365,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           sparse-checkout: |
             scripts/pr-watch-judge.js

@@ -65,7 +65,7 @@ RenovateのPRと、ラベルの無い人のPRは、対象にしない。
 
 - 直しは、着手と同じ待ち行列に入る。着手と直しを合わせて、同時に動くのは1件である。待つ分は、取り消されない
 - 直すあいだは、PRに`auto-running`が付く。終わると外れ、待機中のイシューの拾い直しを起動する
-- 1日の上限（`daily_limit`。既定100件）にも、1回の直しを1件と数える
+- 1日の上限（`daily_limit`。既定10件）にも、1回の直しを1件と数える
 - 上限に達したときは、`needs-human`を付ける。明日以降に、失敗したCIの「Re-run failed jobs」を押すと、また直せる
 
 ## 二重の処理と、止め方
@@ -85,7 +85,7 @@ RenovateのPRと、ラベルの無い人のPRは、対象にしない。
 ## 参照側への入れ方
 
 1. 次のworkflowを、`.github/workflows/claude-pr-watch.yml`として足す。`workflows:`は、参照側のCIの名前に合わせる
-2. `self_ref`と`uses:`のタグは、同じ値にする（`check-dev-standards-refs.js`が見る）
+2. `self_ref`の指定は要らない。参照中の版を自動で特定する（明示する場合は`uses:`のタグと同じ値にする）
 3. 自動着手と同じ認証情報（`ANTHROPIC_API_KEY`または`CLAUDE_CODE_OAUTH_TOKEN`）を、使う
 
 ```yaml
@@ -103,8 +103,6 @@ permissions:
 jobs:
   watch:
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@vX.Y.Z
-    with:
-      self_ref: vX.Y.Z
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

@@ -28,7 +28,7 @@ name: Reusable Claude Pickup
 #       permissions: { contents: write, pull-requests: write, issues: write, id-token: write, actions: write }
 #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@vX.Y.Z
 #       with:
-#         self_ref: vX.Y.Z   # サーキットブレーカー（任意）。基盤の失敗が連続したら、翌月まで止める
+# サーキットブレーカーは既定で有効（参照中の版を job.workflow_sha から自動で特定する）。self_ref の指定は不要
 #       secrets:
 #         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 #         CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -42,7 +42,7 @@ on:
       daily_limit:
         description: "1日（日本時間）に着手する件数の上限。超えた分は、待機する。reusable-claude-repick.yml の daily_limit と同じ値にする"
         type: string
-        default: "100"
+        default: "10"
       model:
         description: "Claudeのモデル。既定はSonnet（Opusは、利用枠を多く使う）。難しいイシューは、呼び出し側でclaude-opus-5-6を指定できる。空なら、指定しない（actionの既定）"
         type: string
@@ -68,11 +68,11 @@ on:
         type: string
         default: ""
       self_ref:
-        description: "dev-standardsのタグ（uses:のrefと同じ値）。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、ブレーカーは動かない（基盤の失敗でも、これまでどおり needs-human を付ける）"
+        description: "dev-standardsのタグ。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要（#2645）"
         type: string
         default: ""
       breaker_threshold:
-        description: "サーキットブレーカーが開く、基盤の失敗（利用枠・認証・障害）の連続の回数。開くと、翌月1日0時（日本時間）まで、自動の着手と修正を止める。self_ref が空なら、使わない"
+        description: "サーキットブレーカーが開く、基盤の失敗（利用枠・認証・障害）の連続の回数。開くと、翌月1日0時（日本時間）まで、自動の着手と修正を止める"
         type: string
         default: "3"
       repick_workflow:
@@ -116,23 +116,23 @@ jobs:
       SENDER_TYPE: ${{ github.event.sender.type }}
       LABEL: ${{ inputs.label }}
       DAILY_LIMIT: ${{ inputs.daily_limit }}
-      SELF_REF: ${{ inputs.self_ref }}
       HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
       HAS_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
       - name: ブレーカーの判定のスクリプトを取得する
-        if: inputs.self_ref != ''
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           sparse-checkout: scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
 
       - name: 着手してよいかを判定する
         id: decide
+        env:
+          SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
         run: |
           set -euo pipefail
           RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
@@ -260,7 +260,7 @@ jobs:
       queue: max
     outputs:
       over_turns: ${{ steps.judge.outputs.over_turns }}
-      # Claudeの実行の結果の分類（ok・infra・unknown）。self_ref が空なら、空。サーキットブレーカーが使う（#2223）
+      # Claudeの実行の結果の分類（ok・infra・unknown）。サーキットブレーカーが使う（#2223）
       event: ${{ steps.classify.outputs.event }}
     steps:
       - name: チェックアウト
@@ -303,12 +303,11 @@ jobs:
             --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
 
       - name: 結果の分類のスクリプトを取得する
-        if: inputs.self_ref != ''
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-classify
           sparse-checkout: |
             scripts/claude-breaker.js
@@ -316,7 +315,6 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Claudeの実行の結果を分類する（基盤の失敗か）
-        if: inputs.self_ref != ''
         id: classify
         env:
           REPO: ${{ github.repository }}
@@ -356,7 +354,7 @@ jobs:
       # 判定のstepの後ろに置く（判定のstepは、Claudeのstepの直後に続く決まりのため）。
       # 判定が失敗しても、利用量は記録する
       - name: Claudeの利用量を記録する（呼び出し回数・利用費の比較用）
-        if: always() && inputs.self_ref != ''
+        if: always()
         continue-on-error: true
         env:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
@@ -379,22 +377,22 @@ jobs:
       MAX_TURNS: ${{ inputs.max_turns }}
       WATCH_WORKFLOW: ${{ inputs.watch_workflow }}
       LABEL: ${{ inputs.label }}
-      # 基盤の失敗（infra）のときは、要判断にせず、待機に戻す（#2223）。self_ref が空なら、空
+      # 基盤の失敗（infra）のときは、要判断にせず、待機に戻す（#2223）
       EVENT: ${{ needs.claude.outputs.event }}
     steps:
       - name: ブレーカーの記録のスクリプトを取得する
-        if: always() && inputs.self_ref != '' && needs.claude.outputs.event != ''
+        if: always() && needs.claude.outputs.event != ''
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           sparse-checkout: scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
 
       - name: 基盤の呼び出しの結果を記録する（連続で失敗したら、翌月まで止める）
-        if: always() && inputs.self_ref != '' && needs.claude.outputs.event != ''
+        if: always() && needs.claude.outputs.event != ''
         env:
           REPO: ${{ github.repository }}
           TARGET: ${{ needs.gate.outputs.number }}

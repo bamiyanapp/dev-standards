@@ -68,11 +68,8 @@ CIの自動修正のときは、直す回数にも数えない。失敗したCI�
 
 ## 参照側への入れ方
 
-呼び出し側の`with:`に、`self_ref:`を足す。dev-standardsのタグで、`uses:`の版と同じ値にする。
-空のままなら、ブレーカーは動かない。基盤の失敗でも、これまでどおり、`needs-human`が付く。
-
-- `claude-pickup.yml`と`claude-repick.yml`: `with: self_ref: vX.Y.Z`を足す
-- `claude-pr-watch.yml`: すでに`self_ref`がある。足すものは無い
+追加の設定は要らない。呼び出し側が`self_ref:`を渡さなくても、参照中の版を`job.workflow_sha`から自動で特定し、ブレーカーが有効になる（#2645）。
+`self_ref:`を明示した場合は、その値を優先する。古い版を参照している場合は、ブレーカーのコードが入っている版へ`uses:`を更新するまでは有効にならない。
 
 連続の回数は、入力`breaker_threshold`（既定は3）で変えられる。
 `claude-repick.yml`は、`issues: read`だけの権限で動く。再開の時刻を過ぎた記録を閉じるのは、着手の判定である。

@@ -71,8 +71,21 @@ function execute(script, env) {
 
 const gateEnv = { SENDER: "owner", SENDER_TYPE: "User", DAILY_LIMIT: "100", HAS_API_KEY: "true", HAS_OAUTH_TOKEN: "false", SELF_REF: "v1.0.0" };
 
-test("入力: self_ref・breaker_threshold は、任意で、空・3が既定（入れなくても、これまでどおり動く）", () => {
+test("入力: self_ref は任意で空が既定。空でも参照中の版（job.workflow_sha）でブレーカーが有効になる（#2645）", () => {
   for (const workflow of [pickup, repick]) assert.equal(workflow.on.workflow_call.inputs.self_ref.default, "");
+  const watch = load("reusable-claude-pr-watch.yml");
+  assert.equal(watch.on.workflow_call.inputs.self_ref.default, "");
+  assert.equal(watch.on.workflow_call.inputs.self_ref.required, undefined);
+  // 1日上限の既定は10件（基盤の失敗時に直列で失敗を量産しない。#2645）
+  for (const workflow of [pickup, repick, watch]) assert.equal(workflow.on.workflow_call.inputs.daily_limit.default, "10");
+  // スクリプト取得は self_ref の有無で止めず、未指定なら job.workflow_sha を使う
+  const checkouts = [pickup, repick, watch].flatMap((w) => Object.values(w.jobs).flatMap((j) => j.steps ?? []))
+    .filter((step) => step.with?.repository === "bamiyanapp/dev-standards");
+  assert.ok(checkouts.length > 0);
+  for (const step of checkouts) {
+    assert.match(step.with.ref, /job\.workflow_sha/, step.name);
+    assert.doesNotMatch(step.if ?? "", /inputs\.self_ref/, step.name);
+  }
   assert.equal(pickup.on.workflow_call.inputs.breaker_threshold.default, "3");
   assert.equal(load("reusable-claude-pr-watch.yml").on.workflow_call.inputs.breaker_threshold.default, "3");
   assert.equal(pickup.jobs.finish.env.EVENT, "${{ needs.claude.outputs.event }}");
@@ -91,7 +104,7 @@ test("着手の判定: ブレーカーが開いていれば、着手せず、再
   assert.doesNotMatch(result.log, /labels\[\]=auto-running/, "作業中の印は、付けない");
 });
 
-test("着手の判定: ブレーカーが閉じている・判定できない・self_ref が空なら、これまでどおり、着手する", () => {
+test("着手の判定: ブレーカーが閉じている・判定できない・有効な参照が空なら、これまでどおり、着手する", () => {
   for (const [breaker, selfRef] of [[CLOSED, "v1.0.0"], ["判定できない出力", "v1.0.0"], [OPEN, ""]]) {
     const result = execute(decide, { ...gateEnv, FAKE_BREAKER: breaker, SELF_REF: selfRef });
     assert.equal(result.status, 0, `${breaker}: ${result.stderr}`);
@@ -138,7 +151,7 @@ test("拾い直し: ブレーカーが開いていれば、付け直さない（
   assert.doesNotMatch(result.log, /issues\?state=open&labels=ready-for-auto/, "候補の一覧も、取らない");
 });
 
-test("拾い直し: self_ref が空なら、ブレーカーを見ない。呼び出し側の権限は、変えない", () => {
+test("拾い直し: 有効な参照が空なら、ブレーカーを見ない（通常は job.workflow_sha で埋まる）。呼び出し側の権限は、変えない", () => {
   const result = execute(pick, { BOT_TOKEN: "x", DAILY_LIMIT: "100", SELF_REF: "", FAKE_BREAKER: OPEN });
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.log, /claude-breaker\.js/);
@@ -148,7 +161,7 @@ test("拾い直し: self_ref が空なら、ブレーカーを見ない。呼び
 test("組み込み: 記録は、分類の結果が空でないときだけ。失敗しても、作業中の印を外す工程を止めない", () => {
   const record = stepOf(pickup.jobs.finish, (step) => step.name.startsWith("基盤の呼び出しの結果を記録"));
   assert.match(record.if, /needs\.claude\.outputs\.event != ''/);
-  assert.match(record.if, /inputs\.self_ref != ''/);
+  assert.doesNotMatch(record.if, /inputs\.self_ref/);
   assert.equal(record["continue-on-error"], true);
   const order = pickup.jobs.finish.steps.map((step) => step.name);
   assert.ok(order.findIndex((name) => name.startsWith("基盤の呼び出しの結果")) < order.findIndex((name) => name.startsWith("作業中の印を外し")));
