@@ -93,7 +93,8 @@ test("対象が無い場合のスキップが、IaC・ESLintジョブにある�
   assert.match(iacRun, /IaCの検査対象が無いため、スキップします/);
   const eslintSteps = ci.jobs["eslint-rules-check"].steps;
   const target = eslintSteps.find((s) => s.id === "eslint-target");
-  assert.match(target.run, /package-lock\.jsonが無いため、ESLintルールの検査をスキップします/);
+  // ロックファイルは、$FRONTEND_DIRかルートのどちらかにあれば対象とする（#2666）。どちらも無いときだけ警告する
+  assert.match(target.run, /ルートのpackage-lock\.jsonも無いため、ESLintルールの検査をスキップします/);
   for (const step of eslintSteps.filter((s) => s.name?.includes("インストール") || s.name?.includes("必須ルール"))) {
     assert.equal(step.if, "steps.eslint-target.outputs.exists == 'true'", step.name);
   }

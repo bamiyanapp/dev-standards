@@ -137,3 +137,36 @@ test("workspacesはpackage.jsonで自動判定するstepを持つ（#2655）", (
     assert.doesNotMatch(text, /inputs\.workspaces &&/, job);
   }
 });
+
+// #2666: ESLint必須ルール検査の「対象があるか」の確認は、npm workspacesの参照側（ロックファイルがルート）でも、対象とみなす。
+function runEslintTargetCheck(files) {
+  const step = ci.jobs["eslint-rules-check"].steps.find((s) => s.id === "eslint-target");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eslint-target-"));
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), "{}");
+  }
+  const out = path.join(dir, "github-output.txt");
+  fs.writeFileSync(out, "");
+  const stdout = execFileSync("bash", ["-c", step.run], {
+    cwd: dir,
+    env: { ...process.env, FRONTEND_DIR: "frontend", GITHUB_OUTPUT: out },
+    encoding: "utf8",
+  });
+  return { exists: fs.readFileSync(out, "utf8").trim(), stdout };
+}
+
+test("ESLint検査の対象確認: ルートだけにロックファイルがあるワークスペース構成でも、実行する（#2666）", () => {
+  assert.equal(runEslintTargetCheck(["package-lock.json"]).exists, "exists=true");
+});
+
+test("ESLint検査の対象確認: frontendにロックファイルがあれば、従来どおり実行する", () => {
+  assert.equal(runEslintTargetCheck(["frontend/package-lock.json"]).exists, "exists=true");
+});
+
+test("ESLint検査の対象確認: どちらも無ければ、警告してスキップする", () => {
+  const result = runEslintTargetCheck([]);
+  assert.equal(result.exists, "exists=false");
+  assert.match(result.stdout, /::warning::.*スキップします/);
+});
+
