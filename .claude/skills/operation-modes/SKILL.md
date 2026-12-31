@@ -55,7 +55,7 @@ user_invocable: true
 - 進行中の作業を、どこまで進めるかが分からないときは、聞く
 - 済んだ作業と、残った作業を、1回、短く報告する。残りは、自動開発用のイシューに書く
 
-協業から自動開発へ切り替わったとき: 質問キューの一覧を、先に出して、決まっていない点は、推奨を仮採用して進める。自動フラグ付けとの行き来は、[自動フラグ付けモードの文書](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)に従う。
+協業から自動開発へ切り替わったとき: 質問キューの一覧を、先に出して、決まっていない点は、推奨を仮採用して進める。自動フラグ付けとの行き来は、[自動フラグ付けモードの文書](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)に従う。
 
 ## 共通の不変条件
 
@@ -157,7 +157,7 @@ user_invocable: true
 協業モードでやることは、次のとおり。
 
 - 状況の確認（読み取り）と、判断に必要な、最小の調査（数分で終わり、リポジトリのファイルを変えないもの）
-- イシューの精査・分割・設計案の作成・完了条件の明確化。分けるときは、軽量LLMで済む小片を子イシューにして、`local-llm-ok` を付ける。付けるのは、[6つの条件](../../../docs/ai-ops/cost-model/local-llm-issues.md)を満たしたものだけで、利用者の合図は待たない。満たすか分からないものは、付けずに、質問キューへ書く（#2501・#2539）
+- イシューの精査・分割・設計案の作成・完了条件の明確化。分けるときは、軽量LLMで済む小片を子イシューにして、`local-llm-ok` を付ける。付けるのは、[6つの条件](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/cost-model/local-llm-issues.md)を満たしたものだけで、利用者の合図は待たない。満たすか分からないものは、付けずに、質問キューへ書く（#2501・#2539）
 - 判断が要る点の質問と、決まったことのイシューへの記録
 - 自動開発へ渡すための、イシューの整備と、`ready-for-auto` の付与
 - クローズしてよいかの確認
@@ -171,7 +171,7 @@ user_invocable: true
 
 ### 開発を頼まれたとき・自動開発が止まっているとき
 
-協業では、「進めて」「対応して」「やって」は、精査とフラグ付与の依頼である。開発と分かる言葉（「実装して」「開発して」「PRを作って」）で頼まれたときだけ、開発の依頼とする。その場合も、協業のまま開発せず、自動開発への切替を聞く。切替は、その依頼の範囲だけである。自動開発が止まっている間（`auto-breaker`・利用枠切れ）は、協業は、フラグ付与までで止める。詳細は[`docs/ai-ops/auto-pickup/operation-modes-flag-mode.md`](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)にある。
+協業では、「進めて」「対応して」「やって」は、精査とフラグ付与の依頼である。開発と分かる言葉（「実装して」「開発して」「PRを作って」）で頼まれたときだけ、開発の依頼とする。その場合も、協業のまま開発せず、自動開発への切替を聞く。切替は、その依頼の範囲だけである。自動開発が止まっている間（`auto-breaker`・利用枠切れ）は、協業は、フラグ付与までで止める。詳細は[`docs/ai-ops/auto-pickup/operation-modes-flag-mode.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)にある。
 
 ### 協業の1ターンの型
 
@@ -230,7 +230,7 @@ user_invocable: true
 ### `ready-for-auto`を付ける前の確認
 
 付ける前に、次を順に確かめる。付けた瞬間に着手が始まるため、見極めが品質を決める。
-型の正本は[`docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md`](../../../docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md)である。参照側では、取り込んだdev-standards配下の同じ文書を読む。
+型の正本は[`docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md)である。参照側では、取り込んだdev-standards配下の同じ文書を読む。
 
 - 自動着手が導入済みか。呼び出しworkflow（`claude-pickup.yml`）の有無で確かめ、未導入なら付けずに初期設定が先だと報告する
 - 投稿者がリポジトリ管理者か。他人の投稿は拾われないため、その場合は付けない
@@ -239,12 +239,12 @@ user_invocable: true
 - 設計の確定事項と理由が書かれているか。未定なら付けずに、選択肢を書いて質問する
 - 範囲が1つのPRに収まるか。収まらなければ、イシューを分ける
 - 種別と重要度のラベルを、`ready-for-auto`より先に付けたか
-- workflowの変更を含むか。含むときは、[`docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md`](../../../docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md)に従い、パッチで残す依頼の形にする
+- workflowの変更を含むか。含むときは、[`docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md)に従い、パッチで残す依頼の形にする
 - インフラ、認証、CSP本番切替、DB移行、破壊的変更、`risk: high`を含むか。含むときは付けずに、理由を書く
 - 実機・本番でしか確かめられないこと、費用が掛かる操作を含むか。含むときは付けずに、理由を書く
 
-編集後は本文を読み直し、報告には付けたか付けなかったかと理由を含める。Claudeの利用枠が尽きていても、認証が切れていても、迷わず付ける。条件を満たしたイシューには、利用枠を理由に、付けるのを遅らせない。基盤の失敗（約0.5秒・費用0円）で`needs-human`が付いたイシューは、イシューのせいではないため、外して付け直す。止めるのは、[サーキットブレーカー](../../../docs/ai-ops/auto-pickup/claude-auto-pickup-breaker.md)の役目である。報告で、呼び出しworkflowに`self_ref`があるか（ブレーカーが有効か）を確かめ、無ければ、有効にする作業を別のイシューにする。
-自動に渡せないイシューを、ラベルを付けずに止めることが要点である。実装済みで確認だけが残るなら `verify-only`、開発ではない作業なら `non-dev`、他のイシューを待つなら `blocked` を付ける。開発と混ざるなら、イシューを分ける（[詳細](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)）。
+編集後は本文を読み直し、報告には付けたか付けなかったかと理由を含める。Claudeの利用枠が尽きていても、認証が切れていても、迷わず付ける。条件を満たしたイシューには、利用枠を理由に、付けるのを遅らせない。基盤の失敗（約0.5秒・費用0円）で`needs-human`が付いたイシューは、イシューのせいではないため、外して付け直す。止めるのは、[サーキットブレーカー](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-breaker.md)の役目である。報告で、呼び出しworkflowに`self_ref`があるか（ブレーカーが有効か）を確かめ、無ければ、有効にする作業を別のイシューにする。
+自動に渡せないイシューを、ラベルを付けずに止めることが要点である。実装済みで確認だけが残るなら `verify-only`、開発ではない作業なら `non-dev`、他のイシューを待つなら `blocked` を付ける。開発と混ざるなら、イシューを分ける（[詳細](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)）。
 
 ### 協業の始め方
 
@@ -257,7 +257,7 @@ user_invocable: true
 
 ## 自動フラグ付けモード
 
-人が居ない間に、イシューの精査と `ready-for-auto`・`local-llm-ok`・`verify-only`・`non-dev` の付与だけを進めるモードである。開発しない。質問しない（質問キューに書く）。1回に付ける件数は、10件までである。原則・質問キュー・使う場面・完了の報告は、[`docs/ai-ops/auto-pickup/operation-modes-flag-mode.md`](../../../docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)にある。
+人が居ない間に、イシューの精査と `ready-for-auto`・`local-llm-ok`・`verify-only`・`non-dev` の付与だけを進めるモードである。開発しない。質問しない（質問キューに書く）。1回に付ける件数は、10件までである。原則・質問キュー・使う場面・完了の報告は、[`docs/ai-ops/auto-pickup/operation-modes-flag-mode.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)にある。
 
 ## 補強（利用者の案に足した点）
 
