@@ -8,11 +8,11 @@
 
 最新パッチより古いエンドポイントについては、Node.js security working groupが公開する脆弱性データベース（issue #1188）も照会する。参照先は`raw.githubusercontent.com/nodejs/security-wg/main/vuln/core/index.json`である。現在のバージョンが`vulnerable`範囲（npm semver range記法）に該当し、かつ`patched`範囲には該当しない（＝未パッチ）場合のみ対象とする。該当エントリのCVE ID・severityを、issue本文・Job Summaryの「既知の脆弱性（CVE）」列へ記載する。この照合には`semver`パッケージの`satisfies()`を使う。
 
-**`self_ref`は必須入力である**（`reusable-ci.yml`と同様。issue #1220・#1243）。`uses:`行で指定したタグ・ブランチ・コミットSHAと同じ値を、`with:`ブロックで明示的に渡す。
+**`self_ref`の指定は不要である**（issue #2651）。参照中の版を`job.workflow_sha`から自動で特定する。互換のため入力は残しており、明示した場合はその値を優先して非推奨の警告を出す。
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `self_ref` | `uses:`行のrefと同じ値（必須） | （必須） |
+| `self_ref` | 【非推奨】dev-standardsのタグ。書かなくても参照中の版を自動で特定する | `""` |
 | `endpoints` | スキャン対象のエンドポイント一覧（JSON配列文字列、`[{"name":"...","url":"..."}]`形式） | （必須） |
 | `tracking_issue_title` | 検知結果を反映するissueのタイトル。同名のopen issueがあれば本文を更新し、無ければ新規作成する | `[自動] ランタイムのNode.jsバージョン遅延検知（定期スキャン）` |
 | `tracking_issue_labels` | トラッキングissue新規作成時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い型・重要度ラベルを指定すること | `["bug", "priority: medium"]` |

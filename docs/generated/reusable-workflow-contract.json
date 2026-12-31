@@ -3,9 +3,7 @@
     "permissions": {
       "actions": "read"
     },
-    "requiredInputs": [
-      "self_ref"
-    ],
+    "requiredInputs": [],
     "requiredSecrets": []
   },
   "reusable-backup-dynamodb.yml": {
@@ -108,9 +106,7 @@
       "contents": "read",
       "issues": "write"
     },
-    "requiredInputs": [
-      "self_ref"
-    ],
+    "requiredInputs": [],
     "requiredSecrets": []
   },
   "reusable-dependency-full-scan.yml": {
@@ -119,9 +115,7 @@
       "issues": "write",
       "pull-requests": "write"
     },
-    "requiredInputs": [
-      "self_ref"
-    ],
+    "requiredInputs": [],
     "requiredSecrets": []
   },
   "reusable-lambda-runtime-eol-scan.yml": {
@@ -129,9 +123,7 @@
       "contents": "read",
       "issues": "write"
     },
-    "requiredInputs": [
-      "self_ref"
-    ],
+    "requiredInputs": [],
     "requiredSecrets": []
   },
   "reusable-merge-on-approval.yml": {
@@ -164,8 +156,7 @@
       "issues": "write"
     },
     "requiredInputs": [
-      "endpoints",
-      "self_ref"
+      "endpoints"
     ],
     "requiredSecrets": []
   },
@@ -174,9 +165,7 @@
       "contents": "read",
       "issues": "write"
     },
-    "requiredInputs": [
-      "self_ref"
-    ],
+    "requiredInputs": [],
     "requiredSecrets": []
   }
 }

@@ -93,6 +93,9 @@
       "道具の版"
     ]
   },
+  "standards-warnings": {
+    "uncovered": "参照側のworkflow構成に依存するため、CIで確認する"
+  },
   "text-lint": {
     "preflight": [
       "textlint"

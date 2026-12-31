@@ -97,10 +97,8 @@ function auditCd(cd) {
 function auditFrontendTest(ci) {
   const perspective = "フロントエンド単体テスト";
   if (!/coverage_threshold["']?\s*[:=]\s*["']?[1-9]/.test(ci)) return result(perspective, STATUS.MISSING, "ci.yml に 0 より大きい coverage_threshold が無い");
-  if (!/^[ \t]*self_ref:\s*\S/m.test(ci)) {
-    return result(perspective, STATUS.MISSING, "coverage_threshold はあるが、self_ref が未指定のため、閾値の判定はスキップされる（dev-standards#1460）");
-  }
-  return result(perspective, STATUS.CHECK, "ci.yml に coverage_threshold と self_ref がある。CIの「カバレッジ閾値を確認する」ステップが skipped でないかを、実行ログで確認する");
+  // self_refの指定は不要。参照中の版を自動で特定する（dev-standards#2651）
+  return result(perspective, STATUS.CHECK, "ci.yml に coverage_threshold がある。CIの「カバレッジ閾値を確認する」ステップが skipped でないかを、実行ログで確認する");
 }
 
 function auditCoverageScope(viteConfig) {

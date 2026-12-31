@@ -68,12 +68,21 @@ test("risk: high・workflowの変更・許可リスト外・参照側の指定�
   }
 });
 
-test("self_refが空のときは、止めて、既存のコメントを更新する", async () => {
+// #2653: auto_merge_allowed_authorsが空でも、所有者（context.repo.owner）と既定botは通し、他は止める
+test("許可リストが空のときは、所有者と既定botを導出する（#2653）", async () => {
+  assert.deepEqual(await run({ pr: { user: { login: "o" } } }), { allow: "true", posted: [] });
+  assert.deepEqual(await run({ pr: { user: { login: "claude[bot]" } } }), { allow: "true", posted: [] });
+  const denied = await run({ pr: { user: { login: "someone-else" } } });
+  assert.equal(denied.allow, "false");
+  assert.match(denied.posted[0][1], /許可リスト/);
+});
+
+test("参照中の版を特定できないときは、止めて、既存のコメントを更新する（#2651）", async () => {
   const { allow, posted } = await run({ selfRef: "", comments: [{ id: 3, body: MANUAL_REVIEW_MARKER }] });
   assert.equal(allow, "false");
   assert.equal(posted[0][0], "update");
   assert.ok(posted[0][1].startsWith(MANUAL_REVIEW_MARKER));
-  assert.match(posted[0][1], /self_ref/);
+  assert.match(posted[0][1], /job\.workflow_sha/);
 });
 
 test("閉じたPRには、コメントしない", async () => {

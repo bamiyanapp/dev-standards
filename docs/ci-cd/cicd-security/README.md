@@ -8,7 +8,7 @@
 - [`dependency-risk-judgment.md`](dependency-risk-judgment.md): 依存更新Risk判定（issue #645）の入口。外部データソース一覧
 - [`dependency-risk-judgment-renovate-logic/`](dependency-risk-judgment-renovate-logic/README.md): PR単位の適用リスク・維持リスク判定とmerge gate連携のフロー・詳細
 - [`dependency-risk-judgment-periodic-scans/`](dependency-risk-judgment-periodic-scans/README.md): PRの作成を待たない定期スキャン（推移的依存のセーフティネット等）
-- [`security-checks-default-on.md`](security-checks-default-on.md): セキュリティ検査を既定で有効にし、外すなら理由つきopt-outとする方針と警告の仕組み
+- [`security-checks-default-on/README.md`](security-checks-default-on/README.md): セキュリティ検査を既定で有効にし、外すなら理由つきopt-outとする方針と警告の仕組み
 - [`authorization-test-pattern.md`](authorization-test-pattern.md): 他人のデータを読めないこと（認可の漏れ）を確かめるテストの型とレビューの観点（#1616）
 
 ## セキュリティと配備

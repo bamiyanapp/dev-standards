@@ -130,7 +130,7 @@ function main() {
     process.exit(2);
   }
   if (!fs.existsSync(serverlessFile)) {
-    console.log(`${serverlessFile}が無いため、対象外です。`);
+    console.log(`::warning::${serverlessFile}が無いため、IAM権限の検査をスキップします。`);
     return;
   }
   const yaml = require("js-yaml");

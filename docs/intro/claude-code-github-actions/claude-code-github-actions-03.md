@@ -27,4 +27,4 @@ Actionsタブで、該当のrunを開き、Job Summaryを読む。
 - [`claude-auto-pickup.md`](../../ai-ops/auto-pickup/claude-auto-pickup/README.md): ラベルを付けると、イシューへ自動で着手し、PRまで作る
 - [`claude-auto-pickup-setup.md`](../../ai-ops/auto-pickup/claude-auto-pickup-setup/README.md): 導入の手順（スマホで完結）と、日々の運用・困ったときの対処
 - [`claude-workflow-philosophy.md`](../claude-workflow-philosophy.md): 変更をPRにして、承認・マージを人に委ねる理由
-- [`security-checks-default-on.md`](../../ci-cd/cicd-security/security-checks-default-on.md): 第三者のactionを、SHAで固定する理由
+- [`security-checks-default-on/README.md`](../../ci-cd/cicd-security/security-checks-default-on/README.md): 第三者のactionを、SHAで固定する理由

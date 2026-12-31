@@ -150,7 +150,7 @@ function main() {
     total.exempt += r.exempt;
   }
   console.log(`検査したテーブル: ${total.checked}件、対象外: ${total.exempt}件`);
-  if (missing.length > 0) console.log(`存在しないファイル（対象外）: ${missing.join("、")}`);
+  if (missing.length > 0) console.log(`::warning::存在しないファイル（対象が無いためスキップ）: ${missing.join("、")}`);
   if (total.simpleTables.length > 0) console.log(`AWS::Serverless::SimpleTable（保護設定を指定できないため未検査）: ${total.simpleTables.join("、")}`);
   if (total.violations.length === 0) {
     console.log("データ保護の設定に問題は見つかりませんでした。");

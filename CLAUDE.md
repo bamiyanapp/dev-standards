@@ -139,7 +139,7 @@ Claudeは開始時および中断復帰時に以下を把握する。
 
 | 条件 | 読む文書 |
 |---|---|
-| 新規リポジトリの立ち上げ、ci.ymlの作成 | [`docs/ai-ops/automerge/reusable-workflows-reference/README.md`](docs/ai-ops/automerge/reusable-workflows-reference/README.md)、[`docs/ci-cd/cicd-security/repository-security-settings/README.md`](docs/ci-cd/cicd-security/repository-security-settings/README.md)、[`docs/ci-cd/cicd-security/security-checks-default-on.md`](docs/ci-cd/cicd-security/security-checks-default-on.md) |
+| 新規リポジトリの立ち上げ、ci.ymlの作成 | [`docs/ai-ops/automerge/reusable-workflows-reference/README.md`](docs/ai-ops/automerge/reusable-workflows-reference/README.md)、[`docs/ci-cd/cicd-security/repository-security-settings/README.md`](docs/ci-cd/cicd-security/repository-security-settings/README.md)、[`docs/ci-cd/cicd-security/security-checks-default-on/README.md`](docs/ci-cd/cicd-security/security-checks-default-on/README.md) |
 | READMEの作成・見直し | [`docs/intro/product-readme-structure-guideline.md`](docs/intro/product-readme-structure-guideline.md) |
 | 音声再生、iPhone実機の制約 | [`docs/frontend/device-capability-matrix-pattern.md`](docs/frontend/device-capability-matrix-pattern.md)、[`docs/frontend/ios-safari-audio-unlock-pattern.md`](docs/frontend/ios-safari-audio-unlock-pattern.md) |
 | LINE連携 | [`docs/backend/ops-integration/line-login-liff-pattern.md`](docs/backend/ops-integration/line-login-liff-pattern.md)、[`docs/backend/ops-integration/line-push-budget-pattern.md`](docs/backend/ops-integration/line-push-budget-pattern.md)、[`docs/backend/ops-integration/line-rich-menu-pattern.md`](docs/backend/ops-integration/line-rich-menu-pattern.md) |

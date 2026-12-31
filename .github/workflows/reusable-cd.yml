@@ -28,9 +28,9 @@ on:
         type: string
         default: "frontend/src/changelog.json"
       enable_release_sbom:
-        description: "リリース成立時、CycloneDX形式のSBOM（package-lock.jsonから生成）をGitHub Releaseのアセットとして添付するかどうか（issue #1306）。PRごとのSBOM生成（reusable-ci.yml）とは別に、リリース済みバージョンのSBOMを恒久的に残す用途。"
+        description: "リリース成立時、CycloneDX形式のSBOM（package-lock.jsonから生成）をGitHub Releaseのアセットとして添付するかどうか（issue #1306）。既定で有効であり、リリースアセットが1つ（sbom-<タグ>.cdx.json）増える。package-lock.jsonが無い場合は、警告してスキップし、失敗にはしない。PRごとのSBOM生成（reusable-ci.yml）とは別に、リリース済みバージョンのSBOMを恒久的に残す用途。添付したくない場合は、falseを指定する（#2656）。"
         type: boolean
-        default: false
+        default: true
     secrets:
       BOT_TOKEN:
         required: false
@@ -499,13 +499,21 @@ jobs:
         run: |
           WORKTREE=$(mktemp -d)
           git worktree add --detach "$WORKTREE" "${STEPS_RELEASE_COMMIT_SHA_OUTPUTS_SHA}"
+          # package-lock.jsonが無い参照側では、既定有効でも失敗にせず、警告してスキップする（#2656）
+          if [ ! -f "$WORKTREE/package-lock.json" ]; then
+            echo "::warning title=SBOMを添付しませんでした::package-lock.jsonが無いため、リリースSBOMの生成をスキップしました"
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+            git worktree remove --force "$WORKTREE"
+            exit 0
+          fi
           (cd "$WORKTREE" && npx --yes @cyclonedx/cyclonedx-npm@6 --package-lock-only --output-file /tmp/release-sbom.json)
           git worktree remove --force "$WORKTREE"
+          echo "generated=true" >> "$GITHUB_OUTPUT"
         env:
           STEPS_RELEASE_COMMIT_SHA_OUTPUTS_SHA: ${{ steps.release-commit-sha.outputs.sha }}
 
       - name: SBOMをGitHub Releaseへ添付する
-        if: steps.release-sbom.outcome == 'success'
+        if: steps.release-sbom.outcome == 'success' && steps.release-sbom.outputs.generated == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}

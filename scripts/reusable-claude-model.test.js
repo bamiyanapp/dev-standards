@@ -12,9 +12,14 @@ const workflowsDir = path.join(__dirname, "..", ".github", "workflows");
 const load = (name) => yaml.load(fs.readFileSync(path.join(workflowsDir, name), "utf8"));
 const MODEL_ARG = "${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}";
 
-test("reusable-claude.ymlのmodelは、既定が空で、必須ではない", () => {
+// @claude応答の既定も、pickup系と同じSonnetに寄せる（dev-standards#2657）。
+// 明示した場合はその値を優先し、空を指定した場合はactionの既定に任せる。
+test("reusable-claude.ymlのmodelの既定は、Sonnetである（Opusではない）", () => {
   const { type, default: defaultValue, required } = load("reusable-claude.yml").on.workflow_call.inputs.model;
-  assert.deepEqual({ type, defaultValue, required }, { type: "string", defaultValue: "", required: undefined });
+  assert.deepEqual(
+    { type, defaultValue, required },
+    { type: "string", defaultValue: "claude-sonnet-5-6", required: undefined },
+  );
 });
 
 // バッチ（自動着手・CIの失敗の直し）の既定は、利用枠を節約するためSonnetにする（dev-standards#2214）。

@@ -38,15 +38,9 @@ on:
         type: string
         default: '["bug", "priority: medium"]'
       self_ref:
-        description: >-
-          呼び出し元が本workflowを`uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@<ref>`
-          で参照した際の`<ref>`と同じ値（タグ・ブランチ・コミットSHA）を指定する必須入力。
-          本workflow内でdev-standards自身のスクリプト（scripts/dependency-deprecation-scan.js）を
-          ローカルチェックアウトする際に使う（dev-standards#1144、issue #1071と同種の問題）。
-          `github.workflow_ref`では動的解決できないため、reusable-ci.ymlと同じ方式で
-          呼び出し元に明示的な入力として渡してもらう
+        description: "【非推奨】dev-standardsのタグ。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要である。明示した場合はその値を優先するが、非推奨の警告を出す。呼び出し側のwith:から外すこと（#2651）"
         type: string
-        required: true
+        default: ""
     outputs:
       has_deprecated:
         description: "deprecatedなパッケージが1件以上検知されたか。"
@@ -64,6 +58,9 @@ jobs:
     outputs:
       has_deprecated: ${{ steps.scan.outputs.has_deprecated }}
     steps:
+      - name: self_refの指定が非推奨であることを警告する
+        if: inputs.self_ref != ''
+        run: echo "::warning title=self_refは非推奨です::self_refの指定は不要です。参照中の版をjob.workflow_shaから自動で特定します。呼び出し側のwith:からself_refを外してください（明示した値は、互換のため優先して使います。#2651）"
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
@@ -77,8 +74,8 @@ jobs:
       # scripts/dependency-deprecation-scan.jsはdev-standards自身のスクリプトのため、
       # 参照側リポジトリ（karuta等）では別途チェックアウトする必要がある
       # （「reusable workflow参照のバージョン固定」docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md参照）。
-      # refはハードコードせず、呼び出し元から渡されるself_ref（本workflow自身が
-      # 呼び出された際のref）を使う（dev-standards#1144）。ハードコードする方式は
+      # refはハードコードせず、参照中の版（job.workflow_sha。self_ref明示時はその値）を
+      # 使う（dev-standards#1144・#2651）。ハードコードする方式は
       # 過去に2度問題を起こしている（初版v2.83.0固定でのMODULE_NOT_FOUND、
       # karuta#1693）・（v2.85.0固定のまま更新が追従せずOSV API不具合修正が
       # 反映されなかった件、dev-standards#1144）ため、根本的にハードコード自体を
@@ -88,7 +85,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
 
       - name: deprecatedな依存パッケージをスキャンする

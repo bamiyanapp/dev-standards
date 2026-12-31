@@ -35,15 +35,9 @@ on:
         type: string
         default: '["bug", "priority: medium"]'
       self_ref:
-        description: >-
-          呼び出し元が本workflowを`uses: bamiyanapp/dev-standards/.github/workflows/reusable-runtime-version-scan.yml@<ref>`
-          で参照した際の`<ref>`と同じ値（タグ・ブランチ・コミットSHA）を指定する必須入力。
-          本workflow内でdev-standards自身のスクリプト（scripts/runtime-version-scan.js）を
-          ローカルチェックアウトする際に使う（dev-standards#1144、issue #1071と同種の問題）。
-          `github.workflow_ref`では動的解決できないため、reusable-ci.ymlと同じ方式で
-          呼び出し元に明示的な入力として渡してもらう
+        description: "【非推奨】dev-standardsのタグ。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要である。明示した場合はその値を優先するが、非推奨の警告を出す。呼び出し側のwith:から外すこと（#2651）"
         type: string
-        required: true
+        default: ""
     outputs:
       has_outdated:
         description: "最新パッチより古いランタイムが1件以上検知されたか。"
@@ -62,6 +56,9 @@ jobs:
     outputs:
       has_outdated: ${{ steps.scan.outputs.has_outdated }}
     steps:
+      - name: self_refの指定が非推奨であることを警告する
+        if: inputs.self_ref != ''
+        run: echo "::warning title=self_refは非推奨です::self_refの指定は不要です。参照中の版をjob.workflow_shaから自動で特定します。呼び出し側のwith:からself_refを外してください（明示した値は、互換のため優先して使います。#2651）"
       - name: チェックアウトする
         uses: actions/checkout@v7
         with:
@@ -79,7 +76,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
 
       # issue #1188。scripts/runtime-version-scan.jsがsemverパッケージ（vulnerable/

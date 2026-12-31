@@ -19,5 +19,5 @@
 | 上のどれにも当たらない（テスト・docs・機能・修正・依存のパッチやマイナー更新） | する | 不要 | - |
 
 - **CI失敗の理由は、PRコメントには出ない**: `チェックの集約`が赤くなることで分かる。見送りの理由をコメントに残す案（#1919の案B）は、未実装である
-- **依存更新の判定は、設定したときだけ働く**: `enable_dependency_risk_summary`と`_gating`を、両方とも有効にする。適用リスクがHighなら止める。計算の中身（メジャー更新の扱い・開発用の依存の緩和・脆弱性の救済・自動クローズ）は、[`dependency-risk-judgment-renovate-logic.md`](../../../ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/README.md)にだけ書く
+- **依存更新の判定は、既定で働く**: `enable_dependency_risk_summary`と`_gating`は既定で有効である（#2652）。片方だけを無効にしても、gatingが有効ならsummaryを補完して判定し、片方だけの指定は警告する。適用リスクがHighなら止める。対象の変更が無い場合や`self_ref`未指定の場合は、失敗にせず警告してスキップする。計算の中身（メジャー更新の扱い・開発用の依存の緩和・脆弱性の救済・自動クローズ）は、[`dependency-risk-judgment-renovate-logic.md`](../../../ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/README.md)にだけ書く
 - **救済に当たっても、止まる**: 脆弱性が残る方が危険な更新は、適用リスクの判定では止めない（図1の「救済」）。ただし`risk: high`ラベルが付くため、次の判定で人の確認が残る

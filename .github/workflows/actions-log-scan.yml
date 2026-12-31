@@ -20,5 +20,4 @@ jobs:
       actions: read
     uses: ./.github/workflows/reusable-actions-log-scan.yml
     with:
-      self_ref: ${{ github.sha }}
       runs_per_workflow: ${{ inputs.runs_per_workflow }}

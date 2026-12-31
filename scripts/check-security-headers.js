@@ -61,7 +61,7 @@ function main() {
     for (const k of ["checked", "exempt", "distributions"]) total[k] += r[k];
   }
   console.log(`CloudFrontディストリビューション: ${total.distributions}件（検査: ${total.checked}件、対象外: ${total.exempt}件）`);
-  if (missing.length > 0) console.log(`存在しないファイル（対象外）: ${missing.join("、")}`);
+  if (missing.length > 0) console.log(`::warning::存在しないファイル（対象が無いためスキップ）: ${missing.join("、")}`);
   if (total.violations.length === 0) {
     console.log("セキュリティヘッダーの関連付けに、問題は見つかりませんでした。");
     return;

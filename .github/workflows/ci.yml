@@ -22,10 +22,7 @@ jobs:
     # 変更中のreusable-ci.yml自体の内容がそのまま使われる（@main参照ではない）。
     uses: ./.github/workflows/reusable-ci.yml
     with:
-      # issue #1071: 相対パス参照（セルフdogfooding）のため、自己参照
-      # チェックアウトの対象も「このジョブが検証しているコミット自身」
-      # （github.sha）になる
-      self_ref: ${{ github.sha }}
+      # self_refの指定は不要。参照中の版をjob.workflow_shaから自動で特定する（#2651）
       # semantic-release本体・一部プラグインがNode 22以上を要求する。
       # reusable-ci.ymlのnode_version既定値は24（#1621。以前は、サポートが終わった20だった）。
       # 明示して、既定値の変更に、dev-standards自身のCIが、左右されないようにする。
@@ -62,6 +59,14 @@ jobs:
       workflow_security_check_mode: fail
       enable_agent_config_check: true
       npm_ignore_scripts: true
+      # issue #2649: 既定で有効になった検査のうち、理由つきopt-out
+      # （.github/security-checks-opt-out.json）で外しているものは、falseを明示する
+      enable_email_scan: false
+      enable_eslint_rules_check: false
+      # issue #2649: Google Fonts CDNの検査は、配信物（site/）を対象に有効にする
+      enable_cdn_fonts_check: true
+      cdn_fonts_paths: "site"
+      cdn_fonts_mode: fail
       # issue #645「OSS依存更新の自動安全判定・エスカレーション基盤」Phase 1（issue #646）:
       # dev-standards自身の依存更新PR（Renovate等）でもRisk Summaryコメントをdogfoodingする
       enable_dependency_risk_summary: true

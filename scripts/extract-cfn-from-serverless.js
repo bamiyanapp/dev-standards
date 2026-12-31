@@ -80,9 +80,16 @@ function main(argv) {
   const yaml = require("js-yaml");
   const schema = buildSchema(yaml);
   const Resources = {};
-  files.forEach((file, i) => {
+  // 対象ファイルが無いリポジトリでは、警告してスキップする（issue #2649）。
+  // 既定で有効になったIaC検査が、対象の無い参照側で失敗しないようにする
+  const existing = files.filter((file) => {
+    if (fs.existsSync(file)) return true;
+    console.log(`::warning::${file}が無いため、IaCの静的検査の対象から外してスキップします`);
+    return false;
+  });
+  existing.forEach((file, i) => {
     const doc = yaml.load(fs.readFileSync(file, "utf8"), { schema });
-    Object.assign(Resources, extract(doc, files.length > 1 ? `F${i}` : ""));
+    Object.assign(Resources, extract(doc, existing.length > 1 ? `F${i}` : ""));
   });
   fs.writeFileSync(out, JSON.stringify({ AWSTemplateFormatVersion: "2010-09-09", Resources }, null, 2));
   console.log(`${Object.keys(Resources).length}件のリソースを${out}へ書き出しました`);

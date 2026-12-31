@@ -18,8 +18,9 @@ inputs:
     required: true
   allowed-authors:
     description: >-
-      自動マージを許すPR作成者のログイン名（カンマ区切り）。空（既定）の場合は、作成者を制限しない。
-      reusable-ci.ymlの`auto_merge_allowed_authors`と同じ（dev-standards#1870）
+      自動マージを許すPR作成者のログイン名（カンマ区切り）。空（既定）の場合は、リポジトリ所有者と
+      renovate[bot]・claude[bot]・github-actions[bot]を導出する。明示指定が優先し、`*`は制限しない。
+      reusable-ci.ymlの`auto_merge_allowed_authors`と同じ（dev-standards#1870・#2653）
     required: false
     default: ""
   manual-review-paths:
