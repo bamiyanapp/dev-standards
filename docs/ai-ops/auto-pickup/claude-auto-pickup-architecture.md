@@ -87,7 +87,7 @@ stateDiagram-v2
 
 ![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
-- 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（100件）に達したときである
+- 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（既定10件）に達したときである
 - 待機した分は、1件が終わるたび、PRがマージされるたび、または毎時に、拾い直す。重要度の高い順に、1件ずつである
 - 要判断（`needs-human`）は、PRが作られなかったときと、PRのCIの失敗が、自動で直らなかったときに付く
 - CIの失敗を直すあいだは、イシューではなく、PRに`auto-running`が付く。着手と合わせて、同時に1件だけ動く

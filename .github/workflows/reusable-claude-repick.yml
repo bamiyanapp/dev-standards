@@ -23,7 +23,7 @@ name: Reusable Claude Repick
 #       permissions: { issues: read }
 #       uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@vX.Y.Z
 #       with:
-#         self_ref: vX.Y.Z   # サーキットブレーカー（任意）。pickup の self_ref と同じ値
+# サーキットブレーカーは既定で有効（参照中の版を job.workflow_sha から自動で特定する）。self_ref の指定は不要
 #       secrets:
 #         BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
 on:
@@ -36,9 +36,9 @@ on:
       daily_limit:
         description: "1日（日本時間）に着手する件数の上限。reusable-claude-pickup.yml の daily_limit と同じ値にする"
         type: string
-        default: "100"
+        default: "10"
       self_ref:
-        description: "dev-standardsのタグ（uses:のrefと同じ値）。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、ブレーカーを見ない。reusable-claude-pickup.yml の self_ref と同じ値にする"
+        description: "dev-standardsのタグ。サーキットブレーカー（#2223）の判定のスクリプトを取得する。空なら、参照中の版（job.workflow_sha）を自動で使うため、指定は不要（#2645）"
         type: string
         default: ""
     secrets:
@@ -61,20 +61,20 @@ jobs:
       REPO: ${{ github.repository }}
       LABEL: ${{ inputs.label }}
       DAILY_LIMIT: ${{ inputs.daily_limit }}
-      SELF_REF: ${{ inputs.self_ref }}
     steps:
       - name: ブレーカーの判定のスクリプトを取得する
-        if: inputs.self_ref != ''
         uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: bamiyanapp/dev-standards
-          ref: ${{ inputs.self_ref }}
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           path: .dev-standards-actions
           sparse-checkout: scripts/claude-breaker.js
           sparse-checkout-cone-mode: false
 
       - name: 待機中のイシューを、1件、付け直す
+        env:
+          SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
         run: |
           set -euo pipefail
           skip() {

@@ -86,3 +86,14 @@ test("版の無い、ほかのaction参照は、取り除かない", async () =>
   assert.equal(results.length, 1);
   assert.match(results[0].message, /invalid format because ref is missing/);
 });
+
+test("job.workflow_sha（reusable workflow自身の版）は、誤検知として取り除く（#2645）", async () => {
+  assert.deepEqual(await lintFiltered("job.workflow_sha"), []);
+  assert.deepEqual(await lintFiltered("job.workflow_ref"), []);
+});
+
+test("jobの、workflow_*以外の知らないプロパティは、取り除かない", async () => {
+  const results = await lintFiltered("job.workflow_nope");
+  assert.equal(results.length, 1);
+  assert.match(results[0].message, /workflow_nope/);
+});
