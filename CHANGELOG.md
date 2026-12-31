@@ -1,3 +1,10 @@
+## [2.312.2](https://github.com/bamiyanapp/dev-standards/compare/v2.312.1...v2.312.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **release:** ciの変更でも、パッチ版を切る ([e2b1759](https://github.com/bamiyanapp/dev-standards/commit/e2b1759a8be5076a279816e1247500702a7f1ec0)), closes [#2663](https://github.com/bamiyanapp/dev-standards/issues/2663)
+
 ## [2.312.1](https://github.com/bamiyanapp/dev-standards/compare/v2.312.0...v2.312.1) (2026-12-31)
 
 
