@@ -1,3 +1,10 @@
+# [2.313.0](https://github.com/bamiyanapp/dev-standards/compare/v2.312.4...v2.313.0) (2027-01-01)
+
+
+### Features
+
+* **ai-ops:** 軽量LLMへ回せる候補を毎日洗い出して、理由つきの一覧を出す ([#2686](https://github.com/bamiyanapp/dev-standards/issues/2686)) ([3921ff1](https://github.com/bamiyanapp/dev-standards/commit/3921ff1d37204529be18fad3488c06bc94424a9b))
+
 ## [2.312.4](https://github.com/bamiyanapp/dev-standards/compare/v2.312.3...v2.312.4) (2026-12-31)
 
 
