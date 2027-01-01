@@ -28,3 +28,7 @@
 - [`lambda-shared-adoption.md`](lambda-shared-adoption.md): Lambda共有部品の採用（部品と採用の目安・移行の順序）
 - [`validation-schema-sharing.md`](validation-schema-sharing.md): 検証スキーマの共有（比較と決定・使い方）
 - [`s3-upload-pattern.md`](s3-upload-pattern.md): S3アップロードのパターン（期限・上限・形式・孤児の掃除）
+
+## 契約と運用の標準
+
+- [`api-contract-types-pattern.md`](api-contract-types-pattern.md): APIの型を契約ファイル1か所にまとめるパターン（型だけのファイル・記録の型を見せない・画面は再exportだけ）

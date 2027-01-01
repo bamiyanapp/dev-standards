@@ -31,7 +31,7 @@
 - [AIエージェント運用](docs/ai-ops/README.md): 32件
 - [フロントエンド](docs/frontend/README.md): 19件
 - [インフラ・認証](docs/infra-auth/README.md): 17件
-- [バックエンド実装パターン](docs/backend/README.md): 32件
+- [バックエンド実装パターン](docs/backend/README.md): 33件
 - [CI/CD・品質](docs/ci-cd/README.md): 27件
 - [個人情報・秘密情報](docs/privacy-ops/README.md): 7件
 - [CLAUDE.mdとスキル](docs/skills/README.md): 31件
