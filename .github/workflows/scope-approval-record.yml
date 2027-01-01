@@ -1,0 +1,17 @@
+name: Scope Approval Record
+
+# dev-standards#2726。変更範囲の承認（`scope-approved`ラベル）を記録する。詳細は、reusable-scope-approval-record.ymlを参照する。
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    if: github.event.label.name == 'scope-approved' && !github.event.issue.pull_request
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/reusable-scope-approval-record.yml

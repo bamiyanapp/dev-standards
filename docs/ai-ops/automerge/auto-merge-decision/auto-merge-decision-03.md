@@ -25,3 +25,4 @@
 - **確かめられないときは止める**: 正規表現を読めないとき、または変更ファイルが多すぎて全件を見られないときも、人の確認を残す
 - **workflowの変更は、報告だけを書き添える**（[#2279](https://github.com/bamiyanapp/dev-standards/issues/2279)・報告だけの段階）: 安全な型だけかを調べ、止まる理由の文に書き添える。判定は、変えない。許可方式で、安全と確かめられた型だけを通す。安全な型は、コメント・ステップ名・ログ文言（変数を含まない`echo`）・dev-standardsの版の数字・`mermaid_doc_paths`への文書の追加の5つである。権限・秘密情報・トリガー・`uses`・取得や実行のコマンド・式・実行環境・検査の弱め方を1行でも含むときは、人の確認を残す。`claude*`・`reusable-claude-*`・`cd`・`reusable-cd`・`release*`・`merge-on-approval*`・`reusable-ci`は、対象外で、常に人の確認を残す
 - **報告から有効化へ**: 実際のworkflowのPRを10件以上、誤判定0件で報告できてから、有効化を決める。誤判定とは、危険な書き換えを「安全な型」と報告することである。有効化は、人の承認で行う
+- **承認した範囲の内側なら、省ける**: [仕組みと例外](../approved-scope-merge-pattern.md)（[#2726](https://github.com/bamiyanapp/dev-standards/issues/2726)）

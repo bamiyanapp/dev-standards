@@ -39,6 +39,16 @@ on:
           警告・Job Summary・PRコメントを残して正常終了する。`risk: high`ラベルのPRも、同じ扱いになる（issue #1870）
         type: string
         default: ""
+      enable_scope_approved_merge:
+        description: >-
+          着手前に人が承認した変更範囲（issueの`## 承認する変更範囲`と`scope-approved`ラベル）の内側なら、
+          影響の大きいパス（インフラ・認証・DB移行等）の変更も、テストが通れば自動マージするか（dev-standards#2726）。
+          falseにすると、承認の有無にかかわらず、今までどおり、影響の大きいパスは人の確認を残す（停止の手段）。
+          自動マージの判定そのもの・CODEOWNERSが守るパス・`risk: high`は、承認があっても人の確認を残す。
+          承認の記録には、呼び出し側の`scope-approval-record.yml`（`reusable-scope-approval-record.yml`の呼び出し）が要る。
+          issueの読み取りのため、呼び出し側の権限に`issues: read`が要る
+        type: boolean
+        default: true
       enable_auto_merge:
         description: "CI（package-test/frontend-e2e-test）成功後にmergeジョブでPRを自動マージするかどうか。falseの場合、CIチェックのみ行い、マージは人手で行う。"
         type: boolean
@@ -5087,6 +5097,7 @@ jobs:
           INPUTS_SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
           INPUTS_ALLOWED_AUTHORS: ${{ inputs.auto_merge_allowed_authors }}
           INPUTS_MANUAL_REVIEW_PATHS: ${{ inputs.auto_merge_manual_review_paths }}
+          INPUTS_SCOPE_APPROVED: ${{ inputs.enable_scope_approved_merge }}
         with:
           github-token: ${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
@@ -5112,14 +5123,24 @@ jobs:
               else await github.rest.issues.createComment({ ...target, issue_number: prNumber, body });
               return;
             }
-            const { checkAutoMergePolicy, reportManualReview } = require(`${process.env.GITHUB_WORKSPACE}/.dev-standards-actions/.github/actions/lib/autoMergePolicy.js`);
+            const lib = `${process.env.GITHUB_WORKSPACE}/.dev-standards-actions/.github/actions/lib`;
+            const { checkAutoMergePolicy, reportManualReview } = require(`${lib}/autoMergePolicy.js`);
+            // dev-standards#2726。承認済みの変更範囲の内側なら、影響の大きいパスの判定を免除する（既定で有効）
+            const scopeGate = process.env.INPUTS_SCOPE_APPROVED === "true" ? require(`${lib}/approvedScopeGate.js`) : null;
             const policy = await checkAutoMergePolicy({
               github,
               context,
               pr,
               allowedAuthors: process.env.INPUTS_ALLOWED_AUTHORS,
               extraPatterns: process.env.INPUTS_MANUAL_REVIEW_PATHS,
+              resolveScope: scopeGate?.resolveApprovedScope,
+              loadCodeowners: scopeGate?.loadCodeowners,
             });
+            if (!policy.manualReview && policy.exemptedFiles) {
+              const note = `承認済みの変更範囲（${policy.scopeIssues.map((n) => `#${n}`).join("・")}）の内側のため、人の確認を省いて自動マージします: ${policy.exemptedFiles.slice(0, 5).join("、")}${policy.exemptedFiles.length > 5 ? ` ほか${policy.exemptedFiles.length - 5}件` : ""}`;
+              core.notice(note);
+              await core.summary.addRaw(`\n✅ ${note}\n`).write();
+            }
             core.setOutput("allow", policy.manualReview ? "false" : "true");
             if (policy.manualReview) await reportManualReview({ github, context, core, prNumber, reasons: policy.reasons });
 

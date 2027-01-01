@@ -29,6 +29,13 @@ inputs:
       指定しなくても対象になる。reusable-ci.ymlの`auto_merge_manual_review_paths`と同じ（dev-standards#1870）
     required: false
     default: ""
+  enable-scope-approved-merge:
+    description: >-
+      着手前に承認した変更範囲の内側なら、影響の大きいパスの変更も自動マージするか（dev-standards#2726）。
+      reusable-ci.ymlの`enable_scope_approved_merge`と同じ。falseで、今までどおりに戻る。
+      issueの読み取りのため、github-tokenには`issues: read`が要る
+    required: false
+    default: "true"
   token-kind:
     description: >-
       github-tokenへ渡したトークンの種別（BOT_TOKEN・GITHUB_TOKENのどちらか）。
@@ -53,6 +60,7 @@ runs:
       env:
         INPUTS_ALLOWED_AUTHORS: ${{ inputs.allowed-authors }}
         INPUTS_MANUAL_REVIEW_PATHS: ${{ inputs.manual-review-paths }}
+        INPUTS_SCOPE_APPROVED: ${{ inputs.enable-scope-approved-merge }}
         INPUTS_TOKEN_KIND: ${{ inputs.token-kind }}
         INPUTS_POST_MERGE_WORKFLOWS: ${{ inputs.post-merge-workflows }}
       with:
@@ -62,6 +70,7 @@ runs:
             "${{ github.action_path }}/../lib/mergePrWithRetry.js"
           );
           const { checkAutoMergePolicy, reportManualReview } = require("${{ github.action_path }}/../lib/autoMergePolicy.js");
+          const scopeGate = process.env.INPUTS_SCOPE_APPROVED === "true" ? require("${{ github.action_path }}/../lib/approvedScopeGate.js") : null;
           const { checkCodeScanning } = require("${{ github.action_path }}/../lib/codeScanningGate.js");
           const { parseWorkflowList, startPostMergeWorkflows } = require("${{ github.action_path }}/../lib/postMergeWorkflows.js");
 
@@ -107,8 +116,15 @@ runs:
             context,
             pr: currentPr,
             allowedAuthors: process.env.INPUTS_ALLOWED_AUTHORS,
-            extraPatterns: process.env.INPUTS_MANUAL_REVIEW_PATHS
+            extraPatterns: process.env.INPUTS_MANUAL_REVIEW_PATHS,
+            resolveScope: scopeGate?.resolveApprovedScope,
+            loadCodeowners: scopeGate?.loadCodeowners
           });
+          if (!policy.manualReview && policy.exemptedFiles) {
+            const note = `承認済みの変更範囲（${policy.scopeIssues.map((n) => `#${n}`).join("・")}）の内側のため、人の確認を省いて自動マージします: ${policy.exemptedFiles.slice(0, 5).join("、")}${policy.exemptedFiles.length > 5 ? ` ほか${policy.exemptedFiles.length - 5}件` : ""}`;
+            core.notice(note);
+            await core.summary.addRaw(`\n✅ ${note}\n`).write();
+          }
           if (policy.manualReview) {
             await reportManualReview({ github, context, core, prNumber, reasons: policy.reasons });
             return;
