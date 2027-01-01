@@ -6,7 +6,7 @@ CSSを直接記述するプロダクト（Bootstrap採用プロダクト等）�
 
 - **共有設定**: `commitlint.config.cjs`と同様、dev-standardsルートの`stylelint.config.cjs`をsymlinkでそのまま利用する。`sync-manifest.json`にエントリ済みである。プロダクト固有のカスタマイズは想定しない
 - **ベース**: `stylelint-config-standard`をそのまま適用する
-- **lintスクリプト**: `stylelint --config stylelint.config.cjs "src/**/*.css"`のように、プロダクトのCSSファイルを対象に実行する。ESLintと同様、警告を許容しない運用にする場合は`--max-warnings`相当の対応が必要である。stylelintには専用オプションが無いため、`severity: "error"`で統一しwarnルールを持たない
+- **lintスクリプト**: プロダクトのCSSファイルを対象に、`--max-warnings 0`を付けて実行する。例は`stylelint --config stylelint.config.cjs --max-warnings 0 "src/**/*.css"`である。ESLintと同様に、警告を許容しない運用にする。stylelintにも`--max-warnings=<number>`がある（18.3.0で確認）。`0`を渡すと、警告が1件でもあれば、終了コード2で失敗する。`severity: "error"`で統一する運用でも、この指定を付けておくと、あとから`warn`が入っても見逃さない
 - **dev-standards由来のsymlink（`bootstrap-theme.css`・`common-theme.css`等）は、参照側リポジトリでのlint対象から除外してよい**。これらはdev-standards側が実体を所有・lintしている（本ドキュメント作成時点で`shared/ui/*.css`に対し`npm test`内で実行）。そのため、参照側で指摘が出てもその場で修正できない（symlink先の実体を書き換えることになり、submodule経由の変更が必要なため）
 
 
