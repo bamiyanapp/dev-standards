@@ -29,7 +29,7 @@
 - [かんたんAI駆動開発ガイド](docs/ai/README.md): AI駆動開発の進め方（フェーズ0から6）
 - [入門・全体像](docs/intro/README.md): 16件
 - [AIエージェント運用](docs/ai-ops/README.md): 30件
-- [フロントエンド](docs/frontend/README.md): 16件
+- [フロントエンド](docs/frontend/README.md): 17件
 - [インフラ・認証](docs/infra-auth/README.md): 14件
 - [バックエンド実装パターン](docs/backend/README.md): 29件
 - [CI/CD・品質](docs/ci-cd/README.md): 26件
