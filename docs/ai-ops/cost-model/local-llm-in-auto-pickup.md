@@ -6,6 +6,8 @@
 
 ## 位置づけ
 
+- ラベルの全体は、[ラベルの入口](../auto-pickup/labels.md)にある
+
 - 軽量LLMは、Claudeの代わりではない。Claudeの前に、小さな定型の作業だけを、先に試す
 - 回すかどうかは、ラベル `local-llm-ok` で決まる。付けるのは人で、付ける前に、イシュー本文を読んで確かめる
 - `local-llm-ok` と `ready-for-auto` は、別のラベルである。軽量LLMが失敗したときだけ、`ready-for-auto` が付く
