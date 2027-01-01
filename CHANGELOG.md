@@ -1,3 +1,10 @@
+## [2.315.3](https://github.com/bamiyanapp/dev-standards/compare/v2.315.2...v2.315.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **docs-site:** AIエージェント運用の章の重複を解消し、ページ構成を見直す ([#2717](https://github.com/bamiyanapp/dev-standards/issues/2717)) ([9723ae6](https://github.com/bamiyanapp/dev-standards/commit/9723ae66aff49636a756003988444fc107359ca5)), closes [#2642](https://github.com/bamiyanapp/dev-standards/issues/2642)
+
 ## [2.315.2](https://github.com/bamiyanapp/dev-standards/compare/v2.315.1...v2.315.2) (2027-01-01)
 
 
