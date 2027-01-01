@@ -207,8 +207,8 @@ function auditOffline(indexHtml) {
 }
 
 function auditProductDocs(root) {
-  const dir = path.join(root, "docs");
-  const docs = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith(".md")) : [];
+  // 分類フォルダの中も見る（dev-standardsと同じ形に文書を移した参照側が、未達と誤判定されないように。#2555）。判定はファイル名だけで行う
+  const docs = listFilesRecursive(path.join(root, "docs"), { exts: [".md"] }).map((file) => path.basename(file));
   const lacking = [];
   if (!docs.some((name) => /specification|spec/i.test(name) && !/cicd|pipeline/i.test(name))) lacking.push("仕様");
   if (!docs.some((name) => /architecture/i.test(name))) lacking.push("構成（architecture）");

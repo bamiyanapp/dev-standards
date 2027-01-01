@@ -92,6 +92,33 @@ test("Claudeの自動着手: claude-pickup.yml が共通のworkflowを呼んで�
   });
 });
 
+test("プロダクトのドキュメント: 分類フォルダの中の仕様・構成の文書も、達成と判定する（#2555）", () => {
+  const files = { ...FULL_REPO };
+  delete files["docs/product-specification.md"];
+  delete files["docs/architecture.md"];
+  withRepo({ ...files, "docs/design/specification.md": "# 仕様", "docs/design/architecture.md": "# 構成" }, (root) => {
+    assert.equal(find(audit(root), "プロダクトのドキュメント").status, STATUS.ACHIEVED);
+  });
+});
+
+test("プロダクトのドキュメント: 直下と分類フォルダに分かれていても、達成と判定する", () => {
+  const files = { ...FULL_REPO };
+  delete files["docs/product-specification.md"];
+  withRepo({ ...files, "docs/design/specification.md": "# 仕様" }, (root) => {
+    assert.equal(find(audit(root), "プロダクトのドキュメント").status, STATUS.ACHIEVED);
+  });
+});
+
+test("プロダクトのドキュメント: 分類フォルダの中でも、CI/CDの仕様の文書は、プロダクトの仕様に数えない", () => {
+  const files = { ...FULL_REPO };
+  delete files["docs/product-specification.md"];
+  withRepo({ ...files, "docs/ci-cd/cicd-pipeline-specification.md": "# CI/CD" }, (root) => {
+    const r = find(audit(root), "プロダクトのドキュメント");
+    assert.equal(r.status, STATUS.MISSING);
+    assert.match(r.evidence, /仕様/);
+  });
+});
+
 test("他のアプリもどうぞ: OtherApps を使っていれば達成、README のURLでも達成、どちらも無ければ未達", () => {
   const name = "他のアプリもどうぞ（ハブページへのリンク）";
   withRepo(FULL_REPO, (root) => assert.equal(find(audit(root), name).status, STATUS.MISSING));
