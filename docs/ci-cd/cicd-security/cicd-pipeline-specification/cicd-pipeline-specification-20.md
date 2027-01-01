@@ -48,4 +48,4 @@ with:
 このタグ更新 PR も通常の PR・Renovate submodule 更新 PR と同様、Claude Code が承認・マージしてはならない（上記5と同じ運用）。
 
 共有プリセットを継承すると、submodule・ワークフロータグ・`self_ref`は、1つのRenovate PRで更新される。
-条件と移行手順は、[`renovate-dev-standards-grouping.md`](../renovate-dev-standards-grouping.md)を参照する。
+条件と移行手順は、[dev-standardsの参照を1つのPRにまとめる](../renovate-adoption-lessons/renovate-adoption-lessons-04.md)を参照する。
