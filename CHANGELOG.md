@@ -1,3 +1,10 @@
+## [2.316.1](https://github.com/bamiyanapp/dev-standards/compare/v2.316.0...v2.316.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **shared:** 共有フックを1ファイルで完結させ、symlink取り込みのlint失敗を直す ([#2730](https://github.com/bamiyanapp/dev-standards/issues/2730)) ([ffce032](https://github.com/bamiyanapp/dev-standards/commit/ffce032e315a06223119592b2ae93d1854e114a8)), closes [#2729](https://github.com/bamiyanapp/dev-standards/issues/2729)
+
 # [2.316.0](https://github.com/bamiyanapp/dev-standards/compare/v2.315.5...v2.316.0) (2027-01-01)
 
 
