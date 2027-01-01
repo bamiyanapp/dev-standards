@@ -68,7 +68,8 @@ test("Claudeのstepの失敗は、次の判定のstepが受け取り、超過を
   // 判定のstepは、Claudeのstepのあとに続く。間に入れてよいのは、結果の分類（サーキットブレーカー・#2223）のstepだけである
   const between = claude.steps.slice(claude.steps.indexOf(claudeStep) + 1, claude.steps.indexOf(judgeStep));
   assert.ok(claude.steps.indexOf(judgeStep) > claude.steps.indexOf(claudeStep));
-  assert.ok(between.every((step) => step.name.includes("分類")), between.map((step) => step.name).join(" / "));
+  // 基盤の失敗の原因を調べる手順（#2662）も、間に入る。失敗したときだけ動く
+  assert.ok(between.every((step) => step.name.includes("分類") || step.name.includes("基盤の失敗の原因")), between.map((step) => step.name).join(" / "));
   assert.equal(judgeStep.env.OUTCOME, "${{ steps.claude.outcome }}");
   assert.equal(claude.outputs.over_turns, "${{ steps.judge.outputs.over_turns }}");
   assert.equal(finish.env.OVER_TURNS, "${{ needs.claude.outputs.over_turns }}");
