@@ -1,3 +1,10 @@
+# [2.316.0](https://github.com/bamiyanapp/dev-standards/compare/v2.315.5...v2.316.0) (2027-01-01)
+
+
+### Features
+
+* **ai-ops:** 承認済みの変更範囲の内側なら、影響の大きい変更も自動マージする ([d521b29](https://github.com/bamiyanapp/dev-standards/commit/d521b29ad9767baedccb814caa63502eeb1a24cf)), closes [#2726](https://github.com/bamiyanapp/dev-standards/issues/2726)
+
 ## [2.315.5](https://github.com/bamiyanapp/dev-standards/compare/v2.315.4...v2.315.5) (2027-01-01)
 
 
