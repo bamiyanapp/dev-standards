@@ -8,6 +8,10 @@ const DIALOGUE =
   "不足している情報は推測で埋めず、私に質問してほしい。\n" +
   "進める中で疑問があれば、その都度私に確認してほしい。";
 
+const CONDITIONAL =
+  "リポジトリを開いているなら、CLAUDE.mdを読んでから始めてほしい。\n" +
+  "リポジトリがまだ無いなら、読まなくてよい。";
+
 function curriculumWith(overrides = {}) {
   const phases = [[1, null], ...Object.entries(PHASE_DOCS)];
   return phases
@@ -15,7 +19,8 @@ function curriculumWith(overrides = {}) {
       const reading = doc
         ? `dev-standards/docs/${doc}とdev-standards/CLAUDE.mdを読む。\n読んだ文書名を報告する。\n`
         : "";
-      const body = overrides[phase] ?? `${reading}${DIALOGUE}`;
+      const conditional = phase === "1" || phase === 1 ? `${CONDITIONAL}\n` : "";
+      const body = overrides[phase] ?? `${reading}${conditional}${DIALOGUE}`;
       return `### フェーズ${phase}のプロンプト\n\n\`\`\`\n${body}\n\`\`\`\n`;
     })
     .join("\n");
@@ -58,7 +63,7 @@ test("読んだ文書名の報告指示が無いプロンプトを検知する",
 test("利用者が埋める虫食いが残るプロンプトを検知する", () => {
   const problems = evaluate({
     ...base,
-    curriculum: curriculumWith({ 1: `〈興味・困りごと〉\n${DIALOGUE}` }),
+    curriculum: curriculumWith({ 1: `〈興味・困りごと〉\n${CONDITIONAL}\n${DIALOGUE}` }),
   });
   assert.equal(problems.length, 1);
   assert.match(problems[0], /フェーズ1.*虫食い/);
@@ -67,7 +72,7 @@ test("利用者が埋める虫食いが残るプロンプトを検知する", ()
 test("対話で確認する指示が無いプロンプトを検知する", () => {
   const problems = evaluate({
     ...base,
-    curriculum: curriculumWith({ 1: "候補を提案してほしい。" }),
+    curriculum: curriculumWith({ 1: `${CONDITIONAL}\n候補を提案してほしい。` }),
   });
   assert.equal(problems.length, 2);
   assert.match(problems[0], /フェーズ1.*対話で確認/);
@@ -93,4 +98,32 @@ test("CLAUDE.mdの階層化したリンク先の切れを検知する", () => {
   });
   assert.equal(problems.length, 1);
   assert.match(problems[0], /auto-merge-decision\/README\.md/);
+});
+
+test("フェーズ1に、条件つきの読み込みの指示が無いプロンプトを検知する", () => {
+  const problems = evaluate({
+    ...base,
+    curriculum: curriculumWith({ 1: DIALOGUE }),
+  });
+  assert.ok(problems.length >= 2);
+  assert.ok(problems.every((problem) => /フェーズ1.*条件つき/.test(problem)));
+});
+
+test("フェーズ1が、リポジトリが無いときの扱いを書かないと検知する", () => {
+  const problems = evaluate({
+    ...base,
+    curriculum: curriculumWith({
+      1: `リポジトリを開いているなら、CLAUDE.mdを読んでから始めてほしい。\n${DIALOGUE}`,
+    }),
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /フェーズ1.*条件つき.*読まなくてよい/);
+});
+
+test("フェーズ2〜6の検査は、フェーズ1の条件つきの指示を要求しない", () => {
+  const problems = evaluate({
+    ...base,
+    curriculum: curriculumWith({ 3: "ai/ai-driven-app-phase3-refactoring.mdとCLAUDE.mdを読む。読んだ文書名を報告する。\n" + DIALOGUE }),
+  });
+  assert.deepEqual(problems, []);
 });
