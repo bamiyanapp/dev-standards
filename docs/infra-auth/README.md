@@ -20,6 +20,7 @@
 - [`short-lived-bearer-token-pattern.md`](short-lived-bearer-token-pattern.md): CloudFront + Lambda@Edge + Cognitoでログイン管理する静的サイトを対象とする。そこから別オリジンで動くバックエンドAPI（API Gateway + Lambda等）をブラウザから直接呼びたい場合の認証パターンである。examinationの/_voice-token（examination#62）で採用している設計を、他プロダクトでも参考にできるようレシピ化する。コードの共有ではなく、Cognito/CloudFront/Lambda@Edgeという特定インフラに強く結合した設計判断の共有が目的。
 - [`invitation-accept-confirm-pattern.md`](invitation-accept-confirm-pattern.md): 招待・共有リンクを、開いただけで成立させない（受諾前の確認・承認の操作・テストの観点）
 - [`unshare-relationship-pattern.md`](unshare-relationship-pattern.md): 双方向の共有関係を解除する（冪等な削除・2段階の確認・テストの観点）
+- [`demo-guest-readonly-pattern.md`](demo-guest-readonly-pattern.md): デモ・ゲスト利用を読み取り専用にするパターン（サーバー側の403ガード・画面の案内・サンプルデータ・認可テスト）
 - [`shared-resource-permission-pattern.md`](shared-resource-permission-pattern.md): 共有リソースの操作ごとの権限表と、子レコードの連動削除（画面とAPIの一致・404・25件ずつの削除）
 - [`aws-oidc-deploy-pattern.md`](aws-oidc-deploy-pattern.md): AWSデプロイのOIDC化（長期キーをなくす。`role-to-assume`・IAM定義例・移行手順）
 - [認証の共通設計](auth-common-design.md)
