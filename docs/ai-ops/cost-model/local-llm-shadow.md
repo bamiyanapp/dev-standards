@@ -5,7 +5,7 @@ GitHub Actions上で軽量なオープンウェイトLLMを動かし、定型タ
 難易度の高いタスクは、今までどおりClaudeへ投げる。
 環境は現状どおりGitHub Actionsを使い、ローカルPCの常時起動は前提にしない。
 
-関連する実験は [`claude-batch-cost-experiment.md`](../auto-pickup/claude-batch-cost-experiment.md) である。
+関連する実験は [`claude-batch-cost-experiment.md`](claude-batch-cost-experiment.md) である。
 そちらはSonnet化と計測で呼び出し回数と利用費を抑える実験である。
 こちらは、その次の候補として、定型タスクを無料の下請けへ回す仕組みである。
 削減要因を切り分けるため、まずPRを作らないシャドーモードで測る。
@@ -133,7 +133,7 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 | 何を | どこに |
 |---|---|
 | 設計・完了条件・判断 | Issue #2402 |
-| Sonnet化と計測の実験 | Issue #2397 と [`claude-batch-cost-experiment.md`](../auto-pickup/claude-batch-cost-experiment.md) |
+| Sonnet化と計測の実験 | Issue #2397 と [`claude-batch-cost-experiment.md`](claude-batch-cost-experiment.md) |
 | 判定・検証・集計の道具 | `scripts/local-llm-shadow.js` |
 | 通しの実行器 | `scripts/local-llm-run.js` |
 | モデル・生成設定の比較 | Issue #2683 と [`local-llm-compare.md`](local-llm-compare.md) |

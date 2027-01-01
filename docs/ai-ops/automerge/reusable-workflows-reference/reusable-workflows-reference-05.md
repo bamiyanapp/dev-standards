@@ -4,16 +4,11 @@
 
 参照側の `.github/workflows/ci.yml` から呼び出す。`uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v1.0.0` ＋ `with:` で値を指定する。`@main`のような未固定のブランチ参照は避け、タグで固定すること。
 
-**`self_ref`の指定は不要である**（issue #2651）。dev-standards自身をチェックアウトする箇所は、参照中の版を`job.workflow_sha`から自動で特定する。オプション機能を有効化しても、`self_ref`を書く必要はない。
-対象は、カバレッジ閾値・E2Eカバレッジ表示・mermaidレンダリングなどである。
-Lighthouse CI・依存更新Risk Summary・メールアドレス検知・各種の静的検査も同じである。空指定で機能が無言にスキップされる経路は無い。
-
-互換のため`self_ref`入力は残している。明示した場合はその値を優先するが、非推奨の警告が出る。既存の呼び出し側は、`with:`から`self_ref:`の行を外すこと。
+`self_ref`は書かない（[参照中の版の自動特定](reusable-workflows-reference-04.md)）。
 
 ```yaml
 uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v1.0.0
 with:
-  # self_refは書かない。参照中の版を自動で特定する
   # ...他の入力
 ```
 

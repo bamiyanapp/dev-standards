@@ -1796,9 +1796,9 @@ function collectDocs() {
       // 元の小分類は、見出しグループに置き換える
       const parentSlug = subgroup ? subgroup.slug : category.slug;
       const parentName = subgroup ? subgroup.name : null;
-      if (subgroup) {
-        category.subgroups = category.subgroups.filter((sub) => sub !== subgroup);
-      }
+      // 見出しグループは、元の小分類の位置へ差し込み、設定の並びを保つ
+      let position = subgroup ? category.subgroups.indexOf(subgroup) : category.subgroups.length;
+      if (subgroup) category.subgroups.splice(position, 1);
       let groupIndex = 0;
       for (const section of sections) {
         groupIndex += 1;
@@ -1806,7 +1806,8 @@ function collectDocs() {
           ? (parentName || category.name)
           : (parentName ? `${parentName}・${section.title}` : section.title);
         const group = { name, slug: `${parentSlug}-g${groupIndex}`, docs: [], indexPath, parentSlug };
-        category.subgroups.push(group);
+        category.subgroups.splice(position, 0, group);
+        position += 1;
         for (const entry of section.entries) {
           if (AI_DOC_PATHS.has(entry.repoPath)) continue;
           add(category, group, makeDoc(entry.repoPath, entry.description));

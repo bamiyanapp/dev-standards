@@ -64,6 +64,7 @@ flowchart TD
 
 - **作成者を絞る**: `auto_merge_allowed_authors`が空のときは、許可リストを導出する（#2653）。導出先は、リポジトリ所有者と`renovate[bot]`・`claude[bot]`・`github-actions[bot]`である。明示指定が優先し、`"*"`は作成者を制限しない。リストに無い作成者は、失敗にせず警告・コメントを残して人の確認を残す
 - **自動着手を使う参照側**: リストを書くときは、`claude[bot]`も足す。無いと、自動着手のPRは、内容によらず人の確認が残る（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）
-- **`self_ref`を書く**: `uses:`のタグと同じ値にする
+- **`claude[bot]`の範囲**: `@claude`への依頼で作ったPRの作成者でもある。リストに足すと、そのPRも自動マージの対象になる
+- **足しても残る確認**: `risk: high`ラベルと、[人の確認を残す変更](auto-merge-decision-03.md#人の確認を残す変更)は、人の確認が残る。認証・認可は、名前によっては当たらない。当たらない実装は、足す前に`auto_merge_manual_review_paths`で指定する
 - **複合action `merge-pr`を使う参照側**: コードスキャン・作成者・ラベル・変更パスは、同じ判定をする。下書き・CI・適用リスクは、呼び出し側のjobで確かめる
 - **`merge-pr`の承認待ち**: 警告とJob Summaryだけを残す。PRコメントが付かないため、図2の自動のマージは働かない

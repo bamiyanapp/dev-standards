@@ -6,11 +6,8 @@
 
 本ワークフローは更新PRの有無に関わらず、呼び出し元リポジトリで現時点でロックされている依存パッケージ全体（直接・間接問わず）を対象とする。スケジュール実行等で定期的にスキャンし、検知結果をトラッキング用issueへ反映する（新規作成、または既存issueの本文更新）。`reusable-dependency-deprecation-scan.yml`と同じ設計に揃える。
 
-**`self_ref`の指定は不要である**（issue #2651）。参照中の版を`job.workflow_sha`から自動で特定する。互換のため入力は残しており、明示した場合はその値を優先して非推奨の警告を出す。
-
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `self_ref` | 【非推奨】dev-standardsのタグ。書かなくても参照中の版を自動で特定する | `""` |
 | `lockfile_path` | スキャン対象の`package-lock.json`のパス（リポジトリルート相対） | `package-lock.json` |
 | `tracking_issue_title` | 検知結果を反映するissueのタイトル。同名のopen issueがあれば本文を更新し、無ければ新規作成する | `[自動] 依存パッケージの既知脆弱性検知（定期スキャン）` |
 | `tracking_issue_labels` | トラッキングissue新規作成時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い型・重要度ラベルを指定すること | `["bug", "priority: medium"]` |
@@ -27,11 +24,8 @@
 
 更新PRの有無に関わらず、現時点でロックされている依存パッケージ全体を対象とする。npm registryの`deprecated`フラグを定期スキャンする（issue #969）。`dependency-risk-summary` job（`reusable-ci.yml`）のdeprecated検知は更新PR起点である。そのため、後継バージョンが存在しないまま非推奨化されたパッケージ（Renovateが更新PRを作らないケース）を検知できない限界がある。本ワークフローはこの限界を補う。定期実行（`schedule`トリガー）を想定する。
 
-**`self_ref`の指定は不要である**（issue #2651）。参照中の版を`job.workflow_sha`から自動で特定する。互換のため入力は残しており、明示した場合はその値を優先して非推奨の警告を出す。
-
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `self_ref` | 【非推奨】dev-standardsのタグ。書かなくても参照中の版を自動で特定する | `""` |
 | `lockfile_path` | スキャン対象の`package-lock.json`のパス | `package-lock.json` |
 | `direct_only` | 直接依存のみを対象とするか（falseでtransitive依存まで含める） | `true` |
 | `tracking_issue_title` | 検知結果を反映するissueのタイトル。同名のopen issueがあれば本文を更新し、無ければ新規作成する | `[自動] 依存パッケージのdeprecated（サポート終了）検知` |

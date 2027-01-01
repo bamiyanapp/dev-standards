@@ -322,3 +322,11 @@ test("HTMLコメントの目印は表示されず、画像はタップでモー�
   assert.ok(asyncHtml.includes("pinchStartWidth * (pointerDistance() / pinchStartDistance)"));
   assert.ok(asyncHtml.includes('imageModal.addEventListener("gesturestart"'));
 });
+
+// 見出しでグループ分けした小分類は、設定の並びの位置に置く（issue #2642）
+test("見出しグループの小分類は、設定した小分類の順に並ぶ", () => {
+  const category = collected.categories.find((item) => item.slug === "ai-ops");
+  const parents = category.subgroups.map((sub) => sub.parentSlug || sub.slug);
+  assert.deepEqual([...new Set(parents)], ["auto-pickup", "automerge", "cost-model"]);
+  assert.equal(category.subgroups[0].name, "イシューの自動着手・仕組み");
+});

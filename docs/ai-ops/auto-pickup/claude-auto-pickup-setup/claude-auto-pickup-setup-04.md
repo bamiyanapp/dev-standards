@@ -10,8 +10,7 @@ Claudeのコメントが「encountered an error」になっても、途中まで
 4. PRが無いときは、`needs-human`を外し、`ready-for-auto`を付け直す。新しいブランチで、やり直す
 
 注釈に「exceeding the configured maximum of」とあれば、ターンの上限（`max_turns`）を超えている。
-作業が終わっていても、上限を超えると、エラーと表示される（例: [#2093](https://github.com/bamiyanapp/dev-standards/issues/2093)）。
-[#2135](https://github.com/bamiyanapp/dev-standards/issues/2135)のパッチの適用後は、超過だけなら、実行は成功になる。PRがあれば、超過を知らせるコメントが付く（[扱い](../claude-auto-pickup/README.md#ターンの上限を超えたとき)）。
+作業が終わっていても、エラーと表示されることがある（例: [#2093](https://github.com/bamiyanapp/dev-standards/issues/2093)）。扱いは、[ターンの上限を超えたとき](../claude-auto-pickup/README.md#ターンの上限を超えたとき)にある。
 何度も超えるときは、イシューを小さく分ける。または、`調べる範囲`を本文に書いて、ターンを節約する。
 
 

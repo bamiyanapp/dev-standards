@@ -4,13 +4,6 @@
 判定・検証の道具は `scripts/local-llm-shadow.js`、実行器は `scripts/local-llm-run.js` にある。
 Claudeはまだ呼ばない。失敗したケースの引き継ぎデータを書くだけである。
 
-## 状態
-
-- 実行器までは、模擬の推論サーバーでテスト済みである。
-- 実モデルでの動作は、設定ファイルへ、モデルと推論エンジンの版とSHA256を書いてから確かめる。
-- 生成ジョブのworkflowは `.github/workflows/local-llm-shadow.yml` にある（手動起動と、ラベル `local-llm-ok` の付与での起動）。
-  推論エンジンを `127.0.0.1` で起動し、実行器を呼ぶ形である。
-
 ## 使い方
 
 実行器は、ケース一覧（task.jsonの配列、20件まで）を動かす。
@@ -21,7 +14,8 @@ node scripts/local-llm-run.js run <cases.json> --endpoint http://127.0.0.1:8080 
   --out results.json --handoff-dir handoff
 ```
 
-workflow（`local-llm-shadow.yml`）は、手動で起動する。入力は2つで、どちらか1つだけ指定する。
+workflow（`.github/workflows/local-llm-shadow.yml`）は、推論エンジンを `127.0.0.1` で起動し、実行器を呼ぶ。
+手動起動と、ラベル `local-llm-ok` の付与での起動がある。手動の入力は2つで、どちらか1つだけ指定する。
 - `cases_file`: 用意したケース一覧のパス。空なら、既定の13件である。
 - `issue_numbers`: ラベル `local-llm-ok` のイシュー番号（カンマ区切り・20件まで）。
   `prepare` が、本文をケースへ変え、成果物 `issue-cases` で各ジョブへ渡す。

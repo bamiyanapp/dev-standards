@@ -12,8 +12,7 @@
 | `claude-pr-watch.yml` | 作られたPRのCIが失敗したら、直す（2回まで）。無いと、CIの失敗は、自動で直らない |
 
 `@vX.Y.Z`は、dev-standardsのリリースのタグである。Renovateが、更新のPRを出す。
-導入PRのマージの前に、mainを取り込み、`uses:`と`self_ref:`の版を、既存のworkflowと同じにする。
-サーキットブレーカーは既定で有効になるため、`self_ref:`の追加は要らない（[サーキットブレーカー](../claude-auto-pickup-breaker.md)）。
+導入PRのマージの前に、mainを取り込み、`uses:`の版を、既存のworkflowと同じにする。
 `node dev-standards/scripts/check-dev-standards-refs.js`で確認できる。理由と手順は、[版を揃える手順](../../../ci-cd/cicd-security/renovate-automerge.md#新しいworkflowを足すprはマージの前に版を揃える)を参照する。
 [イシューのテンプレート](../../../../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](../claude-auto-pickup-issue-writing.md)を参照する。
 Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、次の入力を足す。
@@ -25,7 +24,7 @@ Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、�
       check_tools: Bash(npm run lint:text:*),Bash(node --test:*)
 ```
 
-`check_tools`は、許可する検査のコマンドである。任意のシェルは、許可しない。
+`check_tools`は、許可する検査のコマンドである。許可の範囲と扱いは、[作業中の検査](../claude-auto-pickup/README.md#作業中の検査)にある。
 
 設定の指定が要る検査は、設定を含めたコマンドを`package.json`の`scripts`に書き、その名前で許可する。
 `npx --no-install textlint`だけを許可すると、Claudeが設定を付け忘れて、失敗することがある（[#2031](https://github.com/bamiyanapp/dev-standards/issues/2031)）。
@@ -41,10 +40,9 @@ textlintの例は、次のとおりである。対象のファイルは、`ci.ym
 ### サブモジュールを使う参照側
 
 dev-standardsをサブモジュールで持つ参照側では、取得の工程が要る。無いと、共通の`CLAUDE.md`とスキルが読めない（[#2093](https://github.com/bamiyanapp/dev-standards/issues/2093)）。
-今の共通workflowは、サブモジュールを取得しない。`claude.yml`と`claude-pickup.yml`の`setup_command`の先頭で、取得する。
+共通workflowの入力`submodules`（既定は`true`）が、自動で取得する。
+入力が無い古い版を使う参照側では、`claude.yml`と`claude-pickup.yml`の`setup_command`の先頭で、取得する。
 
 ```yaml
       setup_command: git submodule update --init --depth 1 && npm ci
 ```
-
-#2093のパッチが適用され、リリースされると、入力`submodules`（既定は`true`）が、自動で取得する。その版へ更新したあとは、上の取得は要らない。
