@@ -27,6 +27,8 @@
 
 **範囲内の不正な値は、防げない。** 高得点を、範囲内の値で偽る投稿は、通る。この限界は、割り切る。
 
+対戦や操作のログから結果を導ける場合は、結果そのものも検証する。[`log-replay-score-verification-pattern.md`](log-replay-score-verification-pattern.md)を参照する。
+
 ## 2. 送信元IP単位の回数上限
 
 1つのIPから、1日に投稿できる回数を、制限する。実装は、[`daily-rate-limit-pattern.md`](../ops-integration/daily-rate-limit-pattern.md)にある。
