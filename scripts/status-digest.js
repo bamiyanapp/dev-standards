@@ -4,10 +4,12 @@
 // 状況の要約を、固定の1イシュー（ラベル status-digest）の本文へ、1日1回まとめる（#2542・#2540の案F）。
 // 新しいセッションが、状態を調べ直さずに済む。利用者がスマホで全体を見るときにも使う。AIは使わない。
 // 載せる内容: 開いているPR・止まっているもの・利用者の返事待ち・自動着手の候補の数・直近24時間のバッチの結果。
+// 軽量LLMへ回せる候補の一覧（#2680）は、本文ではなく、実行の記録（Job Summary）へ出す。
 // 書き換えるのは本文だけ（コメントは足さない）。更新時刻の行を除いて前回と同じなら、書き換えない。
 // 本文に @ から始まる語を書かない（メンションと、@claude の起動を避ける）。一覧は30件で切る。
 
 const { execFileSync } = require("node:child_process");
+const { buildReport } = require("./local-llm-candidates.js");
 
 const DIGEST_LABEL = "status-digest";
 const DIGEST_TITLE = "状況の要約（自動更新）";
@@ -134,7 +136,7 @@ function collect({ gh = defaultGh, repo, now }) {
   const issues = [];
   for (let page = 1; page <= 5; page += 1) {
     const items = parse(gh([`repos/${repo}/issues?state=open&per_page=100&page=${page}`]), []);
-    issues.push(...items.filter((item) => !item.pull_request).map((item) => ({ number: item.number, title: item.title, labels: item.labels.map((l) => l.name) })));
+    issues.push(...items.filter((item) => !item.pull_request).map((item) => ({ number: item.number, title: item.title, body: item.body ?? "", labels: item.labels.map((l) => l.name) })));
     if (items.length < 100) break;
   }
   const pulls = parse(gh([`repos/${repo}/pulls?state=open&per_page=50`]), []);
@@ -180,9 +182,11 @@ function main(env = process.env) {
   const repo = env.REPO || env.GITHUB_REPOSITORY;
   if (!repo) throw new Error("REPO（owner/name）が必要です");
   const now = new Date();
-  const body = buildDigest({ now, ...collect({ repo, now }) });
+  const data = collect({ repo, now });
+  const body = buildDigest({ now, ...data });
   const result = syncDigest(body, { repo });
   console.log(`状況の要約: ${{ created: "作成した", updated: "更新した", unchanged: "変更なし（書き換えない）" }[result]}`);
+  console.log(`\n${buildReport(data.issues, process.cwd())}`);
 }
 
 if (require.main === module) main();

@@ -185,4 +185,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { buildCase, convertIssues, exitCode, filesContaining, parseRequest };
+module.exports = { buildCase, convertIssues, exitCode, filesContaining, parseRequest, readSection };
