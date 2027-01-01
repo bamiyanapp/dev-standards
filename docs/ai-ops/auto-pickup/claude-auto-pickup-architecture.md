@@ -90,7 +90,7 @@ stateDiagram-v2
 </details>
 <!-- jscpd:ignore-end -->
 
-![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
+![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?e46e8af5044be6e44eb4f511b9e329f7a4a9f292)
 
 各状態の意味と、関係する仕組みは、次にある。
 
