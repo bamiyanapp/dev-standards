@@ -1,4 +1,4 @@
-# reusable workflow 導入・入力リファレンス（3 / 23）
+# reusable workflow 導入・入力リファレンス（3 / 22）
 
 ## reusable workflowへ破壊的変更を加える際の手順
 
@@ -25,4 +25,4 @@ issue #1071での`self_ref`必須入力（デフォルト値なし）追加は�
 - 参照側は、`enable_dependency_risk_gating: true`を使う。メジャー更新は、`dependency-risk-summary`がHighと判定し、自動マージされない。人が、リリースノートを確認してから、マージする
 - メジャー更新を取り込む前に、呼び出し側のjobへ、新しい権限を足す。足さないと、`startup_failure`になる。権限を足す変更は、再利用workflowが要求する前でも、害は無い
 - 権限を増やさずに済む設計を、先に検討する。
-- 例えば、`issues: write`のjobは、`reusable-cd.yml`へ組み込まない。呼び出し元のjobとして書く（[`notify-cd-failure`](reusable-workflows-reference-22.md#githubactionsnotify-cd-failure複合action)）
+- 例えば、`issues: write`のjobは、`reusable-cd.yml`へ組み込まない。呼び出し元のjobとして書く（[`notify-cd-failure`](reusable-workflows-reference-21.md#githubactionsnotify-cd-failure複合action)）

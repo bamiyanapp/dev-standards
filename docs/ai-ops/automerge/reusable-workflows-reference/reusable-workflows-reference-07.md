@@ -1,15 +1,19 @@
-# reusable workflow 導入・入力リファレンス（7 / 23）
-
-### 自動マージ
+# reusable workflow 導入・入力リファレンス（7 / 22）
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `auto_merge_allowed_authors` | 自動マージを許すPR作成者のログイン名（カンマ区切り）。空のときの導出と、リストに無い作成者の扱いは、[判定の設定](../auto-merge-decision/README.md#設定)にある。複合action `merge-pr`では`allowed-authors` | `""` |
-| `auto_merge_manual_review_paths` | 人の確認を残す変更パスの正規表現（1行に1つ）。[既定の対象](../auto-merge-decision/README.md#人の確認を残す変更)は、指定しなくてよい。複合action `merge-pr`では`manual-review-paths` | `""` |
-| `enable_auto_merge` | CI成功後に`merge` jobでPRを自動マージするかどうか。コードオーナー等の必須レビューの承認待ちでマージできない場合は、失敗にせず、警告とPRコメント（既存のコメントは更新）を残して終了する。承認後に、人手でマージする。[承認後のマージ](../merge-on-approval-pattern.md)を入れていれば、自動でマージされる（[#1802](https://github.com/bamiyanapp/dev-standards/issues/1802)）。workflowファイルの変更を含み、トークンにworkflows権限が無くてマージできない場合も、同じ扱いにする（[#1876](https://github.com/bamiyanapp/dev-standards/issues/1876)） | `true` |
-| `post_merge_workflows` | 自動マージ後に`workflow_dispatch`で起動するworkflowのファイル名（カンマ区切り）。`GITHUB_TOKEN`によるマージでは`on: push`が起動しないため、配信workflowを明示的に呼ぶ。対象のworkflowは、`on: workflow_dispatch`を持つこと。起動に失敗しても、マージは成功のままで、警告だけを出す。`BOT_TOKEN`が無いときは、呼び出し側の権限に`actions: write`が要る（[詳細](../post-merge-workflows-pattern.md)） | `""` |
-
-- `false`の場合`merge` job自体がスキップされ、マージは人手で行う。`true`のとき、どのPRに人の確認が残るかは、[`auto-merge-decision.md`](../auto-merge-decision/README.md)にある
-
-
-### 静的チェック
+| `enable_standards_check` | `scripts/bootstrap.js --check`によるsymlink欠落・リンク切れ・`.gitignore`内容乖離の検知と、自動修復コミット（`standards-check` job。`contents: write`が要るためopt-in）。`docs/retention.json`があれば、[キー接頭辞の検査](../../../backend/api-data/dynamodb-key-retention-check.md)も行う | `false` |
+| `enable_standards_warnings` | 未有効のセキュリティ検査・定期スキャン・呼び出し側workflowの不足等を警告する、読み取り専用の`standards-warnings` job。submoduleも`self_ref`も無ければ、警告してスキップする | `true` |
+| `standards_warnings_opt_out_reason` | `enable_standards_warnings: false`にする理由。理由がある場合だけ、警告を止める | `""` |
+| `run_shared_checks` | コミットメッセージ検証・標準化チェックを実行するか。複数回呼ぶ構成の2回目以降を`false`にして、重複実行を省く（#1664） | `true` |
+| `e2e_packages` | 複数アプリのE2Eを、1回の呼び出しで実行するmatrix（JSON配列。要素は`{dir, node_version, coverage_threshold, coverage_metrics}`）。空なら`frontend_dir`だけ実行し、ジョブ名も変わらない（#1665） | 空 |
+| `e2e_max_parallel` | `e2e_packages`のmatrixで、同時に実行するE2Eジョブの上限（#1721）。`0`は制限なし。本番APIを叩くE2Eを多数のアプリで並列に実行し、AWS Lambdaの同時実行の上限（新しいアカウントは10）を超えて、5xxが出る場合に、小さい値（例: 3）を指定する | `0` |
+| `e2e_repository_max_parallel` | リポジトリ全体で、同時に実行するE2Eジョブの上限（#2112）。`0`は制限なし。複数のPR・mainへのpushの実行が重なっても、合計をこの数までに抑え、超えた分は順番に待たせる。`uses:`のタグを、この入力を含む版へ上げてから書く。先に書くと、CIが起動しない（[動き方と値の決め方](../../../ci-cd/test-quality/e2e-concurrency-pattern.md)） | `0` |
+| `enable_duplication_check` | `jscpd`によるコード重複検知（`duplication-check` job） | `false` |
+| `duplication_threshold` | コード重複率のしきい値（%） | `0` |
+| `enable_doc_duplication_check` | `jscpd`によるMarkdownドキュメント重複検知（`doc-duplication-check` job）。対象が無ければ警告してスキップする（#2655） | `true` |
+| `doc_duplication_threshold` | Markdownドキュメント重複率のしきい値（%） | `0` |
+| `doc_duplication_paths` | ドキュメント重複検知の対象パス（ディレクトリまたはファイル）。未指定時の既定対象は`docs`・`README.md`・`CLAUDE.md` | `"docs\nREADME.md\nCLAUDE.md"` |
+| `enable_workflow_duplication_check` | `jscpd`による参照側workflow/action⇔dev-standards reusable workflow/actionの重複検知（`workflow-duplication-check` job）。対象が無ければ警告してスキップする（#2655） | `true` |
+| `workflow_duplication_threshold` | workflow重複率のしきい値（%） | `0` |
+| `enable_architecture_check` | `dependency-cruiser`によるアーキテクチャ違反検知（`architecture-check` job）。設定や対象コードが無ければ警告してスキップする（#2655） | `true` |
