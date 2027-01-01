@@ -115,6 +115,29 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 集計と判断の目安は `summarize` が機械的に出す。
 最終判断と根拠は Issue #2402 のコメントに残す。
 
+## モデル・量子化・生成設定の比較（#2683）
+
+現行モデルと対抗候補は、同じケース・同じ文脈・同じ出力形式・同じ確認コマンドで比べる。
+比較条件は、モデル・量子化・温度・種・出力上限・推論エンジンの版を1条件として記録し、条件は1つずつ変える。
+現行条件は、Qwen3.5-9BのQ4_K_M、温度0、種なし（生成側が種を送っていない）、出力上限2048、llama.cpp b13735である。
+対抗候補Qwen2.5-Coder-7B-InstructのQ4_K_Mは、取得先とSHA256が未固定のため、実測の前に固定が要る。
+
+結果は、成功率・失敗段階の内訳・所要時間の中央値・メモリ使用量・打ち切り件数を表で比べる。
+メモリ使用量と打ち切りは、現在の記録に無いため未計測として出し、数値は作らない。
+採用条件は、成功率が現行以上で、所要時間の中央値が悪化しないこととする。
+同じケースで比べていない場合や標本が無い場合は、採用とも不採用とも判定しない。
+
+比較表と採用判定は、次のコマンドで機械的に出す。入力は現行と候補の条件と記録である。
+
+```bash
+node scripts/local-llm-compare.js <input.json>
+```
+
+実モデル同士の比較測定は未実施である。
+実施したら、結果と採用・不採用の理由をこの文書へ残す。
+採用する場合は、取得先とSHA256を `scripts/local-llm-shadow.config.json` へ固定する。
+モデル本体はリポジトリへ入れない。
+
 ## 他の使い所
 
 機械判定できるものから優先する。
@@ -134,6 +157,7 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 | Sonnet化と計測の実験 | Issue #2397 と [`claude-batch-cost-experiment.md`](../auto-pickup/claude-batch-cost-experiment.md) |
 | 判定・検証・集計の道具 | `scripts/local-llm-shadow.js` |
 | 通しの実行器 | `scripts/local-llm-run.js` |
+| モデル・生成設定の比較 | Issue #2683 と `scripts/local-llm-compare.js` |
 | モデルと取得先の固定 | `scripts/local-llm-shadow.config.json` |
 | ケースの定義 | `scripts/local-llm-shadow-cases.json`（動かせるもの）と `-pending.json` |
 | 生成ジョブ | `.github/workflows/local-llm-shadow.yml` |
