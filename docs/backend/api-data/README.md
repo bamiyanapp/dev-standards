@@ -32,3 +32,4 @@
 ## 契約と運用の標準
 
 - [`api-contract-types-pattern.md`](api-contract-types-pattern.md): APIの型を契約ファイル1か所にまとめるパターン（型だけのファイル・記録の型を見せない・画面は再exportだけ）
+- [`lambda-package-dependency-check.md`](lambda-package-dependency-check.md): Lambda配布物に依存が含まれることのCI検証（巻き上げ等の漏れの典型・検査スクリプト・CIとCDへの入れ方）

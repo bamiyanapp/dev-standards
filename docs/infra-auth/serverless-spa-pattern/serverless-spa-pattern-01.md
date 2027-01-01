@@ -19,7 +19,7 @@ npm workspaces構成のモノレポで、`frontend`（SPA）と`backend`（Serve
 ```
 
 - ルート直下の`package-lock.json`1本で両ワークスペースの依存を一括管理する（CI/CDの`workspaces: true`系入力と対応する。後述）
-- `.npmrc`に`install-strategy=nested`を指定する。Lambda関数を`package.individually: true`で個別zip化する構成（後述）と組み合わせるため、hoisted構成より確実にワークスペース単位で依存が解決される
+- `.npmrc`に`install-strategy=nested`を指定する。Lambda関数を`package.individually: true`で個別zip化する構成（後述）と組み合わせるため、hoisted構成より確実にワークスペース単位で依存が解決される。巻き上げのlockfileがある場合は、指定するだけでは効かない。作り直し方とzipの検査は[Lambda配布物の依存の検証](../../backend/api-data/lambda-package-dependency-check.md)を参照する
 - `.nvmrc`でNode.jsバージョンをLambdaランタイムと統一しておく。例は`nodejs24.x`である。サポート中の版を選ぶ。期限はランタイムスキャンで確認する。確認方法は[`dependency-risk-judgment-periodic-scans.md`](../../ci-cd/cicd-security/dependency-risk-judgment-periodic-scans/README.md)を参照する。frontend・backend・CI・CDの4箇所すべてで同じバージョンを指定する
 
 `dev-standards`は`git submodule add -b main`でルートに取り込む。`sync-manifest.local.json`経由で横断的UIコンポーネント（[`shared-ui-components.md`](../../frontend/shared-ui-components/README.md)）等をsymlink共有する。手順は[`standard-tech-stack.md`](../../intro/standard-tech-stack/README.md)の立ち上げ手順を参照。
