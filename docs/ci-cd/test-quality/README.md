@@ -15,6 +15,7 @@
 
 - [`code-quality-conventions/`](code-quality-conventions/README.md): lintルール規約（複雑度チェック・sonarjs等）
 - [`eslint-shared-config/`](eslint-shared-config/README.md): ESLintの共有設定（sonarjs・必須ルール）を参照側で読み込む手順と、dev-standards自身の検査（#2106）
+- [`production-data-cleanup-pattern.md`](production-data-cleanup-pattern.md): 本番データの後片付けを、数えるだけから始める一時workflowパターン（件数の記録・期待件数の照合・0件の確認）
 - [`sandboxed-agent-production-data-pattern.md`](sandboxed-agent-production-data-pattern.md): 実認証情報の無いサンドボックスからの本番データ調査・修正
 - [`cicd-pipeline-specification-history/`](cicd-pipeline-specification-history/README.md): CI/CD仕様の過去の失敗・教訓・検証経緯（#1107）
 - [CIの所要時間の予算](ci-budget.md)
