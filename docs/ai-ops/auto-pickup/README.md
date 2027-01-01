@@ -20,6 +20,7 @@
 
 ## 運用と復旧
 
+- [`stop-resume-recover.md`](stop-resume-recover.md): 自動着手を、止める・再開する・復旧する手順の入口（やりたいことから、読む文書を選ぶ）
 - [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md): 基盤の失敗（利用枠・認証・障害）が連続3回続いたら、翌月まで自動処理を止める仕組み。手動停止・再開・止まった分の自動復旧
 - [`claude-auto-pickup-resume.md`](claude-auto-pickup-resume.md): `needs-human`で止まったイシューを、回答のコメントで再開する方法
 - [`claude-timeline.md`](claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
