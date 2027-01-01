@@ -2,7 +2,14 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { findUnexpectedPaths, buildFileBreakdown, compareTotals, describeComparison, relativeKey } = require("./coverage-anomaly.js");
+const {
+  findUnexpectedPaths,
+  buildFileBreakdown,
+  compareTotals,
+  describeComparison,
+  describeUnexpectedPaths,
+  relativeKey,
+} = require("./coverage-anomaly.js");
 
 const cov = (statements, branches, pct = 50) => ({ statements: { total: statements, pct }, branches: { total: branches, pct } });
 const totalOf = (s, b) => ({ lines: { total: s }, statements: { total: s }, functions: { total: s }, branches: { total: b } });
@@ -27,6 +34,48 @@ test("node_modulesと、src/以外のパス（他アプリ・ビルド成果物�
 
 test("許可するプレフィックスは変更できる", () => {
   assert.deepEqual(findUnexpectedPaths({ total: cov(1, 1), "app/src/a.js": cov(1, 1) }, { cwd: "/w", allowedPrefixes: ["app/src/"] }), []);
+});
+
+test("許可するプレフィックスに「.」を渡すと、working-directory直下から全体を許可する（src/を持たない構成）（#2702）", () => {
+  const summary = {
+    total: cov(10, 5),
+    "handler.js": cov(5, 2),
+    "/work/backend/cors.js": cov(3, 1),
+    "lib/util.js": cov(2, 2),
+  };
+  assert.deepEqual(findUnexpectedPaths(summary, { cwd: "/work/backend", allowedPrefixes: ["."] }), []);
+  assert.deepEqual(findUnexpectedPaths(summary, { cwd: "/work/backend", allowedPrefixes: ["./"] }), []);
+});
+
+test("「.」を許可しても、node_modulesと、working-directoryの外は、常に警告する（#2702）", () => {
+  const summary = {
+    total: cov(10, 5),
+    "handler.js": cov(5, 2),
+    "/work/backend/node_modules/x/index.js": cov(1, 1),
+    "/work/other/src/a.js": cov(1, 1),
+  };
+  const got = findUnexpectedPaths(summary, { cwd: "/work/backend", allowedPrefixes: ["."] });
+  assert.deepEqual(got.map((g) => g.reason), ["node_modules", "想定外のパス"]);
+});
+
+test("既定（src/）は、これまでどおり、src/以外を警告する（#2702）", () => {
+  const got = findUnexpectedPaths({ total: cov(1, 1), "handler.js": cov(1, 1) }, { cwd: "/work/backend" });
+  assert.deepEqual(got.map((g) => g.file), ["handler.js"]);
+});
+
+test("想定外のパスの一覧は、Job Summaryだけでなく、ジョブのログにも出る（#2702）", () => {
+  const unexpected = Array.from({ length: 12 }, (_, i) => ({ file: `f${i}.js`, reason: "想定外のパス" }));
+  const { markdown, logLines } = describeUnexpectedPaths(unexpected, "backend", ["src/"]);
+  assert.match(markdown, /想定外のパスが集計対象に含まれています（backend）: 12件/);
+  assert.match(markdown, /- f0\.js（想定外のパス）/);
+  assert.ok(!markdown.includes("f10.js"));
+  assert.match(logLines[0], /^::warning::.*12件/);
+  assert.ok(logLines.includes("- f9.js（想定外のパス）"));
+  assert.ok(logLines.some((l) => /他2件/.test(l)));
+});
+
+test("想定外のパスが無ければ、何も出さない（#2702）", () => {
+  assert.deepEqual(describeUnexpectedPaths([], "backend", ["src/"]), { markdown: "", logLines: [] });
 });
 
 test("relativeKey: ./と\\を正規化する", () => {

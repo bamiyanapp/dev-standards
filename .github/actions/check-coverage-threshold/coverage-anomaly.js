@@ -18,21 +18,42 @@ function relativeKey(file, cwd) {
   return rel;
 }
 
+// 「.」「./」は、working-directory直下の全体を許可する印である。src/を持たない構成（ソースが直下にあるbackend等）で使う（#2702）。
+// 空文字は、許可の指定が無いのと区別できないため、この印には使わない
+const WHOLE_DIRECTORY = new Set([".", "./"]);
+
 /**
  * 集計対象に、想定外のパスが含まれているかを調べる。
  * node_modulesを含むパスと、allowedPrefixes（既定: src/）以外で始まるパスを返す。
+ * allowedPrefixesに「.」があれば、working-directory直下の全体を許可する。node_modulesと、working-directoryの外は、常に返す。
  * 1件でもあれば、警告する（#1360は、これがあれば初回で原因が分かった）。
  */
 function findUnexpectedPaths(summaryJson, { cwd = process.cwd(), allowedPrefixes = ["src/"] } = {}) {
   const unexpected = [];
+  const allowsWholeDirectory = allowedPrefixes.some((p) => WHOLE_DIRECTORY.has(p));
   for (const file of Object.keys(summaryJson)) {
     if (file === "total") continue;
     const rel = relativeKey(file, cwd);
     const inNodeModules = rel.includes("node_modules/");
-    const outside = rel.startsWith("../") || !allowedPrefixes.some((p) => rel.startsWith(p));
+    const allowed = allowsWholeDirectory || allowedPrefixes.some((p) => rel.startsWith(p));
+    const outside = rel.startsWith("../") || !allowed;
     if (inNodeModules || outside) unexpected.push({ file: rel, reason: inNodeModules ? "node_modules" : "想定外のパス" });
   }
   return unexpected;
+}
+
+/**
+ * 想定外のパスの警告を、Job Summary用のMarkdownと、ジョブのログ用の行にまとめる。
+ * Job Summaryの中身は、REST APIから取れず、スマホでは開きにくい。そのため、一覧をログにも出す（#2702）。
+ * 出すのは、先頭のlimit件だけ。残りは件数で示す。
+ */
+function describeUnexpectedPaths(unexpected, label, allowedPrefixes, { limit = 10 } = {}) {
+  if (unexpected.length === 0) return { markdown: "", logLines: [] };
+  const lines = unexpected.slice(0, limit).map((u) => `- ${u.file}（${u.reason}）`);
+  const rest = unexpected.length - limit;
+  const markdown = `\n### 想定外のパスが集計対象に含まれています（${label}）: ${unexpected.length}件\n\n${lines.join("\n")}\n`;
+  const warning = `::warning::カバレッジの集計対象に、想定外のパス（node_modules、または${allowedPrefixes.join("・")}以外）が${unexpected.length}件含まれています（${label}）。`;
+  return { markdown, logLines: [warning, ...lines, ...(rest > 0 ? [`他${rest}件`] : [])] };
 }
 
 /** ファイル別の内訳を、分母（statements）の大きい順に、上位limit件だけ表にする。残りは件数で示す */
@@ -78,4 +99,4 @@ function describeComparison(results) {
   return md;
 }
 
-module.exports = { findUnexpectedPaths, buildFileBreakdown, compareTotals, describeComparison, relativeKey };
+module.exports = { findUnexpectedPaths, buildFileBreakdown, compareTotals, describeComparison, describeUnexpectedPaths, relativeKey };
