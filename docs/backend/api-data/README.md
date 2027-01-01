@@ -32,3 +32,4 @@
 ## 契約と運用の標準
 
 - [`api-contract-types-pattern.md`](api-contract-types-pattern.md): APIの型を契約ファイル1か所にまとめるパターン（型だけのファイル・記録の型を見せない・画面は再exportだけ）
+- [`unused-dynamodb-index-pattern.md`](unused-dynamodb-index-pattern.md): 未使用のDynamoDBインデックスの棚卸しと削除（参照の確認・実行ロール・別PRと手動確認）
