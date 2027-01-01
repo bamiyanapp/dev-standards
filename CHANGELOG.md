@@ -1,3 +1,10 @@
+## [2.314.2](https://github.com/bamiyanapp/dev-standards/compare/v2.314.1...v2.314.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ai-ops:** 軽量LLMのPR前に重複追加と無関係な変更を機械的に弾く ([#2684](https://github.com/bamiyanapp/dev-standards/issues/2684)) ([#2696](https://github.com/bamiyanapp/dev-standards/issues/2696)) ([db326c9](https://github.com/bamiyanapp/dev-standards/commit/db326c937276d0d8fb88d843b2d767919f2f0c64))
+
 ## [2.314.1](https://github.com/bamiyanapp/dev-standards/compare/v2.314.0...v2.314.1) (2027-01-01)
 
 
