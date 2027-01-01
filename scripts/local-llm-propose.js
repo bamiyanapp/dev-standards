@@ -12,7 +12,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { isSafeRelativePath } = require("./local-llm-cases.js");
 const { openBotPr, runCommand, runUrlFromEnv } = require("./open-bot-pr.js");
-const { LEDGER_ISSUE, upsertLedger } = require("./local-llm-ledger.js");
+const { LEDGER_ISSUE, normalizeBaseline, upsertLedger } = require("./local-llm-ledger.js");
 
 const PR_LABEL = "local-llm-pr";
 const HANDOFF_LABEL = "ready-for-auto";
@@ -212,12 +212,17 @@ function proposeAll({ results, handoffDir, repo, run = runCommand, runUrl = "", 
       const context = { run, runUrl, repo, baseRef, handoffDir };
       const done = item.action === "propose" ? proposeOne(item, context) : escalateOne(item, context);
       lines.push(done.line);
+      // 台帳へ、結果段階・所要時間・種別と、取れる範囲の実測（引き継ぎ先Claude・精緻化）を渡す（#2681）
       outcomes.push({
         number: item.number,
         outcome: done.outcome,
         url: done.url,
         stage: done.stage ?? item.result?.stage ?? "unknown",
         reasons: Array.isArray(done.reasons) ? done.reasons : [],
+        durationMs: item.result.durationMs,
+        kind: item.result.kind,
+        claudeUsage: item.result.claudeUsage,
+        refinementTokens: item.result.refinementTokens,
       });
     } catch (error) {
       failed += 1;
@@ -227,6 +232,8 @@ function proposeAll({ results, handoffDir, repo, run = runCommand, runUrl = "", 
         outcome: "error",
         stage: error.stage ?? item.result?.stage ?? "error",
         reasons: [String(error.message).split("\n")[0]],
+        durationMs: item.result.durationMs,
+        kind: item.result.kind,
       });
     }
   }
@@ -242,7 +249,7 @@ function main(args) {
   const resultsFile = option(args, "--results");
   const handoffDir = option(args, "--handoff-dir");
   if (!resultsFile || !handoffDir) {
-    console.error("使い方: node scripts/local-llm-propose.js --results FILE --handoff-dir DIR [--repo OWNER/REPO]");
+    console.error("使い方: node scripts/local-llm-propose.js --results FILE --handoff-dir DIR [--repo OWNER/REPO] [--claude-baseline FILE]");
     return 1;
   }
   const repo = option(args, "--repo", process.env.GITHUB_REPOSITORY || "");
@@ -258,7 +265,10 @@ function main(args) {
   // 台帳の更新に失敗しても、PRと引き継ぎの結果は、変えない（警告だけ出す）
   try {
     const ledgerIssue = Number(option(args, "--ledger-issue", String(LEDGER_ISSUE)));
-    const rows = upsertLedger({ repo, issue: ledgerIssue, outcomes, runUrl, run: runCommand });
+    // 基準分布（同じ種別のClaude着手の実測費）。#2397 の claude-usage 集計JSONの配列でもよい
+    const baselineFile = option(args, "--claude-baseline");
+    const baseline = baselineFile ? normalizeBaseline(JSON.parse(fs.readFileSync(baselineFile, "utf8"))) : null;
+    const rows = upsertLedger({ repo, issue: ledgerIssue, outcomes, runUrl, run: runCommand, baseline });
     if (rows > 0) console.log(`台帳（#${ledgerIssue}）を更新しました（${rows}行）`);
   } catch (error) {
     console.warn(`台帳の更新に失敗しました: ${String(error.message).split("\n")[0]}`);
