@@ -6,7 +6,8 @@
 // そのため、次の4点を機械的に確かめる。
 //
 // - フェーズ2〜6のプロンプトが、自フェーズ文書とCLAUDE.mdを名指しする
-//   （フェーズ1はリポジトリ作成前の対話であり、この確認だけ対象外）
+// - フェーズ1のプロンプトが、条件つきの読み込みの指示を持つ
+//   （リポジトリを開いているならCLAUDE.mdを読む。リポジトリがまだ無いなら読まなくてよい）
 // - フェーズ1〜6のプロンプトが、書き換えずに貼る対話型であること
 // - CLAUDE.mdのルーティング表のリンク先が実在する
 // - docs/配下の文書が、同ディレクトリの索引（README.md）か
@@ -25,6 +26,10 @@ const PHASE_DOCS = {
   5: "ai/ai-driven-app-inventory-phase.md",
   6: "ai/ai-driven-app-phase6-auto-pickup.md",
 };
+
+// フェーズ1は、リポジトリ作成前にも使う。
+// リポジトリがあるときだけCLAUDE.mdを読ませるため、条件つきの指示を確かめる。
+const PHASE1_CONDITIONAL_PHRASES = ["リポジトリを開いているなら", "読まなくてよい"];
 
 // プロンプトは書き換えずに貼り、不足情報はAIが質問して集める。
 // 虫食いの記号が戻ると、利用者が事前に埋める前提へ逆戻りする。
@@ -66,6 +71,27 @@ function checkPrompt(phase, doc, prompt) {
   return problems;
 }
 
+// フェーズ1のプロンプトが、条件つきの読み込みの指示を持つかを確認する。
+function checkPhase1Prompt(prompt) {
+  if (!prompt) {
+    return ["フェーズ1のプロンプトが見つかりません"];
+  }
+  const problems = [];
+  if (!prompt.includes("CLAUDE.md")) {
+    problems.push(
+      "フェーズ1のプロンプトに、条件つきの読み込みの指示（CLAUDE.md）がありません"
+    );
+  }
+  for (const phrase of PHASE1_CONDITIONAL_PHRASES) {
+    if (!prompt.includes(phrase)) {
+      problems.push(
+        `フェーズ1のプロンプトに、条件つきの読み込みの指示がありません: ${phrase}`
+      );
+    }
+  }
+  return problems;
+}
+
 // 1フェーズ分のプロンプトが、対話型の約束を持つかを確認する。
 function checkDialoguePrompt(phase, prompt) {
   if (!prompt) {
@@ -100,6 +126,7 @@ function evaluate({ curriculum, claudeMd, indexes, docPaths, exists }) {
   for (const [phase, doc] of Object.entries(PHASE_DOCS)) {
     problems.push(...checkPrompt(phase, doc, prompts[phase]));
   }
+  problems.push(...checkPhase1Prompt(prompts[1]));
   for (const phase of DIALOGUE_PHASES) {
     problems.push(...checkDialoguePrompt(phase, prompts[phase]));
   }
