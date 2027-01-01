@@ -1,3 +1,10 @@
+## [2.315.5](https://github.com/bamiyanapp/dev-standards/compare/v2.315.4...v2.315.5) (2027-01-01)
+
+
+### Bug Fixes
+
+* **claude-batch:** workflowをパッチで残すPRは、Closesではなく、Refsを書くよう指示する ([e37f31a](https://github.com/bamiyanapp/dev-standards/commit/e37f31a0916e13b619ae5d607184e69724d2abe9)), closes [#2721](https://github.com/bamiyanapp/dev-standards/issues/2721)
+
 ## [2.315.4](https://github.com/bamiyanapp/dev-standards/compare/v2.315.3...v2.315.4) (2027-01-01)
 
 
