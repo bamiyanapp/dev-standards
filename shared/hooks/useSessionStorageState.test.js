@@ -3,7 +3,6 @@ import test, { describe, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { renderHook, act } from "@testing-library/react";
 import { useSessionStorageState } from "./useSessionStorageState.js";
-import { resetStorageWriteWarningsForTests } from "./storageWriteWarning.js";
 
 describe("useSessionStorageState", () => {
   beforeEach(() => {
@@ -39,7 +38,6 @@ describe("useSessionStorageState", () => {
   });
 
   describe("書き込みの失敗（dev-standards#2720）", () => {
-    beforeEach(() => resetStorageWriteWarningsForTests());
     afterEach(() => mock.restoreAll());
 
     test("setItemが容量超過で例外を投げても、フックは例外を投げず、値は更新される", () => {
@@ -59,7 +57,7 @@ describe("useSessionStorageState", () => {
         throw new DOMException("quota", "QuotaExceededError");
       });
       const warn = mock.method(console, "warn", () => {});
-      const { result } = renderHook(() => useSessionStorageState("history", []));
+      const { result } = renderHook(() => useSessionStorageState("history-warn-once", []));
       act(() => result.current[1](["a"]));
       act(() => result.current[1](["a", "b"]));
       assert.equal(warn.mock.callCount(), 1);

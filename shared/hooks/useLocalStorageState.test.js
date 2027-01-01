@@ -3,7 +3,6 @@ import test, { describe, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { renderHook, act } from "@testing-library/react";
 import { useLocalStorageState } from "./useLocalStorageState.js";
-import { resetStorageWriteWarningsForTests } from "./storageWriteWarning.js";
 
 describe("useLocalStorageState", () => {
   beforeEach(() => {
@@ -80,7 +79,6 @@ describe("useLocalStorageStateの版の移行と例外（#2257）", () => {
   });
 
   describe("書き込みの失敗（dev-standards#2720）", () => {
-    beforeEach(() => resetStorageWriteWarningsForTests());
     afterEach(() => mock.restoreAll());
 
     test("setItemが例外を投げても、フックは例外を投げず、値は更新される", () => {
@@ -100,7 +98,7 @@ describe("useLocalStorageStateの版の移行と例外（#2257）", () => {
         throw new DOMException("quota", "QuotaExceededError");
       });
       const warn = mock.method(console, "warn", () => {});
-      const { result } = renderHook(() => useLocalStorageState("k", "a"));
+      const { result } = renderHook(() => useLocalStorageState("k-warn-once", "a"));
       act(() => result.current[1]("b"));
       act(() => result.current[1]("c"));
       assert.equal(warn.mock.callCount(), 1);
