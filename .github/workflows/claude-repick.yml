@@ -18,7 +18,7 @@ jobs:
     uses: ./.github/workflows/reusable-claude-repick.yml
     with:
       self_ref: ${{ github.sha }}
-      # 実験（#2397）: 着手側の1日10件にそろえる
-      daily_limit: "10"
+      # 実験（#2397）: 着手側の1日5件にそろえる（#2699）
+      daily_limit: "5"
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
