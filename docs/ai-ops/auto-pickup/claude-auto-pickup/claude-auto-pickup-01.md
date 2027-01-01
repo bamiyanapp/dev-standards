@@ -33,6 +33,8 @@ workflowの変更を含むイシューは、[`claude-auto-pickup-workflow-issues
 | 要判断 | `needs-human` | PRが作られなかった。または、PRのCIの失敗が、自動で直らなかった。`auto-running`を外し、理由をコメントする |
 | 待機 | `ready-for-auto`のまま | 依存先が開いている、他に作業中、上限に達した、のどれかである。理由をコメントする |
 
+`auto-running`は、自動着手のworkflowだけが付ける印であり、他のエージェントは付けない。
+
 ラベルの意味は、リポジトリのLabelsのページで、説明文として読める。
 
 
