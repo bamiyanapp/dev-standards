@@ -9,6 +9,7 @@
 - `vulnerability_only_high`による救済は、放置（維持リスクHigh）の方が危険な場合に限る（[#690](https://github.com/bamiyanapp/dev-standards/issues/690)）。新旧どちらを選ぶかという比較が成り立たないmajor update・CI失敗・supply chain異常が理由のHighは対象外（[#700](https://github.com/bamiyanapp/dev-standards/issues/700)）。ブラスト半径はMedium止まりのためHighの理由にはならない（[#1040](https://github.com/bamiyanapp/dev-standards/issues/1040)）
 - 上の救済に当たるPRにも、`risk: high`ラベルは付く。そのため、[自動マージ方針](../../../ai-ops/automerge/auto-merge-decision/README.md#条件ごとの扱い)が、`merge` jobの自動マージを止め、人の確認を残す（[#1870](https://github.com/bamiyanapp/dev-standards/issues/1870)）
 - `risk:`ラベル（`risk: high`・`risk: medium`・`risk: urgent to merge`）は、判定のたびに、最新の結果へ付け替える。古い判定のラベルは、外れる（[#2284](https://github.com/bamiyanapp/dev-standards/issues/2284)）。判定の結果が読めなかった軸は、前のラベルに触らない。`risk:`で始まらないラベルにも触らない。実装は`.github/actions/lib/riskLabels.js`である
+- 人やClaudeが手で付けた`risk: high`は、判定がLow・Mediumでも外さない。依存更新でないPRでも、人の確認を残すためである（[#2633](https://github.com/bamiyanapp/dev-standards/issues/2633)）。外すのは、判定（`github-actions[bot]`）が付けたと確かめられるときだけである。別のworkflowが`GITHUB_TOKEN`で付けた`risk: high`は、区別できないため、外れる
 - `enable_dependency_risk_summary`と`enable_dependency_risk_gating`は既定で有効である（#2652）。summaryが`false`でもgatingが有効なら、summaryを補完してrisk_level・stale_risk_levelを生成する。片方だけの指定は警告する。対象の変更が無い場合や`self_ref`未指定の場合は、失敗にせず警告してスキップする。`enable_dependency_risk_auto_close`は既定`false`のままである
 
 
