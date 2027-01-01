@@ -40,6 +40,11 @@ node scripts/claude-usage.js summarize <execution_file> 着手
 node scripts/claude-usage.js compare <前.json> <後.json>
 ```
 
+軽量LLMの台帳（#2501のコメント）との突き合わせは、[実行器の文書](../cost-model/local-llm-runner.md)の
+「#2397の計測との突き合わせ」にある（#2681）。
+目印JSONを集め、ラベルを種別にそろえて基準分布として渡すと、台帳に回避量と純削減量の推定範囲が出る。
+未測定の値は0として集計せず、実測と推定は分けて表示する。
+
 期間は1週間または着手20件までとする。
 指標はPR作成率、CI一発成功率、`needs-human`率である。
 あわせて、1件あたりの呼び出し回数と利用費を見る。

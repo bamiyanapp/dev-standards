@@ -40,6 +40,8 @@ workflow（`local-llm-shadow.yml`）は、手動で起動する。入力は2つ�
 - 結果の台帳は、#2501 の1つのコメントにある。実行のたびに、同じコメントを更新する（`scripts/local-llm-ledger.js`）。
   更新に失敗しても、PRと引き継ぎの結果は、変えない。
 
+結果の台帳と純削減量は、[local-llm-ledger.md](local-llm-ledger.md)にある。
+
 1件ごとの流れは次のとおりである。
 
 1. 判定する。対象外なら生成せず、今までどおりClaudeへ回す。
