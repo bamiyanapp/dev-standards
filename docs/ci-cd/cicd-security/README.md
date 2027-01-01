@@ -13,6 +13,7 @@
 
 ## セキュリティと配備
 
+- [`post-deploy-smoke-test-pattern.md`](post-deploy-smoke-test-pattern.md): デプロイ直後のスモークテストの標準と導入手順。副作用の無いGET・URLの取得・リトライと失敗の条件（#2640）
 - [`repository-security-settings/`](repository-security-settings/README.md): GitHubリポジトリのセキュリティ設定の基準とSECURITY.mdの雛形（#1618）
 - [`renovate-adoption-lessons/`](renovate-adoption-lessons/README.md): Renovate導入初期に集中して発生する依存更新PRのCI失敗事例と`renovate.json`側の対処パターン
 - [`renovate-automerge.md`](renovate-automerge.md): Renovateの更新PRを承認なしで自動マージする範囲・待ち日数・限界・止め方（#2082）
