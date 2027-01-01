@@ -27,7 +27,7 @@
 ドキュメントは、Web版と同じ分類・小分類の階層で`docs/`配下に置く。全体の索引は[`docs/README.md`](docs/README.md)である。新規ドキュメントを追加した場合は、該当する分類（小分類）の索引へ追記すること。
 
 - [かんたんAI駆動開発ガイド](docs/ai/README.md): AI駆動開発の進め方（フェーズ0から6）
-- [入門・全体像](docs/intro/README.md): 16件
+- [入門・全体像](docs/intro/README.md): 17件
 - [AIエージェント運用](docs/ai-ops/README.md): 32件
 - [フロントエンド](docs/frontend/README.md): 19件
 - [インフラ・認証](docs/infra-auth/README.md): 18件

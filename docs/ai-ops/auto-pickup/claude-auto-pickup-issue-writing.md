@@ -3,6 +3,7 @@
 自動着手では、イシューの本文が、そのままClaudeへの依頼になる。質問が出ると、作業はそこで止まる。このため、着手の前に、必要なことを書き切る。
 本書は、その型をまとめる（[#2132](https://github.com/bamiyanapp/dev-standards/issues/2132)）。
 自動着手の仕組みは、[`claude-auto-pickup.md`](claude-auto-pickup/README.md)を参照する。
+軽量LLM（`local-llm-ok`）向けの書き方は、[`local-llm-issues.md`](../cost-model/local-llm-issues.md)を参照する。
 
 ## 使い方
 

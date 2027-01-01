@@ -7,6 +7,7 @@
 - [`claude-workflow-philosophy.md`](claude-workflow-philosophy.md): Claudeはこのリポジトリ群で「残したいものは全てIssue化し、変更は必ずPRとして出す」という方針で動く。本書はその理由を初学者向けに俯瞰する入口である
 - [`standard-tech-stack/`](standard-tech-stack/README.md): 標準技術スタックの索引・新規プロジェクトの立ち上げ手順
 - [`repository-contents/`](repository-contents/README.md): このリポジトリに含まれるファイル・ディレクトリの一覧
+- [`topic-entry-convention.md`](topic-entry-convention.md): 散らばる話題に入口を決め、1ホップでたどれるようにする決まり
 - [`documentation-format-conventions.md`](documentation-format-conventions.md): ドキュメントの表現形式（文章・表・mermaid図）の選び方
 - [インセプションデッキ](inception-deck.md)
 - [インセプションデッキの雛形](inception-deck-template.md)

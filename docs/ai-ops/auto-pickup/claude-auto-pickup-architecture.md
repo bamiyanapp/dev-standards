@@ -69,9 +69,13 @@ flowchart TD
 stateDiagram-v2
     state "待機<br/>ready-for-auto" as W
     state "作業中<br/>auto-running" as A
+    state "軽量LLM待機<br/>local-llm-ok" as L
     state "PR作成" as P
     state "要判断<br/>needs-human" as H
     [*] --> W: ラベルを付ける
+    [*] --> L: 小さな定型の作業は、こちらのラベルを付ける
+    L --> P: 軽量LLMが実装してPRを作る
+    L --> W: 失敗したら、引き継ぎを残して、ready-for-autoを付ける
     W --> A: 条件を満たす
     W --> W: 依存待ち・他が作業中・上限<br/>連鎖と毎時で、拾い直す
     A --> P: Claudeが実装してPRを作る
@@ -95,6 +99,15 @@ stateDiagram-v2
 - CIの失敗を直すあいだの扱い: [見届けの仕組み](claude-pr-watch.md)
 - 要判断（`needs-human`）からの再開: [回答で再開する](claude-auto-pickup-resume.md)・[直す箇所が無かったとき](claude-auto-pickup/README.md#直す箇所が無かったとき)
 - workflowの変更を含むイシューを閉じる順番: [パッチの適用](claude-auto-pickup-workflow-issues.md)
+
+## 軽量LLMの経路
+
+着手のフラグは、2種類ある。`ready-for-auto`はClaude、`local-llm-ok`は軽量LLMである。
+`local-llm-ok`が付いたイシューは、Claudeの前に、軽量LLMが先に試す。
+成功したら、PRを出す。PRには、ラベル`local-llm-pr`が付く。
+失敗したときは、引き継ぎをコメントし、`ready-for-auto`を付ける。以後は、通常の着手になる。
+流れの全体は、[自動着手の中の、軽量LLMの流れ](../cost-model/local-llm-in-auto-pickup.md)を読む。
+軽量LLM向けのイシューの書き方は、[`local-llm-issues.md`](../cost-model/local-llm-issues.md)を読む。
 
 ## 1件の流れ
 
