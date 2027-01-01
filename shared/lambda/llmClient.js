@@ -7,7 +7,9 @@
 // API鍵は、環境変数かSecretsに置く。コードに書かない。
 //
 // 上限の例（toioのLLM解説）: 利用者10回/日、全体50回/日。
-// 上限の数え方は、dailyRateLimit.jsと揃える。
+// 上限の数え方は、dailyRateLimit.jsと揃える。確認と加算を、1つの条件付きの操作にする（#2678）。
+// LLMを呼ぶ「前」に数える。同時の呼び出しが、そろって上限の確認を通ることを避けるためである。
+// 呼び出しが失敗しても、数えたままにする。タイムアウトでも、課金が起きうるためである。
 
 class LlmLimitError extends Error {
   constructor(scope) {
@@ -17,23 +19,33 @@ class LlmLimitError extends Error {
   }
 }
 
-// counter: { count(key): Promise<number>, increment(key): Promise<void> }
+// counter: {
+//   tryIncrement(key, limit): Promise<boolean>  回数がlimit未満のときだけ、1つ加算してtrueを返す。達していればfalse。
+//                                               確認と加算は、1つの操作にする（DynamoDBの条件付き更新など）
+//   decrement(key): Promise<void>               加算を1つ戻す（全体の上限で止まったとき、利用者の回数を戻すために使う）
+// }
 // cache: { get(key): Promise<string|null>, set(key, value): Promise<void> }（省略可）
 function createLlmClient({ call, counter, cache = null, userDailyLimit = 10, totalDailyLimit = 50, today }) {
   const day = () => (today ? today() : new Date().toISOString().slice(0, 10));
+
+  // 利用者、全体の順に数える。全体で止まったら、数えた利用者の回数を戻す（呼ばないため）
+  async function reserve(userId) {
+    const userKey = `llm:${day()}:user:${userId}`;
+    const totalKey = `llm:${day()}:total`;
+    if (!(await counter.tryIncrement(userKey, userDailyLimit))) throw new LlmLimitError("user");
+    if (!(await counter.tryIncrement(totalKey, totalDailyLimit))) {
+      await counter.decrement(userKey);
+      throw new LlmLimitError("total");
+    }
+  }
 
   async function generate({ userId, prompt, cacheKey = null }) {
     if (cache && cacheKey) {
       const cached = await cache.get(cacheKey);
       if (cached !== null && cached !== undefined) return { text: cached, cached: true };
     }
-    const userKey = `llm:${day()}:user:${userId}`;
-    const totalKey = `llm:${day()}:total`;
-    if ((await counter.count(userKey)) >= userDailyLimit) throw new LlmLimitError("user");
-    if ((await counter.count(totalKey)) >= totalDailyLimit) throw new LlmLimitError("total");
+    await reserve(userId);
     const text = await call(prompt);
-    await counter.increment(userKey);
-    await counter.increment(totalKey);
     if (cache && cacheKey) await cache.set(cacheKey, text);
     return { text, cached: false };
   }
@@ -46,11 +58,14 @@ function createMockLlmClient(responses = ["モックの応答"]) {
   const calls = [];
   const counter = {
     counts: new Map(),
-    async count(key) {
-      return this.counts.get(key) || 0;
+    async tryIncrement(key, limit) {
+      const current = this.counts.get(key) || 0;
+      if (current >= limit) return false;
+      this.counts.set(key, current + 1);
+      return true;
     },
-    async increment(key) {
-      this.counts.set(key, (this.counts.get(key) || 0) + 1);
+    async decrement(key) {
+      this.counts.set(key, Math.max(0, (this.counts.get(key) || 0) - 1));
     },
   };
   const client = createLlmClient({
