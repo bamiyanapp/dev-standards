@@ -38,6 +38,7 @@ await putHistory({
 
 書き込み側と読み取り側で、`userId`の出どころを突き合わせる。
 [整合性チェックリスト](serverless-api-integrity-checklist.md)の「共有データの履歴・監査レコードのキー」にも、同じ確認がある。
+共有の相手に許可する操作の範囲は、[共有リソースの権限表](../../infra-auth/shared-resource-permission-pattern.md)を参照する。
 
 ## テストの観点
 

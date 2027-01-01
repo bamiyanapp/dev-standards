@@ -34,13 +34,18 @@ uchi-stock #720 の設計が出どころである。
 - 存在しない対象の削除は、成功（204）にしない。条件つきの削除（`attribute_exists`）で、404にする
 - 削除に成功したあと、子の履歴を、すべて消す
 
+`ownerUserId`は、リクエストが指定する、対象の所有者である。
+この値の確認だけでは、足りない。自分のIDと、他人の`itemId`を組み合わせて送れるためである。
+そのため、親のキーに、所有者のIDを含める。他人の品目は、キーが一致せず、404になる。
+子のキーは`ITEM#`と`itemId`で作るため、`itemId`は、全利用者で重ならない値にする。
+
 ```js
 async function deleteItemWithChildren({ docClient, tableName, ownerUserId, authUserId, itemId }) {
   if (ownerUserId !== authUserId) return { statusCode: 403 }; // 削除は所有者のみ
   try {
     await docClient.send(new DeleteCommand({
       TableName: tableName,
-      Key: { PK: `ITEM#${itemId}`, SK: "META" },
+      Key: { PK: `USER#${ownerUserId}`, SK: `ITEM#${itemId}` },
       ConditionExpression: "attribute_exists(PK)",
     }));
   } catch (error) {
@@ -77,11 +82,16 @@ async function deleteItemWithChildren({ docClient, tableName, ownerUserId, authU
 同じAPIを呼び直しても、親が無いため、404になり、残りを消せない。
 残った子は、親が無いものとして読み飛ばすか、別の掃除の処理で消す。
 
+[整合性チェックリスト](../backend/api-data/serverless-api-integrity-checklist.md)の「親削除時の子レコード」は、子→親の順を勧める。
+本パターンは、親の条件つき削除で404を判定してから、子を消すため、順が逆になる。
+やり直しで子を消せることを優先する場合は、チェックリストの順にする。その場合も、所有者の確認と404の判定を、子を消す前に行う。
+
 ## テストの観点
 
 - 権限表の各マス（操作 × 所有者・共有者・第三者）が、表のとおりの応答になる
 - 画面の削除ボタンの表示と、APIの認可が、一致する
 - 存在しない対象の削除は、404になり、204にならない
+- 自分の`ownerUserId`と、他人の`itemId`を組み合わせた削除は、404になり、他人の親子が残る
 - 子の履歴が、すべて消える。26件以上でも、25件ずつに分かれて消える
 - ページをまたぐ件数でも、すべて消える
 - デプロイの定義に、`dynamodb:BatchWriteItem`がある
