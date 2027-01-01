@@ -99,6 +99,30 @@ Resources:
 ブランチを限定しないと、任意のPRブランチから、ロールを引き受けられる。`ref:refs/heads/main`のように限定する。
 `environment`を使うjobなら、`repo:<オーナー>/<リポジトリ>:environment:<環境名>`にする。
 
+#### `sub`が、数値のIDを含む形式のリポジトリ
+
+リポジトリによっては、`sub`が`repo:<オーナー>/<リポジトリ>:...`の形にならない。
+数値のIDを含む形式になることがある。参照側のopinion-mapのOIDC導入で、実際に見つかった。
+この形式のリポジトリでは、上の例の条件が一致しない。
+AWSの認証が`Not authorized to perform sts:AssumeRoleWithWebIdentity`で失敗したら、`sub`の実際の値を疑う。
+
+実際の値は、トークンから読む。一時workflowで、`sub`の1行だけを出す。jobには`id-token: write`が要る。
+
+```yaml
+- name: OIDCトークンのsubを確認する
+  run: |
+    token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+      "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+    echo "::add-mask::$token"
+    echo "$token" | cut -d. -f2 | python3 -c "import sys,base64,json; s=sys.stdin.read().strip(); s+='='*(-len(s)%4); print(json.loads(base64.urlsafe_b64decode(s))['sub'])" | tee -a "$GITHUB_STEP_SUMMARY"
+```
+
+- トークン本体は、表示しない。`::add-mask::`で、ログに出ても伏せる
+- Job Summaryは、APIで読めない。`tee`で、ジョブログにも同じ行を出す
+- 信頼ポリシーの`sub`条件は、確認した実際の値に合わせて書く
+- 広げすぎない。`repo:*`や、オーナーだけの指定にしない。ブランチまで限定する
+- 確認が済んだら、一時workflowは削除する
+
 ### 権限
 
 ロールの権限は、現行のIAMユーザーと同等以下にする。広げない。
