@@ -236,3 +236,49 @@ test("classify: 実行の記録のファイルから、結果を分類して出�
   assert.equal(run(write("cancelled.json", [INFRA]), "cancelled"), "unknown");
   assert.match(fs.readFileSync(output, "utf8"), /event<<EOF_[0-9a-f-]+\ninfra\n/);
 });
+
+// ---- 原因（ping の結果）の記録（#2662） ----
+
+const CAUSE = "result: You've hit your individual spend limit · ask your admin to raise it at https://claude.ai/admin-settings/usage / subtype: success / is_error: true";
+const HINT = "個人の利用上限に達しています。Claude の管理画面で上限を上げるか、月の切り替えを待ってください。";
+
+test("record: 基盤の失敗に原因があれば、記録の本文と、失敗した作業のコメントに書く（#2662）", () => {
+  const { gh, store } = fakeGh({ issues: [{ number: 7, labels: ["auto-running"] }] });
+  createBreaker(envOf({ EVENT: "infra", TARGET: "7", CAUSE, HINT }), gh, NOW).record();
+  const [issue] = tracking(store);
+  assert.match(issue.body, /原因（同じ認証で ping を試した結果）/);
+  assert.match(issue.body, /individual spend limit/);
+  assert.match(issue.body, /個人の利用上限に達しています/);
+  const [note] = store.find((entry) => entry.number === 7).comments;
+  assert.match(note, /原因: .*individual spend limit/);
+  assert.match(note, /個人の利用上限に達しています/);
+});
+
+test("record: 原因が無いときは、これまでどおり（原因の欄を出さない）（#2662）", () => {
+  const { gh, store } = fakeGh({ issues: [{ number: 7, labels: ["auto-running"] }] });
+  createBreaker(envOf({ EVENT: "infra", TARGET: "7" }), gh, NOW).record();
+  assert.doesNotMatch(tracking(store)[0].body, /原因（同じ認証で ping/);
+  assert.doesNotMatch(store.find((entry) => entry.number === 7).comments[0], /原因:/);
+});
+
+test("record: 原因は、400文字までに切り、トークンは伏せる（記録は公開される）（#2662）", () => {
+  const { gh, store } = fakeGh({ issues: [{ number: 7, labels: ["auto-running"] }] });
+  const secret = "sk-ant-oat01-SECRETSECRETSECRETSECRETSECRET";
+  createBreaker(envOf({ EVENT: "infra", TARGET: "7", CAUSE: `${secret} ${"あ".repeat(900)}` }), gh, NOW).record();
+  const body = tracking(store)[0].body;
+  assert.doesNotMatch(body, /SECRETSECRET/);
+  assert.ok(!body.includes("あ".repeat(401)));
+});
+
+test("record: 開いているとき（3回目）は、停止の記録に、原因を書く。成功したら、原因ごと消える（#2662）", () => {
+  const { gh, store } = fakeGh({ issues: [{ number: 7, labels: ["auto-running"] }] });
+  const run = (time, extra) => createBreaker(envOf({ TARGET: "7", ...extra }), gh, at(time)).record();
+  run("2026-12-25T02:00:00Z", { EVENT: "infra", CAUSE, HINT });
+  run("2026-12-25T02:03:00Z", { EVENT: "infra", CAUSE, HINT });
+  run("2026-12-25T02:06:00Z", { EVENT: "infra", CAUSE, HINT });
+  const [issue] = tracking(store);
+  assert.match(issue.body, /状態: 止まっています/);
+  assert.match(issue.body, /individual spend limit/);
+  run("2026-12-25T02:10:00Z", { EVENT: "ok" });
+  assert.equal(store.find((entry) => entry.number === issue.number).state, "closed");
+});

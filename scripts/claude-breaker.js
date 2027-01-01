@@ -97,6 +97,25 @@ function reduce(state, event, now, threshold = DEFAULT_THRESHOLD) {
   return { state: next, opened: !wasOpen && Boolean(next.resumeAt) };
 }
 
+// ---- 原因（ping の結果）の整え方（#2662） ----
+
+const CAUSE_MAX = 400;
+
+// 記録は公開される。トークン・Bearerの値・メールアドレスを、単語単位で伏せ、400文字までにする。
+// 本文のコードブロックを壊さないよう、バッククォートは、アポストロフィにする
+// （claude-infra-cause.js の redact と同じ。workflowの sparse-checkout を増やさないよう、ここにも置く）
+function sanitizeCause(text) {
+  let afterBearer = false;
+  const words = String(text ?? "")
+    .split(/(\s+)/)
+    .map((word) => {
+      const secret = word.trim() !== "" && (afterBearer || word.includes("sk-ant-") || word.includes("@"));
+      if (word.trim() !== "") afterBearer = word.toLowerCase() === "bearer";
+      return secret ? "[伏せました]" : word;
+    });
+  return words.join("").replaceAll("`", "'").trim().slice(0, CAUSE_MAX);
+}
+
 // ---- イシューの本文 ----
 
 function parseState(body) {
@@ -113,7 +132,7 @@ function parseState(body) {
   }
 }
 
-function renderBody(state, now, threshold) {
+function renderBody(state, now, threshold, { cause = "", hint = "" } = {}) {
   const lines = [];
   if (state.hold === true) {
     lines.push(
@@ -151,6 +170,10 @@ function renderBody(state, now, threshold) {
       `- 基盤の失敗が、連続 ${state.fails} 回です。${threshold} 回に達すると、翌月1日まで、自動の着手を止めます`,
       "- 成功すると、この記録は、自動で閉じます。人が閉じても、記録は消えます",
     );
+  }
+  if (cause && state.hold !== true) {
+    lines.push("", "## 原因（同じ認証で ping を試した結果）", "", "```", cause, "```");
+    if (hint) lines.push("", hint);
   }
   lines.push(
     "",
@@ -255,12 +278,21 @@ function createBreaker(env, gh = defaultGh, now = new Date()) {
     } else {
       body = `${base}連続 ${state.fails} 回目です（${threshold} 回で、翌月まで止めます）。人の判断は、要りません。まもなく、自動で、もう一度試します。`;
     }
+    const { text, hint } = causeOf();
+    if (text) body = [body, `\n原因: ${text.split("\n")[0]}`, hint].filter(Boolean).join("\n");
     if (target) attempt(() => comment(target, body));
+  }
+
+  // 呼び出し側が渡した原因（ping の結果）。基盤の失敗のときだけ使う。伏せ字と長さの制限をかける
+  function causeOf() {
+    if (env.EVENT !== "infra") return { text: "", hint: "" };
+    return { text: sanitizeCause(env.CAUSE), hint: sanitizeCause(env.HINT) };
   }
 
   // 記録のイシューを、作る（無いとき）か、更新する（あるとき）。イシューの番号を返す
   function writeIssue(issue, next) {
-    const body = renderBody(next, now, threshold);
+    const cause = causeOf();
+    const body = renderBody(next, now, threshold, { cause: cause.text, hint: cause.hint });
     if (issue) {
       send("PATCH", `issues/${issue.number}`, `body=${body}`);
       return issue.number;
