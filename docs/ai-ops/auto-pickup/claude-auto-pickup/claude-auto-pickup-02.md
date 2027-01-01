@@ -49,6 +49,7 @@ jobs:
 | `node_version` | 検査の前に用意するNode.jsのバージョン | 空（用意しない） |
 | `setup_command` | 検査の準備のコマンド。例: `npm ci` | 空（実行しない） |
 | `check_tools` | Claudeに許可する検査のコマンド（カンマ区切り） | 空（許可しない） |
+| `enable_text_lint` | CIと同じ版のtextlintを用意し、実行を許可する。参照側の依存は要らない（[書き方](../claude-auto-pickup-setup/README.md#4-呼び出しworkflowを置く)） | `false` |
 | `repick_workflow` | 着手が終わるたびに起動する、拾い直しのworkflow。空なら、起動しない | `claude-repick.yml` |
 | `watch_workflow` | CIの失敗を直す、見届けのworkflow。リポジトリに無ければ、失敗を`needs-human`に回す（[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)のパッチの適用後） | `claude-pr-watch.yml` |
 | `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする（[取得の扱い](../claude-auto-pickup-setup/README.md#サブモジュールを使う参照側)） | `true` |

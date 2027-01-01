@@ -1,3 +1,19 @@
+## [2.319.1](https://github.com/bamiyanapp/dev-standards/compare/v2.319.0...v2.319.1) (2027-01-01)
+
+# [2.319.0](https://github.com/bamiyanapp/dev-standards/compare/v2.318.0...v2.319.0) (2027-01-01)
+
+
+### Features
+
+* **shared:** fetch直接使用の警告に例外の書き方を示し、テストと文書を足す（[#2248](https://github.com/bamiyanapp/dev-standards/issues/2248)） ([#2797](https://github.com/bamiyanapp/dev-standards/issues/2797)) ([65b9a52](https://github.com/bamiyanapp/dev-standards/commit/65b9a52279d4bd90dea6b044401362a91b482362))
+
+# [2.318.0](https://github.com/bamiyanapp/dev-standards/compare/v2.317.0...v2.318.0) (2027-01-01)
+
+
+### Features
+
+* **intro:** 公開アプリ全件の、インセプションデッキの有無を一覧にする ([#2791](https://github.com/bamiyanapp/dev-standards/issues/2791)) ([9d657c7](https://github.com/bamiyanapp/dev-standards/commit/9d657c7052712e96eb1faf612f5fe25e6fa0db95)), closes [#2790](https://github.com/bamiyanapp/dev-standards/issues/2790) [#2274](https://github.com/bamiyanapp/dev-standards/issues/2274)
+
 # [2.317.0](https://github.com/bamiyanapp/dev-standards/compare/v2.316.2...v2.317.0) (2027-01-01)
 
 

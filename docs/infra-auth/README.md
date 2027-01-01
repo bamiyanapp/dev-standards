@@ -12,6 +12,13 @@
 - [`async-job-polling-pattern.md`](async-job-polling-pattern.md): API Gatewayタイムアウトを超える重い処理を扱う「開始→ポーリング」パターンである。Lambda非同期Invoke＋S3ステートレス状態管理で実現する
 - [`websocket-client-reconnect-pattern.md`](websocket-client-reconnect-pattern.md): WebSocketクライアントの再接続エンジン設計パターン
 
+## 独自ドメイン
+
+- [独自ドメインとDNSの方針](custom-domain-dns-design.md): サブドメインとパスベースの比較、推奨、判断が要る点
+- [取得先と総額の比較](custom-domain-pricing.md): `.com`の料金表と、3年・5年の総額
+- [Cloudflare DNSとDNSSECの設定手順](custom-domain-dns-setup.md): CloudFront・GitHub Pages・Cloudflare Pagesへの向け方
+- [アプリの公開方法](custom-domain-publishing.md): 同じドメインの下への公開、CORS、1件足すときの作業
+
 ## 認証と共通化
 
 - [`oauth-csrf-nonce-pattern.md`](oauth-csrf-nonce-pattern.md): OAuthログインのCSRF対策（サーバー側nonce管理。serverless-static-site-pattern向け）

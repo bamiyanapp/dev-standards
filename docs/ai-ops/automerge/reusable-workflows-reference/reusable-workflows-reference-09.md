@@ -1,11 +1,21 @@
-# reusable workflow 導入・入力リファレンス（9 / 23）
+# reusable workflow 導入・入力リファレンス（9 / 22）
 
-- `enable_duplication_check`: SonarCloud相当の静的解析をCIネイティブなツールで代替する取り組みの一部（[bamiyanapp/karuta#806](https://github.com/bamiyanapp/karuta/issues/806)）。ESLintの`complexity`ルール・`eslint-plugin-sonarjs`はこのワークフローでは扱わない。参照側リポジトリのESLint設定へ直接追加する（推奨ルールセットは[`code-quality-conventions.md`](../../../ci-cd/test-quality/code-quality-conventions/README.md)参照）。`submodules: true`でcheckoutする。そのため、参照側リポジトリのproduct codeが`shared/`と重複（symlink化し忘れ）していないかも検知できる（[bamiyanapp/dev-standards#621](https://github.com/bamiyanapp/dev-standards/issues/621)）。`sync-manifest.json`等に列挙済みのsymlink/copyの組は、自動生成される除外リストにより誤検知しない
-- `duplication_threshold`: 0以下（既定）の場合`jscpd`にゲート判定（`--threshold`）を渡さずJob Summaryへのレポート表示のみ行う。対象はリポジトリ全体のプロダクトコード（テストファイル・`e2e`ディレクトリ配下を除く）。**開発共通標準の目標値は5%以下**（[bamiyanapp/dev-standards#416](https://github.com/bamiyanapp/dev-standards/issues/416)）
-- `enable_doc_duplication_check`: `duplication-check`（コード向け）とは別ジョブである。CLAUDE.md・`SKILL.md`間の丸ごとコピペ重複（drift事故の原因）を検知する（[bamiyanapp/dev-standards#586](https://github.com/bamiyanapp/dev-standards/issues/586)）
-- `doc_duplication_threshold`: ドキュメント内の埋め込みコードサンプルも`jscpd`の自動判定により別フォーマットとして計上されうる。そのため、意図的に複数の完全なコード例を並べているドキュメントがある場合は、その分を許容できる値にすること
-- `doc_duplication_paths`: `text_lint_paths`等と異なりglobパターンではなく`jscpd`へそのまま位置引数として渡す。カンマまたは改行区切りで複数指定できる（例: `"docs\nREADME.md\nCLAUDE.md\n.claude/skills"`）
-- `enable_workflow_duplication_check`: 参照側リポジトリ独自のworkflowは、後から一般化されることがある。具体的には、dev-standards側のreusable workflow・composite actionへ一般化される。その際に追従されず、同じロジックが両方に残ったまま放置される事故を検知する（[bamiyanapp/dev-standards#874](https://github.com/bamiyanapp/dev-standards/issues/874)、実例: [bamiyanapp/karuta#1548](https://github.com/bamiyanapp/karuta/issues/1548)）。`duplication-check`（JS/TS専用）ではYAMLを対象外にしているため拾えない。`reusable-ci.yml`・`reusable-cd.yml`・`reusable-codeql.yml`自身は比較対象から除く（内部job間の構造的な類似による自己重複がノイズになるだけのため）
-- `enable_architecture_check`: 検知対象は循環依存である。加えて、npm workspacesモノレポでの`frontend_dir`/`backend_dir`間の越境importも検知する（[bamiyanapp/dev-standards#523](https://github.com/bamiyanapp/dev-standards/issues/523)）。共有ルール（`dependency-cruiser.config.cjs`）はdev-standardsからsymlinkで配布する。そのため、参照側リポジトリはこのジョブの有効化のみでよい。詳細は[`code-quality-conventions.md`](../../../ci-cd/test-quality/code-quality-conventions/README.md)を参照する
-
-### ドキュメント品質
+| 入力 | 説明 | デフォルト |
+|---|---|---|
+| `enable_mermaid_render` | mermaidブロックをPNGへ事前レンダリングし`docs-diagrams`ブランチへ公開する（`render-mermaid-diagrams` job） | `false` |
+| `mermaid_doc_paths` | レンダリング対象Markdownファイルパス | `""` |
+| `enable_text_lint` | textlintによるMarkdown文章品質チェック（`text-lint` job） | `false` |
+| `text_lint_paths` | lint対象Markdownのglobパターン | `""` |
+| `enable_dead_link_check` | Markdown間の相対リンク切れを検証する（`dead-link-check` job）。対象が無ければ警告してスキップする（#2655） | `true` |
+| `dead_link_check_paths` | 検証対象Markdownのglobパターン。未指定時の既定対象は`README.md`と`docs/**/*.md` | `"README.md\ndocs/**/*.md"` |
+| `enable_doc_reachability_check` | 入口から到達できない孤立ドキュメントを検知する（`doc-reachability-check` job）。入口や対象が無ければ警告してスキップする（#2655） | `true` |
+| `doc_reachability_entry_points` | 到達性チェックの入口ファイル | `"README.md"` |
+| `doc_reachability_paths` | 到達可能であることを要求する対象のglobパターン。未指定時の既定対象は`docs/**/*.md` | `"docs/**/*.md"` |
+| `enable_bundle_size_check` | `size-limit`でバンドルサイズを計測する（`bundle-size-check` job）。frontendや設定・依存が無ければ警告してスキップする（#2655） | `true` |
+| `enable_lighthouse_ci` | Lighthouse CIで計測する（`lighthouse-ci` job）。frontendや`lighthouserc`・`@lhci/cli`が無ければ警告してスキップする（#2655） | `true` |
+| `enable_lighthouse_ci_gating` | Lighthouseのassertion失敗で`merge`をブロックする | `false` |
+| `enable_integration_test` | 結合テストを実行する（`integration-test` job。失敗すると`merge`をブロックする） | `false` |
+| `integration_test_dir` | 結合テストのコマンドを実行するディレクトリ | `"backend"` |
+| `integration_test_command` | 結合テストを実行するコマンド | `"npm run test:integration"` |
+| `integration_test_dynamodb_local` | 結合テストの前にDynamoDB Localを起動し、接続先の環境変数とダミーの認証情報を渡す | `false` |
+| `integration_test_dynamodb_local_image` | DynamoDB Localのイメージ（公開ECRの固定タグ） | `"public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2"` |

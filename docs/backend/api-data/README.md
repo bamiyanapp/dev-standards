@@ -14,7 +14,7 @@
 - [`average-rate-observation-pattern.md`](average-rate-observation-pattern.md): 平均レートの算出で、観測開始からの経過を分母にする（1件のみ・経過不足・旧データの扱い）
 - [`adjustment-history-pattern.md`](adjustment-history-pattern.md): 直接修正（棚卸し）を調整履歴として残す（差分と絶対値・基準の扱い・状態の復元）
 - [`dynamodb-key-retention-check.md`](dynamodb-key-retention-check.md): DynamoDBのキー接頭辞と、保持期間の一覧（`docs/retention.json`）の突き合わせ検査
-- [`shared-api-client.md`](shared-api-client.md): フロントエンド共通のAPIクライアント（`ApiError`・リトライ方針・クエリ組み立て）
+- [`shared-api-client.md`](shared-api-client.md): フロントエンド共通のAPIクライアント（`ApiError`・リトライ方針・クエリ組み立て・`fetch`直接使用の警告）
 
 ## 安全と共有部品
 
@@ -25,7 +25,7 @@
 - [`sns-post-verification-pattern.md`](sns-post-verification-pattern.md): SNS投稿URLの検証パターン。X（oEmbed）・Instagram（スクリーンショットのLLM判定）・3値判定・許可リストとSSRF対策・使い回し防止
 - [`security-headers-pattern/`](security-headers-pattern/README.md): CloudFront配信のセキュリティヘッダー標準（CSP・HSTS・ResponseHeadersPolicy・展開の順序）
 - [`serverless-api-integrity-checklist.md`](serverless-api-integrity-checklist.md): サーバーレスAPIのデータ整合性・運用チェックリスト（認可・同時更新・親子削除・GSI・IAM等）
-- [`llm-common-foundation.md`](llm-common-foundation.md): LLM共通基盤（呼び出し口・上限・キャッシュ・モック・鍵の置き場）
+- [`llm-common-foundation.md`](llm-common-foundation.md): LLM共通基盤（言語に依存しない契約・JavaScriptの共通部品・プロダクトの採用状況）
 - [`lambda-shared-adoption.md`](lambda-shared-adoption.md): Lambda共有部品の採用（部品と採用の目安・移行の順序）
 - [`validation-schema-sharing.md`](validation-schema-sharing.md): 検証スキーマの共有（比較と決定・使い方）
 - [`s3-upload-pattern.md`](s3-upload-pattern.md): S3アップロードのパターン（期限・上限・形式・孤児の掃除）

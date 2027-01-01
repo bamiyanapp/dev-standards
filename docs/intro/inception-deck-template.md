@@ -50,4 +50,22 @@ READMEに書く形でもよい。
 
 `node scripts/check-inception-deck.js <リポジトリのパス>`で、有無を判定できる。
 READMEか`docs/inception-deck.md`に、10項目の見出しの語が5つ以上あれば、「ある」とみなす。
-全プロジェクトの一覧は、共通部品の採用状況と同じ取得の仕組みで出す。
+
+### 公開アプリ全件の一覧
+
+`node scripts/check-inception-deck.js --public`で、公開アプリ全件の有無を一覧にできる。
+対象は、`site/apps.json`の`repoUrl`にある公開リポジトリである。
+文書は、`raw.githubusercontent.com`から取る。認証は要らない。
+判定の規則は、手元のリポジトリの判定と同じである。
+
+出力の例を示す。最後の行に、件数の合計が出る。
+
+```text
+bamiyanapp/dev-standards: ある（10/10項目、docs/intro/inception-deck.md）
+uchi-stock/example: ない（0/10項目）
+
+あり1・なし1・不明0（対象2件）
+```
+
+取得に失敗したリポジトリは、「ない」と数えず、「不明」と数える。
+件数は、実行した時点の値である。対象は、アプリが増えると変わる。

@@ -23,8 +23,7 @@ jobs:
       model: "claude-sonnet-5-6"
       max_turns: "50"
       timeout_minutes: 30
-      # 2027-01-01の1日だけ15件。翌日の0時（日本時間）までに"5"へ戻す（#2708。恒久の直しは#2704）
-      daily_limit: "15"
+      daily_limit: "5"
       node_version: "26"
       setup_command: npm ci
       check_tools: Bash(npm run lint:text:*),Bash(npx --no-install textlint:*),Bash(node scripts/validate.js:*),Bash(node scripts/check-workflows.js:*),Bash(node --test:*)

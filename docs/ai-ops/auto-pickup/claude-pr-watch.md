@@ -109,7 +109,7 @@ jobs:
 ```
 
 - `actions: write`は、CIの再実行と、拾い直しの起動に使う。無いと、インフラ起因の失敗は、再実行せずに`needs-human`になる
-- 検査のコマンドは、`check_tools`で渡す。自動着手と同じ値にする
+- 検査のコマンドは、`check_tools`で渡す。文章の検査は、`enable_text_lint: true`で足す。どちらも、自動着手と同じ値にする
 - 上限は、`max_fix_attempts`・`daily_limit`・`max_turns`・`timeout_minutes`で変える
 
 ## 困ったとき

@@ -60,7 +60,7 @@ flowchart TD
 
 ## 設定
 
-`reusable-ci.yml`の入力は、[`reusable-workflows-reference.md`](../reusable-workflows-reference/reusable-workflows-reference-07.md#自動マージ)にある。
+`reusable-ci.yml`の入力は、[`reusable-workflows-reference.md`](../reusable-workflows-reference/reusable-workflows-reference-06.md#自動マージ)にある。
 
 - **作成者を絞る**: `auto_merge_allowed_authors`が空のときは、許可リストを導出する（#2653）。導出先は、リポジトリ所有者と`renovate[bot]`・`claude[bot]`・`github-actions[bot]`である。明示指定が優先し、`"*"`は作成者を制限しない。リストに無い作成者は、失敗にせず警告・コメントを残して人の確認を残す
 - **自動着手を使う参照側**: リストを書くときは、`claude[bot]`も足す。無いと、自動着手のPRは、内容によらず人の確認が残る（[#2180](https://github.com/bamiyanapp/dev-standards/issues/2180)）
