@@ -7,8 +7,8 @@
 
 全プロダクトのフロントエンドで、本文・見出し等の共通フォントとして **M PLUS Rounded 1c** を使用する。
 
-- Google Fonts等から読み込み、CSSの`font-family`へ設定する
-- 具体的な組み込み方法（`<link>`タグでの読み込み、`@import`、npm経由でのセルフホスティング等）は各プロダクトの既存の資産管理方針に従う
+標準は、npmの`@fontsource`での同梱（セルフホスト）である。Google FontsのCDNからは読み込まない。
+組み込み方と、CDN読み込みの検査の有効化は、[共通フォントのセルフホスト](../self-hosted-font-pattern.md)に書く。
 
 
 ## トップページの必須構成

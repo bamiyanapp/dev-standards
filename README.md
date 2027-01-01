@@ -27,12 +27,12 @@
 ドキュメントは、Web版と同じ分類・小分類の階層で`docs/`配下に置く。全体の索引は[`docs/README.md`](docs/README.md)である。新規ドキュメントを追加した場合は、該当する分類（小分類）の索引へ追記すること。
 
 - [かんたんAI駆動開発ガイド](docs/ai/README.md): AI駆動開発の進め方（フェーズ0から6）
-- [入門・全体像](docs/intro/README.md): 11件
-- [AIエージェント運用](docs/ai-ops/README.md): 29件
-- [フロントエンド](docs/frontend/README.md): 12件
-- [インフラ・認証](docs/infra-auth/README.md): 11件
-- [バックエンド実装パターン](docs/backend/README.md): 22件
-- [CI/CD・品質](docs/ci-cd/README.md): 21件
+- [入門・全体像](docs/intro/README.md): 16件
+- [AIエージェント運用](docs/ai-ops/README.md): 30件
+- [フロントエンド](docs/frontend/README.md): 16件
+- [インフラ・認証](docs/infra-auth/README.md): 13件
+- [バックエンド実装パターン](docs/backend/README.md): 27件
+- [CI/CD・品質](docs/ci-cd/README.md): 26件
 - [個人情報・秘密情報](docs/privacy-ops/README.md): 5件
 - [CLAUDE.mdとスキル](docs/skills/README.md): 31件
 - [サンプルコード](docs/examples/README.md): 6件
