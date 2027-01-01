@@ -223,7 +223,7 @@ jobs:
             while [ "$page" -le 10 ]; do
               chunk=$(gh api "repos/$REPO/issues/events?per_page=100&page=$page")
               [ "$(jq length <<<"$chunk")" -gt 0 ] || break
-              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .created_at >= $s)] | length' <<<"$chunk")))
+              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .actor.login == "github-actions[bot]" and .created_at >= $s)] | length' <<<"$chunk")))
               [ "$(jq -r --arg s "$START" 'last | .created_at < $s' <<<"$chunk")" = "true" ] && break
               page=$((page + 1))
             done
