@@ -1,3 +1,10 @@
+## [2.320.1](https://github.com/bamiyanapp/dev-standards/compare/v2.320.0...v2.320.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **shared/api:** apiClientのtimeoutMsを、本文の読み取りまで効かせる ([#2809](https://github.com/bamiyanapp/dev-standards/issues/2809)) ([87424a1](https://github.com/bamiyanapp/dev-standards/commit/87424a1df10a2b35182fa60c8af0950895df1a1d)), closes [#2687](https://github.com/bamiyanapp/dev-standards/issues/2687)
+
 # [2.320.0](https://github.com/bamiyanapp/dev-standards/compare/v2.319.1...v2.320.0) (2027-01-01)
 
 
