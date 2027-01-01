@@ -30,7 +30,8 @@
 - [入門・全体像](docs/intro/README.md): 19件
 - [AIエージェント運用](docs/ai-ops/README.md): 34件
 - [フロントエンド](docs/frontend/README.md): 19件
-- [インフラ・認証](docs/infra-auth/README.md): 18件
+- [インフラ・認証](docs/infra-auth/README.md): 22件
+  - [独自ドメインとDNSの方針](docs/infra-auth/custom-domain-dns-design.md): 取得先の総額比較と、公開の構成の推奨
 - [バックエンド実装パターン](docs/backend/README.md): 35件
 - [CI/CD・品質](docs/ci-cd/README.md): 27件
 - [個人情報・秘密情報](docs/privacy-ops/README.md): 7件
