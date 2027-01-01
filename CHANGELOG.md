@@ -1,3 +1,16 @@
+# [2.320.0](https://github.com/bamiyanapp/dev-standards/compare/v2.319.1...v2.320.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ci:** 手で付けたrisk: highラベルを、依存リスク判定が外さないようにする ([#2633](https://github.com/bamiyanapp/dev-standards/issues/2633)) ([#2795](https://github.com/bamiyanapp/dev-standards/issues/2795)) ([c3472d4](https://github.com/bamiyanapp/dev-standards/commit/c3472d48d134ca4f204d9e6e7dcbcdbbfcf98980))
+* **renovate:** 引用符付き・.yamlのself_refも1つのPRに束ね、参照側の移行手順を文書化する ([#2775](https://github.com/bamiyanapp/dev-standards/issues/2775)) ([9b5744b](https://github.com/bamiyanapp/dev-standards/commit/9b5744be09972c4c46787a54673388ab46aec364)), closes [#1674](https://github.com/bamiyanapp/dev-standards/issues/1674)
+
+
+### Features
+
+* **skills:** 協業の完了報告に、着手フラグ別の件数表とゴール判定を付ける ([#2601](https://github.com/bamiyanapp/dev-standards/issues/2601)) ([#2806](https://github.com/bamiyanapp/dev-standards/issues/2806)) ([609e9ae](https://github.com/bamiyanapp/dev-standards/commit/609e9aed5a1e37559e0d419516d77d16808c1bfa))
+
 ## [2.319.1](https://github.com/bamiyanapp/dev-standards/compare/v2.319.0...v2.319.1) (2027-01-01)
 
 # [2.319.0](https://github.com/bamiyanapp/dev-standards/compare/v2.318.0...v2.319.0) (2027-01-01)
