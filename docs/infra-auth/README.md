@@ -18,6 +18,7 @@
 - [`lambda-api-firebase-auth-pattern/`](lambda-api-firebase-auth-pattern/README.md): GitHub Pages等の静的ホスティングで配信するSPAを対象とする。専用の認証プロキシ層（serverless-static-site-pattern.mdのLambda@Edge構成）を持たない構成である。フロントエンドが直接IdP（Firebase Authentication）のID Tokenを取得し、バックエンドAPI側でその都度検証する。uchi-stock（bamiyanapp/uchi-stock）がベースである。そこからプロダクト固有の業務ロジック（在庫管理等）を除いた。他プロダクトでも再利用できるバックエンドAPI・認証・CI/CDの構成部分を切り出したものである。
 - [`serverless-static-site-pattern/`](serverless-static-site-pattern/README.md): 標準索引（standard-tech-stack.md）からは外れた構成。dev-standardsの標準では、ログインが必要な場合もフロントエンド自体は誰でも閲覧できるAPI単位認証（「2. ログイン」参照）とする。ホスティングはログイン要否によらずS3 + CloudFront（static-hosting-pattern.md）に統一している。本ドキュメントは、サイトの閲覧自体をログイン必須にしたい（トップページ等を含め非公開にしたい）場合の構成として残す。
 - [`short-lived-bearer-token-pattern.md`](short-lived-bearer-token-pattern.md): CloudFront + Lambda@Edge + Cognitoでログイン管理する静的サイトを対象とする。そこから別オリジンで動くバックエンドAPI（API Gateway + Lambda等）をブラウザから直接呼びたい場合の認証パターンである。examinationの/_voice-token（examination#62）で採用している設計を、他プロダクトでも参考にできるようレシピ化する。コードの共有ではなく、Cognito/CloudFront/Lambda@Edgeという特定インフラに強く結合した設計判断の共有が目的。
+- [`invitation-accept-confirm-pattern.md`](invitation-accept-confirm-pattern.md): 招待・共有リンクを、開いただけで成立させない（受諾前の確認・承認の操作・テストの観点）
 - [`unshare-relationship-pattern.md`](unshare-relationship-pattern.md): 双方向の共有関係を解除する（冪等な削除・2段階の確認・テストの観点）
 - [`aws-oidc-deploy-pattern.md`](aws-oidc-deploy-pattern.md): AWSデプロイのOIDC化（長期キーをなくす。`role-to-assume`・IAM定義例・移行手順）
 - [認証の共通設計](auth-common-design.md)
