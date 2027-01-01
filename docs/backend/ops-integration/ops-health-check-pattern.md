@@ -4,6 +4,8 @@
 
 CloudWatch AlarmからSNSで知らせる仕組みは、[`ops-monitoring-pattern.md`](ops-monitoring-pattern/README.md)にある。本書は、その外側に置く安全網を扱う。1日1回の確認では、発生してすぐ復旧した異常は見えない。SNSの通知の代わりにはならない。
 
+デプロイ直後の確認は、別の仕組みである。[`post-deploy-smoke-test-pattern.md`](../../ci-cd/cicd-security/post-deploy-smoke-test-pattern.md)を参照する。
+
 ## 守ること
 
 | 項目 | 防ぐこと |
