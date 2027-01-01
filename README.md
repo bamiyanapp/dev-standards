@@ -33,7 +33,7 @@
 - [インフラ・認証](docs/infra-auth/README.md): 17件
 - [バックエンド実装パターン](docs/backend/README.md): 32件
 - [CI/CD・品質](docs/ci-cd/README.md): 27件
-- [個人情報・秘密情報](docs/privacy-ops/README.md): 6件
+- [個人情報・秘密情報](docs/privacy-ops/README.md): 7件
 - [CLAUDE.mdとスキル](docs/skills/README.md): 31件
 - [サンプルコード](docs/examples/README.md): 6件
 
