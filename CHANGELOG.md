@@ -1,3 +1,10 @@
+## [2.316.2](https://github.com/bamiyanapp/dev-standards/compare/v2.316.1...v2.316.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **audit:** 分類フォルダの中の仕様・構成の文書も、プロダクトのドキュメントとして判定する ([#2739](https://github.com/bamiyanapp/dev-standards/issues/2739)) ([42ce8c8](https://github.com/bamiyanapp/dev-standards/commit/42ce8c80eee9c9914d14652b3315c017c90a424e)), closes [#2555](https://github.com/bamiyanapp/dev-standards/issues/2555)
+
 ## [2.316.1](https://github.com/bamiyanapp/dev-standards/compare/v2.316.0...v2.316.1) (2027-01-01)
 
 
