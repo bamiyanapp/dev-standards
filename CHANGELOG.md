@@ -1,3 +1,10 @@
+# [2.321.0](https://github.com/bamiyanapp/dev-standards/compare/v2.320.2...v2.321.0) (2027-01-01)
+
+
+### Features
+
+* **claude-batch:** 基盤の失敗の原因を、pingで調べて、停止の記録と失敗のコメントに書く ([#2815](https://github.com/bamiyanapp/dev-standards/issues/2815)) ([b6f5d77](https://github.com/bamiyanapp/dev-standards/commit/b6f5d77109216dfbdca6d2d708d03b38f7031a60)), closes [#2662](https://github.com/bamiyanapp/dev-standards/issues/2662)
+
 ## [2.320.2](https://github.com/bamiyanapp/dev-standards/compare/v2.320.1...v2.320.2) (2027-01-01)
 
 
