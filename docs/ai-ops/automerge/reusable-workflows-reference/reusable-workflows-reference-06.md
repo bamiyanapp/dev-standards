@@ -1,13 +1,15 @@
-# reusable workflow 導入・入力リファレンス（6 / 23）
+# reusable workflow 導入・入力リファレンス（6 / 22）
 
-### カバレッジ閾値
+### 自動マージ
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `coverage_threshold` | ユニットテストカバレッジ閾値（%） | `0` |
-| `e2e_coverage_threshold` | `frontend-e2e-test`のE2EテストJSカバレッジ閾値（%） | `0` |
-| `e2e_coverage_metrics` | `e2e_coverage_threshold`のゲート判定対象指標（カンマ区切り、例: `"statements,functions,lines"`） | `""`（lines/statements/functions/branchesの全4種） |
+| `auto_merge_allowed_authors` | 自動マージを許すPR作成者のログイン名（カンマ区切り）。空のときの導出と、リストに無い作成者の扱いは、[判定の設定](../auto-merge-decision/README.md#設定)にある。複合action `merge-pr`では`allowed-authors` | `""` |
+| `auto_merge_manual_review_paths` | 人の確認を残す変更パスの正規表現（1行に1つ）。[既定の対象](../auto-merge-decision/README.md#人の確認を残す変更)は、指定しなくてよい。複合action `merge-pr`では`manual-review-paths` | `""` |
+| `enable_auto_merge` | CI成功後に`merge` jobでPRを自動マージするかどうか。コードオーナー等の必須レビューの承認待ちでマージできない場合は、失敗にせず、警告とPRコメント（既存のコメントは更新）を残して終了する。承認後に、人手でマージする。[承認後のマージ](../merge-on-approval-pattern.md)を入れていれば、自動でマージされる（[#1802](https://github.com/bamiyanapp/dev-standards/issues/1802)）。workflowファイルの変更を含み、トークンにworkflows権限が無くてマージできない場合も、同じ扱いにする（[#1876](https://github.com/bamiyanapp/dev-standards/issues/1876)） | `true` |
+| `post_merge_workflows` | 自動マージ後に`workflow_dispatch`で起動するworkflowのファイル名（カンマ区切り）。`GITHUB_TOKEN`によるマージでは`on: push`が起動しないため、配信workflowを明示的に呼ぶ。対象のworkflowは、`on: workflow_dispatch`を持つこと。起動に失敗しても、マージは成功のままで、警告だけを出す。`BOT_TOKEN`が無いときは、呼び出し側の権限に`actions: write`が要る（[詳細](../post-merge-workflows-pattern.md)） | `""` |
 
-- いずれも**開発共通標準の目標値は80%以上**。新規導入時は実測値が無いため0から開始してよい。ただし、その値のまま据え置かずテストケースを追加して段階的に80%へ近づける（詳細は[`cicd-pipeline-specification.md`](../../../ci-cd/cicd-security/cicd-pipeline-specification/README.md)参照）
-- `coverage_threshold`: 0以下（既定）の場合、`vitest run --coverage`に`--coverage.reporter=json-summary`を追加する。これにより`coverage/coverage-summary.json`を生成する。ただし`.github/actions/check-coverage-threshold`による閾値判定・Job Summaryへの表示ステップ自体はスキップする。0より大きい値を指定するとこのステップが実行される。`packages`のmatrix構成では各要素の`coverage_threshold`で上書きできる。この入力はJS向けである。Pythonでは`pytest --cov=<パッケージ> --cov-fail-under=<値>`を使う（書き方は[`python-coverage-threshold-pattern.md`](../../../ci-cd/test-quality/python-coverage-threshold-pattern.md)参照）
-- `e2e_coverage_threshold`: `coverage_threshold`と同じ`check-coverage-threshold`複合アクションを使う。対象はPlaywright（monocart-reporter）が出力するE2E実行時のカバレッジである。これは`coverage_threshold`（ユニットテストカバレッジ）とは独立している（[bamiyanapp/karuta#576](https://github.com/bamiyanapp/karuta/issues/576)、[bamiyanapp/dev-standards#422](https://github.com/bamiyanapp/dev-standards/issues/422)）
+- `false`の場合`merge` job自体がスキップされ、マージは人手で行う。`true`のとき、どのPRに人の確認が残るかは、[`auto-merge-decision.md`](../auto-merge-decision/README.md)にある
+
+
+### 静的チェック

@@ -34,6 +34,12 @@ test("ラベルの付け替えは、libのsyncRiskLabelsに任せる。工程の
   assert.equal(calls, 2, "付け替えは、通常の経路と、報告すべきリスクが無い経路の2か所で呼ぶ");
 });
 
+// riskLabels.jsは、risk: highを付けたのがgithub-actions[bot]のときだけ外す（dev-standards#2633）。
+// 別のトークン（BOT_TOKEN等）で付けると、判定が付けたラベルも、外れなくなる
+test("Risk Summaryの工程は、既定のGITHUB_TOKENでラベルを付ける（トークンを差し替えない）", () => {
+  assert.equal(steps[indexOf(SUMMARY)].with["github-token"], undefined);
+});
+
 // 工程のスクリプトを、実際に動かす。GitHubの式（${{ }}）は、値に置き換える
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 const compiled = (code) => new AsyncFunction("github", "context", "core", "require", "process", code.replace(/\$\{\{[^}]*\}\}/g, "false"));

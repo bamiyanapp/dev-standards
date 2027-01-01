@@ -76,3 +76,4 @@ it("他の家族のリソースを更新しようとすると、拒否される"
 
 - [`serverless-api-hardening-checklist.md`](../../backend/api-data/serverless-api-hardening-checklist/README.md): APIの堅牢化のチェックリスト
 - [`anonymous-write-api-pattern.md`](../../backend/api-data/anonymous-write-api-pattern.md): ログイン無しの書き込みAPIの対策
+- [`shared-resource-permission-pattern.md`](../../infra-auth/shared-resource-permission-pattern.md): 共有リソースの操作ごとの権限表と、子レコードの連動削除

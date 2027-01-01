@@ -1,4 +1,4 @@
-# 運用監視（サイレント障害検知）パターン（shared/lambda/opsAlertNotifier.js）（2 / 4）
+# 運用監視（サイレント障害検知）パターン（shared/lambda/opsAlertNotifier.js）（2 / 3）
 
 ## 導入時の確認事項（デプロイ側）
 

@@ -1,4 +1,4 @@
-# reusable workflow 導入・入力リファレンス（2 / 23）
+# reusable workflow 導入・入力リファレンス（2 / 22）
 
 ## 参照側リポジトリでの導入
 

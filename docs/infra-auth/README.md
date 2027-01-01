@@ -12,6 +12,13 @@
 - [`async-job-polling-pattern.md`](async-job-polling-pattern.md): API Gatewayタイムアウトを超える重い処理を扱う「開始→ポーリング」パターンである。Lambda非同期Invoke＋S3ステートレス状態管理で実現する
 - [`websocket-client-reconnect-pattern.md`](websocket-client-reconnect-pattern.md): WebSocketクライアントの再接続エンジン設計パターン
 
+## 独自ドメイン
+
+- [独自ドメインとDNSの方針](custom-domain-dns-design.md): サブドメインとパスベースの比較、推奨、判断が要る点
+- [取得先と総額の比較](custom-domain-pricing.md): `.com`の料金表と、3年・5年の総額
+- [Cloudflare DNSとDNSSECの設定手順](custom-domain-dns-setup.md): CloudFront・GitHub Pages・Cloudflare Pagesへの向け方
+- [アプリの公開方法](custom-domain-publishing.md): 同じドメインの下への公開、CORS、1件足すときの作業
+
 ## 認証と共通化
 
 - [`oauth-csrf-nonce-pattern.md`](oauth-csrf-nonce-pattern.md): OAuthログインのCSRF対策（サーバー側nonce管理。serverless-static-site-pattern向け）
@@ -21,6 +28,7 @@
 - [`invitation-accept-confirm-pattern.md`](invitation-accept-confirm-pattern.md): 招待・共有リンクを、開いただけで成立させない（受諾前の確認・承認の操作・テストの観点）
 - [`unshare-relationship-pattern.md`](unshare-relationship-pattern.md): 双方向の共有関係を解除する（冪等な削除・2段階の確認・テストの観点）
 - [`demo-guest-readonly-pattern.md`](demo-guest-readonly-pattern.md): デモ・ゲスト利用を読み取り専用にするパターン（サーバー側の403ガード・画面の案内・サンプルデータ・認可テスト）
+- [`shared-resource-permission-pattern.md`](shared-resource-permission-pattern.md): 共有リソースの操作ごとの権限表と、子レコードの連動削除（画面とAPIの一致・404・25件ずつの削除）
 - [`aws-oidc-deploy-pattern.md`](aws-oidc-deploy-pattern.md): AWSデプロイのOIDC化（長期キーをなくす。`role-to-assume`・IAM定義例・移行手順）
 - [認証の共通設計](auth-common-design.md)
 - [インフラ雛形の共通化](infra-template-commonization.md)

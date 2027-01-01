@@ -1,10 +1,31 @@
-# reusable workflow 導入・入力リファレンス（12 / 23）
+# reusable workflow 導入・入力リファレンス（12 / 22）
 
-- `enable_mermaid_render`: 対象はGitHubのPR差分ビュー・API経由でのファイル取得等である。これらの場面ではmermaidがネイティブレンダリングされない（[bamiyanapp/karuta#824](https://github.com/bamiyanapp/karuta/issues/824)）。Markdown側のmermaidソース自体は書き換えない。`push`イベントのたびに`docs-diagrams`ブランチの`latest/`へ上書き公開される。そのため、対象Markdownファイルの```` ```mermaid ```` ブロック直後に画像リンクを一度だけ手動で埋め込んでおく。画像リンクの形式は`![...](https://raw.githubusercontent.com/<repo>/docs-diagrams/latest/<ファイル名>)`である。すると、ドキュメント本体からも常に最新のレンダリング結果を確認できる（詳細は[`cicd-pipeline-specification.md`](../../../ci-cd/cicd-security/cicd-pipeline-specification/README.md)「1. CIワークフロー」参照）
-- `enable_text_lint`: ESLint・stylelintはコード向け、CodeQLはセキュリティ向けの静的解析である。これに対し、こちらはMarkdownドキュメントの文章品質（文体の不統一・表記ゆれ等）を検知する（[bamiyanapp/dev-standards#436](https://github.com/bamiyanapp/dev-standards/issues/436)）。共有設定（`textlint.config.cjs`）はdev-standardsからsymlinkで配布するため、参照側リポジトリはこのjobの有効化と`text_lint_paths`の指定のみでよい
-- `enable_dead_link_check`: ドキュメントのリファクタリング・ファイル移動・リネームでリンク切れが発生することがある。この種のリンク切れは`text-lint`・`doc-duplication-check`では検知できないため、別ジョブとして提供する（[bamiyanapp/dev-standards#603](https://github.com/bamiyanapp/dev-standards/issues/603)）。外部URL（`http`/`https`）は一時的な障害でCIが不安定になることを避けるため検証対象から除外し、相対パスのリンクのみを検証する
-- `enable_secret_scan`: CodeQL（SAST）はコードの脆弱性パターンを検知するものである。これは誤ってコミットされた具体的な秘密情報（APIキー・トークン等）の検出とは別物のため、別ジョブとして提供する（[bamiyanapp/dev-standards#892](https://github.com/bamiyanapp/dev-standards/issues/892)）。gitleaks CLI本体（MIT）をバイナリ直接取得で使い、PRのbase_branchとの差分のみを対象にスキャンする。当初は`gitleaks/gitleaks-action`を使っていた。しかしv3から商用ライセンスが必要になり、組織（Organization）のリポジトリで使えなくなったため、CLI直接実行へ移行した（[bamiyanapp/dev-standards#1268](https://github.com/bamiyanapp/dev-standards/issues/1268)）。誤検知を許可する場合は、参照側リポジトリのルートに`.gitleaks.toml`を置いてallowlistを設定する。検知0件の場合も、スキャン対象コミット数をJob Summaryへ出力する（issue #1307）。リポジトリ全体の履歴まで遡及してスキャンする場合は、別ワークフロー（`reusable-secret-full-scan.yml`、後述）を併用する
-- `enable_iam_actions_check`: 実装は`scripts/check-iam-actions.js`である。単体テストはDynamoDBをモックするため、権限の不足を検知できない。失敗を捕捉する実装では、アラームにも現れない。ソースの`new XxxCommand(`から、対応するIAM Actionを求める。例えば`UpdateCommand`なら`dynamodb:UpdateItem`である。`provider.iamRoleStatements`等に無ければ報告する。`dynamodb:*`は許可として扱う。IAMステートメントが見つからない構成、関数ごとにロールを持つ構成、SAMテンプレートは、何も報告しない。`TransactWrite`等は、内包する操作のActionの確認を促すだけである。導入時は`warn`で始める（[#1419](https://github.com/bamiyanapp/dev-standards/issues/1419)）
-- `enable_security_headers_check`: CloudFrontディストリビューションを検査する。実装は`scripts/check-security-headers.js`である。`DefaultCacheBehavior`と`CacheBehaviors`の各要素の、`ResponseHeadersPolicyId`を確認する。ヘッダーの標準は[`security-headers-pattern.md`](../../../backend/api-data/security-headers-pattern/README.md)にある。除外は、`Metadata.DevStandardsSecurityHeadersExempt`へ理由を書く。理由の無い除外は違反になる。導入時は`warn`で始める。参照: [#1407](https://github.com/bamiyanapp/dev-standards/issues/1407)
-- `enable_cdn_fonts_check`: 実装は`scripts/check-cdn-fonts.js`である。`fonts.googleapis.com`・`fonts.gstatic.com`を参照する行を、ファイル名・行番号つきで出す。同梱の方針と移行手順は、[`render-blocking-resources-pattern.md`](../../../frontend/render-blocking-resources-pattern.md)を参照する。除外する行には、`dev-standards-allow-cdn-fonts`（理由を添える）と書く。テスト（`*.test.*`・`*.spec.*`）、`e2e`、`node_modules`、`dist`は検査しない。導入時は`warn`で始め、誤検知が無いことを確かめてから`fail`にする（[#1511](https://github.com/bamiyanapp/dev-standards/issues/1511)）
-- `enable_eslint_rules_check`: 検査の内容と、必須ルールの一覧は、[`code-quality-conventions.md`](../../../ci-cd/test-quality/code-quality-conventions/README.md)の「必須ルールの検知」を参照する。実装は`scripts/check-eslint-rules.js`である
+- `enable_email_scan`: gitleaksはメールアドレス（個人情報）を検知しない。追加行だけを`scripts/detect-hardcoded-email.js`で確認し、見つかればファイル名・行番号・伏せ字だけをJob Summaryへ出して失敗する（値はログへ出さない）。`example.com`・`noreply`・`users.noreply.github.com`等は除外する。任意の階層のロックファイル（`package-lock.json`・`yarn.lock`・`pnpm-lock.yaml`）も、依存パッケージの公開連絡先による誤検知を避けるため対象外にする（[#1731](https://github.com/bamiyanapp/dev-standards/issues/1731)）。意図的に残すアドレスは、参照側リポジトリのルートの`.email-allowlist`へ書く（1行に1つ。完全一致のアドレスまたは`@ドメイン`）。詳細は[`public-repo-no-pii-pattern.md`](../../../privacy-ops/public-repo-no-pii-pattern.md)を参照する（[bamiyanapp/dev-standards#1364](https://github.com/bamiyanapp/dev-standards/issues/1364)）
+- `enable_dynamodb_protection_check`: DynamoDBテーブルのデータ保護設定を検査する。実装は`scripts/check-dynamodb-protection.js`である。検査項目は4つである。ポイントインタイムリカバリ、削除保護、`DeletionPolicy: Retain`、`UpdateReplacePolicy: Retain`を確認する。TTLが有効なテーブルは対象外とする。それ以外の除外は、リソースの`Metadata.DevStandardsProtectionExempt`へ理由を書く。理由の無い除外は違反になる。`AWS::Serverless::SimpleTable`は保護設定を指定できない。そのため未検査として一覧に出す。導入時は、既存のテーブルが違反になる。そのため`warn`で始める。是正後に`fail`へ切り替える（[#1402](https://github.com/bamiyanapp/dev-standards/issues/1402)）
+
+### CI実行回数削減
+
+| 入力 | 説明 | デフォルト |
+|---|---|---|
+| `skip_verification_on_push` | `true`かつ`push`イベントの場合、主要な検証系jobをスキップする | `false` |
+| `enable_path_filtering` | `frontend_dir`/`backend_dir`配下の変更有無に応じて該当jobを選択的にスキップする | `false` |
+
+- `skip_verification_on_push`: 対象のjobは次の2グループ（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)）。
+  - `package-test`・`standards-check`・`duplication-check`
+  - `doc-duplication-check`・`architecture-check`・`text-lint`・`dead-link-check`
+  - 前提の1つは、PRが`base_branch`と同期済みでなければマージ不可（up-to-date required）であることである。もう1つの前提は、Squash merge運用（マージ後のmainのツリーがPR headと完全に一致する）である。これら2つを前提にした最適化である。`pull_request`イベントで既に検証済みの内容を`push`側で再検証しない仕組みのため、この前提が成り立たない運用では有効化しないこと。
+  - `frontend-e2e-test`・`render-mermaid-diagrams`は`push`イベントでのみ発生する副作用（`latest/`ベースラインの公開）を担う。そのためスキップ対象に含めない
+- `enable_path_filtering`: 対象は次のjobである（[bamiyanapp/dev-standards#187](https://github.com/bamiyanapp/dev-standards/issues/187)）。
+  - `package-test`（該当する要素）・`frontend-e2e-test`・`duplication-check`・`architecture-check`
+  - ルート直下の`package.json`・`package-lock.json`・`.github/workflows/**`の変更は共通変更とみなす。いずれの判定でも「変更あり」を返す。`packages`入力使用時は対象外（常に全ジョブを実行する）。`standards-check`・`text-lint`・`doc-duplication-check`はいずれもリポジトリ全体のチェックのため対象外（常に実行する）。変更検出自体が失敗した場合は安全側に倒し全ジョブを実行する
+
+
+### 依存更新Risk判定
+
+| 入力 | 説明 | デフォルト |
+|---|---|---|
+| `enable_dependency_risk_summary` | 依存更新PRのRisk SummaryをPRコメントへ投稿する（`dependency-risk-summary` job）。gating/auto_closeだけが有効でも補完して実行し、対象が無い場合は警告してスキップする（#2652） | `true` |
+| `enable_dependency_risk_gating` | 適用リスクがhighのPRで`merge` jobによる自動マージを行わない。summaryが`false`でも補完して`risk_level`を生成する（#2652） | `true` |
+| `enable_dependency_risk_auto_close` | 適用リスクHigh・維持リスクLowのbot作成PRを自動クローズする | `false` |
+
+判定フロー（flowchart付き）・各ルールの詳細は[`dependency-risk-judgment-renovate-logic.md`](../../../ci-cd/cicd-security/dependency-risk-judgment-renovate-logic/README.md)を参照する。

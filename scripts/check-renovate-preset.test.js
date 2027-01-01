@@ -87,7 +87,7 @@ test("default.json: submodule・uses:・self_refを束ね、semantic-release v26
   assert.equal(hold?.allowedVersions, "<26");
   const manager = preset.customManagers?.find((entry) => entry.depNameTemplate === "bamiyanapp/dev-standards");
   assert.ok(manager, "self_refのcustomManagerがある");
-  assert.deepEqual(manager.managerFilePatterns, ["/^\\.github/workflows/.*\\.yml$/"]);
+  assert.deepEqual(manager.managerFilePatterns, ["/^\\.github/workflows/.*\\.ya?ml$/"]);
 });
 
 test("default.json: エコシステム共通の上限固定・保留を持つ（#1832）", () => {

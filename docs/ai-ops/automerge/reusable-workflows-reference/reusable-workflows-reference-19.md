@@ -1,34 +1,29 @@
-# reusable workflow 導入・入力リファレンス（19 / 23）
+# reusable workflow 導入・入力リファレンス（19 / 22）
 
-## `reusable-dependency-full-scan.yml`
+## `reusable-lambda-runtime-eol-scan.yml`
 
-既存の`dependency-risk-summary` job（`reusable-ci.yml`）は、PRの`package-lock.json`差分に対してのみ動作する。このため、Renovateが更新PRを出さない限り一度も実行されない（issue #1095）。間接依存は親パッケージのバージョン範囲内で解決される。範囲外の新バージョンが必要な脆弱性修正は、Renovateが通常検知できない（`lockFileMaintenance`有効化後も残るギャップ、issue #1094参照）。
+`serverless*.yml`に宣言されたLambdaのランタイムが、サポート終了に近いか、過ぎていないかを、定期的に確認する（issue #1371）。PR時の検査（`standards-check`の`lambda-runtime-eol.js`）は、PRが出ないリポジトリでは動かない。ランタイムの期限は、時間が経つだけで近づくため、定期実行で補う。`schedule`トリガーは、呼び出し側が用意する。
 
-本ワークフローは更新PRの有無に関わらず、呼び出し元リポジトリで現時点でロックされている依存パッケージ全体（直接・間接問わず）を対象とする。スケジュール実行等で定期的にスキャンし、検知結果をトラッキング用issueへ反映する（新規作成、または既存issueの本文更新）。`reusable-dependency-deprecation-scan.yml`と同じ設計に揃える。
-
-| 入力 | 説明 | デフォルト |
-|---|---|---|
-| `lockfile_path` | スキャン対象の`package-lock.json`のパス（リポジトリルート相対） | `package-lock.json` |
-| `tracking_issue_title` | 検知結果を反映するissueのタイトル。同名のopen issueがあれば本文を更新し、無ければ新規作成する | `[自動] 依存パッケージの既知脆弱性検知（定期スキャン）` |
-| `tracking_issue_labels` | トラッキングissue新規作成時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い型・重要度ラベルを指定すること | `["bug", "priority: medium"]` |
-
-`secrets.BOT_TOKEN`（任意）は、MTTR台帳のコミットの、PR作成・マージに使う。無ければ`github.token`を使う。
-`GITHUB_TOKEN`によるPR作成が禁止された設定では、`github.token`が権限のエラーで失敗する（#1647）。その場合は渡す。
-
-**呼び出し元のジョブには、`contents: write`・`issues: write`・`pull-requests: write`を渡す**。MTTR台帳のコミット（`commit-via-pr`）が、新しいブランチのpushとPRの作成・マージを行うためである。`contents: read`のままだと、`403`で毎日失敗する（#1497）。
-
-検知した脆弱性の「検知〜解消までの対応時間（MTTR）」を自動で計測する（issue #1308）。実行ごとに台帳・履歴の2ファイルを更新する。台帳（`docs/generated/dependency-vulnerability-mttr-ledger.json`）はname+version単位の初回検知日時を保持する。履歴（`docs/generated/dependency-vulnerability-mttr-history.json`）は解消済みエントリを蓄積する。いずれも`commit-via-pr`でコミットする。トラッキングissue・Job Summaryの両方に、直近30日間に解消された件数・平均対応日数を表示する。「解消」の判定はスキャン結果からそのname+versionが消えたタイミングを使う。そのため、実際の修正コミット日時ではなくスキャン間隔（通常は日次）分の誤差を含む。
-
-
-## `reusable-dependency-deprecation-scan.yml`
-
-更新PRの有無に関わらず、現時点でロックされている依存パッケージ全体を対象とする。npm registryの`deprecated`フラグを定期スキャンする（issue #969）。`dependency-risk-summary` job（`reusable-ci.yml`）のdeprecated検知は更新PR起点である。そのため、後継バージョンが存在しないまま非推奨化されたパッケージ（Renovateが更新PRを作らないケース）を検知できない限界がある。本ワークフローはこの限界を補う。定期実行（`schedule`トリガー）を想定する。
+呼び出し側のjobに、`permissions: { issues: write }`が要る。
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `lockfile_path` | スキャン対象の`package-lock.json`のパス | `package-lock.json` |
-| `direct_only` | 直接依存のみを対象とするか（falseでtransitive依存まで含める） | `true` |
-| `tracking_issue_title` | 検知結果を反映するissueのタイトル。同名のopen issueがあれば本文を更新し、無ければ新規作成する | `[自動] 依存パッケージのdeprecated（サポート終了）検知` |
-| `tracking_issue_labels` | トラッキングissue新規作成時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い型・重要度ラベルを指定すること | `["bug", "priority: medium"]` |
+| `warn_days` | サポート終了まで何日以内で検知とするか | `90` |
+| `tracking_issue_title` | 検知結果を反映するissueのタイトル | `[自動] Lambdaランタイムのサポート終了検知` |
+| `tracking_issue_labels` | issue新規作成時のラベル（JSON配列文字列） | `["bug", "priority: medium"]` |
 
-検知件数が0件になった場合、既存のトラッキングissueがあれば自動クローズする。
+期限は、[endoflife.date](https://endoflife.date/aws-lambda)から取得する。**取得に失敗したときは、issueを作成も更新もクローズもしない。** 「期限切れが無い」と「確認できなかった」を、区別するためである。検知が0件になれば、既存のトラッキングissueを自動でクローズする。
+
+
+## `reusable-secret-full-scan.yml`
+
+`reusable-ci.yml`の`secret-scan` jobは、PRのbase_branchとの差分のみを対象にスキャンする（既存履歴に残る過去の誤検知で詰まるリスクを避けるため）。このため、過去に誤ってコミットされ既にmainへマージ済みのシークレットは、PR差分スキャンの対象に一度も入らず検知できないギャップが生まれる（issue #1307）。
+
+本ワークフローはリポジトリ全体の履歴を対象に定期スキャン（`schedule`トリガー）を行い、検知結果をトラッキング用issueへ反映する。`reusable-dependency-full-scan.yml`と同じ設計に揃える。
+
+| 入力 | 説明 | デフォルト |
+|---|---|---|
+| `tracking_issue_title` | 検知結果を反映するissueのタイトル。同名のopen issueがあれば本文を更新し、無ければ新規作成する | `[自動] シークレット遡及スキャン（定期スキャン）` |
+| `tracking_issue_labels` | トラッキングissue新規作成時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い型・重要度ラベルを指定すること | `["bug", "priority: high"]` |
+
+検知件数が0件になった場合、既存のトラッキングissueがあれば自動クローズする。シークレット本文自体はissue本文にもJob Summaryにも出力しない（redact済み）。ファイル・コミット・ルールIDのみを列挙するため、実際の機密情報かどうかは各リポジトリの担当者が確認する必要がある。対象は、コミットされた内容である。実行ログに出た値は、`reusable-actions-log-scan.yml`で点検する（導入手順と入力は[`public-repo-secrets-in-actions-pattern.md`](../../../privacy-ops/public-repo-secrets-in-actions-pattern/README.md)を参照）。

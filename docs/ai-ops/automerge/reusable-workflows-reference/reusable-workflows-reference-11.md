@@ -1,29 +1,10 @@
-# reusable workflow 導入・入力リファレンス（11 / 23）
+# reusable workflow 導入・入力リファレンス（11 / 22）
 
-| 入力 | 説明 | デフォルト |
-|---|---|---|
-| `enable_secret_scan` | PR差分に誤ってコミットされた認証情報を検知する（`secret-scan` job） | `true` |
-| `enable_workflow_security_check` | workflow・composite actionの脆弱性をzizmorで検査する（`workflow-security-check` job。`workflow_security_check_mode`が`warn`の間は警告のみ。SHA固定の指摘は対象外） | `true` |
-| `enable_workflow_syntax_check` | workflowとcomposite actionが、YAMLとして読めるかを確かめる（`workflow-syntax-check` job。読めなければ失敗にする。文法の誤りがあるworkflowは、ジョブが1つも起動せず失敗する。zizmorは、読めないファイルを飛ばす） | `true` |
-| `enable_iac_check` | serverless.ymlのIaCをcheckovで検査する（`iac-check` job。IAMの過剰・S3の公開・HTTPS未強制に絞る。対象外と除外の方法は[`security-checks-default-on/README.md`](../../../ci-cd/cicd-security/security-checks-default-on/README.md)「IaCの静的検査の対象外と除外」） | `true` |
-| `iac_check_files` | 上記の検査対象（カンマ区切り） | `serverless.yml` |
-| `iac_check_mode` | `warn`は警告のみ、`fail`は指摘で失敗 | `warn` |
-| `enable_dynamodb_protection_check` | DynamoDBテーブルのデータ保護設定を検査する（`dynamodb-protection-check` job） | `true` |
-| `dynamodb_protection_files` | 上記の検査対象ファイル（カンマ区切り。SAMなら`infra/template.yaml`等） | `serverless.yml` |
-| `dynamodb_protection_mode` | `warn`は警告のみ、`fail`は違反で失敗にする | `warn` |
-| `enable_iam_actions_check` | バックエンドが使うDynamoDBのコマンドに対応するIAM Actionが、serverless.ymlにあるかを検査する（`iam-actions-check` job） | `true` |
-| `iam_actions_serverless_file` | 上記が読むserverless.ymlのパス | `serverless.yml` |
-| `iam_actions_source_dirs` | 上記が走査するソースのディレクトリ（カンマ区切り） | `backend/src` |
-| `iam_actions_mode` | `warn`は警告のみ、`fail`は不足で失敗にする | `warn` |
-| `enable_security_headers_check` | CloudFrontディストリビューションに、ResponseHeadersPolicyIdが関連付けられているかを検査する（`security-headers-check` job） | `true` |
-| `security_headers_files` | 上記の検査対象ファイル（カンマ区切り） | `serverless.yml` |
-| `security_headers_mode` | `warn`は警告のみ、`fail`は関連付けが無ければ失敗にする | `warn` |
-| `enable_cdn_fonts_check` | HTML・CSS・JS/TSに、Google FontsのCDN読み込みが残っていないかを検査する（`cdn-fonts-check` job。未有効は`standards-warnings`が警告する） | `false` |
-| `cdn_fonts_paths` | 上記の検査対象のパス（ファイルまたはディレクトリ。カンマ区切り） | `.` |
-| `cdn_fonts_mode` | `warn`は警告のみ、`fail`はCDNの読み込みがあれば失敗にする | `warn` |
-| `enable_eslint_rules_check` | 参照側のESLint設定が、規約の必須ルールをerror重要度で有効にしているかを検査する（`eslint-rules-check` job） | `true` |
-| `eslint_rules_check_mode` | `warn`は警告のみ、`fail`は不足があれば失敗にする | `warn` |
-| `enable_email_scan` | PR差分の追加行に実在のメールアドレスらしき文字列が無いかを検知する（`secret-scan` job内。`enable_secret_scan`も有効である必要がある） | `true` |
-| `enable_agent_config_check` | AIコーディングツールの設定ファイルの変更を検知する（`agent-config-check` job） | `true` |
-| `agent_config_check_mode` | `warn`は警告のみ、`fail`は危険な内容があれば失敗にする | `fail` |
-| `npm_ignore_scripts` | `npm ci`・`npm install`のライフサイクルスクリプトを実行しない。未有効は`standards-warnings`が警告する | `false` |
+- `enable_mermaid_render`: 対象はGitHubのPR差分ビュー・API経由でのファイル取得等である。これらの場面ではmermaidがネイティブレンダリングされない（[bamiyanapp/karuta#824](https://github.com/bamiyanapp/karuta/issues/824)）。Markdown側のmermaidソース自体は書き換えない。`push`イベントのたびに`docs-diagrams`ブランチの`latest/`へ上書き公開される。そのため、対象Markdownファイルの```` ```mermaid ```` ブロック直後に画像リンクを一度だけ手動で埋め込んでおく。画像リンクの形式は`![...](https://raw.githubusercontent.com/<repo>/docs-diagrams/latest/<ファイル名>)`である。すると、ドキュメント本体からも常に最新のレンダリング結果を確認できる（詳細は[`cicd-pipeline-specification.md`](../../../ci-cd/cicd-security/cicd-pipeline-specification/README.md)「1. CIワークフロー」参照）
+- `enable_text_lint`: ESLint・stylelintはコード向け、CodeQLはセキュリティ向けの静的解析である。これに対し、こちらはMarkdownドキュメントの文章品質（文体の不統一・表記ゆれ等）を検知する（[bamiyanapp/dev-standards#436](https://github.com/bamiyanapp/dev-standards/issues/436)）。共有設定（`textlint.config.cjs`）はdev-standardsからsymlinkで配布するため、参照側リポジトリはこのjobの有効化と`text_lint_paths`の指定のみでよい
+- `enable_dead_link_check`: ドキュメントのリファクタリング・ファイル移動・リネームでリンク切れが発生することがある。この種のリンク切れは`text-lint`・`doc-duplication-check`では検知できないため、別ジョブとして提供する（[bamiyanapp/dev-standards#603](https://github.com/bamiyanapp/dev-standards/issues/603)）。外部URL（`http`/`https`）は一時的な障害でCIが不安定になることを避けるため検証対象から除外し、相対パスのリンクのみを検証する
+- `enable_secret_scan`: CodeQL（SAST）はコードの脆弱性パターンを検知するものである。これは誤ってコミットされた具体的な秘密情報（APIキー・トークン等）の検出とは別物のため、別ジョブとして提供する（[bamiyanapp/dev-standards#892](https://github.com/bamiyanapp/dev-standards/issues/892)）。gitleaks CLI本体（MIT）をバイナリ直接取得で使い、PRのbase_branchとの差分のみを対象にスキャンする。当初は`gitleaks/gitleaks-action`を使っていた。しかしv3から商用ライセンスが必要になり、組織（Organization）のリポジトリで使えなくなったため、CLI直接実行へ移行した（[bamiyanapp/dev-standards#1268](https://github.com/bamiyanapp/dev-standards/issues/1268)）。誤検知を許可する場合は、参照側リポジトリのルートに`.gitleaks.toml`を置いてallowlistを設定する。検知0件の場合も、スキャン対象コミット数をJob Summaryへ出力する（issue #1307）。リポジトリ全体の履歴まで遡及してスキャンする場合は、別ワークフロー（`reusable-secret-full-scan.yml`、後述）を併用する
+- `enable_iam_actions_check`: 実装は`scripts/check-iam-actions.js`である。単体テストはDynamoDBをモックするため、権限の不足を検知できない。失敗を捕捉する実装では、アラームにも現れない。ソースの`new XxxCommand(`から、対応するIAM Actionを求める。例えば`UpdateCommand`なら`dynamodb:UpdateItem`である。`provider.iamRoleStatements`等に無ければ報告する。`dynamodb:*`は許可として扱う。IAMステートメントが見つからない構成、関数ごとにロールを持つ構成、SAMテンプレートは、何も報告しない。`TransactWrite`等は、内包する操作のActionの確認を促すだけである。導入時は`warn`で始める（[#1419](https://github.com/bamiyanapp/dev-standards/issues/1419)）
+- `enable_security_headers_check`: CloudFrontディストリビューションを検査する。実装は`scripts/check-security-headers.js`である。`DefaultCacheBehavior`と`CacheBehaviors`の各要素の、`ResponseHeadersPolicyId`を確認する。ヘッダーの標準は[`security-headers-pattern.md`](../../../backend/api-data/security-headers-pattern/README.md)にある。除外は、`Metadata.DevStandardsSecurityHeadersExempt`へ理由を書く。理由の無い除外は違反になる。導入時は`warn`で始める。参照: [#1407](https://github.com/bamiyanapp/dev-standards/issues/1407)
+- `enable_cdn_fonts_check`: 実装は`scripts/check-cdn-fonts.js`である。`fonts.googleapis.com`・`fonts.gstatic.com`を参照する行を、ファイル名・行番号つきで出す。同梱の方針と移行手順は、[`render-blocking-resources-pattern.md`](../../../frontend/render-blocking-resources-pattern.md)を参照する。除外する行には、`dev-standards-allow-cdn-fonts`（理由を添える）と書く。テスト（`*.test.*`・`*.spec.*`）、`e2e`、`node_modules`、`dist`は検査しない。導入時は`warn`で始め、誤検知が無いことを確かめてから`fail`にする（[#1511](https://github.com/bamiyanapp/dev-standards/issues/1511)）
+- `enable_eslint_rules_check`: 検査の内容と、必須ルールの一覧は、[`code-quality-conventions.md`](../../../ci-cd/test-quality/code-quality-conventions/README.md)の「必須ルールの検知」を参照する。実装は`scripts/check-eslint-rules.js`である
