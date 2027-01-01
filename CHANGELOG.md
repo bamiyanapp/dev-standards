@@ -1,3 +1,10 @@
+# [2.314.0](https://github.com/bamiyanapp/dev-standards/compare/v2.313.0...v2.314.0) (2027-01-01)
+
+
+### Features
+
+* **ai-ops:** 軽量LLMの台帳に純削減量を記録し、実測と推定を分けて集計する ([#2681](https://github.com/bamiyanapp/dev-standards/issues/2681)) ([#2690](https://github.com/bamiyanapp/dev-standards/issues/2690)) ([5669f1b](https://github.com/bamiyanapp/dev-standards/commit/5669f1b7ea02b408cddd16a0b78b0ffe080c4ba2))
+
 # [2.313.0](https://github.com/bamiyanapp/dev-standards/compare/v2.312.4...v2.313.0) (2027-01-01)
 
 
