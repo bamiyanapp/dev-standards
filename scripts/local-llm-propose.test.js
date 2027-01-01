@@ -72,7 +72,7 @@ test("proposeAll: 成功した件は、パッチを適用して、PRを出し、
   const { lines, failed: count, outcomes } = proposeAll({ ...base, results: [passed], handoffDir: "/none", run, runUrl: "https://example.test/run/1" });
   assert.equal(count, 0);
   assert.deepEqual(lines, ["#2483: PR https://github.com/o/r/pull/9"]);
-  assert.deepEqual(outcomes, [{ number: 2483, outcome: "pr", url: "https://github.com/o/r/pull/9", stage: "passed", reasons: [] }]);
+  assert.deepEqual(outcomes, [{ number: 2483, outcome: "pr", url: "https://github.com/o/r/pull/9", stage: "passed", reasons: [], durationMs: 142107, kind: undefined, claudeUsage: undefined, refinementTokens: undefined }]);
   assert.ok(calls.some((line) => line.includes("repos/o/r/issues/2483/labels") && line.includes("labels[]=local-llm-pr")), "イシューにも、PR済みのラベルを付ける");
   const order = ["git apply", "git checkout -B local-llm/issue-2483", "push --force origin HEAD:refs/heads/local-llm/issue-2483", "gh pr create", "gh pr edit https://github.com/o/r/pull/9 --add-label local-llm-pr", "git checkout -q --force --detach abc1234"];
   let at = -1;
@@ -106,7 +106,7 @@ test("proposeAll: 失敗した件は、引き継ぎをコメントし、ready-fo
   const { lines } = proposeAll({ ...base, results: [failed], handoffDir: handoffDir(HANDOFF), run });
   assert.deepEqual(lines, ["#9: 引き継ぎをコメントし、ready-for-auto を付けた"]);
   assert.deepEqual(outcomesOf({ results: [failed], labels: ["enhancement"] }), [
-    { number: 9, outcome: "handoff", url: undefined, stage: "test", reasons: ["テストが失敗しました"] },
+    { number: 9, outcome: "handoff", url: undefined, stage: "test", reasons: ["テストが失敗しました"], durationMs: undefined, kind: undefined, claudeUsage: undefined, refinementTokens: undefined },
   ]);
   const comment = calls.find((line) => line.includes("/comments"));
   assert.match(comment, /軽量LLMで失敗したため、Claudeへ渡します（test）/);
@@ -161,6 +161,10 @@ test("proposeAll: PR作成の直前に目印が最新のmainにあれば、PRを
       url: undefined,
       stage: "already-done",
       reasons: ["完了の目印が、最新のmainに、すでにある: 新しい目印"],
+      durationMs: 142107,
+      kind: undefined,
+      claudeUsage: undefined,
+      refinementTokens: undefined,
     },
   ]);
   assert.ok(calls.some((line) => line.startsWith("git fetch --quiet origin main")), "最新のmainを取得する");
