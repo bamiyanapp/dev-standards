@@ -5,6 +5,7 @@
 ## 配信とAPIの構成
 
 - [`static-hosting-pattern.md`](static-hosting-pattern.md): S3 + CloudFrontによる静的サイト配信構成（標準ホスティング）
+- [`cloudfront-distribution-protection-pattern.md`](cloudfront-distribution-protection-pattern.md): ディストリビューションを、スタックの削除・置き換えから守る（`Retain`・テストの例・取り込み手順）
 - [`serverless-api-dynamodb-pattern/`](serverless-api-dynamodb-pattern/README.md): Google IDトークン直接検証の認証ロジック（デプロイツール自体はAWS SAMの実装例、標準はOSLS）
 - [`nextjs-static-lambda-pattern/`](nextjs-static-lambda-pattern/README.md): ログイン不要のバックエンドAPI（Lambda + API Gateway + DynamoDB、OSLS）構成
 - [`serverless-spa-pattern/`](serverless-spa-pattern/README.md): 独自バックエンドAPI（WebSocketによるリアルタイム双方向通信を含む）構成

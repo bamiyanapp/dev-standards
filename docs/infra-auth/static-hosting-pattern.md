@@ -54,6 +54,12 @@ aws cloudfront create-invalidation --distribution-id <distribution-id> --paths "
 
 S3バケット名は全AWSアカウント間・リージョン内でグローバルに一意である必要があるため、既定値の重複時に上書きできるVariableとして用意しておく。
 
+## ディストリビューションを、削除・置き換えから守る
+
+ディストリビューションが消えると、`*.cloudfront.net`のURLは、取り直せない。
+ディストリビューションにも、`DeletionPolicy: Retain`と`UpdateReplacePolicy: Retain`を付ける。
+書き方・守れないもの・テストの例・取り込み手順は、[ディストリビューションの保護](cloudfront-distribution-protection-pattern.md)にある。
+
 ## 初回デプロイ時によくある失敗
 
 - **S3バケット名の重複**: `already exists`エラーが出た場合、別名を指定して再実行する
