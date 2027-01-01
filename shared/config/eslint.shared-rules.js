@@ -19,10 +19,16 @@ export function createSharedRules({
     rules: {
       // alert()は、閉じるまでJavaScriptの実行を止める。通知は、画面内の表示かトーストにする
       'no-alert': level,
-      // APIの呼び出しは、api層の関数に集約する。画面・hookからのfetch直接呼び出しを防ぐ
+      // APIの呼び出しは、api層の関数に集約する。画面・hookからのfetch直接呼び出しを防ぐ。
+      // 使い方と例外の書き方は、docs/backend/api-data/shared-api-client.md
       'no-restricted-globals': [
         level,
-        { name: 'fetch', message: 'APIは、api層の関数経由で呼び出してください（dev-standards#1537）' },
+        {
+          name: 'fetch',
+          message:
+            'APIは、api層から共通クライアント（shared/api/apiClient.js）で呼び出してください。' +
+            '例外は、理由を付けた行コメント（// eslint-disable-next-line no-restricted-globals -- 理由）で許可します（dev-standards#2248）',
+        },
       ],
       // 肥大化の検知。空行・コメントは数えない
       'max-lines': [level, { max: maxLines, skipBlankLines: true, skipComments: true }],

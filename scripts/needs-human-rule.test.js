@@ -12,6 +12,8 @@ const path = require("node:path");
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 const claudeMd = read("CLAUDE.md");
 const skill = read(".claude/skills/operation-modes/SKILL.md");
+// ready-for-auto を付ける前の確認の一覧は、協業モードの詳細の文書へ移っている
+const collaboration = read("docs/ai-ops/auto-pickup/operation-modes-collaboration.md");
 const stateDoc = read("docs/ai-ops/auto-pickup/needs-human-transition.md");
 
 test("決定節のあるイシューは、古い判断待ちの表現だけで needs-human へ戻さない（CLAUDE.md・Skill・状態の文書）", () => {
@@ -27,6 +29,6 @@ test("needs-human へ移すときは、理由のコメントが必須である�
 });
 
 test("基盤の失敗は、needs-human にせず、ブレーカーに記録する", () => {
-  assert.match(skill, /基盤の失敗（利用枠・認証・障害）は、`needs-human`にせず/);
+  assert.match(collaboration, /基盤の失敗（利用枠・認証・障害）は、`needs-human`にせず/);
   assert.match(stateDoc, /基盤（利用枠・認証・障害）の失敗.{0,20}`needs-human`にしない/);
 });

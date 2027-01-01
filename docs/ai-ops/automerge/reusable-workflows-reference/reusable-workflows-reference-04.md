@@ -1,4 +1,4 @@
-# reusable workflow 導入・入力リファレンス（4 / 23）
+# reusable workflow 導入・入力リファレンス（4 / 22）
 
 ## `self_ref`の手渡しは不要である（参照中の版の自動特定）
 

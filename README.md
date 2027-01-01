@@ -16,7 +16,7 @@
 
 ## dev-standardsの導入方法
 
-参照側リポジトリへの取り込み方（git submodule追加・`bootstrap.js`によるセットアップ）を知りたい場合を考える。[`docs/ai-ops/automerge/reusable-workflows-reference/README.md`](docs/ai-ops/automerge/reusable-workflows-reference/README.md)を参照。`reusable-ci.yml` / `reusable-cd.yml` / `reusable-codeql.yml`の全入力パラメータも同ドキュメントを参照。CI/CDパイプライン自体の仕様（各ジョブの実行内容・Architecture）は[`docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md`](docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md)を参照。
+参照側リポジトリへの取り込み方（git submodule追加・`bootstrap.js`によるセットアップ）を知りたい場合を考える。取り込み漏れを確かめる一覧は、[`docs/intro/adoption-checklist.md`](docs/intro/adoption-checklist.md)を参照する。[`docs/ai-ops/automerge/reusable-workflows-reference/README.md`](docs/ai-ops/automerge/reusable-workflows-reference/README.md)を参照。`reusable-ci.yml` / `reusable-cd.yml` / `reusable-codeql.yml`の全入力パラメータも同ドキュメントを参照。CI/CDパイプライン自体の仕様（各ジョブの実行内容・Architecture）は[`docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md`](docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md)を参照。
 
 ## このリポジトリの構成
 
@@ -27,10 +27,11 @@
 ドキュメントは、Web版と同じ分類・小分類の階層で`docs/`配下に置く。全体の索引は[`docs/README.md`](docs/README.md)である。新規ドキュメントを追加した場合は、該当する分類（小分類）の索引へ追記すること。
 
 - [かんたんAI駆動開発ガイド](docs/ai/README.md): AI駆動開発の進め方（フェーズ0から6）
-- [入門・全体像](docs/intro/README.md): 17件
-- [AIエージェント運用](docs/ai-ops/README.md): 33件
+- [入門・全体像](docs/intro/README.md): 19件
+- [AIエージェント運用](docs/ai-ops/README.md): 35件
 - [フロントエンド](docs/frontend/README.md): 19件
-- [インフラ・認証](docs/infra-auth/README.md): 18件
+- [インフラ・認証](docs/infra-auth/README.md): 22件
+  - [独自ドメインとDNSの方針](docs/infra-auth/custom-domain-dns-design.md): 取得先の総額比較と、公開の構成の推奨
 - [バックエンド実装パターン](docs/backend/README.md): 35件
 - [CI/CD・品質](docs/ci-cd/README.md): 27件
 - [個人情報・秘密情報](docs/privacy-ops/README.md): 7件

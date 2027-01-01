@@ -22,7 +22,7 @@ user_invocable: true
 | 選ぶイシュー | 人の判断が要らないもの | 人の判断・介在が要るもの | 下準備が止まっているもの |
 | やる仕事 | `ready-for-auto` の付いたイシューの開発（実装・検証・修正・PRの対応） | イシューの精査・設計・質問・合意・クローズの確認・`ready-for-auto` と `local-llm-ok` の付与 | イシューの精査・分割・完了条件の明確化・`ready-for-auto` と `local-llm-ok` の付与だけ |
 | やらない仕事 | 人の判断が要る点の決定 | 開発（コード・文書・Skillの変更、コミット、PR作成、CIの待ち受け） | 開発・質問・判断が要る点の決定・クローズ |
-| 完了 | イシューの完了条件を満たす | イシューが「下準備の完成の条件」を満たし、`ready-for-auto` が付く | 対象のイシューを見終えて、フラグを付けたか、付けない理由を書く |
+| 完了 | イシューの完了条件を満たす | 「協業モードのゴール」を満たす | 対象のイシューを見終えて、フラグを付けたか、付けない理由を書く |
 
 ## モードの決め方
 
@@ -87,8 +87,7 @@ user_invocable: true
    - 選択肢: 番号つき。推奨を先頭に置き、理由を1文添える
    - 状態: 未着手か、推奨を仮に採用して進めたか。仮採用なら、戻し方を書く
 2. コメントが書けたことを確かめてから、ラベル `needs-human`（要判断）を付ける。理由の無いラベルだけの変更はしない。推奨を仮採用したときは、`provisional`（仮決定）も付ける
-3. ラベル `ready-for-auto` を外す。判断が要る点が見つかった時点で、イシューは未完成に戻る
-4. 次のイシューへ進む
+3. ラベル `ready-for-auto` を外す。判断が要る点が見つかった時点で、イシューは未完成に戻る。その後、次のイシューへ進む
 
 ラベル（`needs-human`・`provisional`・`ready-for-auto`）が無いリポジトリでは、作る。作るには、`gh api -X POST repos/{owner}/{repo}/labels` を使う。
 
@@ -141,6 +140,36 @@ user_invocable: true
 
 ## 協業モード
 
+### 協業モードのゴール
+
+作業しているリポジトリ（だけ）で、次の2つが満たされた状態にする。
+
+1. `needs-human`（要判断）が、0件である
+2. 開いているすべてのイシューに、下の区分のラベルの、いずれかが付いている（「ラベルなし」が0件）
+
+| 区分 | ラベル | 意味 |
+|---|---|---|
+| 自動着手 | `ready-for-auto` | 自動の作業へ渡せる。ローカルLLMで先に試せるものは、`local-llm-ok` も付く。着手中は `auto-running` |
+| 確認待ち | `verify-only` | 実装はマージ済み。残りは、確認（実機・本番・目視）だけ |
+| 開発以外 | `non-dev` | 開発ではない作業。現地・外部との調整・登録・依頼など |
+| 依存待ち | `blocked` | ほかのイシュー・日程・打ち合わせ・試遊の結果などを待っている |
+| 判断待ち（例外） | `needs-human` | 人の判断が要る。答えが出たら外す。ゴールは0件 |
+
+- 複数付けてよい。ただし、`ready-for-auto` は、`blocked`・`needs-human`・`verify-only`・`non-dev` と、同時に付けない
+- 区分に分けないもの（自動で管理される）: `auto-breaker` のイシューと、Renovateの「Dependency Dashboard」
+- ゴールを見る範囲は、作業しているリポジトリだけである。開発共通のセッションなら、開発共通を見る
+- 区分のラベルが無いリポジトリでは、次のコマンドで作る
+
+```bash
+gh api -X POST repos/{owner}/{repo}/labels -f name=ready-for-auto -f color=0e8a16 -f description="自動着手の対象"
+gh api -X POST repos/{owner}/{repo}/labels -f name=local-llm-ok -f color=5319e7 -f description="ローカルLLMで先に試してよい"
+gh api -X POST repos/{owner}/{repo}/labels -f name=auto-running -f color=fbca04 -f description="自動着手が作業中"
+gh api -X POST repos/{owner}/{repo}/labels -f name=verify-only -f color=c5def5 -f description="残りは確認だけ"
+gh api -X POST repos/{owner}/{repo}/labels -f name=non-dev -f color=bfd4f2 -f description="開発ではない作業"
+gh api -X POST repos/{owner}/{repo}/labels -f name=blocked -f color=ededed -f description="依存待ち"
+gh api -X POST repos/{owner}/{repo}/labels -f name=needs-human -f color=d73a4a -f description="人の判断が要る"
+```
+
 ### 原則
 
 1. 人の判断・介在が要るイシューを優先する。`needs-human`・`provisional`・要件が曖昧なもの・クローズの確認である
@@ -153,7 +182,8 @@ user_invocable: true
 
 協業モードの目的は、人の時間を、判断に使うことである。開発は、自動開発に任せる。開発に入ると、人の返事を待たせたまま、時間を使う。人が居る意味が、薄れる。
 
-**協業モードの完了は、イシューが「下準備の完成の条件」を満たし、`ready-for-auto` が付いたことである。** 開発は、しない。
+**協業モードの完了は、「協業モードのゴール」を満たしたことである。** 開発は、しない。
+各イシューは、「下準備の完成の条件」を満たして `ready-for-auto` を付けるか、ほかの区分に分ける。
 
 協業モードでやらないことは、次のとおり。例外は、バッチが残したパッチ（`.github/pending-workflow-patches/` 配下）を適用するPRだけである。自動着手の権限ではworkflowファイルを変更できないため、適用だけを協業が担う。実装は、しない。承認とマージは、人が行う。
 それ以外の変更の大きさや、頼まれ方による例外は、無い。
@@ -173,7 +203,7 @@ user_invocable: true
 迷ったときは、次のように判断する。
 
 - 文書やSkillの変更を、利用者に頼まれたら、小さくても、イシューにする。条件を満たしたら、`ready-for-auto` を付ける
-- workflowの変更を含むイシューには、「バッチへの依頼」に、パッチで残す形を書き、`ready-for-auto` を付ける。正本は、下の「付ける前の確認」にあるworkflow文書である。協業は、バッチが残したパッチを適用するPRだけを作る
+- workflowの変更を含むイシューには、「バッチへの依頼」に、パッチで残す形を書き、`ready-for-auto` を付ける。正本は、[`claude-auto-pickup-workflow-issues.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md)である。協業は、バッチが残したパッチを適用するPRだけを作る
 - 影響の大きいパス（インフラ・認証・DB移行等）を変えるイシューには、本文に`## 承認する変更範囲`を書く。`- 場所:`と`- 内容:`を書き、利用者に`scope-approved`ラベルを付けてもらう。
   承認済みで、PRの変更が範囲の内側なら、テストが通れば自動マージされる。範囲の外に出る変更は、止まる。正本は、[`approved-scope-merge-pattern.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/automerge/approved-scope-merge-pattern.md)
 - 「いま、人が居ないと進められないか」を考える。要らないなら、自動開発用のイシューにして、次へ進む
@@ -190,17 +220,40 @@ user_invocable: true
 3. 推奨を決められる点は、推奨を採用する。残った、判断が要る点を、フォームで聞く（下の「質問の書き方」）
 4. 答えと、採用した推奨を、イシューに記録する
 5. 作業が見えたら、自動開発用のイシューにする。完了条件・進め方・判断済みの点を書く
-6. 「下準備の完成の条件」を満たしたら、`ready-for-auto` を付ける。ここで完了とする。開発は、始めない
+6. 「下準備の完成の条件」を満たしたら、`ready-for-auto` を付ける。そのイシューは、ここで終わりとする。開発は、始めない
+
+### 協業の完了報告（件数表）
+
+- いつ: 協業で進められる作業が無くなったときと、セッションを終える最後の報告で出す。途中の報告では、求められたときだけ出す
+- 何を: 次の表を出す。件数だけを書く。「プロダクト」は作業しているリポジトリ、「開発共通」は `bamiyanapp/dev-standards` である
+- dev-standards自身で作業しているときは、「プロダクト」の列を省いてよい。`node scripts/flag-counts.js bamiyanapp/dev-standards` で出す
+- 数え方: 開いているイシュー（PRは除く）のラベルを数える
+- 使い方: `node dev-standards/scripts/flag-counts.js <owner/repo> bamiyanapp/dev-standards`
+
+| フラグ | プロダクト | 開発共通 | 合計 |
+|---|---|---|---|
+| `ready-for-auto`（着手フラグ） | N | N | N |
+| `auto-running`（着手中） | N | N | N |
+| `local-llm-ok`（ローカルLLM可） | N | N | N |
+| `verify-only`（確認待ち） | N | N | N |
+| `non-dev`（開発以外） | N | N | N |
+| `blocked`（依存待ち） | N | N | N |
+| `needs-human`（要判断） | N | N | N |
+| `provisional`（仮決定） | N | N | N |
+| `auto-breaker`（ブレーカー記録） | N | N | N |
+| ラベルなし（除外を除く） | N | N | N |
+| **フラグ合計** | **N** | **N** | **N** |
+| オープン総数 | N | N | N |
+
+表の下に、判定の1行を足す。スクリプトの最後の行が、これである。
+
+> ゴール: 要判断 N件（目標0）／ラベルなし M件（目標0）→ 達成／未達
+
+続けて、止まっているもの（ブレーカーが開いている・自動着手が保留）を、1行だけ書く。
 
 ### 時間とトークンの抑え方
 
-- **調査の打ち切り**: 1つのイシューで読むファイルは、数個に絞る。やるべきことが見えたら、そこで打ち切り、イシューに書いて、次へ進む
-- **「見えた」の判定基準**: 原因・対象ファイル・手順・完了条件の4つを、特定できた状態とする
-- **見えないとき**: 数個を読んでも特定できなければ、調査を広げない。分からない点を書いて、保留にする
-- **保留の記録**: イシューにコメントで残す。原因・対象ファイル・手順・完了条件・調べた範囲を書き、次の着手者が、そのまま始められる形にする
-- **保留のラベル**: 新しいラベルは作らない。「下準備の完成の条件」を満たしたものにだけ、`ready-for-auto` を付ける
-- **質問の回数**: 1回のターンで、まとめて、1回までとする。4問を超える分は、次のターンに回す。聞くかどうかは、下の「質問の書き方」の表に従う
-- **報告**: 3行以内の要約と、次の判断だけを書く。調査の経過は、イシューに書く
+調査の打ち切り・質問の回数・報告の長さは、[協業モードの詳細](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/operation-modes-collaboration.md)に従う。
 
 ### 質問の書き方
 
@@ -239,31 +292,18 @@ user_invocable: true
 
 ### `ready-for-auto`を付ける前の確認
 
-付ける前に、次を順に確かめる。付けた瞬間に着手が始まるため、見極めが品質を決める。
-型の正本は[`docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-issue-writing.md)である。参照側では、取り込んだdev-standards配下の同じ文書を読む。
-
-- 自動着手が導入済みか。呼び出しworkflow（`claude-pickup.yml`）の有無で確かめ、未導入なら付けずに初期設定が先だと報告する
-- 投稿者がリポジトリ管理者か。他人の投稿は拾われないため、その場合は付けない
-- 依存先が閉じているか。閉じていなければ、行の先頭に「依存: #N」と書く
-- 完了条件が、CIで確かめられるチェックリストになっているか
-- 設計の確定事項と理由が書かれているか。未定なら付けずに、選択肢を書いて質問する
-- 範囲が1つのPRに収まるか。収まらなければ、イシューを分ける
-- 種別と重要度のラベルを、`ready-for-auto`より先に付けたか
-- workflowの変更を含むか。含むときは、[`docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-workflow-issues.md)に従い、パッチで残す依頼の形にする
-- インフラ、認証、CSP本番切替、DB移行、破壊的変更、`risk: high`を含むか。含むときは付けずに、理由を書く
-- 実機・本番でしか確かめられないこと、費用が掛かる操作を含むか。含むときは付けずに、理由を書く
-
-編集後は本文を読み直し、報告には付けたか付けなかったかと理由を含める。Claudeの利用枠が尽きていても、認証が切れていても、迷わず付ける。条件を満たしたイシューには、利用枠を理由に、付けるのを遅らせない。基盤の失敗（利用枠・認証・障害）は、`needs-human`にせず、ブレーカーの記録として扱う。基盤の失敗（約0.5秒・費用0円）で`needs-human`が付いたイシューは、イシューのせいではないため、外して付け直す。止めるのは、[サーキットブレーカー](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/claude-auto-pickup-breaker.md)の役目である。報告で、呼び出しworkflowに`self_ref`があるか（ブレーカーが有効か）を確かめ、無ければ、有効にする作業を別のイシューにする。
-自動に渡せないイシューを、ラベルを付けずに止めることが要点である。実装済みで確認だけが残るなら `verify-only`、開発ではない作業なら `non-dev`、他のイシューを待つなら `blocked` を付ける。開発と混ざるなら、イシューを分ける（[詳細](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/operation-modes-flag-mode.md)）。
+付ける前に、[協業モードの詳細](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/auto-pickup/operation-modes-collaboration.md)の確認の一覧を読み、順に確かめる。付けた瞬間に着手が始まる。
+自動に渡せないイシューには付けず、`verify-only`・`non-dev`・`blocked` のどれかに分ける。
 
 ### 協業の始め方
 
 1. 保留を棚卸しする。次の2つを一覧にし、止めている影響の大きい順に出す
    - `needs-human` と `provisional` の付いたイシュー
-   - 下準備が止まっているイシュー（`ready-for-auto`・`needs-human`・`auto-running` の、どれも付いていないもの）
-2. 人の答えを、イシューに記録して、ラベルを外す。仮決定は、追認するか、差し戻す
-3. 決まったものは、自動開発へ渡す（イシューに、完了条件・進め方・判断済みの点を書き、`ready-for-auto` を付ける）
-4. 渡したら、開発を始めずに、次の判断が要るイシューへ進む
+   - ラベルなしのイシュー（区分のラベルが、どれも付いていないもの）
+2. 人の答えを、イシューに記録して、`needs-human` を外す。仮決定は、追認するか、差し戻す
+3. ラベルなしのイシューを、いずれかの区分に分ける
+4. 決まったものは、自動開発へ渡す（イシューに、完了条件・進め方・判断済みの点を書き、`ready-for-auto` を付ける）
+5. 渡したら、開発を始めずに、次の判断が要るイシューへ進む
 
 ## 自動フラグ付けモード
 
@@ -284,6 +324,7 @@ user_invocable: true
 - 不可逆な操作を、推奨だからと実行する → 事前承認が無ければ、実行しない
 - 仮決定を、記録せずに進める → 戻し方が分からなくなる
 - 協業で、人を待たせて、作業に没頭する → 判断が要るものを、先に聞く
+- 協業の完了報告で、件数表を省く → 完了報告には、必ず付ける
 - 協業で、決まった直後に、そのまま実装まで進める → 自動開発用のイシューにして、次の質問へ進む
 - 協業で、小さな修正だからと、文書やSkillを直接直す → イシューにして、`ready-for-auto` を付ける
 - 協業と宣言したのに、PRを作って、CIを待つ → 開発は、自動開発へ渡す。待ち受けも、自動開発の仕事

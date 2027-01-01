@@ -1,4 +1,4 @@
-# 自動着手の導入手順と運用（スマホで完結）（2 / 5）
+# 自動着手の導入手順と運用（スマホで完結）（2 / 4）
 
 ## 4. 呼び出しworkflowを置く
 
@@ -15,27 +15,26 @@
 導入PRのマージの前に、mainを取り込み、`uses:`の版を、既存のworkflowと同じにする。
 `node dev-standards/scripts/check-dev-standards-refs.js`で確認できる。理由と手順は、[版を揃える手順](../../../ci-cd/cicd-security/renovate-automerge.md#新しいworkflowを足すprはマージの前に版を揃える)を参照する。
 [イシューのテンプレート](../../../../.github/ISSUE_TEMPLATE/auto-pickup.md)を、参照側の`.github/ISSUE_TEMPLATE/`へコピーする（Claudeに、PRで頼む）。デフォルトブランチに入ると、[選べるようになる](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)。書き方は、[`claude-auto-pickup-issue-writing.md`](../claude-auto-pickup-issue-writing.md)を参照する。
-Claudeに検査をさせるときは、`claude.yml`と`claude-pickup.yml`に、次の入力を足す。
+Claudeに検査をさせるときは、`claude.yml`・`claude-pickup.yml`・`claude-pr-watch.yml`に、次の入力を足す。
 
 ```yaml
     with:
       node_version: "26"
       setup_command: npm ci
-      check_tools: Bash(npm run lint:text:*),Bash(node --test:*)
+      enable_text_lint: true
+      check_tools: Bash(node --test:*)
 ```
 
 `check_tools`は、許可する検査のコマンドである。許可の範囲と扱いは、[作業中の検査](../claude-auto-pickup/README.md#作業中の検査)にある。
 
-設定の指定が要る検査は、設定を含めたコマンドを`package.json`の`scripts`に書き、その名前で許可する。
-`npx --no-install textlint`だけを許可すると、Claudeが設定を付け忘れて、失敗することがある（[#2031](https://github.com/bamiyanapp/dev-standards/issues/2031)）。
-textlintの例は、次のとおりである。対象のファイルは、`ci.yml`の`text_lint_paths`とそろえる。
+文章の検査（textlint）は、`enable_text_lint: true`を足すだけで使える（[#2606](https://github.com/bamiyanapp/dev-standards/issues/2606)）。
+共通版が、CIの`text-lint` jobと同じ版のtextlintを用意し、設定付きの実行方法をClaudeに伝える。
+`devDependencies`への追加は要らない。設定の`textlint.config.cjs`と`textlint-rules/`は、CIと同じものを使う。
+この入力が無い古い版に書くと、workflowがエラーになる。版を上げてから足す。
 
-```json
-"lint:text": "textlint --rulesdir textlint-rules --config textlint.config.cjs \"docs/*.md\" README.md"
-```
-
-この例では、`textlint`と`textlint-rule-preset-ja-technical-writing`を、`devDependencies`に入れておく。無いと、`npm ci`のあとも動かない。
-
+そのほかの、設定の指定が要る検査は、設定を含めたコマンドを`package.json`の`scripts`に書き、その名前で許可する。
+道具だけを直接許可すると、Claudeが設定を付け忘れて、失敗することがある（[#2031](https://github.com/bamiyanapp/dev-standards/issues/2031)）。
+`scripts`で呼ぶ道具は、`devDependencies`に入れておく。無いと、`npm ci`のあとも動かない。
 
 ### サブモジュールを使う参照側
 

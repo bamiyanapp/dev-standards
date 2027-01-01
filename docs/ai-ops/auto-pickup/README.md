@@ -8,6 +8,7 @@
 
 - [`claude-auto-pickup/`](claude-auto-pickup/README.md): ラベル`ready-for-auto`を付けると、Claude Codeが自動で着手し、PRまで作る仕組みと、状態ラベル・上限・待機分の拾い直し
 - [`labels.md`](labels.md): 自動着手まわりのラベルの入口（着手フラグは2種類・全ラベルの意味と動き）
+- [`issue-status-transitions.md`](issue-status-transitions.md): イシューのラベル（状態）の遷移を、1枚の状態遷移図と表で示す（だれが・いつ動かすか、併用の禁止、閉じ方）
 - [`claude-auto-pickup-architecture.md`](claude-auto-pickup-architecture.md): イシュー自動消化の構成・ラベルの状態遷移・1件の着手の流れを、mermaid図で示す（構成図・状態遷移図・シーケンス図）
 - [`claude-pr-watch.md`](claude-pr-watch.md): 自動着手のPRを、CIが正常になるまでセッションの外で見届け、失敗したらClaudeが直し、直せなければ`needs-human`に回す仕組み。判定の表と、参照側への入れ方
 
@@ -20,10 +21,11 @@
 
 ## 運用と復旧
 
+- [`stop-resume-recover.md`](stop-resume-recover.md): 自動着手を、止める・再開する・復旧する手順の入口（やりたいことから、読む文書を選ぶ）
 - [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md): 基盤の失敗（利用枠・認証・障害）が連続3回続いたら、翌月まで自動処理を止める仕組み。手動停止・再開・止まった分の自動復旧
 - [`needs-human-transition.md`](needs-human-transition.md): イシューを`needs-human`へ移す条件と、理由コメントの必須、決定節の扱い
 - [`claude-auto-pickup-resume.md`](claude-auto-pickup-resume.md): `needs-human`で止まったイシューを、回答のコメントで再開する方法
 - [`claude-timeline.md`](claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
 - [`status-digest.md`](status-digest.md): 開いているPR・止まっているもの・返事待ち・候補の数・バッチの結果を、1日1回、固定の1イシューへまとめる仕組み
-- [`operation-modes-flag-mode.md`](operation-modes-flag-mode.md): 運転モードの第3のモード「自動フラグ付けモード」（人が居ない間に、精査とフラグ付与だけを進める）と、協業での「進めて」の扱い、自動開発が止まっているときの動き
+- [`operation-modes-flag-mode.md`](operation-modes-flag-mode.md): 運転モードの第3のモード「自動フラグ付けモード」（人が居ない間に、精査とフラグ付与だけを進める）と、協業での「進めて」の扱い、自動開発が止まっているときの動き。協業モードの詳細（調査の打ち切り、`ready-for-auto`を付ける前の確認）は、[`operation-modes-collaboration.md`](operation-modes-collaboration.md)にある
 - [`close-without-verification-criteria.md`](close-without-verification-criteria.md): 結果確認を省略して閉じる場合の、証拠の基準（証拠の種類・省略してはいけない場合・根拠コメントの型）

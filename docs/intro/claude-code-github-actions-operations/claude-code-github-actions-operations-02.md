@@ -57,6 +57,8 @@ Privateのリポジトリでは、`daily_limit`と`timeout_minutes`を下げる�
 3. 再開するときは、同じworkflowを選び、Enable workflowを押す
 
 自動着手も止めるときは、`claude-pickup.yml`・`claude-repick.yml`・`claude-pr-watch.yml`のworkflowにも、同じ操作をする。
+止まった分を戻す`claude-recover.yml`と、回答で再開する`claude-resume.yml`も、止める対象である。
+自動着手の止め方・再開・復旧を、やりたいことから探すときは、[入口](../../ai-ops/auto-pickup/stop-resume-recover.md)を読む。
 
 ### 撤去する
 

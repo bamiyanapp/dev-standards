@@ -1,58 +1,54 @@
-# reusable workflow 導入・入力リファレンス（22 / 23）
+# reusable workflow 導入・入力リファレンス（22 / 22）
 
-## `.github/actions/notify-cd-failure`（複合action）
+## `.github/actions/commit-via-pr`（複合action）
 
-CDの失敗を、スマートフォンで気づける形で通知する（issue #1452）。固定タイトルの未解決issueがあればコメントし、無ければ起票する。実行のたびに新規issueを積み重ねない。同名のPRは、issueとして扱わない。
-
-CDの最後に、`if: failure()`のjobで呼ぶ。`needs`には、CDの全jobを指定する。`issues: write`が要る。失敗した工程の名前と、直前に成功したrunのリンクを本文に書くには、`actions: read`も要る（無くても、通知は止まらず、その2点だけが載らない）。成功に戻ったことも記録するときは、2つ目の例のjobを足す（[#2058](https://github.com/bamiyanapp/dev-standards/issues/2058)）。未解決のissueがあれば、そこへコメントする。起票はしない。issueを閉じるかは、人が決める。
+作業ツリー上の変更は、可能なら対象ブランチへ直接pushしてコミットする。Rulesets等で拒否された場合は「新ブランチへpush→PR作成→API経由でsquash merge」へ自動フォールバックする（issue #830）。`reusable-ci.yml`の`render-mermaid-diagrams`ジョブ（自動生成ファイルのコミット）で使用している。ジョブ実行中に他のPRが対象ブランチへマージされていてもコンフリクトしたまま放置されないよう、ブランチを切る前に最新の対象ブランチへ`git rebase -X ours`する処理を内蔵している。
 
 ```yaml
-notify-failure:
-  if: failure()
-  needs: [deploy-backend, deploy-frontend, smoke-test]
-  runs-on: ubuntu-latest
-  permissions: { issues: write, actions: read }
-  steps:
-    - uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@vX.Y.Z
-      with: { github-token: "${{ secrets.GITHUB_TOKEN }}" }
-```
-
-```yaml
-notify-recovered:
-  if: success()
-  needs: [deploy-backend, deploy-frontend, smoke-test]
-  runs-on: ubuntu-latest
-  permissions: { issues: write }
-  steps:
-    - uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@vX.Y.Z
-      with: { github-token: "${{ secrets.GITHUB_TOKEN }}", status: success }
+- name: Commit generated files via commit-via-pr
+  uses: bamiyanapp/dev-standards/.github/actions/commit-via-pr@v1.0.0
+  with:
+    paths: docs/generated/report.md
+    commit-subject: "chore: 生成レポートを更新する"
+    push-token: ${{ secrets.BOT_TOKEN }}
+    github-token: ${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
 ```
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `github-token` | `issues: write`を持つGitHub token | （必須） |
-| `status` | `failure`（失敗を通知する）か、`success`（成功に戻ったことを、未解決のissueへコメントする） | `failure` |
-| `title` | 通知issueのタイトル。同名のopen issueがあればコメントを追加し、無ければ起票する | `CD失敗` |
-| `labels` | 起票時に付与するラベル（JSON配列文字列）。issue駆動の原則（CLAUDE.md）に従い、型・重要度ラベルを付ける | `["bug", "priority: high", "cd-failure"]` |
-| `line-channel-access-token` | 運用監視専用LINE Botのチャンネルアクセストークン（任意） | （空） |
-| `line-user-id` | LINEの通知先ユーザーID（任意） | （空） |
+| `paths` | コミット対象ファイルのパス（スペース区切り、複数可） | （必須） |
+| `commit-subject` | コミットメッセージの1行目（subject） | （必須） |
+| `commit-body` | コミットメッセージの本文 | `""` |
+| `pr-title` / `pr-body` | フォールバック時に作成するPRのタイトル・本文 | `commit-subject` / `commit-body` |
+| `branch-prefix` | フォールバック時に作成する新ブランチ名のprefix | `chore/commit-via-pr` |
+| `base-branch` | コミット対象のブランチ | 現在のref |
+| `push-token` | 直接pushに使うトークン。未指定の場合は直接pushを試みず常にPRフォールバックを使う | `""` |
+| `github-token` | PR作成・squash merge・ブランチ削除に使うトークン | （必須） |
 
-出力は`issue-number`（コメントまたは起票したissue番号）である。LINEの2つの入力は、両方が指定されたときだけ送る。片方でも欠ければ、LINE通知だけをスキップする（CDの失敗報告自体は止めない）。
+フォールバックのPRが、必須チェックの完了待ち（405）のまま、マージのリトライ上限に達しても、失敗にしない。警告とJob Summaryを出して終了する。PRは残り、参照側のCIの自動マージが、チェックの通過後にマージする（[#1500](https://github.com/bamiyanapp/dev-standards/issues/1500)）。件名にCIスキップ指定を付けないこと。付けると、必須チェックが付かず、PRがマージできない（[#1512](https://github.com/bamiyanapp/dev-standards/issues/1512)）。
 
-処理の本体は`notify.js`にあり、`notify.test.js`でghをスタブして検証している（起票・コメント・PRの除外）。
-
-`reusable-cd.yml`へは組み込まない。`issues: write`を持つjobを足すと、`if:`で止めても、GitHubが権限を静的に検査する。許可していない呼び出し元は、起動失敗になる（[#1334](https://github.com/bamiyanapp/dev-standards/issues/1334)）。呼び出し元の`cd.yml`に、上記のjobを書く。
+対象ブランチへのpushで後続workflowをトリガーする必要がある場合、`push-token`には`secrets.GITHUB_TOKEN`ではなく`secrets.BOT_TOKEN`等を渡すこと。`GITHUB_TOKEN`によるpushは新たなworkflow実行を作らないためである。
 
 
-## `deploy-serverless`のデプロイパッケージ検証（`verify-package`）
+## `.github/actions/generate-dev-standards-version-doc`（複合action）
 
-`serverless package`で作ったzipを展開し、`serverless.yml`の全ハンドラを読み込めることを、デプロイ前に検証する（issue #1452）。symlink先の欠落や`package.patterns`の誤りで、zipからファイルが抜けても、`serverless package`は成功する。デプロイ後に、全関数が`Cannot find module`で起動に失敗する。
+参照側リポジトリが採用中のdev-standardsバージョンをREADME等へ表示する（issue #1197）。`.github/workflows/*.yml`内の`uses: bamiyanapp/dev-standards/...@vX.Y.Z`参照を走査し、対象Markdownファイル内のマーカー間へ書き込む。karuta issue #1898/#1899の実装を一般化したもの。
+
+対象Markdownファイルへ、事前に以下のマーカー2行を含めておく必要がある。
+
+```markdown
+<!-- dev-standards-version:start -->
+<!-- dev-standards-version:end -->
+```
+
+```yaml
+- name: 採用中のdev-standardsバージョンをREADMEへ表示する
+  uses: bamiyanapp/dev-standards/.github/actions/generate-dev-standards-version-doc@v1.0.0
+```
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `verify-package` | `true`のとき、デプロイ前に検証する | `false` |
-| `verify-package-forbid` | zipに含まれていてはならないファイルのglob（空白区切り。例: `*.test.js seed*.js`） | （空） |
+| `markdown-path` | 更新対象のMarkdownファイルパス（リポジトリルート相対） | `README.md` |
+| `workflows-dir` | dev-standards参照を走査するworkflowsディレクトリ（リポジトリルート相対） | `.github/workflows` |
 
-CommonJSのハンドラは、Lambdaと同じ規則（`require(esm)`が無効）の子プロセスで読み込む（[#1485](https://github.com/bamiyanapp/dev-standards/issues/1485)）。`serverless.yml`の`provider.environment.NODE_OPTIONS`に`--experimental-require-module`があれば、そのフラグを付ける。ESMのハンドラ（`.mjs`、`type: module`）は、Lambdaも`import()`で読み込むため、対象外である。この再現を止めるには、スクリプトへ`--allow-require-esm`を渡す。
-
-ハンドラの読み込み時に必要な環境変数は、呼び出し側の`env`で渡す。検証の本体は`scripts/verify-lambda-package.js`である。`package.individually: true`の構成は対象外である。
+workflowファイル間でバージョンが混在する場合（更新漏れ）は、特定のバージョンに丸めず不一致の旨を明示する。本actionは対象ファイルを書き換えるだけでコミットは行わないため、呼び出し元が`commit-via-pr`等でコミットする必要がある。

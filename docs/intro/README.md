@@ -4,6 +4,7 @@
 
 ## 進め方と標準
 
+- [`doc-split-criteria.md`](doc-split-criteria.md): 長い文書を、分割する・まとめ直す基準（1ページの重み・統合の手順・確かめ方）
 - [`claude-workflow-philosophy.md`](claude-workflow-philosophy.md): Claudeはこのリポジトリ群で「残したいものは全てIssue化し、変更は必ずPRとして出す」という方針で動く。本書はその理由を初学者向けに俯瞰する入口である
 - [`standard-tech-stack/`](standard-tech-stack/README.md): 標準技術スタックの索引・新規プロジェクトの立ち上げ手順
 - [`repository-contents/`](repository-contents/README.md): このリポジトリに含まれるファイル・ディレクトリの一覧
@@ -16,6 +17,7 @@
 
 ## ハブと運用
 
+- [`adoption-checklist.md`](adoption-checklist.md): 参照側が、取り込み漏れを確かめる一覧（symlink・コピー・再利用workflow・秘密・ラベル）
 - [`docs-site-generator.md`](docs-site-generator.md): 参照側のリポジトリの`docs/`を、スマホで読みやすい静的サイトにする生成処理（設定のJSON・使い方・制約。issue #2518）
 - [`hub-page-fetch-apps.md`](hub-page-fetch-apps.md): ハブページに載せるアプリの概要・アイコンを、定期・手動で取得し直すworkflowの動かし方（スマホから動かす手順）
 - [`hub-page-add-product/`](hub-page-add-product/README.md): プロダクトをハブページに載せ、技術タグを付け・直す手順（スマホで完結）
