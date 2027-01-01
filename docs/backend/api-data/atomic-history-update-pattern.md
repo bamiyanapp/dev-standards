@@ -13,7 +13,7 @@ uchi-stock #721 の設計が出どころである。
 - 存在しない対象へ、更新が入り、空の対象が作られる
 - 在庫の下限（0未満にしない）を、守れない
 
-[整合性チェックリスト](serverless-api-integrity-checklist.md)の「複数の書き込みは`TransactWriteItems`で1回にまとめる」の、具体的な条件設計である。
+[整合性チェックリスト](serverless-api-integrity-checklist/README.md)の「複数の書き込みは`TransactWriteItems`で1回にまとめる」の、具体的な条件設計である。
 
 ## 解決: 条件つきの1トランザクションと、失敗の変換
 

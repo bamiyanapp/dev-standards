@@ -97,7 +97,7 @@ SSRF（サーバーを踏み台にした内部への不正アクセス）を防�
 - 同時に申請されても、付与は1人だけになる。条件付き書き込みは、先に成功した1件だけが通る
 - 条件に失敗した場合は、「すでに使われた投稿」として扱う
 
-条件付き書き込みの一般的な注意は、[`serverless-api-integrity-checklist.md`](serverless-api-integrity-checklist.md)を参照する。
+条件付き書き込みの一般的な注意は、[`serverless-api-integrity-checklist/README.md`](serverless-api-integrity-checklist/README.md)を参照する。
 
 ## 4. 要件として明示する限界
 

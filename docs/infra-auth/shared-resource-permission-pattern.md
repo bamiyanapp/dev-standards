@@ -82,7 +82,7 @@ async function deleteItemWithChildren({ docClient, tableName, ownerUserId, authU
 同じAPIを呼び直しても、親が無いため、404になり、残りを消せない。
 残った子は、親が無いものとして読み飛ばすか、別の掃除の処理で消す。
 
-[整合性チェックリスト](../backend/api-data/serverless-api-integrity-checklist.md)の「親削除時の子レコード」は、子→親の順を勧める。
+[整合性チェックリスト](../backend/api-data/serverless-api-integrity-checklist/README.md)の「親削除時の子レコード」は、子→親の順を勧める。
 本パターンは、親の条件つき削除で404を判定してから、子を消すため、順が逆になる。
 やり直しで子を消せることを優先する場合は、チェックリストの順にする。その場合も、所有者の確認と404の判定を、子を消す前に行う。
 

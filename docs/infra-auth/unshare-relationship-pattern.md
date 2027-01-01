@@ -6,7 +6,7 @@ uchi-stock #728 の設計が出どころである。
 
 ## 問題: 成立した共有を、やめる手段が無い
 
-[整合性チェックリスト](../backend/api-data/serverless-api-integrity-checklist.md)の「招待の受諾」は、双方向の関係を、`TransactWriteItems`で1回にまとめる。
+[整合性チェックリスト](../backend/api-data/serverless-api-integrity-checklist/README.md)の「招待の受諾」は、双方向の関係を、`TransactWriteItems`で1回にまとめる。
 成立した関係を取り消す側の決まりが無いと、利用者は、共有をやめられない。
 管理者がデータを直接消すことになる。
 

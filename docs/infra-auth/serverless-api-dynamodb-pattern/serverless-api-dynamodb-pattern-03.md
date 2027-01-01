@@ -13,6 +13,6 @@ Googleログインは、Googleアカウントを持つ誰でも通れる。管�
 
 ## DynamoDBアクセスパターン
 
-- `repositories/*.js`はDynamoDB Document Client（`@aws-sdk/lib-dynamodb`）の薄いラッパーである。`get`/`put`/`list`/`delete`に加え、属性単位の更新（`updateAttributes`）とキー条件による取得（`listByXxx`）を持つ。全体を`put`し直す更新や、全件`list`への依存は、同時更新での上書きと利用者数に比例した遅延を生む（[`serverless-api-integrity-checklist.md`](../../backend/api-data/serverless-api-integrity-checklist.md)参照）
+- `repositories/*.js`はDynamoDB Document Client（`@aws-sdk/lib-dynamodb`）の薄いラッパーである。`get`/`put`/`list`/`delete`に加え、属性単位の更新（`updateAttributes`）とキー条件による取得（`listByXxx`）を持つ。全体を`put`し直す更新や、全件`list`への依存は、同時更新での上書きと利用者数に比例した遅延を生む（[`serverless-api-integrity-checklist/README.md`](../../backend/api-data/serverless-api-integrity-checklist/README.md)参照）
 - `services/*.js`はrepositoryのインターフェースにのみ依存し、AWS SDKを直接importしない。これにより単体テストでは`test/helpers/inMemoryRepositories.js`（`Map`ベースの同じインターフェース実装）に差し替える。実DynamoDBへ一切アクセスせずにビジネスロジックを検証できる
 - SAMテンプレート側は`DynamoDBCrudPolicy`（AWS SAM組み込みポリシーテンプレート）でLambda実行ロールへ必要最小限のCRUD権限のみを付与する
