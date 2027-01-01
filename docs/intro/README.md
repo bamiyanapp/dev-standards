@@ -16,6 +16,7 @@
 
 ## ハブと運用
 
+- [`adoption-checklist.md`](adoption-checklist.md): 参照側が、取り込み漏れを確かめる一覧（symlink・コピー・再利用workflow・秘密・ラベル）
 - [`docs-site-generator.md`](docs-site-generator.md): 参照側のリポジトリの`docs/`を、スマホで読みやすい静的サイトにする生成処理（設定のJSON・使い方・制約。issue #2518）
 - [`hub-page-fetch-apps.md`](hub-page-fetch-apps.md): ハブページに載せるアプリの概要・アイコンを、定期・手動で取得し直すworkflowの動かし方（スマホから動かす手順）
 - [`hub-page-add-product/`](hub-page-add-product/README.md): プロダクトをハブページに載せ、技術タグを付け・直す手順（スマホで完結）
