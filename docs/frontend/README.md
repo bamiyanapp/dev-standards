@@ -15,6 +15,7 @@
 
 - [`device-capability-matrix-pattern.md`](device-capability-matrix-pattern.md): 端末・ブラウザ能力差を表で棚卸しし、非対応時の代替と実機確認を手順化する型
 - [`service-worker-update-pattern.md`](service-worker-update-pattern.md): Service Workerのキャッシュ更新・反映パターン
+- [`large-list-performance-pattern.md`](large-list-performance-pattern.md): 大量一覧の性能計測と描画上限。大量データを作るテスト用の入口、スマホ設定での測り方と記録例、ページ分けを設計判断へ戻す条件
 - [`ios-safari-audio-unlock-pattern.md`](ios-safari-audio-unlock-pattern.md): iOS Safari自動再生ポリシー対策（音声要素シングルトン解錠パターン）
 - [`render-blocking-resources-pattern.md`](render-blocking-resources-pattern.md): 外部CDNの重要レンダリングパスCSS/フォントを避けるパターンである。npmバンドル化でLighthouse Performanceスコアを改善する
 - [`client-error-reporting-pattern.md`](client-error-reporting-pattern.md): レンダリング中の未捕捉例外でReactがツリー全体をアンマウントし、画面が真っ白なまま操作不能になる事象への対策（karuta issue #1106由来）。アプリ全体をError Boundaryで包み、例外発生時にリロードで復帰できるフォールバック画面を出す。加えて、開発環境の制約（スマホオンリー等）でブラウザのコンソール出力を事後に確認できない場合に備える。捕捉した例外をバックエンドAPI経由でサーバーサイドのログ（CloudWatch Logs等）にも残せるようにする（issue #1110由来）。
