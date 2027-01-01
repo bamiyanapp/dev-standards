@@ -1,3 +1,10 @@
+# [2.319.0](https://github.com/bamiyanapp/dev-standards/compare/v2.318.0...v2.319.0) (2027-01-01)
+
+
+### Features
+
+* **shared:** fetch直接使用の警告に例外の書き方を示し、テストと文書を足す（[#2248](https://github.com/bamiyanapp/dev-standards/issues/2248)） ([#2797](https://github.com/bamiyanapp/dev-standards/issues/2797)) ([65b9a52](https://github.com/bamiyanapp/dev-standards/commit/65b9a52279d4bd90dea6b044401362a91b482362))
+
 # [2.318.0](https://github.com/bamiyanapp/dev-standards/compare/v2.317.0...v2.318.0) (2027-01-01)
 
 
