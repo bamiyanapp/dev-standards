@@ -1,3 +1,10 @@
+## [2.320.2](https://github.com/bamiyanapp/dev-standards/compare/v2.320.1...v2.320.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **shared/lambda:** llmClientの回数を、LLMを呼ぶ前に、条件付きの加算で数える ([#2810](https://github.com/bamiyanapp/dev-standards/issues/2810)) ([c0de36a](https://github.com/bamiyanapp/dev-standards/commit/c0de36ae3e088c8449fc9cb29d88c22fa436c4f0)), closes [#2678](https://github.com/bamiyanapp/dev-standards/issues/2678)
+
 ## [2.320.1](https://github.com/bamiyanapp/dev-standards/compare/v2.320.0...v2.320.1) (2027-01-01)
 
 
