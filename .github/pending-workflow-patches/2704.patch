@@ -1,0 +1,51 @@
+diff --git a/.github/workflows/reusable-claude-pickup.yml b/.github/workflows/reusable-claude-pickup.yml
+index 89f54cb6..b08eaafe 100644
+--- a/.github/workflows/reusable-claude-pickup.yml
++++ b/.github/workflows/reusable-claude-pickup.yml
+@@ -223,7 +223,7 @@ jobs:
+             while [ "$page" -le 10 ]; do
+               chunk=$(gh api "repos/$REPO/issues/events?per_page=100&page=$page")
+               [ "$(jq length <<<"$chunk")" -gt 0 ] || break
+-              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .created_at >= $s)] | length' <<<"$chunk")))
++              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .actor.login == "github-actions[bot]" and .created_at >= $s)] | length' <<<"$chunk")))
+               [ "$(jq -r --arg s "$START" 'last | .created_at < $s' <<<"$chunk")" = "true" ] && break
+               page=$((page + 1))
+             done
+diff --git a/.github/workflows/reusable-claude-repick.yml b/.github/workflows/reusable-claude-repick.yml
+index 6e0e0db4..169135b9 100644
+--- a/.github/workflows/reusable-claude-repick.yml
++++ b/.github/workflows/reusable-claude-repick.yml
+@@ -69,9 +69,23 @@ jobs:
+           repository: bamiyanapp/dev-standards
+           ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+           path: .dev-standards-actions
+-          sparse-checkout: scripts/claude-breaker.js
++          sparse-checkout: |
++            scripts/claude-breaker.js
++            scripts/claude-running-sweep.js
+           sparse-checkout-cone-mode: false
+ 
++      # 作業中の印（auto-running）の外し忘れを直す（#2704）。別のエージェントが付けた印は、finish job が外さず、残る。
++      # 残ると、他のイシューを拾わない。自動着手の実行が無く、開いているPRも無く、2時間以上たったものだけを、外す。
++      # 読み書きとも BOT_TOKEN（PAT）で行う（このworkflowの権限は issues: read だけ）。BOT_TOKEN が無いときは、動かさない
++      - name: 作業中の印の外し忘れを直す
++        if: env.BOT_TOKEN != ''
++        continue-on-error: true
++        env:
++          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
++          WRITE_TOKEN: ${{ secrets.BOT_TOKEN }}
++          RUN_ID: ${{ github.run_id }}
++        run: node .dev-standards-actions/scripts/claude-running-sweep.js
++
+       - name: 待機中のイシューを、1件、付け直す
+         env:
+           SELF_REF: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+@@ -105,7 +119,7 @@ jobs:
+             while [ "$page" -le 10 ]; do
+               chunk=$(gh api "repos/$REPO/issues/events?per_page=100&page=$page")
+               [ "$(jq length <<<"$chunk")" -gt 0 ] || break
+-              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .created_at >= $s)] | length' <<<"$chunk")))
++              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .actor.login == "github-actions[bot]" and .created_at >= $s)] | length' <<<"$chunk")))
+               [ "$(jq -r --arg s "$START" 'last | .created_at < $s' <<<"$chunk")" = "true" ] && break
+               page=$((page + 1))
+             done
