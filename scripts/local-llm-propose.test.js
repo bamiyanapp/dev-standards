@@ -5,19 +5,20 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { ensureWatchLabel, handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll } = require("./local-llm-propose.js");
+const { alreadyDoneMarks, ensureWatchLabel, handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll } = require("./local-llm-propose.js");
 
 const PATCH = "diff --git a/docs/example.md b/docs/example.md\n--- a/docs/example.md\n+++ b/docs/example.md\n@@ -1 +1,2 @@\n a\n+b\n";
 const passed = { id: "issue-2483", stage: "passed", patch: PATCH, durationMs: 142107 };
-const failed = { id: "issue-9", stage: "test", testPassed: false };
+const failed = { id: "issue-9", stage: "test", testPassed: false, reasons: ["テストが失敗しました"] };
 
 // コマンドを記録し、決まった答えを返す。fail に当たる呼び出しは、例外にする
-function fakeRun({ labels = [], fail = null } = {}) {
+function fakeRun({ labels = [], fail = null, grepHit = "" } = {}) {
   const calls = [];
   const run = (command, args) => {
     const line = [command, ...args].join(" ");
     calls.push(line);
     if (fail && line.includes(fail)) throw new Error(`失敗: ${fail}`);
+    if (line.startsWith("git grep")) return grepHit;
     if (line.includes("--jq .title")) return "題名";
     if (line.includes("[.labels[].name]")) return JSON.stringify(labels);
     if (line.startsWith("git status")) return " M docs/example.md";
@@ -63,6 +64,7 @@ test("prBodyLines: 軽量LLMが作った・未確認と、Closes（マージで�
   assert.match(text, /Closes #2483/);
   assert.doesNotMatch(text, /Refs #/);
   assert.match(text, /約142秒/);
+  assert.match(text, /重複追加・無関係な大きな変更・実質差分なしでないこと/);
 });
 
 test("proposeAll: 成功した件は、パッチを適用して、PRを出し、ラベルを付けて、基準のコミットへ戻る", () => {
@@ -70,7 +72,7 @@ test("proposeAll: 成功した件は、パッチを適用して、PRを出し、
   const { lines, failed: count, outcomes } = proposeAll({ ...base, results: [passed], handoffDir: "/none", run, runUrl: "https://example.test/run/1" });
   assert.equal(count, 0);
   assert.deepEqual(lines, ["#2483: PR https://github.com/o/r/pull/9"]);
-  assert.deepEqual(outcomes, [{ number: 2483, outcome: "pr", url: "https://github.com/o/r/pull/9", stage: "passed", durationMs: 142107, kind: undefined, claudeUsage: undefined, refinementTokens: undefined }]);
+  assert.deepEqual(outcomes, [{ number: 2483, outcome: "pr", url: "https://github.com/o/r/pull/9", stage: "passed", reasons: [], durationMs: 142107, kind: undefined, claudeUsage: undefined, refinementTokens: undefined }]);
   assert.ok(calls.some((line) => line.includes("repos/o/r/issues/2483/labels") && line.includes("labels[]=local-llm-pr")), "イシューにも、PR済みのラベルを付ける");
   const order = ["git apply", "git checkout -B local-llm/issue-2483", "push --force origin HEAD:refs/heads/local-llm/issue-2483", "gh pr create", "gh pr edit https://github.com/o/r/pull/9 --add-label local-llm-pr", "git checkout -q --force --detach abc1234"];
   let at = -1;
@@ -103,7 +105,9 @@ test("proposeAll: 失敗した件は、引き継ぎをコメントし、ready-fo
   const { run, calls } = fakeRun({ labels: ["enhancement"] });
   const { lines } = proposeAll({ ...base, results: [failed], handoffDir: handoffDir(HANDOFF), run });
   assert.deepEqual(lines, ["#9: 引き継ぎをコメントし、ready-for-auto を付けた"]);
-  assert.deepEqual(outcomesOf({ results: [failed], labels: ["enhancement"] }), [{ number: 9, outcome: "handoff", url: undefined, stage: "test", durationMs: undefined, kind: undefined, claudeUsage: undefined, refinementTokens: undefined }]);
+  assert.deepEqual(outcomesOf({ results: [failed], labels: ["enhancement"] }), [
+    { number: 9, outcome: "handoff", url: undefined, stage: "test", reasons: ["テストが失敗しました"], durationMs: undefined, kind: undefined, claudeUsage: undefined, refinementTokens: undefined },
+  ]);
   const comment = calls.find((line) => line.includes("/comments"));
   assert.match(comment, /軽量LLMで失敗したため、Claudeへ渡します（test）/);
   assert.match(comment, /失敗したパッチ/);
@@ -143,4 +147,56 @@ test("proposeAll: 結果の種類を返す（保留・データなし・失敗�
   assert.equal(outcomesOf({ results: [failed], labels: ["needs-human"] })[0].outcome, "blocked");
   assert.equal(outcomesOf({ results: [failed], dir: "/none" })[0].outcome, "no-data");
   assert.equal(outcomesOf({ results: [passed], fail: "gh pr create" })[0].outcome, "error");
+});
+
+test("proposeAll: PR作成の直前に目印が最新のmainにあれば、PRを作らず、段階と理由で引き継ぐ（#2684）", () => {
+  const marked = { ...passed, marks: ["新しい目印"] };
+  const { run, calls } = fakeRun({ labels: ["enhancement"], grepHit: "FETCH_HEAD:docs/example.md" });
+  const { lines, outcomes } = proposeAll({ ...base, results: [marked], handoffDir: "/none", run });
+  assert.match(lines[0], /完了の目印が最新のmainにあるため、PRを作らず/);
+  assert.deepEqual(outcomes, [
+    {
+      number: 2483,
+      outcome: "handoff",
+      url: undefined,
+      stage: "already-done",
+      reasons: ["完了の目印が、最新のmainに、すでにある: 新しい目印"],
+      durationMs: 142107,
+      kind: undefined,
+      claudeUsage: undefined,
+      refinementTokens: undefined,
+    },
+  ]);
+  assert.ok(calls.some((line) => line.startsWith("git fetch --quiet origin main")), "最新のmainを取得する");
+  assert.ok(calls.some((line) => line.startsWith("git grep -F -l -e 新しい目印 FETCH_HEAD")), "目印を再確認する");
+  assert.ok(!calls.some((line) => line.startsWith("gh pr create")), "PRを作らない");
+  const comment = calls.find((line) => line.includes("/comments"));
+  assert.match(comment, /already-done/);
+  assert.match(comment, /完了の目印が、最新のmainに、すでにある: 新しい目印/);
+  assert.ok(calls.some((line) => line.includes("labels[]=ready-for-auto")));
+});
+
+test("alreadyDoneMarks: 目印が無ければ確かめない。見つからなければ空。取得できなければ止める", () => {
+  const { run, calls } = fakeRun();
+  assert.deepEqual(alreadyDoneMarks(passed, run), []);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(alreadyDoneMarks({ marks: ["目印"] }, fakeRun().run), []);
+  const noHit = () => {
+    throw Object.assign(new Error("exit 1"), { status: 1 });
+  };
+  // fetchは成功し、grepだけが「見つからない」になる形
+  let fetched = false;
+  const grepMiss = (command, args) => {
+    if (args[0] === "fetch") {
+      fetched = true;
+      return "";
+    }
+    return noHit();
+  };
+  assert.deepEqual(alreadyDoneMarks({ marks: ["目印"] }, grepMiss), []);
+  assert.equal(fetched, true);
+  assert.throws(
+    () => alreadyDoneMarks({ marks: ["目印"] }, () => { throw new Error("network"); }),
+    (error) => error.stage === "already-done-check" && /PRを作らない/.test(error.message),
+  );
 });
