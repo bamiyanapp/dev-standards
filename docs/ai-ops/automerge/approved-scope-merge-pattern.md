@@ -10,6 +10,8 @@
 3. `scope-approval-record.yml`が、範囲の節のハッシュを、issueのコメント（`<!-- scope-hash:… -->`）へ記録する
 4. PRの本文に、`Closes #N`か`Refs #N`を書く。参照する全てのissueが、承認済みである必要がある
 
+この記録の処理は、再利用workflowの`reusable-scope-approval-record.yml`である。
+
 ```markdown
 ## 承認する変更範囲
 - 場所: `infra/`、`backend/serverless.yml`

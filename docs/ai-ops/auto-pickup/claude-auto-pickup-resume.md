@@ -26,6 +26,8 @@ Botのコメントでは、再開しない。
 回答を受け取ると、記録のコメントを残す。
 `needs-human`を外し、`ready-for-auto`を付ける。
 次の自動着手が、回答を読んで続きを行う。
+動かす再利用workflowは、`reusable-claude-resume.yml`である。
+入力は、`issue_number`（必須）と`answer`（任意）である。
 
 ## 注意
 
