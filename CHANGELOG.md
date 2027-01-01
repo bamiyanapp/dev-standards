@@ -1,3 +1,10 @@
+# [2.315.0](https://github.com/bamiyanapp/dev-standards/compare/v2.314.3...v2.315.0) (2027-01-01)
+
+
+### Features
+
+* **ai-ops:** 着手の実行記録に、ツール別のターン数（探索の割合）を出す ([#2706](https://github.com/bamiyanapp/dev-standards/issues/2706)) ([#2707](https://github.com/bamiyanapp/dev-standards/issues/2707)) ([17664fc](https://github.com/bamiyanapp/dev-standards/commit/17664fcb0680d39aa7404d6d501b49d81209a8d8)), closes [#2700](https://github.com/bamiyanapp/dev-standards/issues/2700)
+
 ## [2.314.3](https://github.com/bamiyanapp/dev-standards/compare/v2.314.2...v2.314.3) (2027-01-01)
 
 ## [2.314.2](https://github.com/bamiyanapp/dev-standards/compare/v2.314.1...v2.314.2) (2027-01-01)
