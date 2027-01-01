@@ -19,6 +19,7 @@ jobs:
     with:
       self_ref: ${{ github.sha }}
       # 実験（#2397）: 着手側の1日5件にそろえる（#2699）
-      daily_limit: "5"
+      # 2027-01-01の1日だけ15件。翌日の0時（日本時間）までに"5"へ戻す（#2708。恒久の直しは#2704）
+      daily_limit: "15"
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
