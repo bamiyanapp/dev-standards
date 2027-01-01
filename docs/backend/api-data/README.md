@@ -9,6 +9,7 @@
 - [`deterministic-seed-id-pattern.md`](deterministic-seed-id-pattern.md): 静的コンテンツのDynamoDB冪等同期（決定的ID・seed同期モードの分類）
 - [`dynamodb-safe-backfill-pattern.md`](dynamodb-safe-backfill-pattern.md): DynamoDBの安全なバックフィル・移行スクリプトパターン
 - [`history-owner-actor-pattern.md`](history-owner-actor-pattern.md): 履歴レコードの所有者と操作者を分ける（読み取りの絞り込みキー・テストの観点・既存データ補正の判断）
+- [`deadline-index-pattern.md`](deadline-index-pattern.md): 締め切り索引で、定期処理の全走査を避ける（索引項目・トランザクション・2段階の移行）
 - [`dynamodb-key-retention-check.md`](dynamodb-key-retention-check.md): DynamoDBのキー接頭辞と、保持期間の一覧（`docs/retention.json`）の突き合わせ検査
 - [`shared-api-client.md`](shared-api-client.md): フロントエンド共通のAPIクライアント（`ApiError`・リトライ方針・クエリ組み立て）
 
