@@ -13,3 +13,4 @@
 - [`local-llm-ci-repair.md`](local-llm-ci-repair.md): 軽量LLMのPRでCIが失敗したとき、軽量LLM自身が10回まで直し、直せなければClaudeへ渡す仕組み。
 - [`local-llm-compare.md`](local-llm-compare.md): 軽量LLMのモデル・量子化・生成設定を同じケースで比べる条件・結果表・採用判定（#2683）。
 - [`local-llm-budget.md`](local-llm-budget.md): 軽量LLMの出力予算。文脈量・出力上限・時間上限の決め方と、打ち切り・時間切れの分離記録（#2682）。
+- [`local-llm-success.md`](local-llm-success.md): 軽量LLMの成功の判定。重複追加・無関係な変更・実質差分なしを弾き、PR作成の直前に再確認する（#2684）。

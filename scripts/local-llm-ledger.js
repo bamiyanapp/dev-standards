@@ -8,6 +8,7 @@
 // 取れる範囲で記録し、取れない値は推測で埋めず「未測定」と書く。未測定は0として集計しない。
 // 成功件の回避量は、同じ種別のClaude着手の実測分布（基準分布と引き継ぎ実測）から
 // 四分位範囲として推定し、実測値とは分けて表示する。純削減量は、回避量の推定範囲から
+// 詳細の列には、失敗した段階と理由を残す（#2684）。成功した件は、段階だけを残す。
 // 引き継ぎのClaude実測費を差し引いた範囲である（精緻化トークンは費に換算せず、別に表示する）。
 
 const MARKER = "<!-- local-llm-ledger -->";
@@ -24,6 +25,17 @@ const OUTCOME_LABELS = {
   "no-data": "データなし",
   error: "失敗",
 };
+const MAX_DETAIL_LENGTH = 160;
+
+// 段階と理由を、表の1セルに収まる形にする。表を壊す文字は置き換える（#2684）
+function detailFor(item) {
+  const stage = typeof item?.stage === "string" && item.stage !== "" ? item.stage : "";
+  const reasons = (Array.isArray(item?.reasons) ? item.reasons : []).filter(Boolean);
+  const text = (stage && reasons.length > 0 ? `${stage}: ${reasons.join("; ")}` : stage || reasons.join("; ")).replace(/[|\r\n]+/g, " ").trim();
+  if (text === "") return "-";
+  return text.length > MAX_DETAIL_LENGTH ? `${text.slice(0, MAX_DETAIL_LENGTH)}…` : text;
+}
+
 const CI_LABELS = { success: "成功", failure: "失敗", pending: "実行中" };
 
 const orUnmeasured = (value) => (value === null || value === undefined || value === "" ? UNMEASURED : value);
@@ -88,7 +100,8 @@ function parseNewRow(cells) {
     handoff: cells[9] === "有",
     claude: parseClaudeCell(cells[10]),
     refinementTokens: cellOrNull(cells[11]) === null ? null : numOrNull(Number(cells[11])),
-    run: linkOf(cells[12]),
+    detail: cells.length === 14 ? cells[12] : "-",
+    run: linkOf(cells[cells.length - 1]),
   };
 }
 
@@ -108,6 +121,7 @@ function parseOldRow(cells) {
     handoff: cells[2] === OUTCOME_LABELS.handoff,
     claude: null,
     refinementTokens: null,
+    detail: "-",
     run: linkOf(cells[4]),
   };
 }
@@ -117,7 +131,7 @@ function parseRows(body) {
   for (const line of String(body ?? "").split("\n")) {
     const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cells[0] ?? "") || !/^#\d+$/.test(cells[1] ?? "")) continue;
-    if (cells.length === 13) rows.push(parseNewRow(cells));
+    if (cells.length === 13 || cells.length === 14) rows.push(parseNewRow(cells));
     else if (cells.length === 5) rows.push(parseOldRow(cells));
   }
   return rows;
@@ -140,6 +154,7 @@ function rowFromOutcome(item, { runUrl, date }) {
     handoff: typeof item.handoff === "boolean" ? item.handoff : outcome === OUTCOME_LABELS.handoff,
     claude: normalizeClaude(item.claude ?? item.claudeUsage),
     refinementTokens: numOrNull(item.refinementTokens),
+    detail: detailFor(item),
     run: runUrl,
   };
 }
@@ -150,6 +165,7 @@ function fillUnmeasured(existing, row) {
   for (const key of ["kind", "stage", "durationMs", "merged", "ci", "refinementTokens"]) {
     if (existing[key] === null && row[key] !== null) existing[key] = row[key];
   }
+  if ((existing.detail === "-" || !existing.detail) && row.detail && row.detail !== "-") existing.detail = row.detail;
   if (!row.claude) return;
   existing.claude ??= { calls: null, turns: null, costUsd: null };
   for (const key of ["calls", "turns", "costUsd"]) {
@@ -192,7 +208,7 @@ function renderRow(row) {
   else if (row.merged === false) merged = "未";
   const ci = row.prNumber === null ? "-" : (CI_LABELS[row.ci] ?? UNMEASURED);
   const duration = row.durationMs === null ? UNMEASURED : `${(row.durationMs / 1000).toFixed(1)}秒`;
-  return `| ${row.date} | #${row.issue} | ${orUnmeasured(row.kind)} | ${orUnmeasured(row.stage)} | ${row.outcome} | ${duration} | ${pr} | ${merged} | ${ci} | ${row.handoff ? "有" : "無"} | ${claudeCell(row.claude)} | ${orUnmeasured(row.refinementTokens)} | [実行](${row.run}) |`;
+  return `| ${row.date} | #${row.issue} | ${orUnmeasured(row.kind)} | ${orUnmeasured(row.stage)} | ${row.outcome} | ${duration} | ${pr} | ${merged} | ${ci} | ${row.handoff ? "有" : "無"} | ${claudeCell(row.claude)} | ${orUnmeasured(row.refinementTokens)} | ${row.detail ?? "-"} | [実行](${row.run}) |`;
 }
 
 const meanDuration = (stats) => (stats.meanDurationMs === null ? UNMEASURED : (stats.meanDurationMs / 1000).toFixed(1) + "秒");
@@ -227,8 +243,8 @@ function renderLedger(rows, baseline = []) {
     `- 回避できたClaude利用費の推定範囲: ${usdRange(stats.avoidedRangeUsd)}（同じ種別の実測分布の四分位範囲、推定できた成功${stats.estimable}/${stats.succeeded}件）`,
     `- 純削減量の推定範囲: ${usdRange(stats.netRangeUsd)}${stats.partialEstimate ? "（部分推定。推定できない成功件、または未測定の引き継ぎ費がある）" : ""}`,
     "",
-    "| 日付（UTC） | イシュー | 種別 | 結果段階 | 結果 | 所要時間 | PR | マージ | CI | 引き継ぎ | Claude実測 | 精緻化トークン | 実行 |",
-    "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "| 日付（UTC） | イシュー | 種別 | 結果段階 | 結果 | 所要時間 | PR | マージ | CI | 引き継ぎ | Claude実測 | 精緻化トークン | 詳細（段階と理由） | 実行 |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ...rows.map(renderRow),
     "",
     "（実行のたびに、このコメントを、自動で更新する）",
@@ -280,6 +296,7 @@ module.exports = {
   LEDGER_ISSUE,
   MARKER,
   UNMEASURED,
+  detailFor,
   mergeRows,
   normalizeBaseline,
   parseBaseline,
