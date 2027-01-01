@@ -1,3 +1,5 @@
+## [2.315.1](https://github.com/bamiyanapp/dev-standards/compare/v2.315.0...v2.315.1) (2027-01-01)
+
 # [2.315.0](https://github.com/bamiyanapp/dev-standards/compare/v2.314.3...v2.315.0) (2027-01-01)
 
 
