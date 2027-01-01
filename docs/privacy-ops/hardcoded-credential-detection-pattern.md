@@ -61,3 +61,8 @@ const githubToken = "ghp_" + "X".repeat(36); // github-pat（既知形式）で�
 ## 既存プロジェクトへの適用状況
 
 karuta（[bamiyanapp/karuta](https://github.com/bamiyanapp/karuta)）の導入状況を確認した。`ci.yml`で`enable_secret_scan: true`、`promote-canary.yml`で`reusable-secret-full-scan.yml`を導入済みである。他の参照側リポジトリ（[`consumer-repositories.md`](../ci-cd/test-quality/consumer-repositories/README.md)参照）は本書作成時点でアクセスできないため未確認である。
+
+## 見つかった後の手順
+
+認証情報らしき値が見つかったときの、対応の順序は、[認証情報が見つかったときの対応手順](credential-exposure-response-pattern.md)にある。
+失効・再発行を先に行い、値は、issueやPRへ書き写さない。
