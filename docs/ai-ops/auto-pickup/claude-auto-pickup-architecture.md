@@ -60,6 +60,7 @@ flowchart TD
 ## ラベルの状態
 
 イシューの状態は、ラベルで表す。着手すると、`ready-for-auto`が`auto-running`に変わる。
+次の図は、自動着手の範囲だけを示す。全ラベルの遷移は、[状態遷移図](issue-status-transitions.md)を読む。
 
 <!-- jscpd:ignore-start -->
 <details>

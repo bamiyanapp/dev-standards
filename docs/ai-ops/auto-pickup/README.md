@@ -8,6 +8,7 @@
 
 - [`claude-auto-pickup/`](claude-auto-pickup/README.md): ラベル`ready-for-auto`を付けると、Claude Codeが自動で着手し、PRまで作る仕組みと、状態ラベル・上限・待機分の拾い直し
 - [`labels.md`](labels.md): 自動着手まわりのラベルの入口（着手フラグは2種類・全ラベルの意味と動き）
+- [`issue-status-transitions.md`](issue-status-transitions.md): イシューのラベル（状態）の遷移を、1枚の状態遷移図と表で示す（だれが・いつ動かすか、併用の禁止、閉じ方）
 - [`claude-auto-pickup-architecture.md`](claude-auto-pickup-architecture.md): イシュー自動消化の構成・ラベルの状態遷移・1件の着手の流れを、mermaid図で示す（構成図・状態遷移図・シーケンス図）
 - [`claude-pr-watch.md`](claude-pr-watch.md): 自動着手のPRを、CIが正常になるまでセッションの外で見届け、失敗したらClaudeが直し、直せなければ`needs-human`に回す仕組み。判定の表と、参照側への入れ方
 
