@@ -17,6 +17,12 @@
 //     "tests": [{ "path": "scripts/x.test.js", "content": "..." }] }
 
 const fs = require("node:fs");
+const {
+  MAX_CONTEXT_TOKENS,
+  estimateTokens,
+  generationBudget,
+  trimTaskContext,
+} = require("./local-llm-budget.js");
 
 // 対象にする定型タスク。1〜2ファイルで完結し、テストで機械判定できるものだけ
 const ALLOWED_KINDS = new Set([
@@ -34,8 +40,6 @@ const ALLOWED_KINDS = new Set([
 const SHADOW_ONLY_KINDS = new Set(["small-fix"]);
 
 const MAX_FILES = 2;
-// 文脈は8k〜16kトークン程度に抑える。超えるものは対象から外し、Claudeへ回す
-const MAX_CONTEXT_TOKENS = 16000;
 // パッチの規模上限。定型タスクの範囲を超えたら受け入れない
 const MAX_PATCH_LINES = 200;
 
@@ -68,11 +72,6 @@ function isForbiddenPath(filePath) {
   if (typeof filePath !== "string" || filePath === "") return true;
   if (filePath.startsWith("/") || filePath.split("/").includes("..")) return true;
   return FORBIDDEN_PATTERNS.some((pattern) => pattern.test(filePath));
-}
-
-// 日本語混じりの文脈でも上限を超えないよう、保守的に見積もる
-function estimateTokens(text) {
-  return Math.ceil(String(text ?? "").length / 3);
 }
 
 function taskContextTokens(task, files) {
@@ -133,17 +132,27 @@ function buildPrompt(task, options) {
     "",
     "## 対象ファイル",
   ];
-  for (const file of task.files) {
-    parts.push("", `### ${file.path}`, "```", String(file.content ?? ""), "```");
+  // 文脈は予算へ決定的に切り取る（#2682）。対象箇所と関連テストへ絞り、
+  // 入力処理と生成の時間切れ・打ち切りを減らす
+  const budget = generationBudget(task);
+  const context = trimTaskContext(task, budget);
+  if (context.trimmed) {
+    parts.push(
+      "対象ファイルと関連テストは、関係する箇所だけを表示しています。",
+      "「…（ここは中略。ファイルの本文ではない）…」の行は本文ではないので、変更前の行に書かないでください。",
+      "変更前の行は、表示された行をそのまま使ってください。",
+    );
   }
-  const tests = Array.isArray(task.tests) ? task.tests : [];
-  if (tests.length) {
+  for (const file of context.files) {
+    parts.push("", `### ${file.path}`, "```", file.content, "```");
+  }
+  if (context.tests.length) {
     parts.push("", "## 関連テスト（変更しない）");
-    for (const file of tests) {
-      parts.push("", `### ${file.path}`, "```", String(file.content ?? ""), "```");
+    for (const file of context.tests) {
+      parts.push("", `### ${file.path}`, "```", file.content, "```");
     }
   }
-  return { ok: true, reasons: [], prompt: parts.join("\n") };
+  return { ok: true, reasons: [], prompt: parts.join("\n"), budget, trimmed: context.trimmed };
 }
 
 const STRUCTURAL_CHECKS = [
@@ -238,6 +247,9 @@ function summarizeResults(records) {
     ciPassRate: ciChecked.length
       ? ciChecked.filter((row) => row.ciPassed === true).length / ciChecked.length
       : null,
+    // 打ち切りと時間切れは、別の失敗段階として数える（#2682）
+    truncated: eligible.filter((row) => row.stage === "generate-truncated").length,
+    timedOut: eligible.filter((row) => row.stage === "generate-timeout").length,
     avoidedCalls: succeeded.length,
     avoidedCostUsd: succeeded.reduce((sum, row) => sum + num(row.claudeCostAvoidedUsd), 0),
   };
@@ -314,6 +326,7 @@ module.exports = {
   SHADOW_ONLY_KINDS,
   buildPrompt,
   classifyTask,
+  generationBudget,
   isForbiddenPath,
   summarizeResults,
   validatePatch,

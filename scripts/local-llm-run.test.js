@@ -125,13 +125,13 @@ test("generateViaEndpoint: 温度0・thinking無効で、応答の本文を返�
     req.on("end", () => {
       received = { url: req.url, body: JSON.parse(data) };
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ choices: [{ message: { content: "生成結果" } }] }));
+      res.end(JSON.stringify({ choices: [{ message: { content: "生成結果" }, finish_reason: "stop" }] }));
     });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const endpoint = `http://127.0.0.1:${server.address().port}`;
-    assert.equal(await generateViaEndpoint({ endpoint, prompt: "p" }), "生成結果");
+    assert.deepEqual(await generateViaEndpoint({ endpoint, prompt: "p" }), { text: "生成結果", finishReason: "stop" });
     assert.equal(received.url, "/v1/chat/completions");
     assert.equal(received.body.temperature, 0);
     assert.equal(received.body.chat_template_kwargs.enable_thinking, false);

@@ -50,7 +50,7 @@ test("generateViaEndpoint: 既定の通信でも、遅い応答を待って本�
     }, 300));
   });
   try {
-    assert.equal(await generateViaEndpoint({ endpoint, prompt: "p" }), "遅れて届いた");
+    assert.deepEqual(await generateViaEndpoint({ endpoint, prompt: "p" }), { text: "遅れて届いた", finishReason: null });
   } finally {
     server.close();
   }
@@ -59,7 +59,7 @@ test("generateViaEndpoint: 既定の通信でも、遅い応答を待って本�
 test("generateViaEndpoint: 上限を過ぎたら、通信を打ち切って失敗にする", async () => {
   const { server, endpoint } = await listen((req) => { req.resume(); });
   try {
-    await assert.rejects(generateViaEndpoint({ endpoint, prompt: "p", timeoutMs: 100 }));
+    await assert.rejects(generateViaEndpoint({ endpoint, prompt: "p", timeoutMs: 100 }), (error) => error.stage === "generate-timeout");
   } finally {
     server.closeAllConnections();
     server.close();

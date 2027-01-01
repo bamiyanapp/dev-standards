@@ -13,7 +13,9 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { git, isSafeRelativePath } = require("./local-llm-cases.js");
+const os = require("node:os");
+const { git, isSafeRelativePath, placeTests } = require("./local-llm-cases.js");
+const { outputTruncated } = require("./local-llm-budget.js");
 
 const FILE_LINE = /^(?:#{1,6}\s*)?(?:FILE|ファイル)\s*[:：]\s*`?([^\s`]+)`?\s*$/i;
 const START = /^<{5,9}\s*SEARCH\s*$/;
@@ -179,4 +181,73 @@ function patchFromOutput(raw, task, workdir) {
   return diff === "" ? { failure: { stage: "extract", reasons: ["出力に、変更のブロックもdiffも無い"] } } : { patchText: diff };
 }
 
-module.exports = { applyEdit, buildPatch, extractDiff, locate, parseEdits, patchFromOutput };
+// 変更後の対象ファイルに、無い完了の目印を返す。目印の無いケースは、確かめない（#2481 段階3）
+function missingMarks(workdir, files, marks) {
+  if (!Array.isArray(marks) || marks.length === 0) return [];
+  const text = files.map((file) => fs.readFileSync(path.join(workdir, file), "utf8")).join("\n");
+  return marks.filter((mark) => !text.includes(mark));
+}
+
+// 適用済みのパッチで、検査を動かし、目印を確かめる。置いたテストと、適用したファイルは、必ず元に戻す
+function testPatched({ task, workdir, files, runTest }) {
+  let outcome;
+  let missing = [];
+  let restoreTests = () => {};
+  try {
+    restoreTests = placeTests(workdir, task.tests);
+    // 確認コマンドは、順に動かし、最初の赤で止める。extraTestCommands は、CI失敗の修復のケースが足す（#2531）
+    const commands = [task.testCommand, ...(Array.isArray(task.extraTestCommands) ? task.extraTestCommands : [])];
+    for (const command of commands) {
+      outcome = runTest(command, workdir);
+      if (!outcome.passed) break;
+    }
+    // 検査が通っても、完了の目印が、変更後の対象ファイルに無ければ成功にしない。元に戻す前に確かめる
+    if (outcome.passed) missing = missingMarks(workdir, files, task.marks);
+  } catch (error) {
+    outcome = { passed: false, output: "", reason: `テストを動かせません: ${error.message}` };
+  } finally {
+    // 置いたテストと、適用したファイルだけを元に戻す（他の作業を巻き込まない）
+    restoreTests();
+    git(workdir, ["checkout", "--", ...files]);
+  }
+  return { outcome, missing };
+}
+
+
+// パッチを適用して検査を動かし、結果を失敗段階つきで返す。作業ツリーは元に戻す
+function applyAndTestPatch({ task, workdir, patchText, files, runTest }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-llm-"));
+  const patchFile = path.join(dir, "patch.diff");
+  fs.writeFileSync(patchFile, patchText);
+  try {
+    try {
+      git(workdir, ["apply", "--check", patchFile]);
+    } catch (error) {
+      const detail = String(error.stderr || error.message).trim();
+      return { stage: "apply", reasons: [`パッチを適用できない: ${detail}`] };
+    }
+    git(workdir, ["apply", patchFile]);
+    const { outcome, missing } = testPatched({ task, workdir, files, runTest });
+    if (!outcome.passed) {
+      return {
+        stage: "test",
+        patchAccepted: true,
+        reasons: [outcome.reason || "テストが失敗しました"],
+        testOutput: outcome.output,
+      };
+    }
+    if (missing.length > 0) {
+      return {
+        stage: "mark",
+        patchAccepted: true,
+        reasons: missing.map((mark) => `完了の目印が、変更後の対象ファイルに無い: ${mark}`),
+        testOutput: outcome.output,
+      };
+    }
+    return { stage: "passed", patchAccepted: true, testPassed: true, patch: patchText };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+module.exports = { applyAndTestPatch, applyEdit, buildPatch, extractDiff, locate, outputTruncated, parseEdits, patchFromOutput };
