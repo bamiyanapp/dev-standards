@@ -10,6 +10,7 @@
 - [`frontend-ui-conventions/`](frontend-ui-conventions/README.md): 共通フォント・トップページの必須の表示項目等のUI規約
 - [`self-hosted-font-pattern.md`](self-hosted-font-pattern.md): 共通フォントを`@fontsource`で同梱する手順と、CDN読み込みの検査の有効化
 - [`derived-state-pattern.md`](derived-state-pattern.md): propをstateへ同期せず、利用者の上書きだけを持つ導出値のパターン（取得条件・見直し・テストの観点）
+- [`api-error-display-pattern.md`](api-error-display-pattern.md): API失敗の表示（文言の選び方・一覧と詳細の見せ分け・補助データの失敗）
 - [`pwa-initial-loading-indicator.md`](pwa-initial-loading-indicator.md): PWA起動時の白画面対策
 - [`pwa-icon-generation-pattern.md`](pwa-icon-generation-pattern.md): PWAホーム画面アイコンの生成手順・manifest.json構成。SVGを正本に一式を再生成する方法も含む
 
