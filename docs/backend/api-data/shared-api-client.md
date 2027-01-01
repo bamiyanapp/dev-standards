@@ -87,9 +87,35 @@ JSON以外の応答（プレーンテキスト等）は`"text"`で受け取る�
 3. JSON以外の応答を受ける箇所は、`responseType: "text"`へ置き換える
 4. 呼び出し側のエラー文言を、`messageForApiError`へ寄せる
 
-画面・hookからの`fetch`直接呼び出しは、共有のESLint規則（`shared/config/eslint.shared-rules.js`）が警告する。
-既定は警告であり、採用が進んだら各プロダクトがエラーへ上げる。
-`fetch`を直接呼んでよいファイル（api層等）は、参照側のflat configで規則を`off`にし、理由をコメントで残す。
+移した後の直接呼び出しは、次のlint規則で検知する。
+
+## `fetch`の直接使用の警告（ESLint）
+
+共有ルール`shared/config/eslint.shared-rules.js`の`no-restricted-globals`が、`fetch`の直接使用を警告する。
+`sync-manifest.local.json`のsymlinkで配り、flat configへ`createSharedRules()`を足す。
+読み込み方は[コード品質規約](../../ci-cd/test-quality/code-quality-conventions/README.md)の「共有ルール」を参照する。
+違反がなくなったら、`createSharedRules({ level: 'error' })`へ上げる。
+同じ規則を参照側でも設定すると、後に書いた設定だけが効く。
+`--max-warnings 0`のパッケージは、警告でもCIが失敗するため、入れる前に移行か例外を済ませる。
+
+1か所だけの例外は、理由を付けた行コメントで許可する。`--`の後ろが理由である。
+理由の無いコメントもESLintは受け付けるため、理由の有無はレビューで確認する。
+
+```js
+// eslint-disable-next-line no-restricted-globals -- 外部のCDNから、静的ファイルを取得するため
+const response = await fetch(url);
+```
+
+ファイル単位の例外は、`createSharedRules()`より後ろの設定で`off`にし、理由をコメントで残す。
+`fetch`を直接呼ぶ共有部品（`ErrorBoundary.jsx`・`sw.js`等）も、同じように足す。
+
+```js
+// api層はfetchを呼ぶ場所である。共有部品（symlink）は、参照側で直せない
+{ files: ['src/api/**', 'src/components/ErrorBoundary.jsx'], rules: { 'no-restricted-globals': 'off' } },
+```
+
+`window.fetch`・`globalThis.fetch`は、警告しない。
+共通クライアント自身が`globalThis.fetch`を既定値にするためである。この書き方で規則を避けない。
 
 ## 配布
 

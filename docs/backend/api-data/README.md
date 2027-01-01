@@ -14,7 +14,7 @@
 - [`average-rate-observation-pattern.md`](average-rate-observation-pattern.md): 平均レートの算出で、観測開始からの経過を分母にする（1件のみ・経過不足・旧データの扱い）
 - [`adjustment-history-pattern.md`](adjustment-history-pattern.md): 直接修正（棚卸し）を調整履歴として残す（差分と絶対値・基準の扱い・状態の復元）
 - [`dynamodb-key-retention-check.md`](dynamodb-key-retention-check.md): DynamoDBのキー接頭辞と、保持期間の一覧（`docs/retention.json`）の突き合わせ検査
-- [`shared-api-client.md`](shared-api-client.md): フロントエンド共通のAPIクライアント（`ApiError`・リトライ方針・クエリ組み立て）
+- [`shared-api-client.md`](shared-api-client.md): フロントエンド共通のAPIクライアント（`ApiError`・リトライ方針・クエリ組み立て・`fetch`直接使用の警告）
 
 ## 安全と共有部品
 
