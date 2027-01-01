@@ -3,4 +3,4 @@
 CI/CD・品質のドキュメントは、小分類ごとに分けて置く。
 
 - [CI/CD・セキュリティ](cicd-security/README.md): 13件
-- [テスト・コード品質](test-quality/README.md): 13件
+- [テスト・コード品質](test-quality/README.md): 14件
