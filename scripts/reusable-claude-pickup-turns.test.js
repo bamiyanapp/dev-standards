@@ -109,7 +109,7 @@ test("判定: 超過ではない失敗は、失敗のままにする", () => {
 });
 
 const cleanup = (env) =>
-  runScript(finish.steps.find((step) => step.name.startsWith("作業中の印を外し")).run, { REPO: "o/r", NUMBER: "1", RESULT: "success", OVER_TURNS: "", MAX_TURNS: "100", FAKE_PRS: "1", FAKE_RED: "0", ...env });
+  runScript(finish.steps.find((step) => step.name.startsWith("作業中の印を外し")).run, { REPO: "o/r", NUMBER: "1", LABEL: "ready-for-auto", RESULT: "success", OVER_TURNS: "", MAX_TURNS: "100", FAKE_PRS: "1", FAKE_RED: "0", ...env });
 
 test("後片付け: 超過しても、PRがあれば成功し、超過をコメントとJob Summaryに残す", () => {
   const { status, log, summary } = cleanup({ OVER_TURNS: "115" });

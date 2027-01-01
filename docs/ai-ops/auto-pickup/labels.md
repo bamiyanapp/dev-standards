@@ -27,7 +27,7 @@
 | ラベル | 意味 | 付ける人・動き | 詳細 |
 |---|---|---|---|
 | `auto-running` | 着手中 | 着手時に付き、終わると外れる | [自動着手](claude-auto-pickup/README.md) |
-| `needs-human` | 人の判断が要る | PRが作られなかったときに付く。回答のコメントで外れ、`ready-for-auto`が付く | [回答での再開](claude-auto-pickup-resume.md) |
+| `needs-human` | 人の判断が要る | PRが作られなかったときに付く。理由のコメントが必須（[移すときの決まり](needs-human-transition.md)）。回答のコメントで外れ、`ready-for-auto`が付く | [回答での再開](claude-auto-pickup-resume.md) |
 | `auto-breaker` | 自動処理の停止の記録 | 連続の失敗で、記録のissueに付く。閉じると再開する | [停止と再開](claude-auto-pickup-breaker.md) |
 
 ## PR用

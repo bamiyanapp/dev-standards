@@ -117,11 +117,11 @@ function createSteps(env, gh = defaultGh, now = new Date()) {
   // PRと元のイシューの両方に、needs-humanと理由を付ける。done=falseは、CIを再実行すれば、再び直せる
   function handoff(reason, { done = true } = {}) {
     const body = `${reason} 実行: ${runUrl}`;
-    addLabel(number, "needs-human");
+    // 理由の無いラベルだけの変更をしないため、コメントを先に書く。書けなければ、ラベルも付けない（#2609）
     comment(number, done ? `${body}\n${marker("giveup", headSha)}` : body);
-    if (issue) {
+    addLabel(number, "needs-human");
+    if (issue && attempt(() => comment(issue, `PR #${number} について、人の判断が要ります。${body}`))) {
       attempt(() => addLabel(issue, "needs-human"));
-      attempt(() => comment(issue, `PR #${number} について、人の判断が要ります。${body}`));
     }
     summary(`needs-human を付けました。${reason}`);
   }

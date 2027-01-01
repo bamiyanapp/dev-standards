@@ -21,6 +21,7 @@
 ## 運用と復旧
 
 - [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md): 基盤の失敗（利用枠・認証・障害）が連続3回続いたら、翌月まで自動処理を止める仕組み。手動停止・再開・止まった分の自動復旧
+- [`needs-human-transition.md`](needs-human-transition.md): イシューを`needs-human`へ移す条件と、理由コメントの必須、決定節の扱い
 - [`claude-auto-pickup-resume.md`](claude-auto-pickup-resume.md): `needs-human`で止まったイシューを、回答のコメントで再開する方法
 - [`claude-timeline.md`](claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
 - [`status-digest.md`](status-digest.md): 開いているPR・止まっているもの・返事待ち・候補の数・バッチの結果を、1日1回、固定の1イシューへまとめる仕組み
