@@ -42,8 +42,13 @@
 
 | 区分 | 系列 |
 | --- | --- |
-| 統合した（5部から4部） | `serverless-spa-pattern`・`claude-auto-pickup-setup` |
-| 統合できる（次のPR） | `reusable-workflows-reference`・`ops-monitoring-pattern`・`shared-ui-components` |
+| 統合した | `serverless-spa-pattern`・`claude-auto-pickup-setup`（5部から4部）、`ops-monitoring-pattern`（4部から3部）、`reusable-workflows-reference`（23部から22部） |
+| 統合できる（次のPR） | `shared-ui-components`の部1〜3 |
+| 統合を見送る | `shared-ui-components`の部13と部14。索引のグループをまたぐ |
 | 残す | 上の5系列以外。隣り合う2部の重みの合計が、110を超える |
 
-`shared-ui-components`は、`mermaid_doc_paths`に載る部を含む。このため、パッチで渡す。
+`shared-ui-components`の部1〜3を統合すると、部12の番号が変わる。
+部12は、`mermaid_doc_paths`に載る。このため、パッチで渡す。
+
+統合は、索引のグループをまたがない部どうしで行う。
+グループ見出しと、統合した部の内容が、合わなくなるためである。
