@@ -11,6 +11,8 @@
 - [`history-owner-actor-pattern.md`](history-owner-actor-pattern.md): 履歴レコードの所有者と操作者を分ける（読み取りの絞り込みキー・テストの観点・既存データ補正の判断）
 - [`deadline-index-pattern.md`](deadline-index-pattern.md): 締め切り索引で、定期処理の全走査を避ける（索引項目・トランザクション・2段階の移行）
 - [`atomic-history-update-pattern.md`](atomic-history-update-pattern.md): 履歴と集計の原子更新（条件の付け方・失敗の変換・派生値の再計算）
+- [`average-rate-observation-pattern.md`](average-rate-observation-pattern.md): 平均レートの算出で、観測開始からの経過を分母にする（1件のみ・経過不足・旧データの扱い）
+- [`adjustment-history-pattern.md`](adjustment-history-pattern.md): 直接修正（棚卸し）を調整履歴として残す（差分と絶対値・基準の扱い・状態の復元）
 - [`dynamodb-key-retention-check.md`](dynamodb-key-retention-check.md): DynamoDBのキー接頭辞と、保持期間の一覧（`docs/retention.json`）の突き合わせ検査
 - [`shared-api-client.md`](shared-api-client.md): フロントエンド共通のAPIクライアント（`ApiError`・リトライ方針・クエリ組み立て）
 
