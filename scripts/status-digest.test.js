@@ -126,7 +126,7 @@ test("syncDigest: あれば本文だけを書き換える。前回と同じ内�
 test("collect: イシュー・PR（目印とCI）・実行の記録を集めて、区分ごとの入力にする", () => {
   const { gh } = fakeGh([
     ["/issues?state=open", JSON.stringify([
-      { number: 7, title: "候補", labels: [{ name: "ready-for-auto" }, { name: "priority: medium" }] },
+      { number: 7, title: "候補", body: "本文", labels: [{ name: "ready-for-auto" }, { name: "priority: medium" }] },
       { number: 8, title: "PRは除く", labels: [], pull_request: {} },
     ])],
     ["/pulls?state=open", JSON.stringify([{ number: 9, title: "PR", updated_at: "2026-12-28T00:00:00Z", head: { sha: "abc" } }])],
@@ -137,6 +137,7 @@ test("collect: イシュー・PR（目印とCI）・実行の記録を集めて�
   const data = collect({ gh, repo: "o/r", now: NOW });
   assert.deepEqual(data.issues.map((i) => i.number), [7]);
   assert.deepEqual(data.issues[0].labels, ["ready-for-auto", "priority: medium"]);
+  assert.equal(data.issues[0].body, "本文", "軽量LLMの候補の判定に、本文を使う");
   assert.deepEqual(data.prs[0], { number: 9, title: "PR", updatedAt: "2026-12-28T00:00:00Z", ci: "success", manualMerge: true });
   assert.deepEqual(data.runs["claude-pickup"], { success: 1, failure: 1, running: 1, other: 1 });
 });

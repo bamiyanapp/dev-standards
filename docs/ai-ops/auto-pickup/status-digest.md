@@ -25,6 +25,11 @@ Claudeのトークンを減らす案の一覧（案F）は、[`token-reduction-i
 - 手動マージ待ちは、PRのコメントの目印 `auto-merge-manual-review` で判定する
 - 各一覧は30件で切る。超える分は「他 N 件」と書く
 
+## 実行の記録だけに出すもの
+
+軽量LLMへ回せる候補の一覧は、イシューの本文ではなく、実行の記録（Job Summary）に出す（[#2680](https://github.com/bamiyanapp/dev-standards/issues/2680)）。
+区分と使い方は、[`local-llm-issues.md`](../cost-model/local-llm-issues.md)にある。
+
 ## 安全の設計
 
 - 本文に `@` から始まる語を書かない。題名の `@` は取り除く（メンションと、`@claude` の起動を避ける）
