@@ -31,7 +31,8 @@ function countEntries(file) {
 test("索引に書かれた件数は、リンク先の索引の項目数と一致する", () => {
   const mismatches = [];
   let checked = 0;
-  for (const readme of listReadmes(DOCS)) {
+  // ルートのREADME.md（docs/の大分類への入口）も、同じ形の件数を持つ
+  for (const readme of [path.join(__dirname, "..", "README.md"), ...listReadmes(DOCS)]) {
     const lines = fs.readFileSync(readme, "utf8").split("\n");
     lines.forEach((line, index) => {
       const match = INDEX_LINK.exec(line);

@@ -8,6 +8,7 @@
 - [`vite-spa-shared-presets.md`](vite-spa-shared-presets.md): Vite + Reactアプリの共有プリセット（tsconfig・`createViteConfig`・oxlint）。不安定なテストのリトライ標準（pytestを含む）
 - [`shared-ui-components/`](shared-ui-components/README.md): 横断的UIコンポーネントのsymlink共有（`shared/ui/`・`shared/pwa/`・`shared/sfx/`）
 - [`frontend-ui-conventions/`](frontend-ui-conventions/README.md): 共通フォント・トップページの必須の表示項目等のUI規約
+- [`self-hosted-font-pattern.md`](self-hosted-font-pattern.md): 共通フォントを`@fontsource`で同梱する手順と、CDN読み込みの検査の有効化
 - [`pwa-initial-loading-indicator.md`](pwa-initial-loading-indicator.md): PWA起動時の白画面対策
 - [`pwa-icon-generation-pattern.md`](pwa-icon-generation-pattern.md): PWAホーム画面アイコンの生成手順・manifest.json構成。SVGを正本に一式を再生成する方法も含む
 
