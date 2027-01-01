@@ -1,3 +1,13 @@
+## [2.321.2](https://github.com/bamiyanapp/dev-standards/compare/v2.321.1...v2.321.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ci:** needs-human へ移す前の理由コメントを必須にし、決定節を優先する ([#2609](https://github.com/bamiyanapp/dev-standards/issues/2609)) ([df1bfd1](https://github.com/bamiyanapp/dev-standards/commit/df1bfd18bbb2280de216cbecc0a8ced2b588ac79))
+* **ci:** カバレッジの「想定外のパス」警告を、src/を持たない構成で消せるようにする（workflowはパッチで残す） ([25ca285](https://github.com/bamiyanapp/dev-standards/commit/25ca2852d845aca3f6314df8469392bb322a0a2a)), closes [#2702](https://github.com/bamiyanapp/dev-standards/issues/2702)
+* **ci:** 作業中の印の外し忘れをrepickで直し、1日の件数は自動着手のものだけを数える ([f785bd9](https://github.com/bamiyanapp/dev-standards/commit/f785bd979163bd3283f279207a1b0c05127ac99c)), closes [#2816](https://github.com/bamiyanapp/dev-standards/issues/2816) [#2704](https://github.com/bamiyanapp/dev-standards/issues/2704)
+* **ci:** 着手とCI失敗修正で、基盤の失敗の原因（ping）を調べ、停止の記録へ渡す ([39679e3](https://github.com/bamiyanapp/dev-standards/commit/39679e35dcb5c6249d137855eb4da0ccb92add27)), closes [#2815](https://github.com/bamiyanapp/dev-standards/issues/2815) [#2662](https://github.com/bamiyanapp/dev-standards/issues/2662)
+
 ## [2.321.1](https://github.com/bamiyanapp/dev-standards/compare/v2.321.0...v2.321.1) (2027-01-01)
 
 
