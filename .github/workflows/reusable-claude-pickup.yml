@@ -6,7 +6,7 @@ name: Reusable Claude Pickup
 # 状態とラベル:
 # - 依頼済み: ready-for-auto。付けた瞬間に、着手の判定が走る
 # - 作業中:   auto-running。着手時に付け、ready-for-auto を外す（二重着手を防ぐ）
-# - 完了:     PRが作られた。auto-running を外す。PRの本文の「Closes #N」で、マージ時にイシューが閉じる
+# - 完了:     PRが作られた。auto-running を外す。PRの本文の「Closes #N」で、マージ時にイシューが閉じる（workflowをパッチで残すPRは「Refs #N」。dev-standards#2721）
 # - 要判断:   PRが作られなかった。auto-running を外し、needs-human を付ける（質問は、Claudeが、コメントに書く）
 # - 待機:     上限（同時1件・1日の件数）に達した。ready-for-auto のまま残し、理由をコメントする
 #
@@ -300,7 +300,7 @@ jobs:
             ${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}
             --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh run list:*),Bash(gh run view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
-            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
+            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。.github/workflows/ の変更を、ファイルへ書かず、パッチ（.github/pending-workflow-patches/）で残す場合は、Closes ではなく Refs #${{ needs.gate.outputs.number }} と書く。パッチを適用するまで、イシューを閉じないためである。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
 
       - name: 結果の分類のスクリプトを取得する
         uses: actions/checkout@v7
