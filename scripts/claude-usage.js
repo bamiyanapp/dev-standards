@@ -6,10 +6,66 @@
 //   summarize <execution_file> [ラベル]: 集計をJSONで出し、Job Summaryへ表を書く
 //   compare <前.json> <後.json>: summarizeのJSON同士を比べ、増減を表で出す
 // 呼び出し回数は、結果（type=result）の件数とする。1回の実行で結果が複数あれば、その分を数える。
+// あわせて、ツールの使い方（探索・編集・実行のターン数）も集計する（#2700）。探索の割合が、軽量LLMで減らせる見込みの目安になる。
 
 const fs = require("node:fs");
 
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+// ツールの呼び出しを、4つに分ける（#2700）。探索は、読む・探すだけのツールである。
+// Bashは、探索にも編集にも使われるため、実行としてまとめる。探索の割合は、そのぶん少なめに出る
+const EXPLORE_TOOLS = new Set(["Read", "Grep", "Glob", "LS"]);
+const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+
+function toolCategory(name) {
+  if (EXPLORE_TOOLS.has(name)) return "explore";
+  if (EDIT_TOOLS.has(name)) return "edit";
+  return name === "Bash" ? "run" : "other";
+}
+
+// ターンの分類は、探索だけなら「探索」、編集を含めば「編集」、Bashを含めば「実行」、それ以外は「その他」
+function turnCategory(categories) {
+  if (categories.every((category) => category === "explore")) return "explore";
+  if (categories.includes("edit")) return "edit";
+  return categories.includes("run") ? "run" : "other";
+}
+
+const validToolUse = (block) => Boolean(block) && block.type === "tool_use" && typeof block.name === "string";
+const nonEmptyString = (value) => (typeof value === "string" && value !== "" ? value : null);
+
+const assistantMessage = (entry) => (entry && entry.type === "assistant" && entry.message ? entry.message : null);
+
+// assistantの記録から、ターン（message.id）ごとのツールの分類を集める。
+// 1つのターンが、複数の記録に分かれることがある。同じidのツール呼び出しは、1回だけ数える。
+// ツールを使わないターン（文章だけ）は、集めない
+function collectTurns(entries) {
+  const byTurn = new Map();
+  const seen = new Set();
+  entries.forEach((entry, index) => {
+    const message = assistantMessage(entry);
+    if (!message || !Array.isArray(message.content)) return;
+    const turnKey = nonEmptyString(message.id) ?? `#${index}`;
+    for (const block of message.content.filter(validToolUse)) {
+      const categories = byTurn.get(turnKey) ?? [];
+      const callKey = nonEmptyString(block.id) ?? `${turnKey}:${categories.length}`;
+      if (seen.has(callKey)) continue;
+      seen.add(callKey);
+      byTurn.set(turnKey, [...categories, toolCategory(block.name)]);
+    }
+  });
+  return [...byTurn.values()];
+}
+
+function summarizeTools(entries) {
+  const calls = { explore: 0, edit: 0, run: 0, other: 0 };
+  const turns = { total: 0, explore: 0, edit: 0, run: 0, other: 0 };
+  for (const categories of collectTurns(Array.isArray(entries) ? entries : [])) {
+    for (const category of categories) calls[category] += 1;
+    turns.total += 1;
+    turns[turnCategory(categories)] += 1;
+  }
+  return { turns, calls, exploreShare: turns.total ? turns.explore / turns.total : 0 };
+}
 
 function summarizeEntries(entries, label = "") {
   const results = (Array.isArray(entries) ? entries : []).filter((entry) => entry && entry.type === "result");
@@ -40,6 +96,7 @@ function summarizeEntries(entries, label = "") {
     turnsPerCall: calls ? turns / calls : 0,
     errors: results.filter((result) => result.is_error === true).length,
     models,
+    tools: summarizeTools(entries),
   };
 }
 
@@ -73,6 +130,10 @@ function renderSummary(summary) {
     "|---:|---:|---:|---:|---:|---:|",
     `| ${summary.calls} | ${summary.turns} | ${fmt(summary.costUsd)} | ${fmt(summary.costPerCallUsd)} | ${fmt(summary.turnsPerCall, 1)} | ${summary.errors} |`,
   ];
+  const { turns } = summary.tools;
+  if (turns.total > 0) {
+    lines.push("", `ツール内訳（ターン）: 探索 ${turns.explore} / 編集 ${turns.edit} / 実行 ${turns.run} / その他 ${turns.other}（探索の割合 ${Math.round(summary.tools.exploreShare * 100)}%）`);
+  }
   const names = Object.keys(summary.models).sort();
   if (names.length) {
     lines.push("", "| モデル | 入力 | 出力 | キャッシュ読み | キャッシュ作成 | 費用 (USD) |", "|---|---:|---:|---:|---:|---:|");
