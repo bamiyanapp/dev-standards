@@ -1,3 +1,10 @@
+## [2.321.1](https://github.com/bamiyanapp/dev-standards/compare/v2.321.0...v2.321.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ai-ops:** 作業中の印の外し忘れを自動で直し、1日の件数は自動着手のものだけを数える ([#2816](https://github.com/bamiyanapp/dev-standards/issues/2816)) ([c47bd00](https://github.com/bamiyanapp/dev-standards/commit/c47bd00b89e8c50f0d6476db80edf2c958fc63f1)), closes [#2704](https://github.com/bamiyanapp/dev-standards/issues/2704)
+
 # [2.321.0](https://github.com/bamiyanapp/dev-standards/compare/v2.320.2...v2.321.0) (2027-01-01)
 
 
