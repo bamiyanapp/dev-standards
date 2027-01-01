@@ -125,12 +125,12 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "issue #1316・#1674: self_refはuses:行と同じdev-standardsバージョンを指すべきだが、Renovateのgithub-actionsマネージャーはプレーンな文字列入力であるself_ref:を検知しない。正規表現で明示的に検知対象へ加える",
+      "description": "issue #1316・#1674: self_refはuses:行と同じdev-standardsバージョンを指すべきだが、Renovateのgithub-actionsマネージャーはプレーンな文字列入力であるself_ref:を検知しない。正規表現で明示的に検知対象へ加える。引用符付きの値と.yamlのworkflowも対象にする。check-dev-standards-refs.jsが検査する範囲に合わせるため（#2634）。参照側は、継承だけでよい（同じcustomManagersを書くと、二重に検知される）",
       "managerFilePatterns": [
-        "/^\\.github/workflows/.*\\.yml$/"
+        "/^\\.github/workflows/.*\\.ya?ml$/"
       ],
       "matchStrings": [
-        "self_ref: v(?<currentValue>[\\d.]+)"
+        "self_ref:\\s*[\"']?v(?<currentValue>[\\d.]+)"
       ],
       "depNameTemplate": "bamiyanapp/dev-standards",
       "datasourceTemplate": "github-tags",
