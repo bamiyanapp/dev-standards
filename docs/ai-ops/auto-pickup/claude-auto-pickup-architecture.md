@@ -1,6 +1,7 @@
 # イシュー自動消化の構成と流れ（図）
 
 [`claude-auto-pickup.md`](claude-auto-pickup/README.md)の仕組みを、図にまとめる。文章での説明は、そちらを参照する。
+ラベルの全体は、[ラベルの入口](labels.md)にある。着手フラグは、`ready-for-auto`と`local-llm-ok`の2種類である。
 導入の手順は、[`claude-auto-pickup-setup.md`](claude-auto-pickup-setup/README.md)にある。カリキュラム上の位置づけは、[`ai-driven-app-phase6-auto-pickup.md`](../../ai/ai-driven-app-phase6-auto-pickup.md)にある。
 
 ## 構成
