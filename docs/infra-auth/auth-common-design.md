@@ -21,6 +21,57 @@
 - 検証の部品は、`shared/lambda`の認証部品を使う。
 - 製品ごとに、検証を書き直さない。
 
+## 参照は全員・編集は管理者だけ
+
+共有データ（マスタ等）を、全員が読み、書き込みだけを、管理者に絞るパターンである。
+Camp-Stock #572 の決定（2026-12-31）が出どころである。
+
+### 管理者一覧の置き場
+
+管理者のメールアドレスは、環境変数（Secrets）で渡す。リポジトリへ、実在のアドレスを書かない（[公開リポジトリに個人情報を持ち込まない](../privacy-ops/public-repo-no-pii-pattern.md)）。
+比較は、小文字にそろえて行う。トークンの`email_verified`が真のアドレスだけを使う。
+
+### 未設定のときの振る舞い
+
+| 方針 | 振る舞い | 向く場面 |
+|---|---|---|
+| 現状維持 | 一覧が空の間は、これまでどおり、全員が書ける | 稼働中のプロダクトを、移行する間 |
+| 書き込み不可 | 一覧が空のときは、誰も書けない（失敗側に倒す） | 新しいプロダクト。移行が済んだあと |
+
+移行の順序は、次のとおりにする。
+
+1. 判定の部品を入れる。一覧が未設定の間は、現状維持にする
+2. 一覧を設定する。設定の値が、管理者の判定に効くことを確かめる
+3. 未設定のときを、書き込み不可へ切り替える
+
+```js
+const forbidden = () => ({ statusCode: 403, body: JSON.stringify({ message: "Forbidden" }) });
+
+function adminEmails(env = process.env) {
+  return (env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+
+// 戻り値がnullなら許可。応答が返ったら、そのまま返す
+function requireAdmin(user, { env = process.env, enforce = false } = {}) {
+  const admins = adminEmails(env);
+  if (admins.length === 0) return enforce ? forbidden() : null;
+  return admins.includes(String(user?.email ?? "").toLowerCase()) ? null : forbidden();
+}
+```
+
+### サーバーと画面
+
+- サーバーは、書き込み系のルートごとに、役割を検査する。読み取りのルートには、付けない
+- 画面の非表示は、補助である。認可の代わりにならない
+- 非管理者には、編集の操作を出さない。表示の条件は、サーバーの判定と同じ値（役割）から出す。ずれると、押せるのに403になる
+
+### 認可テストの観点
+
+- 非管理者の書き込みが、403になる。書き込みの処理が、呼ばれていない
+- 管理者の書き込みが、通る。読み取りは、誰でも通る
+- 一覧が未設定のとき、選んだ方針のとおりに動く
+- 他人のデータの扱いは、[認可テストのパターン](../ci-cd/cicd-security/authorization-test-pattern.md)に従う
+
 ## 変更の扱い
 
 認証の共有コードを変えるPRは、自動マージにしない。
