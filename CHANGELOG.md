@@ -1,3 +1,10 @@
+## [2.315.4](https://github.com/bamiyanapp/dev-standards/compare/v2.315.3...v2.315.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **shared:** useSessionStorageStateの書き込み失敗で、画面を止めない ([#2722](https://github.com/bamiyanapp/dev-standards/issues/2722)) ([eb3f376](https://github.com/bamiyanapp/dev-standards/commit/eb3f376aa8c0d96d0f837a8cd6a04897d94566b0)), closes [#2720](https://github.com/bamiyanapp/dev-standards/issues/2720)
+
 ## [2.315.3](https://github.com/bamiyanapp/dev-standards/compare/v2.315.2...v2.315.3) (2027-01-01)
 
 
