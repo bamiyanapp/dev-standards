@@ -25,5 +25,5 @@
 - [`claude-auto-pickup-resume.md`](claude-auto-pickup-resume.md): `needs-human`で止まったイシューを、回答のコメントで再開する方法
 - [`claude-timeline.md`](claude-timeline.md): 自動着手の、着手・PR作成・2回目以降のコミットの日時を、イシューのコメント1つで追えるようにする仕組みと、参照側への展開手順
 - [`status-digest.md`](status-digest.md): 開いているPR・止まっているもの・返事待ち・候補の数・バッチの結果を、1日1回、固定の1イシューへまとめる仕組み
-- [`operation-modes-flag-mode.md`](operation-modes-flag-mode.md): 運転モードの第3のモード「自動フラグ付けモード」（人が居ない間に、精査とフラグ付与だけを進める）と、協業での「進めて」の扱い、自動開発が止まっているときの動き
+- [`operation-modes-flag-mode.md`](operation-modes-flag-mode.md): 運転モードの第3のモード「自動フラグ付けモード」（人が居ない間に、精査とフラグ付与だけを進める）と、協業での「進めて」の扱い、自動開発が止まっているときの動き。協業モードの詳細（調査の打ち切り、`ready-for-auto`を付ける前の確認）は、[`operation-modes-collaboration.md`](operation-modes-collaboration.md)にある
 - [`close-without-verification-criteria.md`](close-without-verification-criteria.md): 結果確認を省略して閉じる場合の、証拠の基準（証拠の種類・省略してはいけない場合・根拠コメントの型）
