@@ -1,3 +1,10 @@
+## [2.315.2](https://github.com/bamiyanapp/dev-standards/compare/v2.315.1...v2.315.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ai-ops:** 自動着手以外のエージェントは auto-running を付けない決まりを足す ([#2712](https://github.com/bamiyanapp/dev-standards/issues/2712)) ([c2e4f11](https://github.com/bamiyanapp/dev-standards/commit/c2e4f11dc107a482295512516da6242fefacab00))
+
 ## [2.315.1](https://github.com/bamiyanapp/dev-standards/compare/v2.315.0...v2.315.1) (2027-01-01)
 
 # [2.315.0](https://github.com/bamiyanapp/dev-standards/compare/v2.314.3...v2.315.0) (2027-01-01)
