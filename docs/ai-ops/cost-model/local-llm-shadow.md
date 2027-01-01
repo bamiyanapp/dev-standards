@@ -115,6 +115,8 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 集計と判断の目安は `summarize` が機械的に出す。
 最終判断と根拠は Issue #2402 のコメントに残す。
 
+モデル・量子化・生成設定の比較は、[local-llm-compare.md](local-llm-compare.md)にある。
+
 ## 他の使い所
 
 機械判定できるものから優先する。
@@ -134,6 +136,7 @@ Apache 2.0のオープンモデルで、ファイルは配布元により約5.3�
 | Sonnet化と計測の実験 | Issue #2397 と [`claude-batch-cost-experiment.md`](../auto-pickup/claude-batch-cost-experiment.md) |
 | 判定・検証・集計の道具 | `scripts/local-llm-shadow.js` |
 | 通しの実行器 | `scripts/local-llm-run.js` |
+| モデル・生成設定の比較 | Issue #2683 と [`local-llm-compare.md`](local-llm-compare.md) |
 | モデルと取得先の固定 | `scripts/local-llm-shadow.config.json` |
 | ケースの定義 | `scripts/local-llm-shadow-cases.json`（動かせるもの）と `-pending.json` |
 | 生成ジョブ | `.github/workflows/local-llm-shadow.yml` |
