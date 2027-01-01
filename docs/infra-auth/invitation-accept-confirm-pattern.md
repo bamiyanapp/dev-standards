@@ -11,7 +11,7 @@ uchi-stock #727 の不具合が出どころである。
 - 第三者が発行した招待URLを、踏ませるだけで、相手が自分のデータへの読み書きを許してしまう
 - 利用者は、誰と、何を共有したのかを、知らないまま成立する
 
-[整合性チェックリスト](../backend/api-data/serverless-api-integrity-checklist.md)の「招待の受諾」は、期限の検証と、受諾の原子化を扱う。
+[整合性チェックリスト](../backend/api-data/serverless-api-integrity-checklist/README.md)の「招待の受諾」は、期限の検証と、受諾の原子化を扱う。
 このパターンは、その前の、成立させる条件を扱う。
 
 ## 解決: 確認を挟み、承認の操作でだけ成立させる

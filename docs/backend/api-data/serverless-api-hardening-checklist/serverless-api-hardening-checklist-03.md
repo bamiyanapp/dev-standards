@@ -68,4 +68,4 @@ workflowや設定ファイルで、変数が未設定のときのフォールバ
 
 ## 続き
 
-データの整合性（認可・同時更新・親子削除・GSI等）、エラー応答、IAM・デプロイの観点は[`serverless-api-integrity-checklist.md`](../serverless-api-integrity-checklist.md)にまとめる。
+データの整合性（認可・同時更新・親子削除・GSI等）、エラー応答、IAM・デプロイの観点は[`serverless-api-integrity-checklist/README.md`](../serverless-api-integrity-checklist/README.md)にまとめる。
