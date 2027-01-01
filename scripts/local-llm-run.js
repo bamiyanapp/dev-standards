@@ -26,11 +26,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { buildPrompt, classifyTask, summarizeResults, validatePatch } = require("./local-llm-shadow.js");
+const { buildPrompt, classifyTask, summarizeResults } = require("./local-llm-shadow.js");
 const { extractDiff, patchFromOutput } = require("./local-llm-edits.js");
 const { httpPost } = require("./local-llm-http.js");
 const { caseIds, mergeResults, readResultFiles, selectOne } = require("./local-llm-matrix.js");
 const { buildHandoff, renderHandoffMarkdown, writeHandoffs } = require("./local-llm-handoff.js");
+const { checkPatch } = require("./local-llm-content-check.js");
 const {
   assertCleanTree,
   assertGitRef,
@@ -172,10 +173,8 @@ function testPatched({ task, workdir, files, runTest }) {
   return { outcome, missing };
 }
 
-// 1件を通しで動かす。generate は (prompt, task) => Promise<string>
-async function runCase({ task, workdir, generate, runTest = runAllowedTest, now = Date.now }) {
-  const startedAt = now();
-  const record = {
+function initialRecord(task) {
+  return {
     id: task.id ?? null,
     kind: task.kind ?? null,
     eligible: false,
@@ -186,7 +185,15 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
     claudeCostAvoidedUsd: 0,
     stage: "classify",
     reasons: [],
+    // PR作成の直前の再確認（#2684）で使う。結果ファイルへ、そのまま残す
+    marks: Array.isArray(task.marks) ? task.marks : [],
   };
+}
+
+// 1件を通しで動かす。generate は (prompt, task) => Promise<string>
+async function runCase({ task, workdir, generate, runTest = runAllowedTest, now = Date.now }) {
+  const startedAt = now();
+  const record = initialRecord(task);
   const finish = (extra, handoffInput) => {
     const out = { ...record, ...extra, durationMs: now() - startedAt };
     out.escalated = out.eligible && !out.testPassed;
@@ -209,8 +216,8 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
   if (output.failure) return finish(output.failure, { patchText: String(raw ?? "") });
   const { patchText } = output;
 
-  const checked = validatePatch(patchText, task);
-  if (!checked.accepted) return finish({ stage: "validate", reasons: checked.reasons }, { patchText });
+  const { checked, failure } = checkPatch({ task, workdir, patchText });
+  if (failure) return finish(failure, { patchText });
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-llm-"));
   const patchFile = path.join(dir, "patch.diff");

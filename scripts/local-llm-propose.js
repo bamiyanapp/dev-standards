@@ -62,7 +62,7 @@ function prBodyLines(number, result) {
   return [
     `軽量LLMのシャドーモードが、イシュー #${number} から作った変更です。**内容は、人が読んで確かめていません。**`,
     "",
-    "- 成功の判定は、検査が通ったことと、完了の目印が変更後のファイルに入っていることです。内容の正しさの保証ではありません",
+    "- 成功の判定は、検査が通ったこと、完了の目印が変更後のファイルに入っていること、重複追加・無関係な大きな変更・実質差分なしでないこと、PR作成の直前に目印が最新のmainへ入っていないことです。内容の正しさの保証ではありません",
     `- 生成から検査までの所要は、約${seconds}秒でした`,
     `- Closes #${number}（このイシューの完了条件は、完了の目印と確認コマンドだけのため、マージで閉じます）`,
     "- CIが通ると、承認を待たずにマージされることがあります。取り込みたくないときは、このPRを閉じてください",
@@ -102,9 +102,60 @@ function apply(patch, run) {
   }
 }
 
+// PR作成の直前に、完了の目印が最新のmainへ、すでに入っていないか確かめる（#2684）。
+// 生成に時間がかかる間に、別の変更で解決していることがある。目印の無い結果は、確かめない
+function alreadyDoneMarks(result, run) {
+  const marks = (Array.isArray(result.marks) ? result.marks : []).filter(
+    (mark) => typeof mark === "string" && mark !== "",
+  );
+  if (marks.length === 0) return [];
+  try {
+    run("git", ["fetch", "--quiet", "origin", "main"]);
+  } catch (error) {
+    const failure = new Error(`最新のmainを取得できないため、PRを作らない: ${String(error.message).split("\n")[0]}`);
+    failure.stage = "already-done-check";
+    throw failure;
+  }
+  return marks.filter((mark) => {
+    try {
+      return run("git", ["grep", "-F", "-l", "-e", mark, "FETCH_HEAD", "--"]).trim() !== "";
+    } catch (error) {
+      // git grep は、見つからなければ終了コード1になる
+      if (error && error.status === 1) return false;
+      throw error;
+    }
+  });
+}
+
 function proposeOne({ number, result }, { run, runUrl, repo, baseRef }) {
   const paths = patchPaths(result.patch);
   if (!paths) throw new Error("パッチのパスが安全ではない、または読めない");
+  const done = alreadyDoneMarks(result, run);
+  if (done.length > 0) {
+    const stage = "already-done";
+    const reasons = done.map((mark) => `完了の目印が、最新のmainに、すでにある: ${mark}`);
+    const labels = JSON.parse(run("gh", ["api", `repos/${repo}/issues/${number}`, "--jq", "[.labels[].name]"]));
+    const blocker = labels.find((label) => NO_HANDOFF_LABELS.includes(label));
+    if (blocker) {
+      return { line: `#${number}: ${blocker} が付いているため、Claudeへ渡しません`, outcome: "blocked", stage, reasons };
+    }
+    const body = handoffComment(
+      {
+        stage,
+        reasons,
+        guidance: "PRは作らなかった。最新のmainで解決済みか確かめ、解決済みならイシューを閉じる。未解決なら、同じ範囲で最小の修正を作り直す。",
+        files: paths,
+        failedPatch: result.patch,
+        testOutputTail: "",
+      },
+      runUrl,
+    );
+    run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/comments`, "-f", `body=${body}`]);
+    if (!labels.includes(HANDOFF_LABEL)) {
+      run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/labels`, "-f", `labels[]=${HANDOFF_LABEL}`]);
+    }
+    return { line: `#${number}: 完了の目印が最新のmainにあるため、PRを作らずClaudeへ渡した`, outcome: "handoff", stage, reasons };
+  }
   const title = run("gh", ["api", `repos/${repo}/issues/${number}`, "--jq", ".title"]);
   try {
     apply(result.patch, run);
@@ -117,28 +168,37 @@ function proposeOne({ number, result }, { run, runUrl, repo, baseRef }) {
       run,
       runUrl,
     });
-    if (!url) return { line: `#${number}: 変更が無いため、PRを作りませんでした`, outcome: "no-change" };
+    if (!url) {
+      return {
+        line: `#${number}: 変更が無いため、PRを作りませんでした`,
+        outcome: "no-change",
+        stage: "no-change",
+        reasons: ["変更が無いため、PRを作らなかった"],
+      };
+    }
     run("gh", ["pr", "edit", url, "--add-label", PR_LABEL]);
     // イシューにも同じラベルを付け、「PR済み」を一覧で見分けられるようにする（#2501）
     run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/labels`, "-f", `labels[]=${PR_LABEL}`]);
-    return { line: `#${number}: PR ${url}`, outcome: "pr", url };
+    return { line: `#${number}: PR ${url}`, outcome: "pr", url, stage: result.stage ?? "passed", reasons: [] };
   } finally {
     // 次の件のために、基準のコミットへ戻す
     run("git", ["checkout", "-q", "--force", "--detach", baseRef]);
   }
 }
 
-function escalateOne({ index, number }, { run, runUrl, repo, handoffDir }) {
+function escalateOne({ index, number, result }, { run, runUrl, repo, handoffDir }) {
+  const stage = result?.stage ?? "unknown";
+  const reasons = Array.isArray(result?.reasons) ? result.reasons : [];
   const labels = JSON.parse(run("gh", ["api", `repos/${repo}/issues/${number}`, "--jq", "[.labels[].name]"]));
   const blocker = labels.find((label) => NO_HANDOFF_LABELS.includes(label));
-  if (blocker) return { line: `#${number}: ${blocker} が付いているため、Claudeへ渡しません`, outcome: "blocked" };
+  if (blocker) return { line: `#${number}: ${blocker} が付いているため、Claudeへ渡しません`, outcome: "blocked", stage, reasons };
   const file = path.join(handoffDir, `case-${index}.json`);
-  if (!fs.existsSync(file)) return { line: `#${number}: 引き継ぎデータが見つからないため、Claudeへ渡せません（${file}）`, outcome: "no-data" };
+  if (!fs.existsSync(file)) return { line: `#${number}: 引き継ぎデータが見つからないため、Claudeへ渡せません（${file}）`, outcome: "no-data", stage, reasons };
   const body = handoffComment(JSON.parse(fs.readFileSync(file, "utf8")), runUrl);
   run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/comments`, "-f", `body=${body}`]);
-  if (labels.includes(HANDOFF_LABEL)) return { line: `#${number}: 引き継ぎをコメントした（${HANDOFF_LABEL} は、すでに付いている）`, outcome: "handoff" };
+  if (labels.includes(HANDOFF_LABEL)) return { line: `#${number}: 引き継ぎをコメントした（${HANDOFF_LABEL} は、すでに付いている）`, outcome: "handoff", stage, reasons };
   run("gh", ["api", "-X", "POST", `repos/${repo}/issues/${number}/labels`, "-f", `labels[]=${HANDOFF_LABEL}`]);
-  return { line: `#${number}: 引き継ぎをコメントし、${HANDOFF_LABEL} を付けた`, outcome: "handoff" };
+  return { line: `#${number}: 引き継ぎをコメントし、${HANDOFF_LABEL} を付けた`, outcome: "handoff", stage, reasons };
 }
 
 // 全件を処理する。1件の失敗で、ほかの件を止めない。戻り値: { lines, failed, outcomes }
@@ -152,11 +212,22 @@ function proposeAll({ results, handoffDir, repo, run = runCommand, runUrl = "", 
       const context = { run, runUrl, repo, baseRef, handoffDir };
       const done = item.action === "propose" ? proposeOne(item, context) : escalateOne(item, context);
       lines.push(done.line);
-      outcomes.push({ number: item.number, outcome: done.outcome, url: done.url });
+      outcomes.push({
+        number: item.number,
+        outcome: done.outcome,
+        url: done.url,
+        stage: done.stage ?? item.result?.stage ?? "unknown",
+        reasons: Array.isArray(done.reasons) ? done.reasons : [],
+      });
     } catch (error) {
       failed += 1;
       lines.push(`#${item.number}: 失敗しました: ${String(error.message).split("\n")[0]}`);
-      outcomes.push({ number: item.number, outcome: "error" });
+      outcomes.push({
+        number: item.number,
+        outcome: "error",
+        stage: error.stage ?? item.result?.stage ?? "error",
+        reasons: [String(error.message).split("\n")[0]],
+      });
     }
   }
   return { lines, failed, outcomes };
@@ -197,4 +268,4 @@ function main(args) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { ensureWatchLabel, handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll };
+module.exports = { alreadyDoneMarks, ensureWatchLabel, handoffComment, issueNumber, patchPaths, planFor, prBodyLines, proposeAll };

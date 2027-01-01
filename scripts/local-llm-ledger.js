@@ -3,6 +3,7 @@
 // 軽量LLMの結果の台帳（#2501）。実行のたびに、1つのコメントを更新する。
 // 新しいイシューやPRは、増やさない。件数は、コメントの表から数え直す（別の保存先は、持たない）。
 // 「PR作成」は、マージを意味しない。マージされたかは、ラベル local-llm-pr のPR一覧で見る。
+// 詳細の列には、失敗した段階と理由を残す（#2684）。成功した件は、段階だけを残す。
 
 const MARKER = "<!-- local-llm-ledger -->";
 const LEDGER_ISSUE = 2501;
@@ -15,14 +16,35 @@ const OUTCOME_LABELS = {
   "no-data": "データなし",
   error: "失敗",
 };
-const ROW = /^\| (\d{4}-\d{2}-\d{2}) \| #(\d+) \| ([^|]+) \| ([^|]*) \| \[実行\]\(([^)]*)\) \|$/;
+// 詳細の列がある行（#2684以降）と、無い旧い行の、両方を読む
+const ROW = /^\| (\d{4}-\d{2}-\d{2}) \| #(\d+) \| ([^|]+) \| ([^|]*) \| ([^|]*) \| \[実行\]\(([^)]*)\) \|$/;
+const OLD_ROW = /^\| (\d{4}-\d{2}-\d{2}) \| #(\d+) \| ([^|]+) \| ([^|]*) \| \[実行\]\(([^)]*)\) \|$/;
+const MAX_DETAIL_LENGTH = 160;
+
+// 段階と理由を、表の1セルに収まる形にする。表を壊す文字は置き換える
+function detailFor(item) {
+  const stage = typeof item?.stage === "string" && item.stage !== "" ? item.stage : "";
+  const reasons = (Array.isArray(item?.reasons) ? item.reasons : []).filter(Boolean);
+  const text = (stage && reasons.length > 0 ? `${stage}: ${reasons.join("; ")}` : stage || reasons.join("; ")).replace(/[|\r\n]+/g, " ").trim();
+  if (text === "") return "-";
+  return text.length > MAX_DETAIL_LENGTH ? `${text.slice(0, MAX_DETAIL_LENGTH)}…` : text;
+}
 
 function parseRows(body) {
   return String(body ?? "")
     .split("\n")
-    .map((line) => ROW.exec(line))
-    .filter(Boolean)
-    .map((m) => ({ date: m[1], issue: Number(m[2]), outcome: m[3].trim(), link: m[4].trim(), run: m[5] }));
+    .map((line) => {
+      const row = ROW.exec(line);
+      if (row) {
+        return { date: row[1], issue: Number(row[2]), outcome: row[3].trim(), detail: row[4].trim(), link: row[5].trim(), run: row[6] };
+      }
+      const old = OLD_ROW.exec(line);
+      if (old) {
+        return { date: old[1], issue: Number(old[2]), outcome: old[3].trim(), detail: "-", link: old[4].trim(), run: old[5] };
+      }
+      return null;
+    })
+    .filter(Boolean);
 }
 
 // 同じ実行・同じイシューの行は、足さない（再実行・再送で、二重に数えない）
@@ -34,6 +56,7 @@ function mergeRows(rows, outcomes, { runUrl, date }) {
       date,
       issue: item.number,
       outcome: OUTCOME_LABELS[item.outcome] ?? item.outcome,
+      detail: detailFor(item),
       link: item.url || "-",
       run: runUrl,
     }));
@@ -52,9 +75,9 @@ function renderLedger(rows) {
     "",
     "「PR作成」は、マージを意味しない。マージされたかは、ラベル `local-llm-pr` のPR一覧で見る。",
     "",
-    "| 日付（UTC） | イシュー | 結果 | PR | 実行 |",
-    "|---|---|---|---|---|",
-    ...rows.map((row) => `| ${row.date} | #${row.issue} | ${row.outcome} | ${row.link} | [実行](${row.run}) |`),
+    "| 日付（UTC） | イシュー | 結果 | 詳細（段階と理由） | PR | 実行 |",
+    "|---|---|---|---|---|---|",
+    ...rows.map((row) => `| ${row.date} | #${row.issue} | ${row.outcome} | ${row.detail ?? "-"} | ${row.link} | [実行](${row.run}) |`),
     "",
     "（実行のたびに、このコメントを、自動で更新する）",
   ].join("\n");
@@ -78,4 +101,4 @@ function upsertLedger({ repo, issue = LEDGER_ISSUE, outcomes, runUrl, run, now =
   return rows.length;
 }
 
-module.exports = { LEDGER_ISSUE, MARKER, mergeRows, parseRows, renderLedger, upsertLedger };
+module.exports = { LEDGER_ISSUE, MARKER, detailFor, mergeRows, parseRows, renderLedger, upsertLedger };
