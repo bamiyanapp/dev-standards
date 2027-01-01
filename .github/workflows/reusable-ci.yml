@@ -130,9 +130,10 @@ on:
           frontend_dir/backend_dirによる固定2パッケージ構成の代わりに、matrix構成でlint/test/buildする
           パッケージ一覧をJSON配列で指定する（例: '[{"dir":"frontend","build":true},{"dir":"backend"}]'）。
           各要素は{dir, build, node_version, coverage_threshold, coverage_metrics, coverage_check_per_file,
-          coverage_per_file_metrics}を持つオブジェクトで、dir以外は省略可能（buildは省略時false、
-          node_versionは省略時inputs.node_version、coverage_threshold/coverage_metrics/
-          coverage_check_per_file/coverage_per_file_metricsは省略時それぞれ対応するinputs.*）。
+          coverage_per_file_metrics, coverage_allowed_path_prefixes}を持つオブジェクトで、dir以外は
+          省略可能（buildは省略時false、node_versionは省略時inputs.node_version、coverage_threshold/
+          coverage_metrics/coverage_check_per_file/coverage_per_file_metrics/
+          coverage_allowed_path_prefixesは省略時それぞれ対応するinputs.*）。
           lint（`npm run lint --if-present`）・test（`npm test --if-present`）は対応するnpm scriptsが
           package.jsonに存在しない場合は自動的にスキップする（テストランナー非依存。vitest直接呼び出しは行わない）。
           空文字列（既定）の場合は、frontend_dir（ビルドあり）とbackend_dirの2つを対象にする。このときだけ、
@@ -175,6 +176,16 @@ on:
           coverage_per_file_metricsで上書きできる。
         type: string
         default: ""
+      coverage_allowed_path_prefixes:
+        description: >-
+          カバレッジの集計対象として想定するパスの先頭（パッケージのルートからの相対、カンマ区切り）。
+          これ以外で始まるパスと、node_modulesを含むパスが集計対象にあれば警告する。既定はsrc/。
+          ソースがパッケージのルート直下にあり、src/を持たない構成（例: backend）では、"."を指定すると、
+          ルート直下の全体を許可する（node_modulesと、ルートの外は、常に警告する）。
+          packagesのmatrix構成では各要素のcoverage_allowed_path_prefixesで上書きできる。
+          警告の一覧は、Job Summaryに加えて、ジョブのログにも出る。
+        type: string
+        default: "src/"
       coverage_unmeasured_mode:
         description: >-
           カバレッジに含まれていないソースファイル（テストが無く、Vitestの既定では集計から消える
@@ -1188,6 +1199,7 @@ jobs:
           metrics: ${{ matrix.package.coverage_metrics || inputs.coverage_metrics }}
           per-file-metrics: ${{ matrix.package.coverage_per_file_metrics || inputs.coverage_per_file_metrics }}
           check-per-file: ${{ matrix.package.coverage_check_per_file || inputs.coverage_check_per_file }}
+          allowed-path-prefixes: ${{ matrix.package.coverage_allowed_path_prefixes || inputs.coverage_allowed_path_prefixes }}
           unmeasured-mode: ${{ matrix.package.preset == 'backend' && 'off' || inputs.coverage_unmeasured_mode }}
       - name: カバレッジ閾値の再確認前にテストを再実行する
         if: matrix.package.preset == 'backend' && steps.coverage-check-1.outcome == 'failure'
@@ -1203,6 +1215,7 @@ jobs:
           metrics: ${{ matrix.package.coverage_metrics || inputs.coverage_metrics }}
           per-file-metrics: ${{ matrix.package.coverage_per_file_metrics || inputs.coverage_per_file_metrics }}
           check-per-file: ${{ matrix.package.coverage_check_per_file || inputs.coverage_check_per_file }}
+          allowed-path-prefixes: ${{ matrix.package.coverage_allowed_path_prefixes || inputs.coverage_allowed_path_prefixes }}
           unmeasured-mode: "off"
       - name: ビルドする
         if: matrix.package.build == true
@@ -1418,6 +1431,7 @@ jobs:
           threshold: ${{ matrix.coverage_threshold || inputs.e2e_coverage_threshold }}
           metrics: ${{ matrix.coverage_metrics || inputs.e2e_coverage_metrics }}
           label: frontend-e2e
+          allowed-path-prefixes: ${{ matrix.coverage_allowed_path_prefixes || inputs.coverage_allowed_path_prefixes }}
           unmeasured-mode: "off"
       # issue #1365。失敗したテストの題名・エラーメッセージ・該当行を、Job SummaryとPRコメントへ出す
       # （スマホオンリー環境では、HTMLレポート（zip）を閲覧できないため）。Playwrightの設定ファイルに
