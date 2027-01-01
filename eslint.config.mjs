@@ -18,7 +18,7 @@ export default [
   },
   {
     name: "dev-standards/esm",
-    files: ["shared/{api,config,e2e,hooks,ui}/**/*.js", "shared/pwa/updateVersionCheck*.js", "**/*.{jsx,mjs}"],
+    files: ["shared/{api,config,e2e,hooks,sensor,ui}/**/*.js", "shared/pwa/updateVersionCheck*.js", "**/*.{jsx,mjs}"],
     languageOptions: { sourceType: "module" },
   },
   {

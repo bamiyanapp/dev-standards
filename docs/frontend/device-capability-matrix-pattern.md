@@ -52,6 +52,32 @@ machiasobi の `docs/device-compat.md` を一般化した（#1832 候補29）。
 代替操作で最後まで進めることを試す。
 保存に失敗しても表示が崩れないことを試す。
 
+## センサー値の扱い
+
+動きセンサー（傾き・加速度）の値は、`NaN`や無限大で届くことがある。
+そのまま計算に使うと、位置や角速度が壊れたまま戻らない（kingyo#221・#218）。
+有限性の確認と、角度差の丸めは、共通の関数を使う。`shared/sensor/sensorMath.js`である。
+
+| 関数 | 役割 |
+|---|---|
+| `finiteOr(value, fallback = 0)` | 有限な数値だけを通す。それ以外は、`fallback`にする |
+| `normalizeAngleDelta(delta)` | 角度の差を、-180より大きく180以下へ丸める。有限でない差は0にする |
+| `angularVelocity(previous, current, dtSeconds)` | 変化量を丸めてから、秒で割る。角度・時間が有限でない、または時間が0以下なら、0を返す |
+
+傾きが±180度の境界をまたぐと、差が大きく出る（179度から-179度は、-358度ではなく2度である）。
+丸めずに角速度を出すと、掬いとして誤検出される。
+
+```js
+import { angularVelocity, finiteOr } from "./sensorMath.js";
+
+const beta = finiteOr(event.beta);
+const omega = angularVelocity(previousBeta, beta, dtSeconds);
+```
+
+- 壊れた位置からの復帰（中心から再開する等）は、ゲームロジックのため、各プロダクトで決める
+- 取り込みは、`shared/hooks/`と同じ、symlinkで行う。手順は、[共有UIコンポーネント](shared-ui-components/README.md)を参照する
+- 境界条件（`NaN`・無限大・±180度・時間0）は、`shared/sensor/sensorMath.test.js`で固定している
+
 ## 実機確認の手順化
 
 自動テストでは、許可ダイアログの実挙動は分からない。
