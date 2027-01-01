@@ -23,11 +23,11 @@
 // 実行が終わると、作業ツリーを元の場所へ戻す。履歴が要るため、全履歴を取得して動かす。
 
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { buildPrompt, classifyTask, summarizeResults } = require("./local-llm-shadow.js");
-const { extractDiff, patchFromOutput } = require("./local-llm-edits.js");
+const { applyAndTestPatch, extractDiff, patchFromOutput } = require("./local-llm-edits.js");
+const { generationErrorStage, generationOutcome } = require("./local-llm-budget.js");
 const { httpPost } = require("./local-llm-http.js");
 const { caseIds, mergeResults, readResultFiles, selectOne } = require("./local-llm-matrix.js");
 const { buildHandoff, renderHandoffMarkdown, writeHandoffs } = require("./local-llm-handoff.js");
@@ -38,7 +38,6 @@ const {
   currentPlace,
   git,
   materializeCase,
-  placeTests,
   prepareFailure,
   safePaths,
 } = require("./local-llm-cases.js");
@@ -113,9 +112,19 @@ async function generateViaEndpoint({
     });
     if (!response.ok) throw new Error(`生成APIが失敗しました（HTTP ${response.status}）`);
     const json = await response.json();
-    const text = json && json.choices && json.choices[0] && json.choices[0].message;
+    const choice = json && json.choices && json.choices[0];
+    const text = choice && choice.message;
     if (!text || typeof text.content !== "string") throw new Error("生成APIの応答が読めません");
-    return text.content;
+    // finish_reason が length なら、出力上限で打ち切られた（#2682）
+    return { text: text.content, finishReason: choice.finish_reason ?? null };
+  } catch (error) {
+    // 自分の時間上限で止めた場合は、生成の失敗と分けて記録する（#2682）
+    if (controller.signal.aborted) {
+      const timeout = new Error(`生成が時間上限（${Math.round(timeoutMs / 1000)}秒）を超えた`);
+      timeout.stage = "generate-timeout";
+      throw timeout;
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -139,38 +148,6 @@ function runAllowedTest(command, workdir) {
   });
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
   return { ran: true, passed: result.status === 0, output, reason: result.status === 0 ? "" : "テストが失敗しました" };
-}
-
-// 変更後の対象ファイルに、無い完了の目印を返す。目印の無いケースは、確かめない（#2481 段階3）
-function missingMarks(workdir, files, marks) {
-  if (!Array.isArray(marks) || marks.length === 0) return [];
-  const text = files.map((file) => fs.readFileSync(path.join(workdir, file), "utf8")).join("\n");
-  return marks.filter((mark) => !text.includes(mark));
-}
-
-// 適用済みのパッチで、検査を動かし、目印を確かめる。置いたテストと、適用したファイルは、必ず元に戻す
-function testPatched({ task, workdir, files, runTest }) {
-  let outcome;
-  let missing = [];
-  let restoreTests = () => {};
-  try {
-    restoreTests = placeTests(workdir, task.tests);
-    // 確認コマンドは、順に動かし、最初の赤で止める。extraTestCommands は、CI失敗の修復のケースが足す（#2531）
-    const commands = [task.testCommand, ...(Array.isArray(task.extraTestCommands) ? task.extraTestCommands : [])];
-    for (const command of commands) {
-      outcome = runTest(command, workdir);
-      if (!outcome.passed) break;
-    }
-    // 検査が通っても、完了の目印が、変更後の対象ファイルに無ければ成功にしない。元に戻す前に確かめる
-    if (outcome.passed) missing = missingMarks(workdir, files, task.marks);
-  } catch (error) {
-    outcome = { passed: false, output: "", reason: `テストを動かせません: ${error.message}` };
-  } finally {
-    // 置いたテストと、適用したファイルだけを元に戻す（他の作業を巻き込まない）
-    restoreTests();
-    git(workdir, ["checkout", "--", ...files]);
-  }
-  return { outcome, missing };
 }
 
 function initialRecord(task) {
@@ -205,12 +182,21 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
   if (!verdict.eligible) return finish({ reasons: verdict.reasons });
   record.eligible = true;
 
-  let raw;
+  // 文脈量・出力上限・時間上限の予算を記録し、生成へ渡す（#2682）。
+  // 打ち切り・時間切れでも、同じ入力では再試行しない（1回だけ生成する）
+  const built = buildPrompt(task, SHADOW);
+  record.budget = built.budget;
+  record.trimmed = built.trimmed;
+  let outcome;
   try {
-    raw = await generate(buildPrompt(task, SHADOW).prompt, task);
+    outcome = generationOutcome(await generate(built.prompt, task, built.budget), built.budget);
   } catch (error) {
-    return finish({ stage: "generate", reasons: [`生成に失敗: ${error.message}`] }, {});
+    const stage = generationErrorStage(error);
+    return finish({ stage, reasons: [`生成に失敗: ${error.message}`] }, {});
   }
+  record.truncated = outcome.truncated;
+  if (outcome.failure) return finish(outcome.failure, { patchText: outcome.raw });
+  const raw = outcome.raw;
 
   const output = patchFromOutput(raw, task, workdir);
   if (output.failure) return finish(output.failure, { patchText: String(raw ?? "") });
@@ -219,28 +205,8 @@ async function runCase({ task, workdir, generate, runTest = runAllowedTest, now 
   const { checked, failure } = checkPatch({ task, workdir, patchText });
   if (failure) return finish(failure, { patchText });
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-llm-"));
-  const patchFile = path.join(dir, "patch.diff");
-  fs.writeFileSync(patchFile, patchText);
-  try {
-    try {
-      git(workdir, ["apply", "--check", patchFile]);
-    } catch (error) {
-      return finish({ stage: "apply", reasons: [`パッチを適用できない: ${String(error.stderr || error.message).trim()}`] }, { patchText });
-    }
-    git(workdir, ["apply", patchFile]);
-    const { outcome, missing } = testPatched({ task, workdir, files: checked.files, runTest });
-    if (!outcome.passed) {
-      return finish({ stage: "test", patchAccepted: true, reasons: [outcome.reason || "テストが失敗しました"] }, { patchText, testOutput: outcome.output });
-    }
-    if (missing.length > 0) {
-      const reasons = missing.map((mark) => `完了の目印が、変更後の対象ファイルに無い: ${mark}`);
-      return finish({ stage: "mark", patchAccepted: true, reasons }, { patchText, testOutput: outcome.output });
-    }
-    return finish({ stage: "passed", patchAccepted: true, testPassed: true, patch: patchText });
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  const result = applyAndTestPatch({ task, workdir, patchText, files: checked.files, runTest });
+  return finish(result, { patchText, testOutput: result.testOutput });
 }
 
 // 複数件を順に動かす。結果（集計用）と、失敗ごとの引き継ぎデータを返す
@@ -315,7 +281,14 @@ async function runCommand(casesFile, rest) {
   const only = option(rest, "--only", "");
   let offset = 0;
   if (only) ({ cases, index: offset } = selectOne(cases, only));
-  const generate = (prompt) => generateViaEndpoint({ endpoint, prompt, model });
+  const generate = (prompt, task, budget) =>
+    generateViaEndpoint({
+      endpoint,
+      prompt,
+      model,
+      maxTokens: budget.maxOutputTokens,
+      timeoutMs: budget.timeoutMs,
+    });
   const { results, handoffs } = await runCases({ cases, workdir, generate });
   const out = option(rest, "--out", "");
   if (out) fs.writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`);
