@@ -160,6 +160,11 @@
     ],
     "requiredSecrets": []
   },
+  "reusable-scope-approval-record.yml": {
+    "permissions": {},
+    "requiredInputs": [],
+    "requiredSecrets": []
+  },
   "reusable-secret-full-scan.yml": {
     "permissions": {
       "contents": "read",

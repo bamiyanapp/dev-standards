@@ -172,6 +172,8 @@ user_invocable: true
 
 - 文書やSkillの変更を、利用者に頼まれたら、小さくても、イシューにする。条件を満たしたら、`ready-for-auto` を付ける
 - workflowの変更を含むイシューには、「バッチへの依頼」に、パッチで残す形を書き、`ready-for-auto` を付ける。正本は、下の「付ける前の確認」にあるworkflow文書である。協業は、バッチが残したパッチを適用するPRだけを作る
+- 影響の大きいパス（インフラ・認証・DB移行等）を変えるイシューには、本文に`## 承認する変更範囲`を書く。`- 場所:`と`- 内容:`を書き、利用者に`scope-approved`ラベルを付けてもらう。
+  承認済みで、PRの変更が範囲の内側なら、テストが通れば自動マージされる。範囲の外に出る変更は、止まる。正本は、[`approved-scope-merge-pattern.md`](https://github.com/bamiyanapp/dev-standards/blob/main/docs/ai-ops/automerge/approved-scope-merge-pattern.md)
 - 「いま、人が居ないと進められないか」を考える。要らないなら、自動開発用のイシューにして、次へ進む
 - 「実装を始めたい」と思ったら、イシューに渡す合図である。イシューに書き、条件を満たしたら、`ready-for-auto` を付けて、次へ進む
 

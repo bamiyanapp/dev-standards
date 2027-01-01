@@ -11,6 +11,7 @@
 // 人の確認を残したPRに付ける、PRコメントのマーカー（mergeOnApproval.jsが、承認後のマージの対象として読む）
 const { WORKFLOW_FILE, compareVersions, isVersionBumpPair, parseChangeBlocks } = require("./workflowDiff");
 const { classifyWorkflowChanges } = require("./workflowChangePolicy");
+const { isPathInScope, isFixedManualPath, isCodeownersProtected } = require("./approvedScope");
 
 const MANUAL_REVIEW_MARKER = "<!-- auto-merge-manual-review -->";
 
@@ -121,8 +122,13 @@ function splitList(value, separator) {
 //   正規表現はカンマを含みうる（例: a{1,2}）ため、カンマでは区切らない）
 // diffs: 変更ファイルの差分（pulls.listFilesの戻り値の要素: filename・status・patch・previous_filename）。
 //   Renovateの、版の数字だけの置き換え（isVersionBumpOnly）を、CI/CDの判定から外すために使う。無ければ、外さない
-// 戻り値: { manualReview, reasons }
-function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAuthors = [], owner, extraPatterns = [], diffs = [] } = {}) {
+// approvedScope: 着手前に人が承認した変更範囲（{ approved, paths, issues }）。dev-standards#2726。
+//   変更した全てのファイル（移動元を含む）が範囲の内側にあるときだけ、影響の大きいパスの判定を免除する。
+//   免除しないもの: 自動マージの判定そのもの（isFixedManualPath）、CODEOWNERSが守るパス（GitHubの設定が止めるため）、
+//   参照側が足したパス、`risk: high`、作成者の許可リスト。
+// codeowners: parseCodeownersの戻り値。null（読めなかった）のときは、安全側に倒して、免除しない
+// 戻り値: { manualReview, reasons, exemptedFiles? }（exemptedFilesは、承認範囲で免除したファイルがあるときだけ）
+function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAuthors = [], owner, extraPatterns = [], diffs = [], approvedScope = null, codeowners = null } = {}) {
   const reasons = [];
   if (labels.includes("risk: high")) reasons.push("`risk: high`ラベルが付いています");
 
@@ -133,9 +139,15 @@ function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAutho
   }
 
   const patterns = [...MANUAL_REVIEW_PATTERNS];
+  // 承認範囲による免除。CODEOWNERSを読めていること（配列）が、前提
+  const scopeApplies = approvedScope?.approved === true && Array.isArray(codeowners);
+  const outsideScope = scopeApplies ? files.filter((file) => !isPathInScope(file, approvedScope.paths)) : [];
+  const exemptible = (file) => scopeApplies && outsideScope.length === 0 && !isFixedManualPath(file) && !isCodeownersProtected(file, codeowners);
+  const exempted = new Set();
   for (const source of splitList(extraPatterns, "\n")) {
     try {
-      patterns.push({ label: `参照側が指定したパス（\`${source}\`）`, pattern: new RegExp(source) });
+      // 参照側が足したパスは、免除しない（参照側の意図を、厳しい方へ保つ）
+      patterns.push({ label: `参照側が指定したパス（\`${source}\`）`, pattern: new RegExp(source), noExemption: true });
     } catch (error) {
       // 読めない指定を無視すると、守るはずのパスが自動マージされる。安全側に倒して止める
       reasons.push(`人の確認を残すパスの指定（\`${source}\`）を、正規表現として読めません: ${error.message}`);
@@ -145,28 +157,39 @@ function evaluateAutoMergePolicy({ author, labels = [], files = [], allowedAutho
   const submoduleDigests = findSubmoduleDigestFiles(author, diffs);
   // issue #2279（報告だけの段階）: workflowの変更が、安全な型だけかを、理由の文に書き添える。判定は、変えない
   const workflowReports = new Map(classifyWorkflowChanges(diffs).map((report) => [report.filename, report]));
-  for (const { label, pattern, exclude } of patterns) {
-    const matched = files.filter(
+  for (const { label, pattern, exclude, noExemption } of patterns) {
+    const hits = files.filter(
       (file) =>
         pattern.test(file) &&
         !(exclude && exclude.test(file)) &&
         !(label === "CI/CD" && versionBumps.has(file)) &&
         !(label === "依存更新の経路" && submoduleDigests.has(file))
     );
+    const matched = noExemption ? hits : hits.filter((file) => !exemptible(file));
+    for (const file of hits) if (!matched.includes(file)) exempted.add(file);
     if (matched.length === 0) continue;
     const rest = matched.length > 5 ? ` ほか${matched.length - 5}件` : "";
     const named = matched.slice(0, 5).map((file) => describeFile(label, file, workflowReports));
     reasons.push(`${label}を変更しています: ${named.join("、")}${rest}`);
   }
-  return { manualReview: reasons.length > 0, reasons };
+  // 承認範囲の外のファイルがあるために、承認を適用できなかったときは、その旨を理由へ添える
+  if (reasons.length > 0 && outsideScope.length > 0) {
+    const rest = outsideScope.length > 5 ? ` ほか${outsideScope.length - 5}件` : "";
+    reasons.push(`承認済みの変更範囲の外のファイルがあるため、承認を適用しません: ${outsideScope.slice(0, 5).map((file) => `\`${file}\``).join("、")}${rest}`);
+  }
+  const result = { manualReview: reasons.length > 0, reasons };
+  if (!result.manualReview && exempted.size > 0) result.exemptedFiles = [...exempted];
+  return result;
 }
 
 // pr: GitHub APIのPR（pulls.getの戻り値）。変更ファイルを取得して、方針を判定する
-async function checkAutoMergePolicy({ github, context, pr, allowedAuthors, owner, extraPatterns }) {
+// resolveScope: 承認範囲を解決する関数（{ github, context, pr }を受け取り、{ approved, paths, issues }を返す）。
+//   指定が無ければ、承認範囲は使わない（今までどおり）。解決・CODEOWNERSの取得に失敗したときも、使わない
+async function checkAutoMergePolicy({ github, context, pr, allowedAuthors, owner, extraPatterns, resolveScope, loadCodeowners }) {
   const changed = await github.paginate(github.rest.pulls.listFiles, {
     owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number, per_page: 100,
   });
-  const { reasons } = evaluateAutoMergePolicy({
+  const input = {
     author: pr.user?.login,
     labels: (pr.labels ?? []).map((label) => label.name),
     // 対象のパスから外へ移動した変更も見つけるため、移動元のパスも見る
@@ -175,12 +198,41 @@ async function checkAutoMergePolicy({ github, context, pr, allowedAuthors, owner
     owner: owner ?? context.repo.owner,
     extraPatterns,
     diffs: changed,
-  });
+  };
+  let result = evaluateAutoMergePolicy(input);
+  let scopeIssues;
+  // 影響の大きいパスで止まるときだけ、承認範囲を調べる（dev-standards#2726）。解決できなければ、止めたままにする
+  if (result.manualReview && typeof resolveScope === "function") {
+    let scope = null;
+    let codeowners = null;
+    try {
+      scope = await resolveScope({ github, context, pr });
+      if (scope?.approved && typeof loadCodeowners === "function") codeowners = await loadCodeowners({ github, context, pr });
+    } catch (error) {
+      scope = { approved: false, reasons: [`承認範囲の確認に失敗しました: ${error.message}`] };
+    }
+    if (scope?.approved && Array.isArray(codeowners)) {
+      const retried = evaluateAutoMergePolicy({ ...input, approvedScope: scope, codeowners });
+      // 承認範囲で免除できた分だけを、採る。他の理由（risk: high・許可リスト等）は、評価し直しでも残る
+      result = retried;
+      if (!retried.manualReview) scopeIssues = scope.issues;
+    } else if (scope?.approved && !Array.isArray(codeowners)) {
+      result.reasons.push("承認範囲を適用できません: CODEOWNERSを取得できませんでした");
+    } else if (scope && Array.isArray(scope.reasons) && scope.reasons.length > 0) {
+      result.reasons.push(`承認範囲を適用できません: ${scope.reasons.join(" / ")}`);
+    }
+  }
+  const reasons = [...result.reasons];
   // 一覧のAPIは、3000件までしか返さない。全件を見られないときは、安全側に倒す
   if (changed.length < (pr.changed_files ?? 0)) {
     reasons.push(`変更ファイルが多く、すべてを確認できません（${pr.changed_files}件のうち${changed.length}件）`);
   }
-  return { manualReview: reasons.length > 0, reasons };
+  const out = { manualReview: reasons.length > 0, reasons };
+  if (!out.manualReview && result.exemptedFiles) {
+    out.exemptedFiles = result.exemptedFiles;
+    out.scopeIssues = scopeIssues;
+  }
+  return out;
 }
 
 // 失敗にはせず、警告・Job Summary・PRコメント（既存のコメントは更新）に残す

@@ -66,3 +66,19 @@
 
 - 順番がある作業は、行の先頭に`依存: #N`と書く。#Nが閉じるまで、着手しない
 - workflowを変える作業は、[パッチで残す依頼](claude-auto-pickup-workflow-issues.md#イシューに書く依頼)を書く
+
+## 影響の大きい変更のときは
+
+インフラ・認証・DB移行などを変えるイシューは、本文に`## 承認する変更範囲`の節を足す。
+これは、上の表の見出しとは別の、任意の節である。
+
+```markdown
+## 承認する変更範囲
+- 場所: `infra/`、`backend/serverless.yml`
+- 内容: CloudFrontの関数を直す
+```
+
+- 利用者が、スマホで`scope-approved`ラベルを付ける。付いた時点の範囲の節が、承認として記録される
+- 承認の後に、この節を書き換えたら、承認は無効になる。ラベルを付け直す
+- PRの変更が範囲の内側なら、テストが通れば自動マージされる。範囲の外に出たら、人の確認に回る
+- 正本は、[`approved-scope-merge-pattern.md`](../automerge/approved-scope-merge-pattern.md)

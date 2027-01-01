@@ -1,0 +1,59 @@
+name: Reusable Scope Approval Record
+
+# dev-standards#2726。着手前に、人が承認した「変更範囲」を記録する。
+#
+# issueの本文に`## 承認する変更範囲`の節（`- 場所:`と`- 内容:`）を書き、書き込み権限のある人が`scope-approved`ラベルを付ける。
+# このworkflowは、ラベルが付いた時に動き、範囲の節のハッシュを、issueのコメント（`<!-- scope-hash:… -->`）へ記録する。
+# 自動マージの判定（reusable-ci.ymlのmerge job・merge-pr action）は、承認の後に本文が書き換わっていないかを、
+# このハッシュと現在の本文を比べて確かめる。書き換わっていれば、承認は無効になる。
+#
+# 権限が無い人が付けたラベル・範囲を読めない本文のラベルは、外して、理由をコメントする（承認が、中途半端に残らないように）。
+# 記録は、`github-actions[bot]`が書いたコメントだけを、判定が信用する。このworkflowは、GITHUB_TOKENで動かす（BOT_TOKENにしない）。
+#
+# 使い方（参照側）:
+#   on:
+#     issues:
+#       types: [labeled]
+#   jobs:
+#     record:
+#       if: github.event.label.name == 'scope-approved' && !github.event.issue.pull_request
+#       permissions: { contents: read, issues: write }
+#       uses: bamiyanapp/dev-standards/.github/workflows/reusable-scope-approval-record.yml@vX.Y.Z
+#
+# このworkflowは`permissions`を宣言しない（呼び出し側の権限を引き継ぐ）。呼び出し側のjobに、
+# `contents: read`と`issues: write`を与えること。ラベル`scope-approved`は、参照側のリポジトリに作っておくこと
+on:
+  workflow_call:
+
+jobs:
+  record:
+    name: "変更範囲の承認を記録する"
+    runs-on: ubuntu-latest
+    steps:
+      - name: dev-standardsをチェックアウトする
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ job.workflow_sha }}
+          path: .dev-standards-actions
+
+      - name: 承認者の権限を確かめ、範囲のハッシュを記録する
+        uses: actions/github-script@v9
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          SENDER: ${{ github.event.sender.login }}
+        with:
+          script: |
+            const { recordScopeApproval } = require(`${process.env.GITHUB_WORKSPACE}/.dev-standards-actions/.github/actions/lib/approvedScopeGate.js`);
+            const result = await recordScopeApproval({
+              github,
+              context,
+              issueNumber: Number(process.env.ISSUE_NUMBER),
+              actor: process.env.SENDER,
+            });
+            const note = result.recorded
+              ? `変更範囲の承認を記録しました（#${process.env.ISSUE_NUMBER}）: ${result.paths.join("、")}`
+              : `変更範囲の承認を記録しませんでした（#${process.env.ISSUE_NUMBER}）: ${result.reason}`;
+            core.notice(note);
+            await core.summary.addRaw(`\n${note}\n`).write();
