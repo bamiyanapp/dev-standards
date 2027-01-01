@@ -1,101 +1,34 @@
-# SPA（Vite + React + Bootstrap）+ Serverless Framework独自バックエンドAPIパターン（4 / 5）
+# SPA（Vite + React + Bootstrap）+ Serverless Framework独自バックエンドAPIパターン（4 / 4）
 
-## デプロイ
+## CI/CD連携（`reusable-ci.yml`）
 
-`.github/actions/deploy-serverless`複合action（[#147](https://github.com/bamiyanapp/dev-standards/issues/147)）を使う。`setup-node → npm ci → デプロイコマンド実行`の定型パターンに加え、`EMFILE`対策も持つ。npm workspaces + `package.individually: true`構成ではこの問題が起きがちである。そのため、ファイルディスクリプタのソフトリミットをハードリミットまで引き上げる対策をデフォルトで内蔵している。
+[`cicd-pipeline-specification.md`](../../ci-cd/cicd-security/cicd-pipeline-specification/README.md)の機能を、このアーキテクチャ向けに以下の入力で有効化する。
 
-```yaml
-- uses: bamiyanapp/dev-standards/.github/actions/deploy-serverless@v2.3.0
-  with:
-    working-directory: backend
-    node-version: 22
-    deploy-command: npx osls deploy
-    workspaces: true
-    aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-    aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-```
+| 入力 | 値の目安 | 理由 |
+|---|---|---|
+| `frontend_dir` / `backend_dir` | `frontend` / `backend` | 2ワークスペース構成であることを伝える |
+| `workspaces` | `true` | 依存インストールをリポジトリルートで一括実行する |
+| `enable_e2e_test` | `true` | Playwright E2E（実バックエンド直結）を実行する |
+| `coverage_threshold` + `coverage_metrics` | 実測値をベースラインにしたラチェット方式 | `@vitest/coverage-v8`の`branches`指標はCI実行のたびに不安定になりやすいため、`statements,functions,lines`の3指標に限定するのが安定する |
+| `e2e_coverage_threshold` | 同上 | PlaywrightのJSカバレッジ（`build.sourcemap: true`が前提）をユニットテストと同じゲートへ合流させる |
+| `enable_duplication_check` + `duplication_threshold` | 実測値ベース | jscpdによるコード重複検知 |
+| `enable_standards_check` | `true` | `sync-manifest.local.json`のsymlink整合性を検証する |
+| `skip_verification_on_push` | `true`（up-to-date required + Squash merge運用の場合） | push-to-mainのツリーは直前のPRで検証済みのため、lint/test/buildの再実行を省略できる |
 
-フロントエンドは`.github/actions/deploy-github-pages`（[`standard-tech-stack.md`](../../intro/standard-tech-stack/README.md)参照）でGitHub Pagesへデプロイする。`workspaces: true`を指定して同様にデプロイする。両方とも`reusable-cd.yml`の`release`ジョブ（semantic-release）に`needs`させ、新バージョンがリリースされた場合のみ実行する。
-
-
-## 運用: オンデマンドバックアップワークフロー
-
-PITR（Point-in-Time Recovery、過去35日間の任意の時点への復旧用、常時有効）とは別に、追加の保険として手動実行できるオンデマンドバックアップworkflowを用意する。これはスキーマ移行・リソースインポート等の破壊的な作業の直前に「このタイミングの状態を明示的に残す」ためのものである。`workflow_dispatch`のみのため、スマートフォンのGitHub Web/モバイルアプリのActionsタブから実行できる。
-
-```yaml
-name: Backup DynamoDB Tables
-run-name: Backup DynamoDB Tables (manual)
-
-on:
-  workflow_dispatch: {}
-
-permissions:
-  contents: read
-
-jobs:
-  backup:
-    runs-on: ubuntu-latest
-    env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      AWS_DEFAULT_REGION: ap-northeast-1 # backend/serverless.ymlのprovider.regionと統一する
-    steps:
-      - name: Create on-demand backups
-        run: |
-          set -u
-
-          # テーブル名はbackend/serverless.ymlのcustom.*TableNameと一致させる。
-          # テーブル追加・リネーム時はこの配列も更新すること
-          TABLES=(
-            "<table-name-1>"
-            "<table-name-2>"
-          )
-
-          TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-          FAILED=0
-
-          echo "## DynamoDB バックアップ結果 (${TIMESTAMP})" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| テーブル | 結果 | Backup ARN |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
-
-          for TABLE in "${TABLES[@]}"; do
-            BACKUP_NAME="${TABLE}-manual-${TIMESTAMP}"
-            if RESULT=$(aws dynamodb create-backup \
-              --table-name "$TABLE" \
-              --backup-name "$BACKUP_NAME" \
-              --output json 2>&1); then
-              ARN=$(echo "$RESULT" | jq -r '.BackupDetails.BackupArn')
-              echo "✅ ${TABLE}: ${ARN}"
-              echo "| ${TABLE} | ✅ 成功 | \`${ARN}\` |" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "❌ ${TABLE}: ${RESULT}" >&2
-              echo "| ${TABLE} | ❌ 失敗 | ${RESULT} |" >> "$GITHUB_STEP_SUMMARY"
-              FAILED=1
-            fi
-          done
-
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "オンデマンドバックアップはPITRと異なり自動削除されないため、不要になったら手動で削除すること。" >> "$GITHUB_STEP_SUMMARY"
-
-          if [ "$FAILED" -ne 0 ]; then
-            echo "一部のテーブルでバックアップに失敗した。上記サマリーを確認すること" >&2
-            exit 1
-          fi
-```
+**実バックエンド直結のE2Eが外部要因（バックエンドのコールドスタート等）で既知のflakyになる場合**、キャッシュのウォームアップやCI側の自動リトライは一般に費用対効果が見合わないことが多い。該当箇所を`try/catch`で囲む。タイムアウト時に`test.skip(true, reason)`でそのテストのみskip扱いにする（テスト内容自体は60秒等の許容時間内に収まった実行では引き続き全て検証される）。この運用上の割り切りが有効な場合がある。
 
 
-## 運用: CloudFormationリソースインポート（スタック分割・移管）
+## ドキュメント自動生成（`serverless.yml`駆動）
 
-Serverless Framework（`osls`）は、既存のAWSリソースを新しいCloudFormationスタックの管理下へ取り込む「IMPORT」操作に対応していない。ステートフルリソース（DynamoDBテーブル等）を専用スタックへ分離する場合を考える。既存の`serverless.yml`からの分離である。[`blue-green-stage-pattern.md`](../../ci-cd/cicd-security/blue-green-stage-pattern/README.md)の導入等が該当する。この場合は、AWS CLIを直接オーケストレーションして実現する。
+`backend/serverless.yml`は環境変数・APIルート・DynamoDBテーブル定義等、プロダクトの構成情報を集約した単一の正（source of truth）である。これを手動でドキュメントへ転記すると、`serverless.yml`の変更に追従できず実態と乖離する（ドキュメントドリフト）。`serverless.yml`をパースしてMarkdownを自動生成し、`docs/generated/`へ出力する仕組みを設けると、この乖離を構造的に防げる。
 
-危険な操作（既存リソースの取り込み）を伴うため、change set作成のみを行う`preview`と、実際に実行する`execute`の二段階に分ける。
+- **共通ローダー**: `js-yaml`の`CORE_SCHEMA`にカスタムスキーマを追加する。CloudFormation組み込み関数（`!GetAtt`・`!Sub`・`!Ref`等）のタグを`{ "Fn::<Tag>": <値> }`として素通しするだけの最小限のものである。これを使ってパースする（値の解決は行わない。静的なルート・テーブル定義の抽出が目的のため）。`${self:custom.xxx}`変数参照は`custom`セクションの実値へ解決する
+- **個別の生成スクリプト**: 共通ローダーが返したオブジェクトから、用途ごとに必要な情報だけを抽出する。環境変数の一覧・HTTP APIルート一覧・WebSocketルート一覧・DynamoDBテーブル定義（属性・キースキーマ・GSI・TTL）等をMarkdownへ整形する。テーブル形式が向くもの（環境変数の一覧等）がある。Mermaid図（ER図・シーケンス図・フロー図）が向くもの（テーブル関連・API呼び出しフロー・アーキテクチャ図）もある。両者は[`documentation-format-conventions.md`](../../intro/documentation-format-conventions.md)の基準で使い分ける
+- **出力先とワークフロー**: 生成先の`docs/generated/`配下に「手動編集禁止・再生成コマンドで上書きされる」旨を明記したREADMEを置く。`npm run docs:generate`のような単一コマンドで全生成スクリプトを実行できるようにする。`serverless.yml`を変更したPRではこのコマンドを実行してから生成物ごとコミットする運用にする
 
-**事前準備（本workflow実行前）**:
+コード自体はプロダクトごとに`serverless.yml`の構成（リソース名・関数名等）が異なるため、共通ローダー・生成スクリプトのsymlink共有はせず、このパターン記述と実装例の参照にとどめる。
 
-1. 元の`serverless.yml`から対象リソースの定義を削除したPRをマージし、CDで本番へデプロイしておく。`DeletionPolicy: Retain`により物理リソースは削除されず、スタックの管理対象から外れて孤立した状態になる。CloudFormationのIMPORTは、取り込み対象の物理リソースがどのスタックにも属していないことを要求するため、この手順が必要になる
-2. 新しい専用スタック定義（下記テンプレート中の`<data-stack-config>`、分離後のリソースのみを含む）を用意する
 
-コピー＆調整用テンプレート（preview/execute workflow）: [`examples/serverless-spa-import-data-resources.yml`](../../examples/other-examples/serverless-spa-import-data-resources.yml)
+## 実例
 
-change setは一定時間後に自動的に失効する。previewから時間を空けすぎた場合は再度previewから実行すること。
+karuta（`bamiyanapp/karuta`）の`frontend/`・`backend/serverless.yml`が本パターンの実装例である。`.github/workflows/ci.yml`・`cd.yml`も同様に完全な実装例である。ドキュメント自動生成は`scripts/docs/serverless-yaml.js`（共通ローダー）が実例である。`scripts/docs/generate-env-vars.js`等の各生成スクリプト・`docs/generated/`も実例である。

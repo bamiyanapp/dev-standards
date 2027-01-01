@@ -4,6 +4,7 @@
 
 ## 進め方と標準
 
+- [`doc-split-criteria.md`](doc-split-criteria.md): 長い文書を、分割する・まとめ直す基準（1ページの重み・統合の手順・確かめ方）
 - [`claude-workflow-philosophy.md`](claude-workflow-philosophy.md): Claudeはこのリポジトリ群で「残したいものは全てIssue化し、変更は必ずPRとして出す」という方針で動く。本書はその理由を初学者向けに俯瞰する入口である
 - [`standard-tech-stack/`](standard-tech-stack/README.md): 標準技術スタックの索引・新規プロジェクトの立ち上げ手順
 - [`repository-contents/`](repository-contents/README.md): このリポジトリに含まれるファイル・ディレクトリの一覧
