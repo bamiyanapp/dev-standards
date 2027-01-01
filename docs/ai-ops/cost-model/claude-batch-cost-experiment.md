@@ -40,7 +40,7 @@ node scripts/claude-usage.js summarize <execution_file> 着手
 node scripts/claude-usage.js compare <前.json> <後.json>
 ```
 
-軽量LLMの台帳（#2501のコメント）との突き合わせは、[実行器の文書](../cost-model/local-llm-runner.md)の
+軽量LLMの台帳（#2501のコメント）との突き合わせは、[実行器の文書](local-llm-runner.md)の
 「#2397の計測との突き合わせ」にある（#2681）。
 目印JSONを集め、ラベルを種別にそろえて基準分布として渡すと、台帳に回避量と純削減量の推定範囲が出る。
 未測定の値は0として集計せず、実測と推定は分けて表示する。
@@ -53,12 +53,14 @@ node scripts/claude-usage.js compare <前.json> <後.json>
 
 ## 次の候補
 
+トークンを減らす案の全体は、[一覧](token-reduction-ideas.md)にある。
+
 - ラベルでモデルと上限を階層化する（難所だけOpus、定型は上限を下げる）。
 - 読み込む文脈（CLAUDE.md・スキル）を、必要な分だけに絞る。
 - 失敗したSonnet実行を、Opusで1回だけ再着手する。
-- 軽量LLMで定型タスクを先に試す（#2402、[`local-llm-shadow.md`](../cost-model/local-llm-shadow.md)）。
+- 軽量LLMで定型タスクを先に試す（#2402、[`local-llm-shadow.md`](local-llm-shadow.md)）。
 
-関連: [`claude-auto-pickup-breaker.md`](claude-auto-pickup-breaker.md)・[`claude-auto-pickup/README.md`](claude-auto-pickup/README.md)
+関連: [`claude-auto-pickup-breaker.md`](../auto-pickup/claude-auto-pickup-breaker.md)・[`claude-auto-pickup/README.md`](../auto-pickup/claude-auto-pickup/README.md)
 
 ## 追跡の仕方
 

@@ -31,15 +31,12 @@ jobs:
       pull-requests: write
       checks: read
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-merge-on-approval.yml@v1.0.0
-    with:
-      self_ref: v1.0.0 # uses:と同じバージョン
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
 ```
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `self_ref` | `uses:`と同じタグ。判定のスクリプトを取得する。指定が必要で、空のままだと失敗する | 空 |
 | `gate_check_pattern` | CIの集約チェックの名前（正規表現） | `チェックの集約$` |
 | `post_merge_workflows` | マージ後に`workflow_dispatch`で起動するworkflow（カンマ区切り） | 空 |
 

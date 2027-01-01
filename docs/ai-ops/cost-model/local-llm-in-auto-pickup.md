@@ -1,6 +1,6 @@
 # 自動着手の中の、軽量LLMの流れ（#2565）
 
-[イシューの自動着手](README.md)の小分類である。
+[費用とモデルの選定](README.md)の、軽量LLMの入口である。
 自動着手（`ready-for-auto`）の中で、一部のイシューだけを、先に軽量LLM（ローカルLLM）へ回す仕組みの、全体の流れを書く。
 詳細は、各文書へリンクで案内する。ここには、概要だけを置く。
 
@@ -31,10 +31,10 @@
 
 ## 詳細
 
-- [`local-llm-issues.md`](../cost-model/local-llm-issues.md): ラベル `local-llm-ok` の意味、付ける条件、本文の書き方、進み具合の見方
-- [`local-llm-shadow.md`](../cost-model/local-llm-shadow.md): 仕組み（カスケード方式）、対象外と変更禁止、モデルと上限、指標
-- [`local-llm-runner.md`](../cost-model/local-llm-runner.md): 実行器の1件ごとの流れと、Claudeへの引き継ぎデータ
-- [`local-llm-ci-repair.md`](../cost-model/local-llm-ci-repair.md): PRのCIが失敗したときの、10回までの自動修復と、Claudeへ渡す条件
-- [`claude-pr-watch.md`](claude-pr-watch.md): Claudeへ渡したあと、PRのCIを見届けて直す仕組み
-- [`claude-auto-pickup-architecture.md`](claude-auto-pickup-architecture.md): 自動着手の全体の構成とラベルの状態遷移
+- [`local-llm-issues.md`](local-llm-issues.md): ラベル `local-llm-ok` の意味、付ける条件、本文の書き方、進み具合の見方
+- [`local-llm-shadow.md`](local-llm-shadow.md): 仕組み（カスケード方式）、対象外と変更禁止、モデルと上限、指標
+- [`local-llm-runner.md`](local-llm-runner.md): 実行器の1件ごとの流れと、Claudeへの引き継ぎデータ
+- [`local-llm-ci-repair.md`](local-llm-ci-repair.md): PRのCIが失敗したときの、10回までの自動修復と、Claudeへ渡す条件
+- [`claude-pr-watch.md`](../auto-pickup/claude-pr-watch.md): Claudeへ渡したあと、PRのCIを見届けて直す仕組み
+- [`claude-auto-pickup-architecture.md`](../auto-pickup/claude-auto-pickup-architecture.md): 自動着手の全体の構成とラベルの状態遷移
 - [`operation-modes`](../../../.claude/skills/operation-modes/SKILL.md) Skill: 運転モードと、着手の順序

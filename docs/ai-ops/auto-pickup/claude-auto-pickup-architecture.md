@@ -87,12 +87,13 @@ stateDiagram-v2
 
 ![ラベルの状態遷移 (rendered)](https://raw.githubusercontent.com/bamiyanapp/dev-standards/docs-diagrams/latest/claude-auto-pickup-architecture-2.png?83c95a209e8c5526ba19d0ced7ea377e425b64a2)
 
-- 待機のまま残るのは、依存先が開いているとき、他のイシューを作業中のとき、1日の上限（既定10件）に達したときである
-- 待機した分は、1件が終わるたび、PRがマージされるたび、または毎時に、拾い直す。重要度の高い順に、1件ずつである
-- 要判断（`needs-human`）は、PRが作られなかったときと、PRのCIの失敗が、自動で直らなかったときに付く
-- CIの失敗を直すあいだは、イシューではなく、PRに`auto-running`が付く。着手と合わせて、同時に1件だけ動く
-- 質問があれば、答えて、ラベルを付け直す。[直す箇所が無かったとき](claude-auto-pickup/README.md#直す箇所が無かったとき)は、人が閉じる
-- workflowの変更を含むイシューは、PRがマージされても、閉じない。[パッチの適用](claude-auto-pickup-workflow-issues.md)のあとに閉じる
+各状態の意味と、関係する仕組みは、次にある。
+
+- 状態の意味と、待機になる条件: [状態とラベル](claude-auto-pickup/README.md#状態とラベル)・[着手してよい条件](claude-auto-pickup/README.md#着手してよい条件)
+- 待機した分の拾い直し: [次のイシューへ進む](claude-auto-pickup/README.md#次のイシューへ進む連鎖)・[拾い直し](claude-auto-pickup/README.md#待機した分の拾い直し)
+- CIの失敗を直すあいだの扱い: [見届けの仕組み](claude-pr-watch.md)
+- 要判断（`needs-human`）からの再開: [回答で再開する](claude-auto-pickup-resume.md)・[直す箇所が無かったとき](claude-auto-pickup/README.md#直す箇所が無かったとき)
+- workflowの変更を含むイシューを閉じる順番: [パッチの適用](claude-auto-pickup-workflow-issues.md)
 
 ## 1件の流れ
 

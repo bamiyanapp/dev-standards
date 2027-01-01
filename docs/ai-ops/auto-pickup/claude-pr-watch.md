@@ -85,7 +85,7 @@ RenovateのPRと、ラベルの無い人のPRは、対象にしない。
 ## 参照側への入れ方
 
 1. 次のworkflowを、`.github/workflows/claude-pr-watch.yml`として足す。`workflows:`は、参照側のCIの名前に合わせる
-2. `self_ref`の指定は要らない。参照中の版を自動で特定する（明示する場合は`uses:`のタグと同じ値にする）
+2. `self_ref`は書かない（[参照中の版の自動特定](../automerge/reusable-workflows-reference/reusable-workflows-reference-04.md)）
 3. 自動着手と同じ認証情報（`ANTHROPIC_API_KEY`または`CLAUDE_CODE_OAUTH_TOKEN`）を、使う
 
 ```yaml

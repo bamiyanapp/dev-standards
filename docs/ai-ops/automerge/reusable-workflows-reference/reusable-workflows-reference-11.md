@@ -23,7 +23,7 @@
 | `cdn_fonts_mode` | `warn`は警告のみ、`fail`はCDNの読み込みがあれば失敗にする | `warn` |
 | `enable_eslint_rules_check` | 参照側のESLint設定が、規約の必須ルールをerror重要度で有効にしているかを検査する（`eslint-rules-check` job） | `true` |
 | `eslint_rules_check_mode` | `warn`は警告のみ、`fail`は不足があれば失敗にする | `warn` |
-| `enable_email_scan` | PR差分の追加行に実在のメールアドレスらしき文字列が無いかを検知する（`secret-scan` job内。`enable_secret_scan`も有効である必要があり、`self_ref`も必要） | `true` |
+| `enable_email_scan` | PR差分の追加行に実在のメールアドレスらしき文字列が無いかを検知する（`secret-scan` job内。`enable_secret_scan`も有効である必要がある） | `true` |
 | `enable_agent_config_check` | AIコーディングツールの設定ファイルの変更を検知する（`agent-config-check` job） | `true` |
 | `agent_config_check_mode` | `warn`は警告のみ、`fail`は危険な内容があれば失敗にする | `fail` |
 | `npm_ignore_scripts` | `npm ci`・`npm install`のライフサイクルスクリプトを実行しない。未有効は`standards-warnings`が警告する | `false` |

@@ -81,7 +81,7 @@ machiasobiでは、名前を指定する書き方へ変えると、自動マー�
 ## 登録する
 
 `repo`権限のPersonal access token（classic）を作り、`BOT_TOKEN`の名前で、上の画面に登録する。
-拾い直しにも使うときは、持ち主の条件がある。[`claude-auto-pickup-setup.md`](../auto-pickup/claude-auto-pickup-setup/README.md)を参照する。
+拾い直しにも使うときは、持ち主の条件がある。[待機した分の拾い直し](../auto-pickup/claude-auto-pickup/README.md#待機した分の拾い直し)を参照する。
 
 登録したあとに、失敗したCIを再実行する。
 

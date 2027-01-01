@@ -31,7 +31,6 @@ jobs:
   ci:
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v1.0.0
     with:
-      self_ref: v1.0.0 # uses:と同じバージョン
       post_merge_workflows: "cd.yml"
 ```
 

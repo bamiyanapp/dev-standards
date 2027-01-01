@@ -24,7 +24,7 @@
 
 | 入力 | 説明 | デフォルト |
 |---|---|---|
-| `enable_dependency_risk_summary` | 依存更新PRのRisk SummaryをPRコメントへ投稿する（`dependency-risk-summary` job）。gating/auto_closeだけが有効でも補完して実行し、対象が無い場合や`self_ref`未指定の場合は警告してスキップする（#2652） | `true` |
+| `enable_dependency_risk_summary` | 依存更新PRのRisk SummaryをPRコメントへ投稿する（`dependency-risk-summary` job）。gating/auto_closeだけが有効でも補完して実行し、対象が無い場合は警告してスキップする（#2652） | `true` |
 | `enable_dependency_risk_gating` | 適用リスクがhighのPRで`merge` jobによる自動マージを行わない。summaryが`false`でも補完して`risk_level`を生成する（#2652） | `true` |
 | `enable_dependency_risk_auto_close` | 適用リスクHigh・維持リスクLowのbot作成PRを自動クローズする | `false` |
 

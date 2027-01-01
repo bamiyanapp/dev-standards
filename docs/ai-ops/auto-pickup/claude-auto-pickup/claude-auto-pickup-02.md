@@ -51,7 +51,7 @@ jobs:
 | `check_tools` | Claudeに許可する検査のコマンド（カンマ区切り） | 空（許可しない） |
 | `repick_workflow` | 着手が終わるたびに起動する、拾い直しのworkflow。空なら、起動しない | `claude-repick.yml` |
 | `watch_workflow` | CIの失敗を直す、見届けのworkflow。リポジトリに無ければ、失敗を`needs-human`に回す（[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)のパッチの適用後） | `claude-pr-watch.yml` |
-| `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする。**まだ使えない**（[#2093](https://github.com/bamiyanapp/dev-standards/issues/2093)のパッチの適用待ち） | `true`（適用後） |
+| `submodules` | サブモジュールも取得するか。非公開のサブモジュールで取得に失敗するときは、`false`にする（[取得の扱い](../claude-auto-pickup-setup/README.md#サブモジュールを使う参照側)） | `true` |
 
 
 ## CIの失敗は、別の作業で直す
@@ -59,11 +59,8 @@ jobs:
 着手の作業は、PRを作ると終わる。CIの完了は、待たない（[#2137](https://github.com/bamiyanapp/dev-standards/issues/2137)のパッチの適用後。それまでは、同じ作業の中で待つ）。
 CIが失敗すると、見届けのworkflow（[`claude-pr-watch.md`](../claude-pr-watch.md)）が、新しい短い作業を起動して直す。
 
-1. CIの完了のイベントで、起動する
-2. 失敗があれば、Claudeが、ログを読んで直し、同じブランチへpushする。PR1本につき、2回までである
-3. 直らないときは、PRと元のイシューに、`needs-human`と理由を付けて止まる
+判定・直す回数・1日の上限・参照側への入れ方は、[見届けの仕組み](../claude-pr-watch.md)にある。
 
-- 着手と直しは、合わせて同時に1件である。直しも、1日の上限に数える
 - 見届けのworkflowが無いリポジトリでは、CIの失敗は、自動で直らない。[入れ方](../claude-pr-watch.md#参照側への入れ方)に沿って、入れておく
 - 直したあとのCIが、承認待ちで止まることがある。対処は、[CIが承認待ちで止まったとき](../claude-auto-pickup-setup/README.md#ciが承認待ちで止まったとき)を参照する
 - マージの後のCD（配信）の失敗は、範囲外である。[#2058](https://github.com/bamiyanapp/dev-standards/issues/2058)で扱う
