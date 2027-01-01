@@ -47,5 +47,5 @@ with:
 
 このタグ更新 PR も通常の PR・Renovate submodule 更新 PR と同様、Claude Code が承認・マージしてはならない（上記5と同じ運用）。
 
-submodule 参照コミット（ルール・スキル）とワークフロータグ（CI/CD挙動）は別々の Renovate PR として作成される。同一 PR へのグループ化は本ドキュメント作成時点では未設定である。
-両者のバージョンがずれることがあるため、どちらか一方だけを先にマージしても他方の追従が必要な場合がある点に留意する。
+共有プリセットを継承すると、submodule・ワークフロータグ・`self_ref`は、1つのRenovate PRで更新される。
+条件と移行手順は、[`renovate-dev-standards-grouping.md`](../renovate-dev-standards-grouping.md)を参照する。

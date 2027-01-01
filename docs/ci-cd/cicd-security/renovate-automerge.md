@@ -1,6 +1,7 @@
 # Renovateの自動マージ
 
 共有プリセット（`default.json`）が定める、Renovateの更新PRの取り込み方をまとめる。
+dev-standardsの参照を1つのPRにまとめる仕組みは、[`renovate-dev-standards-grouping.md`](renovate-dev-standards-grouping.md)にある。
 CIの`merge` jobを含む、自動マージの判定の全体は、[`auto-merge-decision.md`](../../ai-ops/automerge/auto-merge-decision/README.md)にある。
 
 ## 対象の範囲と待ち日数
