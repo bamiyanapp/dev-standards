@@ -1,0 +1,237 @@
+diff --git a/.github/workflows/reusable-ci.yml b/.github/workflows/reusable-ci.yml
+index a1da583..b69bfa9 100644
+--- a/.github/workflows/reusable-ci.yml
++++ b/.github/workflows/reusable-ci.yml
+@@ -463,6 +463,24 @@ on:
+           .github/security-checks-opt-out.jsonへuntilとreasonを書く（issue #2650）。
+         type: string
+         default: "warn"
++      enable_api_throttling_check:
++        description: >-
++          serverless.yml・SAMテンプレートの認可の無いAPIルートに、スロットリングの設定があるかを
++          検査する`api-throttling-check` jobを実行するかどうか（bamiyanapp/dev-standards#2612）。
++          標準値・設定例・除外の方法は、docs/backend/api-data/public-endpoint-throttling-pattern.md。
++        type: boolean
++        default: true
++      api_throttling_files:
++        description: >-
++          `enable_api_throttling_check`の検査対象ファイル。カンマまたは改行区切りで複数指定できる。
++        type: string
++        default: "serverless.yml"
++      api_throttling_mode:
++        description: >-
++          `warn`は違反があっても失敗にせず警告だけを出す。`fail`は違反があれば失敗にする。
++          導入時は既存のルートが違反になるため、`warn`で始め、是正後に`fail`へ切り替える。
++        type: string
++        default: "warn"
+       enable_dynamodb_protection_check:
+         description: >-
+           serverless.yml・SAMテンプレートのDynamoDBテーブルに、データ保護の設定
+@@ -2763,6 +2781,47 @@ jobs:
+           { echo "## DynamoDB保護設定の検査"; echo; sed '/^::warning/d' /tmp/dynamodb-protection.txt; } >> "$GITHUB_STEP_SUMMARY"
+           exit "$status"
+ 
++  api-throttling-check:
++    name: "静的 APIのスロットリング"
++    needs: commitlint
++    if: |
++      always() &&
++      inputs.enable_api_throttling_check &&
++      github.event_name == 'pull_request' &&
++      (needs.commitlint.result == 'success' || needs.commitlint.outputs.infra_failure == 'true')
++    runs-on: ubuntu-latest
++    steps:
++      - name: チェックアウトする
++        uses: actions/checkout@v7
++        with:
++          persist-credentials: false
++      - name: dev-standardsをチェックアウトする
++        uses: actions/checkout@v7
++        with:
++          persist-credentials: false
++          repository: bamiyanapp/dev-standards
++          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
++          path: .dev-standards-actions
++      - uses: actions/setup-node@v7
++        with:
++          node-version: "26"
++      # スクリプトが使うjs-yamlだけを、作業ツリーの外へ入れる（参照側のpackage.jsonには触れない）
++      - name: js-yamlをインストールする
++        run: npm install --no-save --prefix /tmp/yaml-tools js-yaml@4
++      - name: 公開ルートのスロットリングを検査する
++        env:
++          NODE_PATH: /tmp/yaml-tools/node_modules
++          FILES: ${{ inputs.api_throttling_files }}
++          MODE: ${{ inputs.api_throttling_mode }}
++        run: |
++          set -eu
++          files=$(printf '%s' "$FILES" | tr ',' ' ')
++          status=0
++          node .dev-standards-actions/scripts/check-api-throttling.js "$MODE" $files > /tmp/api-throttling.txt || status=$?
++          cat /tmp/api-throttling.txt
++          { echo "## APIのスロットリングの検査"; echo; sed '/^::warning/d' /tmp/api-throttling.txt; } >> "$GITHUB_STEP_SUMMARY"
++          exit "$status"
++
+   workflow-security-check:
+     name: "静的 workflowの脆弱性"
+     needs: commitlint
+@@ -4085,7 +4144,7 @@ jobs:
+     # lighthouse-ci等の完了前に「自動マージの対象です」という判定を投稿してしまう
+     # ことがあった。merge job（このファイル内）のneedsからdependency-risk-summary
+     # 自身を除いた全件と一致させ、CI全体の完了後にのみ投稿されるようにする
+-    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, bundle-size-check, lighthouse-ci]
++    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, api-throttling-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, bundle-size-check, lighthouse-ci]
+     # #2652: summary・gatingは既定true。gating/auto_closeだけが有効でも、risk_level生成のため
+     # summaryを補完して実行する。すべてfalseのときだけ、このjobは動かない
+     if: |
+@@ -4931,7 +4990,7 @@ jobs:
+     # dev-standards#1919: テストjob（unit-test-targets・package-test・frontend-e2e-test）と
+     # commitlintも含める。含めないと、テストが失敗しても、このチェックは緑のままで、
+     # 自動マージのjobだけが、理由の表示なくskipされ、レビュー待ちに見えた
+-    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test, workflow-syntax-check]
++    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, api-throttling-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, integration-test, workflow-syntax-check]
+     if: always() && inputs.enable_auto_merge && github.event_name == 'pull_request'
+     runs-on: ubuntu-latest
+     steps:
+@@ -4948,7 +5007,7 @@ jobs:
+ 
+   merge:
+     name: "自動マージ"
+-    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, checks-gate]
++    needs: [commitlint, unit-test-targets, package-test, frontend-e2e-test, standards-check, duplication-check, doc-duplication-check, workflow-duplication-check, architecture-check, text-lint, dead-link-check, doc-reachability-check, secret-scan, dynamodb-protection-check, api-throttling-check, iam-actions-check, security-headers-check, cdn-fonts-check, eslint-rules-check, agent-config-check, render-mermaid-diagrams, dependency-risk-summary, bundle-size-check, lighthouse-ci, checks-gate]
+     # package-testは、対象があるとき、成功を求める（skippedも通さない）。対象が0件（'[]'）のときだけ、
+     # スキップを許す。unit-test-targetsが失敗したときは、outputsが空になり、ここで止まる（#2177）
+     #
+diff --git a/docs/ai-ops/automerge/reusable-workflows-reference/reusable-workflows-reference-11.md b/docs/ai-ops/automerge/reusable-workflows-reference/reusable-workflows-reference-11.md
+index 2464a91..2e6f22b 100644
+--- a/docs/ai-ops/automerge/reusable-workflows-reference/reusable-workflows-reference-11.md
++++ b/docs/ai-ops/automerge/reusable-workflows-reference/reusable-workflows-reference-11.md
+@@ -11,6 +11,9 @@
+ | `enable_dynamodb_protection_check` | DynamoDBテーブルのデータ保護設定を検査する（`dynamodb-protection-check` job） | `true` |
+ | `dynamodb_protection_files` | 上記の検査対象ファイル（カンマ区切り。SAMなら`infra/template.yaml`等） | `serverless.yml` |
+ | `dynamodb_protection_mode` | `warn`は警告のみ、`fail`は違反で失敗にする | `warn` |
++| `enable_api_throttling_check` | 認可の無いAPIルートのスロットリング設定を検査する（`api-throttling-check` job。[標準値と設定例](../../../backend/api-data/public-endpoint-throttling-pattern.md)） | `true` |
++| `api_throttling_files` | 上記の検査対象ファイル（カンマ区切り） | `serverless.yml` |
++| `api_throttling_mode` | `warn`は警告のみ、`fail`は違反で失敗にする | `warn` |
+ | `enable_iam_actions_check` | バックエンドが使うDynamoDBのコマンドに対応するIAM Actionが、serverless.ymlにあるかを検査する（`iam-actions-check` job） | `true` |
+ | `iam_actions_serverless_file` | 上記が読むserverless.ymlのパス | `serverless.yml` |
+ | `iam_actions_source_dirs` | 上記が走査するソースのディレクトリ（カンマ区切り） | `backend/src` |
+diff --git a/docs/backend/api-data/public-endpoint-throttling-pattern.md b/docs/backend/api-data/public-endpoint-throttling-pattern.md
+index d0ada8f..480a83c 100644
+--- a/docs/backend/api-data/public-endpoint-throttling-pattern.md
++++ b/docs/backend/api-data/public-endpoint-throttling-pattern.md
+@@ -102,6 +102,8 @@ node dev-standards/scripts/check-api-throttling.js fail serverless.yml
+ 
+ - 1つ目の引数は、`warn`（警告のみ）か`fail`（違反で失敗）である
+ - `js-yaml`が必要である
++- CIでは、`reusable-ci.yml`の`enable_api_throttling_check`（既定は有効、`api_throttling_mode: warn`）が実行する
++- 是正した後は、`api_throttling_mode: fail`へ切り替える
+ - APIキー（`private: true`）は認証ではないため、検査の対象にする
+ - Lambdaの中でトークンを検証するルートも、認可なしと判定する。API全体の既定を指定すれば、満たせる
+ - 関数URL、`DefinitionBody`で定義したAPI、別ファイルへ分割した`functions`は、検査しない
+diff --git a/docs/backend/api-data/serverless-api-hardening-checklist/serverless-api-hardening-checklist-02.md b/docs/backend/api-data/serverless-api-hardening-checklist/serverless-api-hardening-checklist-02.md
+index 1f3c4ab..e6c4b98 100644
+--- a/docs/backend/api-data/serverless-api-hardening-checklist/serverless-api-hardening-checklist-02.md
++++ b/docs/backend/api-data/serverless-api-hardening-checklist/serverless-api-hardening-checklist-02.md
+@@ -10,7 +10,7 @@
+ 
+ 設定方法はAPIの種別（REST API・HTTP API）とデプロイツールにより異なる。設定後、反映されていることを確認する。CloudFormationで設定する場合は、生成されたテンプレートを見る。プラグインで設定する場合は、デプロイのログを見る。
+ 
+-設定漏れは、`scripts/check-api-throttling.js`で検知できる。使い方と除外の方法は、[同じ文書の「設定漏れの検査」](../public-endpoint-throttling-pattern.md#設定漏れの検査)を参照する。
++設定漏れは、CIで検知できる。`enable_api_throttling_check`を使う。使い方と除外の方法は、[同じ文書の「設定漏れの検査」](../public-endpoint-throttling-pattern.md#設定漏れの検査)を参照する。
+ 
+ 利用者単位で回数を制限したい場合は[`daily-rate-limit-pattern.md`](../../ops-integration/daily-rate-limit-pattern.md)を使う。認証なしの公開APIを、送信元IP単位で制限する方法と、API Gatewayのスロットリングとの使い分けも、同じ文書にある。
+ 
+diff --git a/scripts/check-preflight-coverage.test.js b/scripts/check-preflight-coverage.test.js
+index ab0783e..9b8b769 100644
+--- a/scripts/check-preflight-coverage.test.js
++++ b/scripts/check-preflight-coverage.test.js
+@@ -22,7 +22,7 @@ test("findCoverageIssues: 対応漏れ・余分・実在しない項目を落と
+ 
+ test("実際の対応表が、reusable-ci.ymlの全ジョブを覆っている", () => {
+   const { coverage, jobs } = loadCoverage();
+-  assert.equal(jobs.length, 33);
++  assert.equal(jobs.length, 34);
+   const items = checksFor([]).map(([name]) => name);
+   assert.deepEqual(findCoverageIssues(jobs, coverage, items), []);
+   assert.ok(uncoveredJobs(coverage).length > 0);
+diff --git a/scripts/preflight-coverage.json b/scripts/preflight-coverage.json
+index 2c48508..c8fb946 100644
+--- a/scripts/preflight-coverage.json
++++ b/scripts/preflight-coverage.json
+@@ -2,6 +2,9 @@
+   "agent-config-check": {
+     "uncovered": "差分の基準（base ref）に依存するため、CIで確認する"
+   },
++  "api-throttling-check": {
++    "uncovered": "参照側のインフラ構成に依存するため、CIで確認する"
++  },
+   "architecture-check": {
+     "uncovered": "依存関係の全体走査のため、CIで確認する"
+   },
+diff --git a/scripts/reusable-ci-api-throttling.test.js b/scripts/reusable-ci-api-throttling.test.js
+new file mode 100644
+index 0000000..4f639fd
+--- /dev/null
++++ b/scripts/reusable-ci-api-throttling.test.js
+@@ -0,0 +1,60 @@
++"use strict";
++
++// reusable-ci.ymlの、公開ルートのスロットリング検査（dev-standards#2612）を固定する。
++
++const test = require("node:test");
++const assert = require("node:assert/strict");
++const { spawnSync } = require("node:child_process");
++const fs = require("node:fs");
++const os = require("node:os");
++const path = require("node:path");
++const yaml = require("js-yaml");
++
++const root = path.join(__dirname, "..");
++const ci = yaml.load(fs.readFileSync(path.join(root, ".github", "workflows", "reusable-ci.yml"), "utf8"));
++const inputs = ci.on.workflow_call.inputs;
++const step = ci.jobs["api-throttling-check"].steps.find((s) => s.env?.MODE);
++
++test("検査は既定で有効、modeは既定でwarn", () => {
++  assert.equal(inputs.enable_api_throttling_check.default, true);
++  assert.equal(inputs.api_throttling_mode.default, "warn");
++  assert.equal(inputs.api_throttling_files.default, "serverless.yml");
++});
++
++// 検査のstepのrunを、参照側を模した一時ディレクトリでそのまま動かす
++function runStep(mode, serverless) {
++  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "api-throttling-step-"));
++  fs.symlinkSync(root, path.join(dir, ".dev-standards-actions"));
++  fs.writeFileSync(path.join(dir, "serverless.yml"), serverless);
++  return spawnSync("bash", ["-c", step.run], {
++    cwd: dir,
++    encoding: "utf8",
++    env: {
++      ...process.env,
++      NODE_PATH: path.join(root, "node_modules"),
++      FILES: "serverless.yml",
++      MODE: mode,
++      GITHUB_STEP_SUMMARY: path.join(dir, "summary.txt"),
++    },
++  });
++}
++
++const MISSING = "functions:\n  f:\n    events:\n      - http: POST a\n";
++const CONFIGURED = `plugins:
++  - serverless-api-gateway-throttling
++custom:
++  apiGatewayThrottling:
++    maxRequestsPerSecond: 20
++    maxConcurrentRequests: 40
++${MISSING}`;
++
++test("failは、未設定の公開ルートで失敗し、設定済みで成功する", () => {
++  assert.equal(runStep("fail", MISSING).status, 1);
++  assert.equal(runStep("fail", CONFIGURED).status, 0);
++});
++
++test("warnは、未設定でも失敗にせず、警告を出す", () => {
++  const result = runStep("warn", MISSING);
++  assert.equal(result.status, 0);
++  assert.match(result.stdout, /::warning /);
++});

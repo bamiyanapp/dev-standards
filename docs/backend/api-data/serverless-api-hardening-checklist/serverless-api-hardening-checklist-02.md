@@ -6,7 +6,11 @@
 
 認証の無いエンドポイントに、呼び出し回数の上限があるか確認する。クライアントエラー報告（[`client-error-reporting-pattern.md`](../../../frontend/client-error-reporting-pattern.md)）のような公開エンドポイントは、入力長の上限だけでは足りない。大量に呼ばれると、Lambdaの実行とログ保存の費用が増える。
 
-設定方法はAPIの種別（REST API・HTTP API）とデプロイツールにより異なる。設定後、生成されたCloudFormationテンプレートに反映されていることを確認する。
+用途別の標準値と、SAM・OSLSの設定例は、[`public-endpoint-throttling-pattern.md`](../public-endpoint-throttling-pattern.md)にある。
+
+設定方法はAPIの種別（REST API・HTTP API）とデプロイツールにより異なる。設定後、反映されていることを確認する。CloudFormationで設定する場合は、生成されたテンプレートを見る。プラグインで設定する場合は、デプロイのログを見る。
+
+設定漏れは、`scripts/check-api-throttling.js`で検知できる。使い方と除外の方法は、[同じ文書の「設定漏れの検査」](../public-endpoint-throttling-pattern.md#設定漏れの検査)を参照する。
 
 利用者単位で回数を制限したい場合は[`daily-rate-limit-pattern.md`](../../ops-integration/daily-rate-limit-pattern.md)を使う。認証なしの公開APIを、送信元IP単位で制限する方法と、API Gatewayのスロットリングとの使い分けも、同じ文書にある。
 
