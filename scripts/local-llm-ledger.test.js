@@ -7,8 +7,8 @@ const { MARKER, mergeRows, normalizeBaseline, parseBaseline, parseRows, refreshP
 const RUN1 = "https://github.com/o/r/actions/runs/1";
 const RUN2 = "https://github.com/o/r/actions/runs/2";
 const outcomes = [
-  { number: 9, outcome: "pr", url: "https://github.com/o/r/pull/3" },
-  { number: 5, outcome: "handoff" },
+  { number: 9, outcome: "pr", url: "https://github.com/o/r/pull/3", stage: "passed", reasons: [] },
+  { number: 5, outcome: "handoff", stage: "duplicate", reasons: ["重複追加: すでにある行を足している"] },
 ];
 const NOW = new Date("2026-12-28T10:00:00Z");
 
@@ -28,10 +28,10 @@ test("mergeRows・renderLedger・parseRows: 表を作り、読み戻せる。件
   const text = renderLedger(rows);
   assert.ok(text.startsWith(MARKER));
   assert.match(text, /累計（直近200件まで）: PR作成 1 \/ 引き継ぎ 1/);
-  assert.match(text, /\| 2026-12-28 \| #9 \| 未測定 \| 未測定 \| PR作成 \| 未測定 \| \[#3\]\(https:\/\/github\.com\/o\/r\/pull\/3\) \| 未測定 \| 未測定 \| 無 \| 未測定 \| 未測定 \| \[実行\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/1\) \|/);
-  assert.deepEqual(parseRows(text).map((row) => [row.issue, row.outcome, row.link]), [
-    [9, "PR作成", "https://github.com/o/r/pull/3"],
-    [5, "引き継ぎ", "-"],
+  assert.match(text, /\| 2026-12-28 \| #9 \| 未測定 \| passed \| PR作成 \| 未測定 \| \[#3\]\(https:\/\/github\.com\/o\/r\/pull\/3\) \| 未測定 \| 未測定 \| 無 \| 未測定 \| 未測定 \| passed \| \[実行\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/1\) \|/);
+  assert.deepEqual(parseRows(text).map((row) => [row.issue, row.outcome, row.detail, row.link]), [
+    [9, "PR作成", "passed", "https://github.com/o/r/pull/3"],
+    [5, "引き継ぎ", "duplicate: 重複追加: すでにある行を足している", "-"],
   ]);
 });
 
@@ -175,4 +175,15 @@ test("refreshPrStates: マージ有無とCI結果を読み直し、読めなけ�
   });
   assert.equal(broken[0].merged, null);
   assert.equal(broken[0].ci, null);
+});
+
+test("parseRows: 詳細の列が無い旧い行も読み、詳細は - になる（#2684）", () => {
+  const old = "| 2026-12-28 | #9 | PR作成 | https://github.com/o/r/pull/3 | [実行](https://github.com/o/r/actions/runs/1) |";
+  assert.equal(parseRows(old)[0].detail, "-");
+  // 詳細に表を壊す文字があっても、1セルに収まる
+  const rows = mergeRows([], [{ number: 1, outcome: "error", stage: "unrelated", reasons: ["a|b\nc"] }], {
+    runUrl: RUN1,
+    date: "2026-12-28",
+  });
+  assert.equal(parseRows(renderLedger(rows))[0].detail, "unrelated: a b c");
 });
