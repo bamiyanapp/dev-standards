@@ -35,6 +35,48 @@ test("記録が無い・壊れているときは0で集計する", () => {
   assert.equal(summarizeEntries(null).calls, 0);
 });
 
+// 実行の記録の、assistantの記録（ツールの呼び出し）。同じ message.id で、複数の記録に分かれることがある
+const assistant = (id, ...tools) => ({
+  type: "assistant",
+  message: { id, role: "assistant", content: [{ type: "text", text: "..." }, ...tools.map((name, i) => ({ type: "tool_use", id: `${id}-${i}`, name, input: {} }))] },
+});
+
+test("ツールの呼び出しを、探索・編集・実行・その他に分け、ターンごとの割合を出す（#2700）", () => {
+  const summary = summarizeEntries([
+    assistant("m1", "Read", "Grep"), // 探索のターン
+    assistant("m2", "Glob"), // 探索のターン
+    assistant("m3", "Read", "Edit"), // 編集のターン（編集を含む）
+    assistant("m4", "Bash"), // 実行のターン
+    assistant("m5", "ToolSearch"), // その他のターン
+    assistant("m6"), // ツールなし（文章だけ）。数えない
+    result(),
+  ]);
+  assert.deepEqual(summary.tools.turns, { total: 5, explore: 2, edit: 1, run: 1, other: 1 });
+  assert.deepEqual(summary.tools.calls, { explore: 4, edit: 1, run: 1, other: 1 });
+  assert.equal(summary.tools.exploreShare, 0.4);
+});
+
+test("同じ message.id の記録と、同じツール呼び出しのidは、1回と数える", () => {
+  const dup = assistant("m1", "Read");
+  const summary = summarizeEntries([dup, dup, assistant("m1", "Read", "Grep"), result()]);
+  assert.equal(summary.tools.turns.total, 1);
+  assert.deepEqual(summary.tools.calls, { explore: 2, edit: 0, run: 0, other: 0 });
+});
+
+test("ツールの記録が無い・壊れているときは、0で、割合は0にする", () => {
+  for (const entries of [null, [result()], [{ type: "assistant" }, { type: "assistant", message: { content: "x" } }]]) {
+    const summary = summarizeEntries(entries);
+    assert.equal(summary.tools.turns.total, 0);
+    assert.equal(summary.tools.exploreShare, 0);
+  }
+});
+
+test("Job Summaryに、ツールの内訳を1行で出す。ツールが無ければ出さない", () => {
+  const withTools = renderSummary(summarizeEntries([assistant("m1", "Read"), assistant("m2", "Edit"), result()], "着手"));
+  assert.match(withTools, /ツール内訳（ターン）: 探索 1 \/ 編集 1 \/ 実行 0 \/ その他 0（探索の割合 50%）/);
+  assert.doesNotMatch(renderSummary(summarizeEntries([result()])), /ツール内訳/);
+});
+
 test("表と目印を出す", () => {
   const text = renderSummary(summarizeEntries([result()], "着手"));
   assert.match(text, /Claude利用量（着手）/);

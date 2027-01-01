@@ -49,6 +49,7 @@ Claude（通常の着手・失敗の修正）のトークンを減らす案を�
 
 - 軽量LLMが、PRを直接作って減らせる分は、トークンで数%である（[#2501](https://github.com/bamiyanapp/dev-standards/issues/2501)）。小さいPRは、17%・成功率46%・費用も小さい
 - 1件あたりのトークンの実測は、まだ無い。#2445 が、再開後の最初の実行で出す
+- 探索のターンの割合は、着手の実行ログのJSON（`tools.exploreShare`）で見る（[#2706](https://github.com/bamiyanapp/dev-standards/issues/2706)）。5件以上の実測が貯まったら、案Cの判断に使う（[#2700](https://github.com/bamiyanapp/dev-standards/issues/2700)）
 
 ## 更新の仕方
 
