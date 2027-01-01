@@ -17,33 +17,52 @@ const num = (value) => (typeof value === "number" && Number.isFinite(value) ? va
 const EXPLORE_TOOLS = new Set(["Read", "Grep", "Glob", "LS"]);
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 
-const toolCategory = (name) => (EXPLORE_TOOLS.has(name) ? "explore" : EDIT_TOOLS.has(name) ? "edit" : name === "Bash" ? "run" : "other");
+function toolCategory(name) {
+  if (EXPLORE_TOOLS.has(name)) return "explore";
+  if (EDIT_TOOLS.has(name)) return "edit";
+  return name === "Bash" ? "run" : "other";
+}
 
-// assistantの記録から、ターンごとのツールの使い方を集計する。
-// 1つのターン（message.id）が、複数の記録に分かれることがある。同じidのツール呼び出しは、1回だけ数える。
-// ターンの分類は、探索だけなら「探索」、編集を含めば「編集」、Bashを含めば「実行」、それ以外は「その他」。ツールを使わないターンは、数えない
-function summarizeTools(entries) {
+// ターンの分類は、探索だけなら「探索」、編集を含めば「編集」、Bashを含めば「実行」、それ以外は「その他」
+function turnCategory(categories) {
+  if (categories.every((category) => category === "explore")) return "explore";
+  if (categories.includes("edit")) return "edit";
+  return categories.includes("run") ? "run" : "other";
+}
+
+const validToolUse = (block) => Boolean(block) && block.type === "tool_use" && typeof block.name === "string";
+const nonEmptyString = (value) => (typeof value === "string" && value !== "" ? value : null);
+
+const assistantMessage = (entry) => (entry && entry.type === "assistant" && entry.message ? entry.message : null);
+
+// assistantの記録から、ターン（message.id）ごとのツールの分類を集める。
+// 1つのターンが、複数の記録に分かれることがある。同じidのツール呼び出しは、1回だけ数える。
+// ツールを使わないターン（文章だけ）は、集めない
+function collectTurns(entries) {
   const byTurn = new Map();
   const seen = new Set();
-  (Array.isArray(entries) ? entries : []).forEach((entry, index) => {
-    const message = entry && entry.type === "assistant" ? entry.message : null;
+  entries.forEach((entry, index) => {
+    const message = assistantMessage(entry);
     if (!message || !Array.isArray(message.content)) return;
-    const turnKey = typeof message.id === "string" && message.id ? message.id : `#${index}`;
-    for (const block of message.content) {
-      if (!block || block.type !== "tool_use" || typeof block.name !== "string") continue;
-      const callKey = typeof block.id === "string" && block.id ? block.id : `${turnKey}:${byTurn.get(turnKey)?.length ?? 0}`;
+    const turnKey = nonEmptyString(message.id) ?? `#${index}`;
+    for (const block of message.content.filter(validToolUse)) {
+      const categories = byTurn.get(turnKey) ?? [];
+      const callKey = nonEmptyString(block.id) ?? `${turnKey}:${categories.length}`;
       if (seen.has(callKey)) continue;
       seen.add(callKey);
-      byTurn.set(turnKey, [...(byTurn.get(turnKey) ?? []), toolCategory(block.name)]);
+      byTurn.set(turnKey, [...categories, toolCategory(block.name)]);
     }
   });
+  return [...byTurn.values()];
+}
+
+function summarizeTools(entries) {
   const calls = { explore: 0, edit: 0, run: 0, other: 0 };
   const turns = { total: 0, explore: 0, edit: 0, run: 0, other: 0 };
-  for (const categories of byTurn.values()) {
+  for (const categories of collectTurns(Array.isArray(entries) ? entries : [])) {
     for (const category of categories) calls[category] += 1;
-    const turn = categories.every((category) => category === "explore") ? "explore" : categories.includes("edit") ? "edit" : categories.includes("run") ? "run" : "other";
     turns.total += 1;
-    turns[turn] += 1;
+    turns[turnCategory(categories)] += 1;
   }
   return { turns, calls, exploreShare: turns.total ? turns.explore / turns.total : 0 };
 }
