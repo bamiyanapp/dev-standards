@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { warnStorageWriteFailureOnce } from "./storageWriteWarning.js";
 
 // localStorageと同期するstate。parse/formatを省略すると素の文字列として扱う。
 // 保存の失敗（容量不足・プライベートモード等）でも、例外にしない。
 // 画面の動きを、保存の都合で止めないためである。
+// 警告は、同じkeyで1回だけ出す。useSessionStorageStateと同じ扱いである（dev-standards#2720）。
 //
 // 版の移行（dev-standards#2257）:
 // options.versionを渡すと、{ version, value }の形で保存する。
@@ -41,8 +43,9 @@ export function useLocalStorageState(key, defaultValue, parse = (v) => v, format
     try {
       const stored = version === null ? format(value) : JSON.stringify({ version, value: format(value) });
       localStorage.setItem(key, stored);
-    } catch {
+    } catch (error) {
       // 保存できなくても、画面は動き続ける
+      warnStorageWriteFailureOnce("localStorage", key, error);
     }
     // parse/formatは呼び出し側で毎回新しい関数参照になり得るが、
     // 実際に永続化したいのはkey/valueの変化のみであるため依存配列には含めない

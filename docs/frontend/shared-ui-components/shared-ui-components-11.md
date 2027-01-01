@@ -29,6 +29,8 @@ const [answers, setAnswers] = useSessionStorageState("myapp-answers", []);
 ```
 
 読み書きに失敗した場合（プライベートブラウジング等でのストレージアクセス不可を含む）は`defaultValue`にフォールバックする。
+書き込みに失敗した場合（容量超過・循環参照のJSON化失敗等）は、例外を投げない。画面の状態は、メモリ上の値で使い続ける。
+警告は、同じkeyで1回だけ`console.warn`に出す（dev-standards#2720）。`useLocalStorageState`も、同じ扱いである。
 
 
 ### `shared/hooks/useValueChange.js`

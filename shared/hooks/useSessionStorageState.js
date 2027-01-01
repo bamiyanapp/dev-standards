@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { warnStorageWriteFailureOnce } from "./storageWriteWarning.js";
 
 // sessionStorageとJSONでシリアライズして同期するstate。
+// 保存の失敗（容量超過・循環参照のJSON化失敗等）でも、例外にしない。
+// 画面の状態は、メモリ上の値で使い続ける。警告は、同じkeyで1回だけ出す（dev-standards#2720）。
 export function useSessionStorageState(key, defaultValue) {
   const [value, setValue] = useState(() => {
     try {
@@ -12,7 +15,11 @@ export function useSessionStorageState(key, defaultValue) {
   });
 
   useEffect(() => {
-    sessionStorage.setItem(key, JSON.stringify(value));
+    try {
+      sessionStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+      warnStorageWriteFailureOnce("sessionStorage", key, error);
+    }
   }, [key, value]);
 
   return [value, setValue];
