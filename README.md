@@ -28,7 +28,7 @@
 
 - [かんたんAI駆動開発ガイド](docs/ai/README.md): AI駆動開発の進め方（フェーズ0から6）
 - [入門・全体像](docs/intro/README.md): 19件
-- [AIエージェント運用](docs/ai-ops/README.md): 34件
+- [AIエージェント運用](docs/ai-ops/README.md): 35件
 - [フロントエンド](docs/frontend/README.md): 19件
 - [インフラ・認証](docs/infra-auth/README.md): 22件
   - [独自ドメインとDNSの方針](docs/infra-auth/custom-domain-dns-design.md): 取得先の総額比較と、公開の構成の推奨

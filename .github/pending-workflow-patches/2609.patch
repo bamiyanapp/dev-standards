@@ -1,0 +1,146 @@
+diff --git a/.github/workflows/reusable-claude-pickup.yml b/.github/workflows/reusable-claude-pickup.yml
+index 89f54cb..1ee5539 100644
+--- a/.github/workflows/reusable-claude-pickup.yml
++++ b/.github/workflows/reusable-claude-pickup.yml
+@@ -300,7 +300,7 @@ jobs:
+             ${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}
+             --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh run list:*),Bash(gh run view:*),Skill${{ inputs.check_tools != '' && format(',{0}', inputs.check_tools) || '' }}"
+             --disallowedTools "Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh pr close:*),Bash(gh issue close:*)"
+-            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。.github/workflows/ の変更を、ファイルへ書かず、パッチ（.github/pending-workflow-patches/）で残す場合は、Closes ではなく Refs #${{ needs.gate.outputs.number }} と書く。パッチを適用するまで、イシューを閉じないためである。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
++            --append-system-prompt "このリポジトリのCLAUDE.mdに従う。イシュー #${{ needs.gate.outputs.number }} の完了条件を満たす実装を、作業用ブランチで行い、gh pr create でPRを作る。PRの本文に Closes #${{ needs.gate.outputs.number }} と書く。.github/workflows/ の変更を、ファイルへ書かず、パッチ（.github/pending-workflow-patches/）で残す場合は、Closes ではなく Refs #${{ needs.gate.outputs.number }} と書く。パッチを適用するまで、イシューを閉じないためである。完了条件が曖昧、または判断が要る点があるときは、実装せず、イシューにコメントで質問を書いて終わる。質問のコメントには、理由（何が未決定か）と、本人へ何を聞きたいかを、必ず書く。イシューの本文に「決定（日付）」節があり、決定内容と完了条件が書かれている場合は、その節を優先して読み、節より前の判断待ちの表現だけを根拠に、質問して終わらない。PRの承認とマージは、しない。コミットメッセージ・PRのタイトル・本文は、日本語で書く。形式は、リポジトリのCLAUDE.mdに従う。コミットの前に、許可された検査のコマンドを実行し、通ってから push して PR を作る。通らなければ直す。スキル（verifier・code-review・commit など）が使えるときは、その手順に従う。PRを作ったら終わる。CIの完了は、待たない（失敗は、別の仕組みが直す）。テストのスキップ・無効化で、通してはならない。実行していない検査を、実行したと書かない。実行できなかった検査は、PRの本文に、CIで確認すると書く。応答は、日本語で行う。"
+ 
+       - name: 結果の分類のスクリプトを取得する
+         uses: actions/checkout@v7
+@@ -427,9 +427,10 @@ jobs:
+               if [ "$RED" -gt 0 ] && [ -n "${WATCH_WORKFLOW:-}" ] && gh api "repos/$REPO/actions/workflows/$WATCH_WORKFLOW" --silent 2>/dev/null; then
+                 echo "CIが失敗しています（${RED}件）。見届け（$WATCH_WORKFLOW）が直します" >> "$GITHUB_STEP_SUMMARY"
+               elif [ "$RED" -gt 0 ]; then
+-                gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
++                # 理由の無いラベルだけの変更をしないため、コメントを先に書く。書けなければ、ラベルも付けない（#2609）
+                 gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
+                   -f body="PRは作られましたが、CIが失敗したままです（失敗した実行: ${RED}件）。失敗を自動で直す仕組み（${WATCH_WORKFLOW:-見届けのworkflow}）が、このリポジトリにありません。PRの画面で、失敗の内容を確認してください。実行: $RUN_URL"
++                gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
+                 echo "CIが失敗したままのため、needs-human を付けました（失敗 ${RED}件）" >> "$GITHUB_STEP_SUMMARY"
+               fi
+             fi
+@@ -446,9 +447,15 @@ jobs:
+             echo "基盤の失敗のため、待機に戻しました（$LABEL を付け直し）。needs-human は付けません" >> "$GITHUB_STEP_SUMMARY"
+             exit 0
+           fi
+-          gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
++          # 理由の無いラベルだけの変更をしないため、コメントを先に書く。書けなければ、ラベルも付けない（#2609）
+           gh api -X POST "repos/$REPO/issues/$NUMBER/comments" --silent \
+-            -f body="自動の作業で、PRが作られませんでした（作業の結果: $RESULT）。質問が書かれていれば、答えてください。そうでなければ、実行の記録を確認してください: $RUN_URL"
++            -f body="needs-human（人の判断が要る）を付けます。
++
++          - 理由: 自動の作業で、PRが作られませんでした（作業の結果: $RESULT）
++          - 未決定の点と、聞きたいこと: このイシューの、Claudeのコメントを読んでください。質問があれば、答えてください
++          - 質問が無い場合: 判断待ちの内容は、記録されていません。実行の記録を確認してください: $RUN_URL
++          - 再開する方法: needs-human を外し、$LABEL を付け直してください"
++          gh api -X POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs-human" --silent
+           echo "PRが作られませんでした。needs-human を付けました。結果: $RESULT" >> "$GITHUB_STEP_SUMMARY"
+ 
+       - name: 次の待機中のイシューを拾い直す（連鎖）
+diff --git a/scripts/reusable-claude-pickup-needs-human.test.js b/scripts/reusable-claude-pickup-needs-human.test.js
+new file mode 100644
+index 0000000..42921bc
+--- /dev/null
++++ b/scripts/reusable-claude-pickup-needs-human.test.js
+@@ -0,0 +1,97 @@
++"use strict";
++
++// 自動着手が needs-human へ移すときの、理由コメントと決定節の扱いを確かめる（dev-standards#2609）。
++// 後片付けのrunを取り出し、ghを偽物に差し替えて、そのまま動かす。
++// 実行: node --test scripts/reusable-claude-pickup-needs-human.test.js
++
++const test = require("node:test");
++const assert = require("node:assert/strict");
++const { spawnSync } = require("node:child_process");
++const fs = require("node:fs");
++const os = require("node:os");
++const path = require("node:path");
++const yaml = require("js-yaml");
++
++const file = path.join(__dirname, "..", ".github", "workflows", "reusable-claude-pickup.yml");
++const workflow = yaml.load(fs.readFileSync(file, "utf8"));
++const cleanup = workflow.jobs.finish.steps.find((step) => step.name.startsWith("作業中の印を外し")).run;
++const claudeStep = workflow.jobs.claude.steps.find((step) => step.id === "claude");
++
++// 呼ばれた引数を記録する。FAIL_COMMENTS=true なら、コメントの投稿を失敗させる。CIの失敗の件数は、FAKE_RED
++const FAKE_GH = `#!/usr/bin/env bash
++echo "$*" >> "$FAKE_LOG"
++case "$*" in
++  *issues/12/comments*) [ "$FAIL_COMMENTS" != "true" ] || exit 1 ;;
++  *pulls?state=all*) echo "$FAKE_PRS" ;;
++  *pulls?state=open*) echo abc123 ;;
++  *action_required*) ;;
++  *actions/runs*) echo "$FAKE_RED" ;;
++esac
++`;
++
++function execute(env) {
++  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "needs-human-wf-"));
++  try {
++    const at = (name) => path.join(dir, name);
++    fs.writeFileSync(at("gh"), FAKE_GH, { mode: 0o755 });
++    for (const name of ["summary", "log"]) fs.writeFileSync(at(name), "");
++    const { status, stderr } = spawnSync("bash", ["-c", cleanup], {
++      encoding: "utf8",
++      env: {
++        PATH: `${dir}:${process.env.PATH}`,
++        GITHUB_STEP_SUMMARY: at("summary"),
++        GITHUB_SERVER_URL: "https://github.com",
++        GITHUB_RUN_ID: "1",
++        FAKE_LOG: at("log"),
++        FAKE_PRS: "0",
++        FAKE_RED: "0",
++        FAIL_COMMENTS: "false",
++        REPO: "o/r",
++        NUMBER: "12",
++        LABEL: "ready-for-auto",
++        RESULT: "success",
++        OVER_TURNS: "",
++        MAX_TURNS: "100",
++        EVENT: "ok",
++        WATCH_WORKFLOW: "",
++        ...env,
++      },
++    });
++    return { status, stderr, log: fs.readFileSync(at("log"), "utf8") };
++  } finally {
++    fs.rmSync(dir, { recursive: true, force: true });
++  }
++}
++
++const cases = [
++  ["PRが無い", {}],
++  ["CIが失敗したままで、見届けが無い", { FAKE_PRS: "1", FAKE_RED: "1" }],
++];
++
++for (const [name, env] of cases) {
++  test(`${name}: 理由のコメントを先に書いてから、needs-human を付ける`, () => {
++    const { status, stderr, log } = execute(env);
++    assert.equal(status, 0, stderr);
++    assert.match(log, /labels\[\]=needs-human/);
++    assert.ok(log.indexOf("issues/12/comments") < log.indexOf("labels[]=needs-human"));
++  });
++
++  test(`${name}: 理由のコメントが書けなければ、needs-human を付けない`, () => {
++    const { status, log } = execute({ ...env, FAIL_COMMENTS: "true" });
++    assert.notEqual(status, 0);
++    assert.doesNotMatch(log, /labels\[\]=needs-human/);
++  });
++}
++
++test("PRが無いときのコメントは、理由・聞きたいこと・再開の方法を含む", () => {
++  const { log } = execute({});
++  assert.match(log, /理由: 自動の作業で、PRが作られませんでした/);
++  assert.match(log, /未決定の点と、聞きたいこと/);
++  assert.match(log, /再開する方法: needs-human を外し、ready-for-auto を付け直してください/);
++});
++
++test("追加指示は、質問に理由を書くこと、決定節を優先することを含む", () => {
++  const args = String(claudeStep.with.claude_args);
++  assert.match(args, /何が未決定か.{0,30}何を聞きたいか/);
++  assert.match(args, /「決定（日付）」節.{0,80}表現だけを根拠に、質問して終わらない/);
++});

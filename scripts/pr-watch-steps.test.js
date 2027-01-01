@@ -291,6 +291,19 @@ test("giveup: PRと元のイシューの両方に、needs-human と理由を付�
   assert.ok(writes.includes(marker("giveup", SHA)));
 });
 
+test("giveup: 理由のコメントを先に書いてから、needs-human を付ける（#2609）", () => {
+  const { writes } = runStep("giveup");
+  for (const number of [7, 5]) {
+    assert.ok(writes.indexOf(`issues/${number}/comments`) < writes.indexOf(`issues/${number}/labels`), `#${number}`);
+  }
+});
+
+test("giveup: 元のイシューに理由を書けなければ、そのイシューには needs-human を付けない（#2609）", () => {
+  const { writes } = runStep("giveup", { fail: ["issues/5/comments"] });
+  assert.match(writes, /issues\/7\/labels .*needs-human/);
+  assert.doesNotMatch(writes, /issues\/5\/labels/);
+});
+
 test("giveup: 元のイシューが無ければ、PRだけに付ける", () => {
   const { writes } = runStep("giveup", { env: { ISSUE: "" } });
   assert.match(writes, /issues\/7\/labels/);
