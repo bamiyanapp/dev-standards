@@ -1,3 +1,10 @@
+# [2.317.0](https://github.com/bamiyanapp/dev-standards/compare/v2.316.2...v2.317.0) (2027-01-01)
+
+
+### Features
+
+* **shared:** センサー値の有限性ガードと角度差の正規化を共通ユーティリティにする ([#2745](https://github.com/bamiyanapp/dev-standards/issues/2745)) ([d129b8d](https://github.com/bamiyanapp/dev-standards/commit/d129b8da54d14b20941d4ec12b9453aaf84a1242)), closes [#2615](https://github.com/bamiyanapp/dev-standards/issues/2615)
+
 ## [2.316.2](https://github.com/bamiyanapp/dev-standards/compare/v2.316.1...v2.316.2) (2027-01-01)
 
 
