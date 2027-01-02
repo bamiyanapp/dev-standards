@@ -1,3 +1,10 @@
+## [2.321.3](https://github.com/bamiyanapp/dev-standards/compare/v2.321.2...v2.321.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ci:** カバレッジの「想定外のパス」の許可を、呼び出し側から渡せるようにする ([c68dffb](https://github.com/bamiyanapp/dev-standards/commit/c68dffbcc5798823698a62f8dd62900adeac6491)), closes [#2813](https://github.com/bamiyanapp/dev-standards/issues/2813) [#2702](https://github.com/bamiyanapp/dev-standards/issues/2702)
+
 ## [2.321.2](https://github.com/bamiyanapp/dev-standards/compare/v2.321.1...v2.321.2) (2027-01-01)
 
 
