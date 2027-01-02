@@ -3,6 +3,8 @@
     { "name": "ready-for-auto", "color": "0e8a16", "description": "自動着手の対象。内容が固まっているイシューに付ける" },
     { "name": "auto-running", "color": "fbca04", "description": "自動着手が作業中" },
     { "name": "needs-human", "color": "d73a4a", "description": "人の判断が要る" },
+    { "name": "provisional", "color": "fbca04", "description": "推奨を仮に採用して進めた（戻し方あり）" },
+    { "name": "scope-approved", "color": "0e8a16", "description": "着手前に承認した変更範囲（自動マージの免除の根拠）" },
     { "name": "local-llm-ok", "color": "5319e7", "description": "ローカルLLMで先に試してよい。成功の保証ではない" },
     { "name": "local-llm-pr", "color": "5319e7", "description": "軽量LLMのジョブが作ったPR。内容は人が読んで確かめていない" },
     { "name": "status-digest", "color": "5319e7", "description": "状況の要約（1日1回、自動で書き換わる固定のイシュー）" },
