@@ -273,7 +273,7 @@ CIの入力、セキュリティ検査、リポジトリ設定は、正本文書
 - dev-standards/CLAUDE.md
 - dev-standards/docs/ai/ai-driven-app-inventory-phase.md
 - dev-standards/docs/backend/api-data/serverless-api-hardening-checklist/README.md
-- dev-standards/docs/backend/api-data/serverless-api-integrity-checklist.md
+- dev-standards/docs/backend/api-data/serverless-api-integrity-checklist/README.md
 
 このプロンプトは書き換えずに貼っている。
 不足している情報は推測で埋めず、私に質問してほしい。
@@ -379,4 +379,4 @@ CIの入力、セキュリティ検査、リポジトリ設定は、正本文書
 - [`ai-driven-app-phase6-auto-pickup.md`](ai-driven-app-phase6-auto-pickup.md): フェーズ6（イシューの自動消化）の詳細
 - [`claude-auto-pickup.md`](../ai-ops/auto-pickup/claude-auto-pickup/README.md)・[`claude-auto-pickup-setup.md`](../ai-ops/auto-pickup/claude-auto-pickup-setup/README.md): 自動消化の仕組みと、導入の手順
 - [`serverless-api-hardening-checklist.md`](../backend/api-data/serverless-api-hardening-checklist/README.md): サーバーレスAPIの堅牢化チェックリスト（フェーズ5の棚卸しの観点）
-- [`serverless-api-integrity-checklist.md`](../backend/api-data/serverless-api-integrity-checklist.md): サーバーレスAPIのデータ整合性・運用チェックリスト（フェーズ5の棚卸しの観点）
+- [`serverless-api-integrity-checklist/README.md`](../backend/api-data/serverless-api-integrity-checklist/README.md): サーバーレスAPIのデータ整合性・運用チェックリスト（フェーズ5の棚卸しの観点）

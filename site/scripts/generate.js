@@ -18,6 +18,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const siteRoot = path.resolve(__dirname, "..");
 
@@ -493,9 +494,18 @@ function renderClientScript() {
 
 // 共有用の情報（Open Graph・X用のカード）。Facebookは、ページのJavaScriptを動かさないため、HTMLに直接書く。
 // Facebookは、URLの # 以降を無視する。絞り込みのリンク（#c=play など）を貼っても、同じ画像・同じ題名になる
+// og:imageのURL。Facebookは、画像をURLごとに覚え、同じURLでは、差し替えても古い画像を出し続ける（#2785）。
+// 画像の中身のハッシュを ?v= に付け、作り直すと、URLが変わるようにする。画像が無いときは、値を付けない
+function ogImageUrl(siteDir = siteRoot) {
+  const base = `${HUB_URL}${OG_IMAGE_FILE}`;
+  const file = path.join(siteDir, OG_IMAGE_FILE);
+  if (!fs.existsSync(file)) return base;
+  return `${base}?v=${crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 8)}`;
+}
+
 function renderOgpMeta() {
   const title = `${SITE_TITLE}｜${SITE_SUBTITLE}`;
-  const imageUrl = `${HUB_URL}${OG_IMAGE_FILE}`;
+  const imageUrl = ogImageUrl();
   return [
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="${escapeHtml(SITE_TITLE)}">`,
@@ -2841,6 +2851,7 @@ module.exports = {
   loadGroups,
   renderIndexHtml,
   renderOgpMeta,
+  ogImageUrl,
   copyOgImage,
   OG_IMAGE_FILE,
   OG_IMAGE_WIDTH,

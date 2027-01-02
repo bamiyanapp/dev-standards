@@ -1,7 +1,7 @@
 {
   "name": "dev-standards",
   "private": true,
-  "version": "2.319.1",
+  "version": "2.321.4",
   "repository": {
     "type": "git",
     "url": "https://github.com/bamiyanapp/dev-standards.git"

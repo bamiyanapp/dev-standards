@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const { findUnmeasuredFiles, describeUnmeasured } = require("./unmeasured-files.js");
-const { buildFileBreakdown, compareTotals, describeComparison, findUnexpectedPaths } = require("./coverage-anomaly.js");
+const { buildFileBreakdown, compareTotals, describeComparison, describeUnexpectedPaths, findUnexpectedPaths } = require("./coverage-anomaly.js");
 
 const METRICS = ["lines", "statements", "functions", "branches"];
 const DEFAULT_SOURCE_GLOBS = "src/**/*.{ts,tsx,js,jsx}";
@@ -106,11 +106,9 @@ function main() {
   const allowedPrefixes = (process.env.ALLOWED_PATH_PREFIXES || "src/").split(",").map((p) => p.trim()).filter(Boolean);
   const unexpected = findUnexpectedPaths(summaryJson, { cwd: process.cwd(), allowedPrefixes });
   let anomaly = buildFileBreakdown(summaryJson, label);
-  if (unexpected.length > 0) {
-    const sample = unexpected.slice(0, 10).map((u) => `- ${u.file}（${u.reason}）`).join("\n");
-    anomaly += `\n### 想定外のパスが集計対象に含まれています（${label}）: ${unexpected.length}件\n\n${sample}\n`;
-    console.log(`::warning::カバレッジの集計対象に、想定外のパス（node_modules、または${allowedPrefixes.join("・")}以外）が${unexpected.length}件含まれています（${label}）。`);
-  }
+  const unexpectedReport = describeUnexpectedPaths(unexpected, label, allowedPrefixes);
+  anomaly += unexpectedReport.markdown;
+  for (const line of unexpectedReport.logLines) console.log(line);
   // issue #1461: カバレッジに含まれていないソースファイル（テストが無く、集計から消えたファイル）を検知する
   const unmeasuredMode = process.env.UNMEASURED_MODE || "warn";
   let unmeasuredFailed = false;

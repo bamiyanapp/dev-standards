@@ -1,3 +1,68 @@
+## [2.321.4](https://github.com/bamiyanapp/dev-standards/compare/v2.321.3...v2.321.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **site:** ハブの共有用画像のURLに、画像の中身のハッシュを付ける ([#2827](https://github.com/bamiyanapp/dev-standards/issues/2827)) ([4deb486](https://github.com/bamiyanapp/dev-standards/commit/4deb4860f218942674c7d97fe334a283ff3453ee)), closes [#2785](https://github.com/bamiyanapp/dev-standards/issues/2785)
+
+## [2.321.3](https://github.com/bamiyanapp/dev-standards/compare/v2.321.2...v2.321.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ci:** カバレッジの「想定外のパス」の許可を、呼び出し側から渡せるようにする ([c68dffb](https://github.com/bamiyanapp/dev-standards/commit/c68dffbcc5798823698a62f8dd62900adeac6491)), closes [#2813](https://github.com/bamiyanapp/dev-standards/issues/2813) [#2702](https://github.com/bamiyanapp/dev-standards/issues/2702)
+
+## [2.321.2](https://github.com/bamiyanapp/dev-standards/compare/v2.321.1...v2.321.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ci:** needs-human へ移す前の理由コメントを必須にし、決定節を優先する ([#2609](https://github.com/bamiyanapp/dev-standards/issues/2609)) ([df1bfd1](https://github.com/bamiyanapp/dev-standards/commit/df1bfd18bbb2280de216cbecc0a8ced2b588ac79))
+* **ci:** カバレッジの「想定外のパス」警告を、src/を持たない構成で消せるようにする（workflowはパッチで残す） ([25ca285](https://github.com/bamiyanapp/dev-standards/commit/25ca2852d845aca3f6314df8469392bb322a0a2a)), closes [#2702](https://github.com/bamiyanapp/dev-standards/issues/2702)
+* **ci:** 作業中の印の外し忘れをrepickで直し、1日の件数は自動着手のものだけを数える ([f785bd9](https://github.com/bamiyanapp/dev-standards/commit/f785bd979163bd3283f279207a1b0c05127ac99c)), closes [#2816](https://github.com/bamiyanapp/dev-standards/issues/2816) [#2704](https://github.com/bamiyanapp/dev-standards/issues/2704)
+* **ci:** 着手とCI失敗修正で、基盤の失敗の原因（ping）を調べ、停止の記録へ渡す ([39679e3](https://github.com/bamiyanapp/dev-standards/commit/39679e35dcb5c6249d137855eb4da0ccb92add27)), closes [#2815](https://github.com/bamiyanapp/dev-standards/issues/2815) [#2662](https://github.com/bamiyanapp/dev-standards/issues/2662)
+
+## [2.321.1](https://github.com/bamiyanapp/dev-standards/compare/v2.321.0...v2.321.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ai-ops:** 作業中の印の外し忘れを自動で直し、1日の件数は自動着手のものだけを数える ([#2816](https://github.com/bamiyanapp/dev-standards/issues/2816)) ([c47bd00](https://github.com/bamiyanapp/dev-standards/commit/c47bd00b89e8c50f0d6476db80edf2c958fc63f1)), closes [#2704](https://github.com/bamiyanapp/dev-standards/issues/2704)
+
+# [2.321.0](https://github.com/bamiyanapp/dev-standards/compare/v2.320.2...v2.321.0) (2027-01-01)
+
+
+### Features
+
+* **claude-batch:** 基盤の失敗の原因を、pingで調べて、停止の記録と失敗のコメントに書く ([#2815](https://github.com/bamiyanapp/dev-standards/issues/2815)) ([b6f5d77](https://github.com/bamiyanapp/dev-standards/commit/b6f5d77109216dfbdca6d2d708d03b38f7031a60)), closes [#2662](https://github.com/bamiyanapp/dev-standards/issues/2662)
+
+## [2.320.2](https://github.com/bamiyanapp/dev-standards/compare/v2.320.1...v2.320.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **shared/lambda:** llmClientの回数を、LLMを呼ぶ前に、条件付きの加算で数える ([#2810](https://github.com/bamiyanapp/dev-standards/issues/2810)) ([c0de36a](https://github.com/bamiyanapp/dev-standards/commit/c0de36ae3e088c8449fc9cb29d88c22fa436c4f0)), closes [#2678](https://github.com/bamiyanapp/dev-standards/issues/2678)
+
+## [2.320.1](https://github.com/bamiyanapp/dev-standards/compare/v2.320.0...v2.320.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **shared/api:** apiClientのtimeoutMsを、本文の読み取りまで効かせる ([#2809](https://github.com/bamiyanapp/dev-standards/issues/2809)) ([87424a1](https://github.com/bamiyanapp/dev-standards/commit/87424a1df10a2b35182fa60c8af0950895df1a1d)), closes [#2687](https://github.com/bamiyanapp/dev-standards/issues/2687)
+
+# [2.320.0](https://github.com/bamiyanapp/dev-standards/compare/v2.319.1...v2.320.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ci:** 手で付けたrisk: highラベルを、依存リスク判定が外さないようにする ([#2633](https://github.com/bamiyanapp/dev-standards/issues/2633)) ([#2795](https://github.com/bamiyanapp/dev-standards/issues/2795)) ([c3472d4](https://github.com/bamiyanapp/dev-standards/commit/c3472d48d134ca4f204d9e6e7dcbcdbbfcf98980))
+* **renovate:** 引用符付き・.yamlのself_refも1つのPRに束ね、参照側の移行手順を文書化する ([#2775](https://github.com/bamiyanapp/dev-standards/issues/2775)) ([9b5744b](https://github.com/bamiyanapp/dev-standards/commit/9b5744be09972c4c46787a54673388ab46aec364)), closes [#1674](https://github.com/bamiyanapp/dev-standards/issues/1674)
+
+
+### Features
+
+* **skills:** 協業の完了報告に、着手フラグ別の件数表とゴール判定を付ける ([#2601](https://github.com/bamiyanapp/dev-standards/issues/2601)) ([#2806](https://github.com/bamiyanapp/dev-standards/issues/2806)) ([609e9ae](https://github.com/bamiyanapp/dev-standards/commit/609e9aed5a1e37559e0d419516d77d16808c1bfa))
+
 ## [2.319.1](https://github.com/bamiyanapp/dev-standards/compare/v2.319.0...v2.319.1) (2027-01-01)
 
 # [2.319.0](https://github.com/bamiyanapp/dev-standards/compare/v2.318.0...v2.319.0) (2027-01-01)

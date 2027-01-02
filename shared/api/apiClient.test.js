@@ -185,6 +185,47 @@ test("呼び出し側の中断は、timeoutではなくAbortErrorのまま", asy
   await assert.rejects(promise, (e) => e.name === "AbortError" && !(e instanceof ApiError));
 });
 
+// 本文の受信が途中で止まる応答。ヘッダーは返り、本文の読み取りだけが終わらない。
+// 本物のfetchと同じく、signalが中断されたら、本文の読み取りがAbortErrorで失敗する
+const stalledBody = (signal) => ({
+  ok: true,
+  status: 200,
+  text: () =>
+    new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+    }),
+});
+
+test("timeoutMs: ヘッダー受信後に本文が止まっても、時間切れはkind timeoutになる（#2687）", async () => {
+  const fetchStalled = (u, i) => Promise.resolve(stalledBody(i.signal));
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: fetchStalled, sleep: noSleep, timeoutMs: 5 });
+  await assert.rejects(client.get("/a", { retry: { count: 2 } }), (e) => e instanceof ApiError && e.kind === "timeout");
+  await assert.rejects(client.get("/a", { responseType: "text" }), (e) => e instanceof ApiError && e.kind === "timeout");
+});
+
+test("timeoutMs: 本文が止まる応答で、signalに反応しないfetchモックでも、時間切れで終わる（#2687）", async () => {
+  const neverBody = { ok: true, status: 200, text: () => new Promise(() => {}) };
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: async () => neverBody, timeoutMs: 5 });
+  await assert.rejects(client.get("/a"), (e) => e instanceof ApiError && e.kind === "timeout");
+});
+
+test("本文の読み取り中に呼び出し側が中断したら、timeoutやparseではなくAbortErrorのまま（#2687）", async () => {
+  const fetchStalled = (u, i) => Promise.resolve(stalledBody(i.signal));
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: fetchStalled, timeoutMs: 10000 });
+  const controller = new AbortController();
+  const promise = client.get("/a", { signal: controller.signal });
+  setTimeout(() => controller.abort(), 5);
+  await assert.rejects(promise, (e) => e.name === "AbortError" && !(e instanceof ApiError));
+});
+
+test("timeoutMs: 本文まで間に合えば成功し、JSONでない本文はparseのまま（#2687）", async () => {
+  const okText = (text) => ({ ok: true, status: 200, text: async () => text });
+  const client = createApiClient({ baseUrl: "https://api.test", fetch: async () => okText('{"n":3}'), timeoutMs: 1000 });
+  assert.deepEqual(await client.get("/a"), { n: 3 });
+  const bad = createApiClient({ baseUrl: "https://api.test", fetch: async () => okText("not json"), timeoutMs: 1000 });
+  await assert.rejects(bad.get("/a"), (e) => e instanceof ApiError && e.kind === "parse");
+});
+
 test("responseType: textは文字列、noneはnullを返す", async () => {
   const textResponse = { ok: true, status: 200, text: async () => "plain", headers: { get: () => null } };
   const client = createApiClient({ baseUrl: "https://api.test", fetch: async () => textResponse });

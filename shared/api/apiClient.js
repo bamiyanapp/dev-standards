@@ -11,7 +11,7 @@
 //       "http":    2xx以外（statusにHTTPステータス）
 //       "parse":   応答がJSONでない
 //       "timeout": timeoutMsを超えた（既定ではリトライしない）
-//   - timeoutMsは、クライアント全体の既定と、リクエストごとの上書きができる。既定は無制限
+//   - timeoutMsは、クライアント全体の既定と、リクエストごとの上書きができる。既定は無制限。本文の受信までを対象にする
 //   - responseTypeは "json"（既定）・"text"・"none" のどれか。JSON以外の応答は"text"で受ける
 //   - 画面への通知（alert等）は行わない。失敗をどう見せるかは呼び出し側の責務
 //
@@ -65,8 +65,21 @@ async function readBody(response, responseType) {
     const text = await response.text();
     return text === "" ? null : JSON.parse(text);
   } catch (cause) {
+    if (cause?.name === "AbortError") throw cause; // 中断・時間切れは、呼び出し側（fetchOnce）が判定する
     throw new ApiError("parse", "応答がJSONではありません", { cause });
   }
+}
+
+// 本文の読み取りを、signalの中断と競わせる。fetchはヘッダー受信で解決するため、本文の受信が止まると、
+// timeoutMsや呼び出し側の中断が効かなくなる（#2687）。signalに反応しないfetchの実装でも、終われるようにする
+function abortable(promise, signal) {
+  if (!signal) return promise;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+    if (signal.aborted) return onAbort();
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
 }
 
 // timeoutMsがあれば、呼び出し側のsignalと合成したsignalを作る。
@@ -101,22 +114,40 @@ async function buildHeaders(getHeaders, hasBody, forceRefresh) {
   return headers;
 }
 
-// 1回分の通信。失敗はApiError（中断はAbortErrorのまま）で投げる。
+// 通信の失敗（fetch・本文の読み取りの例外）を、ApiErrorまたはAbortErrorへそろえる。
+// 時間切れ（timeoutMs）はkind "timeout"、呼び出し側の中断はAbortErrorのまま、それ以外はkind "network"
+function toTransportError(cause, timeout) {
+  if (timeout.timedOut()) return new ApiError("timeout", "通信が時間切れになりました", { cause });
+  if (cause?.name === "AbortError") return cause;
+  return new ApiError("network", "通信に失敗しました", { cause });
+}
+
+// 本文の読み取り。ここで止まっても、時間切れ・中断で終わる。JSONでない本文は、kind "parse"のまま
+async function readWithin(response, responseType, timeout) {
+  try {
+    return await abortable(readBody(response, responseType), timeout.signal);
+  } catch (cause) {
+    if (cause instanceof ApiError) throw cause;
+    throw toTransportError(cause, timeout);
+  }
+}
+
+// 1回分の通信。失敗はApiError（中断はAbortErrorのまま）で投げる。timeoutMsは、本文の受信までを対象にする。
 // request関数の複雑度を、参照側のsonarjs（cognitive-complexity、上限15）に収めるため分けている（#1470・#1486）
 async function fetchOnce(fetchImpl, url, init, { timeoutMs, responseType } = {}) {
   const timeout = withTimeout(init.signal, timeoutMs);
-  let response;
   try {
-    response = await fetchImpl(url, { ...init, signal: timeout.signal });
-  } catch (cause) {
-    if (timeout.timedOut()) throw new ApiError("timeout", "通信が時間切れになりました", { cause });
-    if (cause?.name === "AbortError") throw cause;
-    throw new ApiError("network", "通信に失敗しました", { cause });
+    let response;
+    try {
+      response = await fetchImpl(url, { ...init, signal: timeout.signal });
+    } catch (cause) {
+      throw toTransportError(cause, timeout);
+    }
+    if (!response.ok) throw new ApiError("http", `HTTP ${response.status}`, { status: response.status });
+    return await readWithin(response, responseType, timeout);
   } finally {
     timeout.done();
   }
-  if (!response.ok) throw new ApiError("http", `HTTP ${response.status}`, { status: response.status });
-  return readBody(response, responseType);
 }
 
 async function buildInit(ctx, method, { body, signal }, forceRefresh) {

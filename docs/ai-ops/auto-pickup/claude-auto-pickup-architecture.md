@@ -98,6 +98,7 @@ stateDiagram-v2
 - 状態の意味と、待機になる条件: [状態とラベル](claude-auto-pickup/README.md#状態とラベル)・[着手してよい条件](claude-auto-pickup/README.md#着手してよい条件)
 - 待機した分の拾い直し: [次のイシューへ進む](claude-auto-pickup/README.md#次のイシューへ進む連鎖)・[拾い直し](claude-auto-pickup/README.md#待機した分の拾い直し)
 - CIの失敗を直すあいだの扱い: [見届けの仕組み](claude-pr-watch.md)
+- 要判断（`needs-human`）へ移す条件（理由のコメントは必須）: [移すときの決まり](needs-human-transition.md)
 - 要判断（`needs-human`）からの再開: [回答で再開する](claude-auto-pickup-resume.md)・[直す箇所が無かったとき](claude-auto-pickup/README.md#直す箇所が無かったとき)
 - workflowの変更を含むイシューを閉じる順番: [パッチの適用](claude-auto-pickup-workflow-issues.md)
 

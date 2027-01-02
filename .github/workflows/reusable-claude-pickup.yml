@@ -223,7 +223,7 @@ jobs:
             while [ "$page" -le 10 ]; do
               chunk=$(gh api "repos/$REPO/issues/events?per_page=100&page=$page")
               [ "$(jq length <<<"$chunk")" -gt 0 ] || break
-              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .created_at >= $s)] | length' <<<"$chunk")))
+              total=$((total + $(jq --arg s "$START" '[.[] | select(.event == "labeled" and .label.name == "auto-running" and .actor.login == "github-actions[bot]" and .created_at >= $s)] | length' <<<"$chunk")))
               [ "$(jq -r --arg s "$START" 'last | .created_at < $s' <<<"$chunk")" = "true" ] && break
               page=$((page + 1))
             done
@@ -262,6 +262,9 @@ jobs:
       over_turns: ${{ steps.judge.outputs.over_turns }}
       # Claudeの実行の結果の分類（ok・infra・unknown）。サーキットブレーカーが使う（#2223）
       event: ${{ steps.classify.outputs.event }}
+      # 基盤の失敗の原因（ping の結果。失敗したときだけ入る）と、次にすることの案内（#2662）
+      cause: ${{ steps.infra-cause.outputs.cause }}
+      hint: ${{ steps.infra-cause.outputs.hint }}
     steps:
       - name: チェックアウト
         uses: actions/checkout@v7
@@ -311,6 +314,7 @@ jobs:
           path: .dev-standards-classify
           sparse-checkout: |
             scripts/claude-breaker.js
+            scripts/claude-infra-cause.js
             scripts/claude-usage.js
           sparse-checkout-cone-mode: false
 
@@ -321,6 +325,17 @@ jobs:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
           OUTCOME: ${{ steps.claude.outcome }}
         run: node .dev-standards-classify/scripts/claude-breaker.js classify
+
+      # 基盤の失敗のときだけ、同じ認証で最小の依頼（ping）を試し、原因の先頭400文字を、停止の記録と失敗のコメントへ書く（#2662）。
+      # actionは、エラーの文面を隠すため、これが無いと「利用枠・認証・障害」のどれかが分からない。成功した実行では、試さない
+      - name: 基盤の失敗の原因を調べる（失敗したときだけ。ping）
+        id: infra-cause
+        if: steps.classify.outputs.event == 'infra'
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node .dev-standards-classify/scripts/claude-infra-cause.js
 
       - name: 作業の結果を判定する（ターンの超過は、注意にとどめる）
         id: judge
@@ -398,6 +413,8 @@ jobs:
           TARGET: ${{ needs.gate.outputs.number }}
           THRESHOLD: ${{ inputs.breaker_threshold }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CAUSE: ${{ needs.claude.outputs.cause }}
+          HINT: ${{ needs.claude.outputs.hint }}
         # 失敗しても、後片付け（作業中の印を外す）を止めない。記録できなければ、次の判定で、1回分、数えそこなうだけである
         continue-on-error: true
         run: node .dev-standards-actions/scripts/claude-breaker.js record

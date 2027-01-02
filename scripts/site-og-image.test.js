@@ -29,7 +29,7 @@ test("ハブページのheadに、og・twitterのタグが、すべてある", (
 test("og:imageとog:urlは、https://で始まる絶対URLである", () => {
   const meta = generate.renderOgpMeta();
   assert.match(meta, /property="og:url" content="https:\/\/[^"]+"/);
-  assert.match(meta, /property="og:image" content="https:\/\/[^"]+\/og-image\.png"/);
+  assert.match(meta, /property="og:image" content="https:\/\/[^"]+\/og-image\.png\?v=[0-9a-f]{8}"/);
   assert.ok(generate.HUB_URL.startsWith("https://") && generate.HUB_URL.endsWith("/"));
 });
 
@@ -57,5 +57,34 @@ test("共有用の画像は、公開物（dist）へコピーされる。無い�
     assert.equal(fs.existsSync(path.join(emptyDist, generate.OG_IMAGE_FILE)), false);
   } finally {
     fs.rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+// Facebookは、画像をURLごとに覚える。差し替えても、同じURLでは、古い画像が出続ける（#2785）
+test("og:imageのURLは、画像の中身が変わると変わる。同じ中身なら、変わらない", () => {
+  const sites = [["AAAA", "AAAA"], ["AAAA", "BBBB"]].map(([first, second]) => {
+    const make = (content) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "og-url-"));
+      fs.writeFileSync(path.join(dir, generate.OG_IMAGE_FILE), content);
+      return dir;
+    };
+    return [make(first), make(second)];
+  });
+  try {
+    const [same, different] = sites;
+    assert.equal(generate.ogImageUrl(same[0]), generate.ogImageUrl(same[1]));
+    assert.notEqual(generate.ogImageUrl(different[0]), generate.ogImageUrl(different[1]));
+    assert.match(generate.ogImageUrl(same[0]), /^https:\/\/.+\/og-image\.png\?v=[0-9a-f]{8}$/);
+  } finally {
+    for (const dir of sites.flat()) fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("og:imageのURLは、画像が無いときも、例外にせず、値の無いURLにする", () => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "og-none-"));
+  try {
+    assert.equal(generate.ogImageUrl(empty), `${generate.HUB_URL}${generate.OG_IMAGE_FILE}`);
+  } finally {
+    fs.rmSync(empty, { recursive: true, force: true });
   }
 });

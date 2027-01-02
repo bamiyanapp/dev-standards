@@ -5,11 +5,11 @@
 AI駆動開発の進め方は、[かんたんAI駆動開発ガイド](ai/README.md)にまとめる。
 
 - [入門・全体像](intro/README.md): 19件
-- [AIエージェント運用](ai-ops/README.md): 34件
+- [AIエージェント運用](ai-ops/README.md): 35件
 - [フロントエンド](frontend/README.md): 19件
 - [インフラ・認証](infra-auth/README.md): 22件
 - [バックエンド実装パターン](backend/README.md): 36件
-- [CI/CD・品質](ci-cd/README.md): 27件
+- [CI/CD・品質](ci-cd/README.md): 28件
 - [個人情報・秘密情報](privacy-ops/README.md): 7件
 - [CLAUDE.mdとスキル](skills/README.md): 31件
 - [サンプルコード](examples/README.md): 6件
