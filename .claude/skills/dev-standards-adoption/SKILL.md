@@ -54,6 +54,8 @@ dev-standardsの修正には、参照側プロダクトで設定の修正が要�
 - 新機能なら、プロダクトで有効にする価値があるか（例: Google Fontsを使っているか）
 - モダナイズ観点にある機能は、`node dev-standards/scripts/modernization-audit.js`の結果（未達・要確認）を、根拠にする。Claudeの自動着手も、観点の1つである
 
+- `node dev-standards/scripts/bootstrap.js --check`を実行する。symlinkの欠落・リンク切れ・`.gitignore`の乖離が分かる。出力は、[取り込み一覧](https://github.com/bamiyanapp/dev-standards/blob/main/docs/intro/adoption-checklist.md)の「1. symlink」と照らす。一覧の他の節（コピー・呼び出しworkflow・秘密・設定・ラベル）は、ファイルを見て、一覧の各行と1つずつ照らす
+
 調べずに「該当しそう」と書かない。ファイルを見て、根拠（ファイル名・行）を添える。
 
 ### 5. 版を上げる前に、必須チェックを入れ替える
