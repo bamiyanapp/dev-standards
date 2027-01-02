@@ -7,3 +7,4 @@
 - `.github/workflows/reusable-cleanup-branches.yml`: 不要ブランチを一覧にし、削除する reusable workflowである。詳細は[`cleanup-branches-pattern.md`](../cleanup-branches-pattern.md)を参照する
 - `.github/workflows/reusable-consumer-check.yml`: reusable workflowである。共有物の変更を、代表の参照側のlint・test・buildで検証する
 - `.github/actions/lib/`: 複合action同士で共有するライブラリである
+- `.github/actions/status-digest/`: 状況の要約を固定の1イシューへ書く複合actionである（[`status-digest.md`](../../ai-ops/auto-pickup/status-digest.md)）
