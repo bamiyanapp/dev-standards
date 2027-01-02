@@ -1,3 +1,10 @@
+## [2.321.4](https://github.com/bamiyanapp/dev-standards/compare/v2.321.3...v2.321.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **site:** ハブの共有用画像のURLに、画像の中身のハッシュを付ける ([#2827](https://github.com/bamiyanapp/dev-standards/issues/2827)) ([4deb486](https://github.com/bamiyanapp/dev-standards/commit/4deb4860f218942674c7d97fe334a283ff3453ee)), closes [#2785](https://github.com/bamiyanapp/dev-standards/issues/2785)
+
 ## [2.321.3](https://github.com/bamiyanapp/dev-standards/compare/v2.321.2...v2.321.3) (2027-01-02)
 
 
