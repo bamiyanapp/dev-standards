@@ -12,7 +12,7 @@ const assert = require("node:assert/strict");
 
 const { groupApps, loadGroups, renderIndexHtml, renderRedirectHtml, renderReadmeAppsSection,
   replaceReadmeSection, shortenUrl, parseHash, formatHash, MAX_TECH_TAGS, AVATAR_FILE,
-  GITHUB_PROFILE_URL, FONT_STYLESHEET, README_START_MARKER, README_END_MARKER,
+  GITHUB_PROFILE_URL, FONT_STYLESHEET, README_START_MARKER, README_END_MARKER, SITE_VERSION,
 } = require("../site/scripts/generate.js");
 
 const app = {
@@ -208,8 +208,8 @@ test("アプリは、コミット数の多い順に並べる（数が無いも�
   const order = ["c", "e", "b", "a", "d"].map((id) => html.indexOf(`go/${id}/`));
   assert.deepEqual([...order].sort((x, y) => x - y), order);
   assert.ok(order.every((index) => index > 0));
-  // 数は、並べる材料にだけ使う
-  assert.ok(!html.includes("4242") && !renderReadmeAppsSection(groups).includes("4242"));
+  // 数は、並べる材料にだけ使う。版の文字列（時刻やコミットのハッシュ）に、偶然「4242」が入ることがあるため、外して調べる
+  assert.ok(!html.replaceAll(SITE_VERSION, "").includes("4242") && !renderReadmeAppsSection(groups).includes("4242"));
 });
 
 test("技術は、拾った分に手書きを足し、techExcludeを外して、語彙の並びで出す", () => {
