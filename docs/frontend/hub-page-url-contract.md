@@ -48,6 +48,7 @@ Facebookは、URLの`#`以降を無視する。
 一覧が変わったら、`site/`で`node scripts/generate-og-image.js`を実行して、作り直す。
 実行には、PlaywrightとChromiumが要る。
 作ったら、`site/og-image.png`をコミットする。
+`og:image`のURLには、画像の中身のハッシュが、`?v=`で付く。作り直すと、URLが変わり、Facebookが新しい画像を取り直す（[#2785](https://github.com/bamiyanapp/dev-standards/issues/2785)）。
 公開のworkflowでは、画像を作らない。
 プロダクト向けの標準は、[`ogp-sharing-pattern.md`](ogp-sharing-pattern.md)にある。
 
