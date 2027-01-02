@@ -1,3 +1,10 @@
+## [2.322.2](https://github.com/bamiyanapp/dev-standards/compare/v2.322.1...v2.322.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ci:** DynamoDB Localのイメージ取得を再試行する ([917b2f0](https://github.com/bamiyanapp/dev-standards/commit/917b2f066bc2a0c8d75c8e5a8dd9e43d0a9d610e)), closes [#2554](https://github.com/bamiyanapp/dev-standards/issues/2554)
+
 ## [2.322.1](https://github.com/bamiyanapp/dev-standards/compare/v2.322.0...v2.322.1) (2027-01-02)
 
 
