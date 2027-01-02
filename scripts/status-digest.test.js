@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { DIGEST_LABEL, buildDigest, collect, digestChanged, syncDigest } = require("./status-digest.js");
+const { DIGEST_LABEL, buildDigest, collect, digestChanged, readOptions, syncDigest } = require("./status-digest.js");
 
 const NOW = new Date("2026-12-28T21:23:00Z"); // 日本時間 2026-12-29 06:23
 const issue = (number, title, ...labels) => ({ number, title, labels });
@@ -140,4 +140,71 @@ test("collect: イシュー・PR（目印とCI）・実行の記録を集めて�
   assert.equal(data.issues[0].body, "本文", "軽量LLMの候補の判定に、本文を使う");
   assert.deepEqual(data.prs[0], { number: 9, title: "PR", updatedAt: "2026-12-28T00:00:00Z", ci: "success", manualMerge: true });
   assert.deepEqual(data.runs["claude-pickup"], { success: 1, failure: 1, running: 1, other: 1 });
+});
+
+// 参照側のリポジトリでも使えること（#2586）
+const ghError = (status) => Object.assign(new Error("Command failed: gh api"), { stderr: `gh: error (HTTP ${status})` });
+const throwing = (status) => () => {
+  throw ghError(status);
+};
+
+test("collect: 呼び出し元に無いworkflow（404）は、表から除く", () => {
+  const { gh } = fakeGh([
+    ["local-llm-on-label.yml/runs", throwing(404)],
+    ["/runs", JSON.stringify({ workflow_runs: [] })],
+  ]);
+  const data = collect({ gh, repo: "o/r", now: NOW });
+  assert.deepEqual(Object.keys(data.runs), ["claude-pickup", "claude-pr-watch"]);
+});
+
+test("collect: 404以外の失敗は、そのまま失敗にする（権限の不足を、隠さない）", () => {
+  const { gh } = fakeGh([["/runs", throwing(403)]]);
+  assert.throws(() => collect({ gh, repo: "o/r", now: NOW }), /Command failed/);
+});
+
+test("collect: 数えるworkflowを、指定できる", () => {
+  const { gh, calls } = fakeGh([["/runs", JSON.stringify({ workflow_runs: [] })]]);
+  const data = collect({ gh, repo: "o/r", now: NOW, workflows: ["nightly"] });
+  assert.deepEqual(Object.keys(data.runs), ["nightly"]);
+  assert.ok(calls.some((c) => c.includes("repos/o/r/actions/workflows/nightly.yml/runs")));
+});
+
+test("数えるworkflowが1つも無ければ、表の代わりに「なし」と書く", () => {
+  const md = buildDigest({ now: NOW, prs: [], issues: [], runs: {} });
+  assert.match(md, /## 直近24時間のバッチの結果\n\nなし/);
+});
+
+test("本文に、dev-standardsのイシュー番号を書かない（参照側では、別のイシューを指す）", () => {
+  assert.doesNotMatch(sample().split("\n").find((line) => line.startsWith("更新: ")), /#\d/);
+});
+
+test("syncDigest: 固定のイシューのラベル名を、指定できる", () => {
+  const { gh, calls } = fakeGh([["issues?labels=", "[]"]]);
+  syncDigest("本文", { gh, repo: "o/r", label: "daily summary" });
+  assert.ok(calls.some((c) => c.includes("issues?labels=daily%20summary&")));
+  assert.ok(calls.some((c) => c.includes("-X POST repos/o/r/labels") && c.includes("name=daily summary")));
+  assert.ok(calls.some((c) => c.includes("-X POST repos/o/r/issues ") && c.includes("labels[]=daily summary")));
+});
+
+test("readOptions: 指定が無ければ、これまでと同じ動きになる", () => {
+  assert.deepEqual(readOptions({ GITHUB_REPOSITORY: "o/r" }), {
+    repo: "o/r",
+    label: DIGEST_LABEL,
+    workflows: ["claude-pickup", "claude-pr-watch", "local-llm-on-label"],
+    localLlmReport: true,
+  });
+});
+
+test("readOptions: 環境変数で、ラベル名・workflow・候補の一覧を変えられる", () => {
+  const options = readOptions({
+    GITHUB_REPOSITORY: "o/r",
+    DIGEST_LABEL: "summary",
+    DIGEST_WORKFLOWS: "nightly.yml, deploy\nci",
+    DIGEST_LOCAL_LLM_REPORT: "false",
+  });
+  assert.deepEqual(options, { repo: "o/r", label: "summary", workflows: ["nightly", "deploy", "ci"], localLlmReport: false });
+});
+
+test("readOptions: リポジトリが分からなければ、失敗にする", () => {
+  assert.throws(() => readOptions({}), /REPO/);
 });

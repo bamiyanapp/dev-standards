@@ -1,0 +1,41 @@
+name: "Status digest"
+description: >-
+  呼び出し元リポジトリの状況（開いているPR・止まっているもの・利用者の返事待ち・
+  自動着手の候補の数・直近24時間のバッチの結果）を、固定の1イシューの本文へまとめる
+  （dev-standards#2586）。固定のイシューは、無ければラベルと一緒に自動で作る。
+  Claude は呼ばない（集計は、ルールだけ）。集計の本体は scripts/status-digest.js。
+  呼び出し側のjobには、issues: write・pull-requests: read・actions: read が要る
+  （非公開リポジトリは checks: read も要る）。
+
+inputs:
+  github-token:
+    description: "集計と、固定イシューの書き換えに使うトークン（通常は secrets.GITHUB_TOKEN）"
+    required: true
+  label:
+    description: "固定のイシューに付けるラベル名（カンマは使えない）"
+    required: false
+    default: "status-digest"
+  workflows:
+    description: "直近24時間の結果を数えるworkflowの .yml ファイル名（拡張子は省略できる。カンマか空白で区切る）。空なら claude-pickup・claude-pr-watch・local-llm-on-label。リポジトリに無いものは、表から除く"
+    required: false
+    default: ""
+  local-llm-report:
+    description: "'true' なら、軽量LLMへ回せる候補の一覧を Job Summary に出す（dev-standards向け。事前に actions/checkout が要る）"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: 状況の要約を書く
+      shell: bash
+      # 入力は、scriptへ直接埋め込まず、環境変数で渡す（zizmor template-injection、dev-standards#1775）
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        DIGEST_LABEL: ${{ inputs.label }}
+        DIGEST_WORKFLOWS: ${{ inputs.workflows }}
+        DIGEST_LOCAL_LLM_REPORT: ${{ inputs.local-llm-report == 'true' }}
+      # github.action_pathは.github/actions/status-digestを指すため、3つ上がリポジトリのルート
+      run: node "$ACTION_PATH/../../../scripts/status-digest.js" | tee -a "$GITHUB_STEP_SUMMARY"
