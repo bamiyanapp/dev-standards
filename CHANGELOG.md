@@ -1,3 +1,10 @@
+# [2.322.0](https://github.com/bamiyanapp/dev-standards/compare/v2.321.4...v2.322.0) (2027-01-02)
+
+
+### Features
+
+* **site:** ハブのアプリ一覧に、リンク共有（URLのコピーとQRコードの表示）を足す ([#2837](https://github.com/bamiyanapp/dev-standards/issues/2837)) ([685e981](https://github.com/bamiyanapp/dev-standards/commit/685e981b236d4c6f281b1cd5609102704d6d1263)), closes [#2594](https://github.com/bamiyanapp/dev-standards/issues/2594)
+
 ## [2.321.4](https://github.com/bamiyanapp/dev-standards/compare/v2.321.3...v2.321.4) (2027-01-02)
 
 

@@ -5351,5 +5351,18 @@
     "staleRiskReasons": [
       "現行バージョンに既知の脆弱性は見つかりませんでした"
     ]
+  },
+  {
+    "version": "2.322.0",
+    "date": "2027-01-02T09:42:18.269Z",
+    "riskLevel": "medium",
+    "riskReasons": [
+      "major update、またはバージョン比較不能な更新（ダウングレード等）が含まれていますが、全てdevDependency（本番コードに含まれない）のため自動マージを止めていません",
+      "メンテナ（公開者）が変化したパッケージがありますが、新旧メールドメインの一致、またはnpm Trusted Publishing（OIDC検証済み）への移行が確認できたため緩和しています: glob, minimatch, path-scurry"
+    ],
+    "staleRiskLevel": "low",
+    "staleRiskReasons": [
+      "現行バージョンに既知の脆弱性は見つかりませんでした"
+    ]
   }
 ]
