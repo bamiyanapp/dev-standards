@@ -3672,11 +3672,25 @@ jobs:
       # DynamoDB Localは、HTTPで応答する（GET /は、ステータスにかかわらず応答があれば起動済み）。
       # 接続先とダミーの認証情報は、後続のステップへ$GITHUB_ENVで渡す。
       # 実際のAWSの認証情報は、使わない
+      # イメージの取得は、公開レジストリの取得量の上限で失敗することがあるため、再試行する（#2554）。
+      # 参照側のテストに混ざらないよう、使うスクリプトだけを取り出す
+      - name: 取得の再試行スクリプトをチェックアウトする
+        if: inputs.integration_test_dynamodb_local
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+          path: .dev-standards-retry
+          sparse-checkout: scripts/retry-docker-pull.sh
+          sparse-checkout-cone-mode: false
+
       - name: DynamoDB Localを起動する
         if: inputs.integration_test_dynamodb_local
         env:
           DDB_IMAGE: ${{ inputs.integration_test_dynamodb_local_image }}
         run: |
+          bash .dev-standards-retry/scripts/retry-docker-pull.sh "$DDB_IMAGE"
           docker run -d --name dynamodb-local -p 8000:8000 "$DDB_IMAGE"
           for i in $(seq 1 30); do
             if curl -s -o /dev/null http://localhost:8000; then
