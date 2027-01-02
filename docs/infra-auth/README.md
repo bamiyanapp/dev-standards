@@ -19,6 +19,12 @@
 - [Cloudflare DNSとDNSSECの設定手順](custom-domain-dns-setup.md): CloudFront・GitHub Pages・Cloudflare Pagesへの向け方
 - [アプリの公開方法](custom-domain-publishing.md): 同じドメインの下への公開、CORS、1件足すときの作業
 
+## Googleログインの共通化
+
+- [Googleログインの共通化の方針](google-auth-sharing-design.md): 直接認証・共通認証サーバー・パスベースの比較、推奨、現状の方式
+- [Client IDの共通化と現状の方式](google-auth-sharing-current.md): 方式ごとの共通化の条件、アプリごとの方式の表
+- [Googleログインの構成の詳細](google-auth-sharing-structures.md): オリジンを1つにする条件、共通認証サーバーの安全の要件
+
 ## 認証と共通化
 
 - [`oauth-csrf-nonce-pattern.md`](oauth-csrf-nonce-pattern.md): OAuthログインのCSRF対策（サーバー側nonce管理。serverless-static-site-pattern向け）
