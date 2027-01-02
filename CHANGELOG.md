@@ -1,3 +1,10 @@
+# [2.324.0](https://github.com/bamiyanapp/dev-standards/compare/v2.323.0...v2.324.0) (2027-01-02)
+
+
+### Features
+
+* **ci:** ラベル照合で、正に無い名前のラベルを余分として出す ([#2852](https://github.com/bamiyanapp/dev-standards/issues/2852)) ([0178b40](https://github.com/bamiyanapp/dev-standards/commit/0178b40b86546fbef734dc96a31c76372e4421b7))
+
 # [2.323.0](https://github.com/bamiyanapp/dev-standards/compare/v2.322.2...v2.323.0) (2027-01-02)
 
 
