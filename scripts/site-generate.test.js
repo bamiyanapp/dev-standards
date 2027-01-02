@@ -138,7 +138,10 @@ test("アプリ一覧はページ送りせず、「すべて」で全件をそ�
   assert.ok(!/<li class="app-card"[^>]*hidden/.test(html));
   // 外部のスクリプト・CSS・フォントは読み込まない。共通フォント
   // （かるたと同じM PLUS Rounded 1c）だけはセルフホストしたCSSを読む
-  assert.ok(!/<script[^>]* src=/.test(html) && !html.includes("@import"));
+  // スクリプトは、同じサイトのQRコードの部品（共有のダイアログ用。#2594）だけを、読む。外部の配信は、使わない
+  const scriptSrcs = [...html.matchAll(/<script[^>]* src="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(scriptSrcs, ["qrcode.js"]);
+  assert.ok(!html.includes("@import"));
   assert.ok(html.includes(`<link rel="stylesheet" href="${FONT_STYLESHEET}">`));
   assert.ok(!/<link[^>]*stylesheet[^>]*href="https?:/.test(html));
   assert.ok(html.includes("font-family: 'M PLUS Rounded 1c'"));

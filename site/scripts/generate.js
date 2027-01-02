@@ -277,6 +277,16 @@ function copyFontAssets(
   fs.writeFileSync(path.join(fontsDir, "m-plus-rounded-1c.css"), stylesheets.join("\n"));
 }
 
+// QRコードを描く部品（qrcode-generator）。共有のダイアログが、ブラウザの中で描く。
+// 外部の配信（CDN）は使わず、同じサイトのファイルとして置く（render-blocking回避の規約）
+const QR_SCRIPT_FILE = "qrcode.js";
+function copyQrLibrary(
+  distDir,
+  packageDir = path.join(siteRoot, "node_modules", "qrcode-generator")
+) {
+  fs.copyFileSync(path.join(packageDir, "dist", "qrcode.js"), path.join(distDir, QR_SCRIPT_FILE));
+}
+
 // 以下の3関数は、ブラウザへそのまま埋め込む（Function#toString）。外の変数に頼らず、単体で動くように書く
 
 // 区分と技術の組み合わせを整える。知らない値は捨てる。技術を選んでいるときは技術を優先し、その技術が属さない区分は捨てる。
@@ -352,6 +362,7 @@ function renderCard(app) {
             <span class="app-url">${escapeHtml(shortenUrl(app.url))}</span>
             <span class="app-shortcut">ショートカット: <code>${escapeHtml(`go/${app.id}/`)}</code></span>
           </span>
+          <button type="button" class="btn app-share-btn" hidden data-share-url="${escapeHtml(app.url)}" data-share-name="${escapeHtml(app.name)}" aria-label="${escapeHtml(app.name)}を共有">共有</button>
           <a class="btn app-source-btn" href="${escapeHtml(app.repoUrl)}">ソース</a>
         </div>
       </li>`;
@@ -496,6 +507,78 @@ function renderClientScript() {
 // Facebookは、URLの # 以降を無視する。絞り込みのリンク（#c=play など）を貼っても、同じ画像・同じ題名になる
 // og:imageのURL。Facebookは、画像をURLごとに覚え、同じURLでは、差し替えても古い画像を出し続ける（#2785）。
 // 画像の中身のハッシュを ?v= に付け、作り直すと、URLが変わるようにする。画像が無いときは、値を付けない
+// 共有のダイアログ（#2594）。URLのコピーと、QRコードの表示。
+// iOS Safari などで、コピーのAPI（navigator.clipboard）が使えないときは、URLを選択状態で出す。例外は投げない。
+// <dialog> の showModal が無い環境でも、open 属性で開く。QRコードの部品が読み込めていないときは、QRコードを出さない
+function renderShareScript() {
+  return `(function () {
+  var dialog = document.getElementById("share-dialog");
+  var pageButton = document.getElementById("share-page");
+  var list = document.getElementById("apps");
+  if (!dialog || !list) return;
+  var qrBox = document.getElementById("share-qr");
+  var nameEl = document.getElementById("share-name");
+  var urlInput = document.getElementById("share-url");
+  var message = document.getElementById("share-message");
+  function close() {
+    if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
+  }
+  function draw(url) {
+    qrBox.textContent = "";
+    if (typeof qrcode !== "function") return;
+    try {
+      var qr = qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+    } catch (error) {
+      qrBox.textContent = "";
+    }
+  }
+  function selectUrl() {
+    urlInput.focus();
+    urlInput.select();
+    try { urlInput.setSelectionRange(0, urlInput.value.length); } catch (error) { /* 選択できなくても、長押しで選べる */ }
+  }
+  function open(url, name) {
+    nameEl.textContent = name;
+    urlInput.value = url;
+    message.textContent = "";
+    draw(url);
+    if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
+  }
+  function copy() {
+    var url = urlInput.value;
+    if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(url).then(function () {
+        message.textContent = "コピーしました";
+      }, function () {
+        selectUrl();
+        message.textContent = "コピーできませんでした。URLを長押しして、コピーしてください";
+      });
+      return;
+    }
+    selectUrl();
+    var done = false;
+    try { done = !!(document.execCommand && document.execCommand("copy")); } catch (error) { done = false; }
+    message.textContent = done ? "コピーしました" : "URLを選びました。長押しして、コピーしてください";
+  }
+  Array.prototype.forEach.call(list.querySelectorAll(".app-share-btn"), function (button) { button.hidden = false; });
+  if (pageButton) {
+    pageButton.parentNode.hidden = false;
+    pageButton.addEventListener("click", function () { open(location.href, "アプリ一覧（いま見ている絞り込み）"); });
+  }
+  list.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest ? event.target.closest(".app-share-btn") : null;
+    if (button) open(button.getAttribute("data-share-url"), button.getAttribute("data-share-name"));
+  });
+  document.getElementById("share-copy").addEventListener("click", copy);
+  document.getElementById("share-close").addEventListener("click", close);
+  dialog.addEventListener("click", function (event) { if (event.target === dialog) close(); });
+  dialog.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
+})();`;
+}
+
 function ogImageUrl(siteDir = siteRoot) {
   const base = `${HUB_URL}${OG_IMAGE_FILE}`;
   const file = path.join(siteDir, OG_IMAGE_FILE);
@@ -656,7 +739,21 @@ ${fontStylesheetLink("")}
     overflow-wrap: anywhere;
   }
   .app-meta-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; opacity: 0.7; }
-  .app-source-btn { flex: none; min-height: 36px; padding: 0 0.85rem; font-size: 0.85rem; }
+  .app-source-btn, .app-share-btn { flex: none; min-height: 44px; padding: 0 0.85rem; font-size: 0.85rem; }
+  .app-share-btn, .share-bar button, .share-dialog button { background: none; color: inherit; font: inherit; cursor: pointer; }
+  .app-share-btn[hidden], .share-bar[hidden] { display: none; }
+  .share-bar { display: flex; justify-content: flex-end; margin: 0 0 0.5rem; }
+  dialog.share-dialog { border: 1px solid var(--line); border-radius: 16px; background: Canvas; color: CanvasText; width: min(92vw, 360px); padding: 0; }
+  dialog.share-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+  .share-body { padding: 1rem; text-align: center; }
+  .share-body h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+  .share-name { margin: 0 0 0.5rem; opacity: 0.8; overflow-wrap: anywhere; }
+  .share-qr { display: flex; justify-content: center; margin: 0.5rem 0; }
+  .share-qr svg { width: min(70vw, 240px); height: auto; background: #fff; border-radius: 8px; }
+  .share-url { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; }
+  .share-message { min-height: 1.4em; margin: 0.5rem 0; font-size: 0.85rem; }
+  .share-actions { display: flex; gap: 0.5rem; justify-content: center; }
+  .share-actions .btn { flex: 1; }
   code { font-size: 0.85em; }
   .lock { font-size: 0.9em; }
   .hint-btn { background: none; border: none; padding: 0.5rem 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; }
@@ -689,6 +786,7 @@ ${fontStylesheetLink("")}
       <div id="tech-chips" class="tech-chips"></div>
     </details>
   </nav>
+  <div class="share-bar" hidden><button type="button" class="btn" id="share-page">このページを共有</button></div>
   <p id="status" class="status" aria-live="polite"></p>
   <div id="apps">
 ${sections}
@@ -697,8 +795,23 @@ ${sections}
     <p>このページは<code>site/apps.json</code>から自動生成されています（<a href="https://github.com/bamiyanapp/dev-standards">bamiyanapp/dev-standards</a>）。</p>
     <p style="text-align:center"><a class="btn btn-primary" href="docs/">開発共通ドキュメント一覧</a></p>
   </footer>
+  <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
+    <div class="share-body">
+      <h2 id="share-title">共有</h2>
+      <p id="share-name" class="share-name"></p>
+      <div id="share-qr" class="share-qr" role="img" aria-label="共有するURLのQRコード"></div>
+      <input id="share-url" class="share-url" type="text" readonly aria-label="共有するURL">
+      <p id="share-message" class="share-message" role="status" aria-live="polite"></p>
+      <div class="share-actions">
+        <button type="button" class="btn btn-primary" id="share-copy">URLをコピー</button>
+        <button type="button" class="btn" id="share-close">閉じる</button>
+      </div>
+    </div>
+  </dialog>
+<script src="${QR_SCRIPT_FILE}" defer></script>
 <script>
 ${renderClientScript()}
+${renderShareScript()}
 </script>
 ${renderUpdateNoticeScript("")}
 </body>
@@ -2823,6 +2936,7 @@ function main() {
   fs.copyFileSync(path.join(siteRoot, AVATAR_FILE), path.join(distDir, AVATAR_FILE));
   copyOgImage(distDir);
   copyFontAssets(distDir);
+  copyQrLibrary(distDir);
 
   for (const app of apps) {
     const goDir = path.join(distDir, "go", app.id);
@@ -2850,6 +2964,9 @@ module.exports = {
   buildPublicApps,
   loadGroups,
   renderIndexHtml,
+  renderShareScript,
+  copyQrLibrary,
+  QR_SCRIPT_FILE,
   renderOgpMeta,
   ogImageUrl,
   copyOgImage,
