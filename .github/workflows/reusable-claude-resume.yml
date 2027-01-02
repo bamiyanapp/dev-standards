@@ -1,5 +1,11 @@
 name: Claude Resume (reusable)
 
+# 質問への回答（イシューのコメント）で、自動着手を再開する（dev-standards#2215）。
+# 再開してよい人の判定は、この再利用 workflow の中で行う（dev-standards#2794）。
+# 判定のスクリプトは、参照中の版（job.workflow_sha）から取得する。
+# 呼び出し側は、トリガーと uses: だけを書けばよい。
+# 再開できるのは、リポジトリの管理者（admin）か、イシューの起票者である。
+
 on:
   workflow_call:
     inputs:
@@ -12,6 +18,11 @@ on:
         required: false
         type: string
         default: ""
+      self_ref:
+        description: "dev-standardsのタグ。判定のスクリプトを取得する。空なら、参照中の版（job.workflow_sha）を使う"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   issues: write
@@ -20,7 +31,48 @@ jobs:
   resume:
     runs-on: ubuntu-latest
     steps:
+      - name: 再開の判定のスクリプトを取得する
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: bamiyanapp/dev-standards
+          ref: ${{ inputs.self_ref != '' && inputs.self_ref || job.workflow_sha }}
+          path: .dev-standards-actions
+          sparse-checkout: .github/actions/lib/resumeCommand.js
+          sparse-checkout-cone-mode: false
+
+      - name: 再開してよい人かを判定する
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AUTHOR: ${{ github.event.comment.user.login }}
+          USER_TYPE: ${{ github.event.comment.user.type }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+          RESUME_LIB: ${{ github.workspace }}/.dev-standards-actions/.github/actions/lib/resumeCommand.js
+        run: |
+          set -euo pipefail
+          # 照会に失敗したら、権限なしとして扱う。起票者だけが再開できる状態に倒す
+          PERMISSION=$(gh api "repos/$REPO/collaborators/$AUTHOR/permission" --jq .permission 2>/dev/null || echo none)
+          export PERMISSION
+          AUTHORIZED=$(node -e "
+            const { isAuthorized } = require(process.env.RESUME_LIB);
+            console.log(isAuthorized({
+              author: process.env.AUTHOR,
+              issueAuthor: process.env.ISSUE_AUTHOR,
+              permission: process.env.PERMISSION,
+              isBot: process.env.USER_TYPE === 'Bot',
+              labels: JSON.parse(process.env.LABELS || '[]'),
+            }));
+          ")
+          echo "authorized=$AUTHORIZED" >> "$GITHUB_OUTPUT"
+          if [ "$AUTHORIZED" != "true" ]; then
+            echo "::notice title=再開しない::再開できるのは、管理者か起票者です。権限: $PERMISSION"
+          fi
+
       - name: 回答を記録し、着手を再開する
+        if: steps.check.outputs.authorized == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ inputs.issue_number }}
