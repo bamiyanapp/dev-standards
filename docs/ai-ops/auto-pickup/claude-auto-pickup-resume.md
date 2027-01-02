@@ -27,10 +27,21 @@ Botのコメントでは、再開しない。
 `needs-human`を外し、`ready-for-auto`を付ける。
 次の自動着手が、回答を読んで続きを行う。
 動かす再利用workflowは、`reusable-claude-resume.yml`である。
-入力は、`issue_number`（必須）と`answer`（任意）である。
+入力は、`issue_number`（必須）と、`answer`・`self_ref`（任意）である。
+
+## 参照側の取り込み
+
+参照側は、`claude-resume.yml`を写し、`uses:`の版だけを合わせる。
+写したファイルには、トリガーと入口の絞り込みと`uses:`だけがある。
+誰が答えてよいかの判定は、再利用workflowの中にある。
+判定のスクリプトは、参照中の版から、再利用workflowが取得する。
+そのため、参照側に、`resumeCommand.js`を置かなくてよい。
+
+権限の照会に失敗したときは、権限なしとして扱う。
+その場合、再開できるのは、イシューの作成者だけになる。
 
 ## 注意
 
 協業モードのコメントは、先頭を「回答」や「再開」にしない。
 再開の合図と、取り違えるためである。
-判定の実装は、`.github/actions/lib/resumeCommand.js`にある。
+判定の実装は、`.github/actions/lib/resumeCommand.js`にある。判定のテストは、`scripts/claude-resume-workflow.test.js`にある。
