@@ -154,7 +154,7 @@ stateDiagram-v2
 - 着手の判定が確かめるのは、`needs-human`と`auto-running`だけである。ほかの併用は、付ける側が防ぐ
 - 本文に「依存: #番号」を書いた待機（8）は、`ready-for-auto`のままでよい。`blocked`は付けない
 - `auto-running`は、自動着手のworkflowが付ける。見届けは、直す間、PRに付ける
-- `provisional`は、`needs-human`と一緒に付ける。`.github/labels.json`には無いため、無ければ作る
+- `provisional`は、`needs-human`と一緒に付ける。リポジトリに無ければ作る（色と説明は`.github/labels.json`）
 
 ## 閉じ方（`Closes`と`Refs`）
 
