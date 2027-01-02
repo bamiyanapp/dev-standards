@@ -19,7 +19,7 @@
 - 4のPRに`Closes`を書かない。書くと、workflowが変わらないまま、イシューが閉じる
 - 4のPRは、workflowファイルに触れない。CIが通ると、人の承認を待たずに、マージされることがある（例: [#2127](https://github.com/bamiyanapp/dev-standards/pull/2127)）
 - 4のマージだけでは、動きは変わらない。変わるのは、5のPRがマージされたあとである
-- 参照側へ届ける変更は、5のPRを`feat(ci)`か`fix(ci)`で出す。`ci`や`docs`では、リリースされない
+- 参照側へ届ける変更は、5のPRを`feat(ci)`か`fix(ci)`で出す。種別とリリースの対応は、[`git-conventions`](../../../.claude/skills/git-conventions/SKILL.md)の表を参照する
 
 ## イシューに書く依頼
 

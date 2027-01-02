@@ -968,6 +968,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/check-contract-breaking.js
+      # issue #2575。dev-standards自身だけで動く報告のみの確認。失敗にはしない
+      - name: コミット種別とリリースの食い違いを知らせる
+        if: steps.install.outcome == 'success' && github.event_name == 'pull_request' && hashFiles('scripts/check-commit-type-mismatch.js') != ''
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/check-commit-type-mismatch.js
       - name: 結果を判定する
         id: result
         shell: bash
