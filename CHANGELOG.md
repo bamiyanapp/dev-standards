@@ -1,3 +1,10 @@
+## [2.322.1](https://github.com/bamiyanapp/dev-standards/compare/v2.322.0...v2.322.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ci:** claude-resumeの権限の判定を、再利用workflowの中へ移す ([95f1880](https://github.com/bamiyanapp/dev-standards/commit/95f188097af5684ef183d4fe02aeed14c159a7d8)), closes [toio-Racing-Lab#655](https://github.com/toio-Racing-Lab/issues/655) [#2794](https://github.com/bamiyanapp/dev-standards/issues/2794)
+
 # [2.322.0](https://github.com/bamiyanapp/dev-standards/compare/v2.321.4...v2.322.0) (2027-01-02)
 
 
