@@ -11,7 +11,7 @@ Claudeの費用を減らす取り組みと、定型の作業を軽量LLM（ロ�
 ## 軽量LLM
 
 - [`local-llm-in-auto-pickup.md`](local-llm-in-auto-pickup.md): 入口。自動着手の中で、一部のイシューを先に軽量LLMへ回す全体の流れと、詳細へのリンク
-- [`local-llm-issues.md`](local-llm-issues.md): 軽量LLMで先に試すイシューに付けるラベル（`local-llm-ok`）と、付ける条件・本文の書き方・候補の洗い出し
+- [`local-llm-issues.md`](local-llm-issues.md): 軽量LLMで先に試すイシューに付けるラベル（`local-llm-ok`）と、付ける条件・本文の書き方・候補の洗い出し・大きなイシューからの切り出し
 - [`local-llm-shadow.md`](local-llm-shadow.md): 仕組み（カスケード方式）、対象外と変更禁止、モデルと上限、シャドーモードの指標と本投入の判断（#2402）
 - [`local-llm-runner.md`](local-llm-runner.md): 軽量LLMの実行器（1件を通しで動かす）と、失敗時にSonnetへ渡す引き継ぎデータ
 - [`local-llm-success.md`](local-llm-success.md): 軽量LLMの成功の判定。重複追加・無関係な変更・実質差分なしを弾き、PR作成の直前に再確認する（#2684）
