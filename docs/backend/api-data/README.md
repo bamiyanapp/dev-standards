@@ -20,6 +20,7 @@
 
 - [`serverless-api-hardening-checklist/`](serverless-api-hardening-checklist/README.md): サーバーレスAPIの堅牢化チェックリスト（データ保護・ページネーション・公開APIの防御・監視等）
 - [`anonymous-write-api-pattern.md`](anonymous-write-api-pattern.md): ログイン無しの公開書き込みAPIの不正データ対策（妥当性範囲チェック・回数上限・CORS・署名しない理由）
+- [`public-endpoint-throttling-pattern.md`](public-endpoint-throttling-pattern.md): 公開エンドポイントのスロットリング標準値と設定例（SAM・OSLS・設定漏れの検査）
 - [`log-replay-score-verification-pattern.md`](log-replay-score-verification-pattern.md): 対戦・操作ログの再生によるスコア・勝敗の検証（不整合の検出・400時に副作用を起こさない順序・テスト観点）
 - [`sns-post-verification-pattern.md`](sns-post-verification-pattern.md): SNS投稿URLの検証パターン。X（oEmbed）・Instagram（スクリーンショットのLLM判定）・3値判定・許可リストとSSRF対策・使い回し防止
 - [`security-headers-pattern/`](security-headers-pattern/README.md): CloudFront配信のセキュリティヘッダー標準（CSP・HSTS・ResponseHeadersPolicy・展開の順序）

@@ -137,4 +137,4 @@ if (!(await limiter.isWithinIpLimit(event, RATE_LIMITS.postComment))) return too
 - スロットリングは、Lambdaの起動前に429で落ちる。Lambdaとログの費用が発生しない。一方、API全体で共有されるため、攻撃を受けている間は、正規の利用者も429になる
 - `dailyRateLimit`は、リクエストごとに`UpdateItem`の課金が発生し、専用テーブルも要る。一方、1人が上限を使い切っても、他の人は使える
 - WAFは、固定費がある。「1日の総量」も抑えられない。REST APIのステージ単位のスロットリングは、osls標準では設定できない
-- API Gatewayのスロットリングの設定例は、[`serverless-api-hardening-checklist.md`](../api-data/serverless-api-hardening-checklist/README.md)を参照する
+- API Gatewayのスロットリングの標準値と設定例は、[`public-endpoint-throttling-pattern.md`](../api-data/public-endpoint-throttling-pattern.md)を参照する
