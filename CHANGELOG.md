@@ -1,3 +1,10 @@
+# [2.323.0](https://github.com/bamiyanapp/dev-standards/compare/v2.322.2...v2.323.0) (2027-01-02)
+
+
+### Features
+
+* **ci:** コミット種別とリリースの対応を表にし、食い違いを知らせる ([cb2e021](https://github.com/bamiyanapp/dev-standards/commit/cb2e0217a78d370814d775357f1f2cc45d9f5bf6)), closes [#2575](https://github.com/bamiyanapp/dev-standards/issues/2575)
+
 ## [2.322.2](https://github.com/bamiyanapp/dev-standards/compare/v2.322.1...v2.322.2) (2027-01-02)
 
 
